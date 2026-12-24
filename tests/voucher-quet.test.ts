@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { BO_AO, maAo, seedVoucher } from '../lib/demo/voucher';
 import { addDays, todayVn } from '../lib/shared/report-time';
 import { trangVoucher, type TrangVoucher } from '../lib/voucher/so-lieu';
-import { chonQr, duGo, laQrVoucher, laSoDon, oGiua, tachMa } from '../lib/voucher/vung-quet';
+import { chonQr, duGo, laQrVoucher, laSoDon, mucGo, oGiua, tachMa } from '../lib/voucher/vung-quet';
 import { demoWorld } from './support/d1-sqlite';
 import { nguoi } from './support/voucher-thu';
 
@@ -35,6 +35,8 @@ void test('gõ tới đâu thì hỏi máy chủ: đủ 6 ký tự cuối, đủ
   for (const s of ['7K4MPA', M, 'xx-yy-7k4mpa', '7K4 MPA', 'xxyy7k4mpa', '0900000001', '+84 900 000 001', 'R9J3Ũ', 'xx-yy-r9j3ũ', '7K4MPAX']) assert.equal(duGo(s, DAU), true, s);
   for (const s of ['', '7K4MP', 'XX-YY-', 'XX-YY-7K4MP', 'XXYY7K', '09000', '0900 000', 'Ả7', '1234567']) assert.equal(duGo(s, DAU), false, s);
   assert.equal(duGo('R9J3Ũ'.normalize('NFD'), DAU), true);
+  // Chữ đang mang dấu thì không tự hỏi, đợi người gõ bấm Enter: hỏi giữa chừng là mỗi đoạn gõ dở tính một lượt sai.
+  for (const [s, n] of [['7K4MPA', 2], ['0900000001', 2], ['R9J3Ũ', 1], ['xx-yy-r9j3ũ', 1], ['7K4MP', 0], ['Ả7', 0]] as const) assert.equal(mucGo(s, DAU), n, s);
 });
 
 void test('nhiều QR trong khung: lấy mã voucher trước, rồi tới ô gần giữa nhất; Android bỏ ô nằm ngoài phần nhìn thấy', () => {

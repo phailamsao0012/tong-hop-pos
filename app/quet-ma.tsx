@@ -162,7 +162,8 @@ function KhungCamera({ nghi, dau, thay }: { nghi: boolean; dau: readonly string[
 const KHONG_PHAI: KetQuaKiem = { mau: 'luu_y', tieuDe: 'QR này không phải mã voucher', dong: ['Quét ô QR ở mặt sau của tờ voucher.'], ma: null, ghiChu: null, phatDuoc: false };
 const KHONG_THAY: KetQuaKiem = { mau: 'luu_y', tieuDe: 'Chưa đọc được QR trong ảnh', dong: ['Chụp mặt sau của tờ, gần hơn, đủ sáng, thấy trọn ô QR. Hoặc gõ 6 ký tự cuối ở mặt trước.'], ma: null, ghiChu: null, phatDuoc: false };
 
-export function QuetVoucher({ dau, dong, xong }: { dau: readonly string[]; dong: () => void; xong: () => void }) {
+/** `veO` = ô nhận con trỏ khi đóng cửa sổ, trên máy có chuột: súng quét gõ vào nút vừa bấm thì phím Enter lại mở camera. */
+export function QuetVoucher({ dau, dong, xong, veO }: { dau: readonly string[]; dong: () => void; xong: () => void; veO: string }) {
   const [kq, setKq] = useState<KetQuaKiem | null>(null), [dang, setDang] = useState(false), [hong, setHong] = useState(''), [tay, setTay] = useState(''), [don, setDon] = useState('');
   const p = usePhat(xong), xoaPhat = p.xoa, lan = useRef(0), dinh = useRef<HTMLDivElement>(null), tep = useRef<HTMLInputElement>(null), oDon = useRef<HTMLInputElement>(null);
   const kiem = useCallback(async (chu: string) => {
@@ -192,7 +193,7 @@ export function QuetVoucher({ dau, dong, xong }: { dau: readonly string[]; dong:
   const daPhat = p.kq?.ok;
   return (
     <Dialog open onOpenChange={(o) => { if (!o) dong(); }}>
-      <DialogContent initialFocus={dinh} className="max-h-[calc(100dvh-1.5rem)] auto-rows-max gap-3 overflow-y-auto sm:max-w-md">
+      <DialogContent initialFocus={dinh} finalFocus={() => (window.matchMedia('(pointer: fine)').matches && document.getElementById(veO)) || true} className="max-h-[calc(100dvh-1.5rem)] auto-rows-max gap-3 overflow-y-auto sm:max-w-md">
         {/* Con trỏ đứng ở đầu khung, không đứng ở ô gõ mã: trên điện thoại bàn phím bật lên là che mất camera. */}
         <div ref={dinh} tabIndex={-1} className="pr-8 outline-none">
           <DialogTitle>Quét voucher</DialogTitle>

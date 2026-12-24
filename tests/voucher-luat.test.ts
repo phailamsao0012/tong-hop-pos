@@ -129,6 +129,15 @@ void test('luật 5: đơn được giữ không còn giữ mã nữa thì xét 
   const ba = [co(B(), 'doi'), co(C(), 'doi'), co(D, 'doi')], bo2 = { 'p:B': { hai_don: 'khong' }, 'p:C': { hai_don: 'khong' } };
   const noi = tinh(t, ba, { phat: A(), quyet: bo2, giu: { 'p:B': 'p:C', 'p:C': 'p:D' } }); assert.equal(noi.donDoi?.id, 'p:D'); assert.deepEqual(viec(noi), ['go_qua:p:B', 'go_qua:p:C']);
   assert.deepEqual(viec(tinh(t, ba.slice(0, 2), { phat: A(), quyet: bo2, giu: { 'p:B': 'p:C', 'p:C': 'p:B' } })), ['tinh_lai:p:B', 'hai_don:p:C']);
+  // Ghi chú của đơn được giữ sửa lại: thành "kèm", mã trơn, "chưa đổi" thì đơn đó là lúc phát, nên đơn bị bỏ phải xét lại chứ mã không mở im lặng.
+  for (const kieu of ['phat', null, 'lan', 'khong'] as const) for (const status of [1, 3]) {
+    const r = tinh(to(), [co(B(), kieu), co(C({ status }), 'doi')], { quyet, giu }); assert.equal(r.tt, 'doi', String(kieu)); assert.equal(r.donDoi?.id, 'p:C'); assert.equal(r.donPhat?.id, 'p:B'); assert.ok(viec(r).includes('tinh_lai:p:C'));
+    assert.equal(tinh(to(), [co(B(), kieu), co(C({ status }), 'doi')], { quyet: { 'p:C': { hai_don: 'khong', go_qua: 'co' } }, giu }).tt, 'doi', 'trong gói có quà thì mã đã dùng');
+    // Bấm giữ đơn nào thì đơn đó là đơn đổi quà, dù ghi chú chỉ có mã hay viết "kèm".
+    const chot = tinh(to(), [co(B(), kieu), co(C({ status }), 'doi')], { quyet: { ...quyet, 'p:B': { khong_ro: 'doi' } }, giu }); assert.equal(chot.donDoi?.id, 'p:B', String(kieu)); assert.deepEqual(viec(chot), ['go_qua:p:C']);
+  }
+  // Giữ đơn sau, rồi đơn sau hoá ra là lúc phát (bấm phát ở trang cho chính đơn đó): đơn trước cũng phải xét lại.
+  const phatSau = tinh(to({ donPhat: 'p:C' }), [co(B(), 'doi'), co(C(), null)], { phat: C(), quyet: { 'p:B': { hai_don: 'khong' } }, giu: { 'p:B': 'p:C' } }); assert.equal(phatSau.donDoi?.id, 'p:B'); assert.deepEqual(viec(phatSau), ['tinh_lai:p:B']);
   // Đơn bị bỏ mà sau đó cũng huỷ thì không báo "đơn đổi quà đã huỷ".
   assert.deepEqual(viec(tinh(t, [co(B({ status: 6 }), 'doi'), co(C({ status: 6 }), 'doi')], { phat: A(), quyet, giu })), ['doi_huy:p:B']);
 });
@@ -266,17 +275,20 @@ void test('mô phỏng 4.000 mã: bấm nút nào ở Cần xem thì việc đó
         // Như quyetViec: "giữ đơn trước" là bỏ đơn sau và nhớ đơn được giữ.
         const loai = v.loai === 'kem_hai' || (v.loai === 'chua_phat' && nut === 'phat') ? 'khong_ro' : v.loai === 'tinh_lai' && nut === 'xem' ? 'go_qua' : v.loai, d = (v.loai === 'hai_don' && nut === 'sau') || (v.loai === 'khong_ro' && v.donKhac) ? v.donKhac!.id : v.don.id;
         assert.ok(r.viec.some((x) => dangHoi(x, loai, d)), vet.join(' ')); (quyet[d] ??= {})[loai] = loai === 'hai_don' ? 'khong' : nut; if (loai === 'hai_don') delete quyet[d].tinh_lai;
-        if (loai === 'hai_don') { const h = r.viec.find((x) => dangHoi(x, loai, d))!, kia = h.don.id === d ? h.donKhac!.id : h.don.id; giu[d] = kia; delete quyet[kia]?.hai_don; }
+        if (loai === 'hai_don') { const h = r.viec.find((x) => dangHoi(x, loai, d))!, kia = h.don.id === d ? h.donKhac!.id : h.don.id; giu[d] = kia; delete quyet[kia]?.hai_don; (quyet[kia] ??= {}).khong_ro = 'doi'; }
         if (loai === 'khong_ro' && nut === 'doi' && t.donPhat === d) t = to();
         assert.ok(!xem().viec.some((x) => x.loai === v.loai && x.don.id === v.don.id && x.donKhac?.id === v.donKhac?.id), `bấm rồi mà việc còn nguyên: ${vet.join(' ')}`);
       }
       for (const { don: d } of cac) {
         const q = quyet[d.id] ?? {}; if (q.hai_don !== 'khong' || q.tinh_lai === 'co' || !conSong(d) || q.go_qua === 'xem' || q.khong_ro === 'phat' || q.khach_khac === 'khong' || q.qua_han === 'khong' || d.id === r.donDoi?.id || d.id === r.donPhat?.id) continue;
         let k = giu[d.id]; for (let i = 0; i < 4 && quyet[k]?.hai_don === 'khong'; i++) k = giu[k];
-        assert.ok(k === r.donDoi?.id || k === r.donPhat?.id, `đơn ${d.id} bị bỏ vì giữ đơn ${k}, mà đơn đổi quà giờ là ${r.donDoi?.id}: ${vet.join(' ')}`);
+        assert.ok(k === r.donDoi?.id, `đơn ${d.id} bị bỏ vì giữ đơn ${k}, mà đơn đổi quà giờ là ${r.donDoi?.id}: ${vet.join(' ')}`);
       }
       if (!cac.length) break;
-      const c = chon(cac); c.don = { ...c.don, status: chon([1, 2, 3, 5, 6]) }; vet.push(`${c.don.id}->${c.don.status}`);
+      const c = chon(cac);
+      // Đơn đổi trạng thái, hoặc ghi chú sửa thành nghĩa khác: các câu đã bấm của đơn đó bỏ đi (moc-dong-bo.ts).
+      if (chon([0, 1])) { c.don = { ...c.don, status: chon([1, 2, 3, 5, 6]) }; vet.push(`${c.don.id}->${c.don.status}`); }
+      else { c.kieu = chon(['doi', 'phat', 'lan', 'khong', null] as const); delete quyet[c.don.id]; delete giu[c.don.id]; vet.push(`${c.don.id} ghi ${c.kieu}`); }
     }
   }
 });

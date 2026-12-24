@@ -25,15 +25,17 @@ export function tachMa(chu: string, dau: readonly string[]): { ma: string; don: 
 export const laSoDon = (chu: string) => /^\s*#?\d{3,}\s*$/.test(chu) || /[?&]order_id=/.test(chu);
 
 /**
- * Đủ chữ để hỏi máy chủ: 6 ký tự cuối của mã, hoặc đủ số điện thoại. Chưa đủ thì đợi gõ tiếp, khỏi báo sai giữa chừng.
- * Bộ gõ tiếng Việt gộp phím thành dấu nên mã ngắn đi ("R9J3UX" thành "R9J3Ũ"): có chữ mang dấu thì từ 3 ký tự là hỏi.
+ * Đủ chữ để hỏi máy chủ chưa. 2 = đủ: 6 ký tự cuối của mã, hoặc đủ số điện thoại. 0 = chưa đủ, đợi gõ tiếp, khỏi báo sai giữa chừng.
+ * Bộ gõ tiếng Việt gộp phím thành dấu nên mã ngắn đi ("R9J3UX" thành "R9J3Ũ"): có chữ mang dấu thì từ 3 ký tự là 1, đủ hay chưa chỉ người gõ biết.
+ * Tự hỏi giữa chừng thì mỗi đoạn gõ dở là một lượt sai, gõ đúng mã mà vẫn bị khoá.
  */
-export function duGo(q: string, dau: readonly string[]): boolean {
+export function mucGo(q: string, dau: readonly string[]): 0 | 1 | 2 {
   const s = q.normalize('NFC').trim(), gon = (x: string) => x.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
-  if (/^[\d\s.+-]+$/.test(s)) return s.replace(/\D/g, '').length >= 9;
+  if (/^[\d\s.+-]+$/.test(s)) return s.replace(/\D/g, '').length >= 9 ? 2 : 0;
   const lien = gon(s), d = dau.map(gon).find((x) => x && lien.startsWith(x)), ma = d ? lien.slice(d.length) : gon(s.split('-').pop() ?? '');
-  return ma.length >= DAI_MA || (ma.length >= 3 && /[^A-Z0-9]/.test(ma));
+  return ma.length >= DAI_MA ? 2 : ma.length >= 3 && /[^A-Z0-9]/.test(ma) ? 1 : 0;
 }
+export const duGo = (q: string, dau: readonly string[]) => mucGo(q, dau) > 0;
 
 /** Ô vuông giữa khung hình: đúng phần người quét đang nhìn thấy. */
 export function oGiua(rong: number, cao: number): { x: number; y: number; canh: number } {

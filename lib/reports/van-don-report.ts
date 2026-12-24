@@ -4,8 +4,7 @@ import { teamOf, unitSubquery, type HrUnit } from '@/lib/teams/team';
 import { DELIVERED_CODES, RETURNED_CODES, SENT_CODES } from '@/lib/reports/shipping-lines';
 import { SENT_ESTIMATED_KEY } from '@/lib/reports/stats';
 import { PACKED_SQL, WH_CONFIRMED_SQL, buildVanDon, deptFor, type VdPerson, type VdRow } from '@/lib/reports/van-don';
-import { khoChe } from '@/lib/voucher/bang';
-import { cheMa } from '@/lib/voucher/nhan-ma';
+import { hamChe } from '@/lib/voucher/bang';
 
 // Đo team Vận đơn, xem lib/van-don.ts. Đơn vào Chờ xác nhận trong kỳ theo ngày vào Chờ XN, xét trạng thái hiện tại.
 // Đơn chuyển đi, đã nhận, hoàn theo ngày gửi hàng (lần đầu giao cho đơn vị vận chuyển, anh Vũ 10/10/2026), khi đã điền đủ giờ gửi cho đơn cũ.
@@ -80,7 +79,7 @@ export async function vanDonReport(db: D1Database, posIds: string[], start: stri
   const { startUtc, endUtc, ph, failedWhere, unitSql } = vdScope(posIds, start, end, unit);
   // Mã voucher trong ghi chú đổi được quà: bảng gom ghi chú này ai mở trang cũng thấy, nên chỉ để lại 3 ký tự cuối.
   // Không đọc được danh sách mã thì bỏ trống bảng ghi chú, các số khác của trang vẫn hiện.
-  const che = await khoChe(db).then((kho) => (s: string) => cheMa(s, kho), (e: unknown) => { console.error('voucher: không đọc được danh sách mã để che', e); return null; });
+  const che = await hamChe(db);
   const [orders, hr, depts, users, sync, failedTags, failedNotes, estimated, sentOrders] = await db.batch([
     db.prepare(`SELECT o.seller_id, o.first_confirmed_by AS confirm_by, ${CANCEL_BY} AS cancel_by, ${CONFIRMED} AS confirmed, ${PACKED_SQL()} AS packed, o.status_code, ${REASON} AS reason,
         COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net

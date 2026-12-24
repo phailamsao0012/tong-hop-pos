@@ -1,7 +1,8 @@
 // Hàng đợi của ô "Bỏ voucher vào gói hàng" (24/12/2026). Người gói quét liền tay: tờ, đơn, tờ, đơn... trong lúc web còn đang ghi gói trước.
 // Mỗi cặp tờ + đơn đi nguyên một khối, gửi lần lượt. Trả lời chậm, rớt mạng hay bị từ chối cũng không bao giờ ghép tờ của gói này với đơn của gói kia.
 
-export type Goi = { ma: string; don: string; pos?: string };
+/** `tay` = bấm nút trên màn hình bằng chuột hay ngón tay, không phải Enter của súng quét. */
+export type Goi = { ma: string; don: string; pos?: string; tay?: boolean };
 /** Rớt mạng thì tự gửi lại sau chừng này; máy chủ nhận trùng một cặp thì không ghi hai lần. */
 export const NGHI_THU_LAI = [1000, 3000];
 

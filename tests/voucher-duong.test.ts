@@ -15,6 +15,8 @@ import { findPages } from '../lib/shared/tim-kiem';
 import { laQrVoucher } from '../lib/voucher/vung-quet';
 import { du, ma, P, voucherThu } from './support/voucher-thu';
 import { loginAs, logout } from './support/session';
+import { marketingOverviewRaw } from '../lib/reports/marketing-overview';
+import { RAW_SOURCE } from '../lib/reports/mkt-source';
 import { vanDonReport } from '../lib/reports/van-don-report';
 import { sendStatic } from '../pc/http';
 
@@ -108,6 +110,15 @@ void test('bảng gom ghi chú đơn không xác nhận được ở trang Vận
   luc += 120000; t.mock.timers.setTime(luc); const r = await vanDonReport(f.db, [P], '2027-01-10', '2027-01-10', { unit: null }, false); assert.ok(r.sellers.length > 0 && r.total.failed === 2, JSON.stringify(r.total));
   // Chưa từng nạp mã (không có bảng) thì báo cáo y như cũ.
   f.raw.exec('DROP TABLE voucher_ma; DROP TABLE voucher_bo'); assert.ok((await sau()).some((x) => x.includes(ma(1, 1))));
+});
+
+void test('bảng "Đơn gần đây" ở trang Marketing cũng che mã; không đọc được danh sách mã thì bỏ trống ghi chú, không lộ mã', async (t) => {
+  const f = await dung(t), doc = async () => (await marketingOverviewRaw({ role: 'owner' }, new URLSearchParams({ team: 'all', stage: 'all' }), [P], '2027-01-10', '2027-01-10', null, RAW_SOURCE))!.recentOrders.map((r) => String(r.note)).sort((a, b) => a.localeCompare(b, 'vi'));
+  f.raw.prepare("INSERT INTO pos_users (id,pos_id,user_id,name,fetched_at) VALUES ('p:m1',?,'m1','Người thử MKT','2027-01-01')").run(P);
+  for (const [i, note] of [`ĐỔI ${du(1, 1)}, giao trước 9h`, 'Khách quen', null].entries()) f.raw.prepare("UPDATE raw_pos_orders SET note=?,marketer_id='m1' WHERE id=?").run(note, f.don(30 + i, { ngay: '2027-01-10' }));
+  assert.deepEqual(await doc(), [`ĐỔI •••${ma(1, 1).slice(3)}, giao trước 9h`, 'Khách quen', 'null']);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 120000 }); const loi: unknown[] = []; t.mock.method(console, 'error', (...a: unknown[]) => { loi.push(a[0]); }); f.raw.exec('ALTER TABLE voucher_bo RENAME COLUMN dau TO dau_cu');
+  assert.deepEqual(await doc(), ['', '', 'null']); assert.equal(loi.length, 1);
 });
 
 void test('máy chủ PC trả tệp bộ đọc QR đúng kiểu wasm', () => {

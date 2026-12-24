@@ -11,13 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import type { DonXem, GuiQuyet, NenGoi, ToXem, TrangVoucher, ViecXem } from '@/lib/voucher/so-lieu';
 import type { KetQuaKiem, KetQuaPhat } from '@/lib/voucher/thao-tac';
 import type { TinhTrang, Tong } from '@/lib/voucher/trang-thai';
-import { duGo, laSoDon, tachMa } from '@/lib/voucher/vung-quet';
+import { laSoDon, mucGo, tachMa } from '@/lib/voucher/vung-quet';
 import { apiGet, apiJson } from './api-fetch';
 import { QuetVoucher } from './quet-ma';
 import { CountUp, EmptyState, ErrorBox, PageHeader, SkeletonKpis, StatusChip, dmy, scrollToEl, short, toast, vi, type Tone } from './ui-kit';
 import { useApi } from './use-api';
 import { useMediaQuery } from './use-media';
-import { ChonPos, KHOI, KetQua, O_NHAP, cauLoi, chep, useHangPhat, type HangPhat, type KetGoi } from './voucher-chung';
+import { ChonPos, KHOI, KetQua, O_NHAP, cauLoi, chep, keu, useHangPhat, type HangPhat, type KetGoi } from './voucher-chung';
 
 const ngayDu = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const phanTram = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -168,7 +168,9 @@ function TatCaMa({ t, loc, setLoc, gui }: { t: TrangVoucher; loc: Loc; setLoc: (
   );
 }
 function Dong({ x, t, mo, doi, gui }: { x: ToXem; t: TrangVoucher; mo: boolean; doi: () => void; gui: Gui }) {
-  const [lyDo, setLyDo] = useState(''), p = x.phat && !('an' in x.phat) ? x.phat : null, d = x.doi && !('an' in x.doi) ? x.doi : null;
+  const [lyDo, setLyDo] = useState(''), [dang, setDang] = useState(false), p = x.phat && !('an' in x.phat) ? x.phat : null, d = x.doi && !('an' in x.doi) ? x.doi : null;
+  /** Bấm đúp thì chỉ gửi một lần. */
+  const lam: Gui = async (...v) => { setDang(true); const r = await gui(...v); setDang(false); return r; };
   return (
     <li>
       <button type="button" aria-expanded={mo} onClick={doi} className={`flex w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-lg px-1 py-2.5 text-left text-[13px] text-ink-2 hover:bg-surface-2 lg:px-3 ${COT}`}>
@@ -188,13 +190,13 @@ function Dong({ x, t, mo, doi, gui }: { x: ToXem; t: TrangVoucher; mo: boolean; 
           {x.lyDo && <p><span className="text-ink-3">Lý do bỏ: </span>{x.lyDo}</p>}
           {(x.huyDuoc || x.moLai || (t.quyen.sua && x.tt !== 'doi')) && (
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              {x.moLai && <Button size="sm" variant="outline" onClick={() => void gui('/api/voucher/quyet', x.moLai, 'Đã mở lại mã. Bấm nhầm thì hoàn tác ở Cần xem, mục Đã xử lý gần đây.')}><Undo2 aria-hidden="true" />Gói này không có quà, mở lại mã</Button>}
-              {x.huyDuoc && <Button size="sm" variant="outline" onClick={() => void gui('/api/voucher/phat', { to: x.khoa, huy: true })}><Undo2 aria-hidden="true" />Gỡ khỏi đơn này</Button>}
-              {t.quyen.sua && x.tt === 'bo' && <Button size="sm" variant="outline" onClick={() => void gui('/api/voucher/bo', { action: 'mo_to', to: x.khoa }, `Đã mở lại tờ số ${x.stt}`)}>Mở lại tờ này</Button>}
+              {x.moLai && <Button size="sm" variant="outline" disabled={dang} onClick={() => void lam('/api/voucher/quyet', x.moLai, 'Đã mở lại mã. Bấm nhầm thì hoàn tác ở Cần xem, mục Đã xử lý gần đây.')}><Undo2 aria-hidden="true" />Gói này không có quà, mở lại mã</Button>}
+              {x.huyDuoc && <Button size="sm" variant="outline" disabled={dang} onClick={() => void lam('/api/voucher/phat', { to: x.khoa, huy: true })}><Undo2 aria-hidden="true" />Gỡ khỏi đơn này</Button>}
+              {t.quyen.sua && x.tt === 'bo' && <Button size="sm" variant="outline" disabled={dang} onClick={() => void lam('/api/voucher/bo', { action: 'mo_to', to: x.khoa }, `Đã mở lại tờ số ${x.stt}`)}>Mở lại tờ này</Button>}
               {t.quyen.sua && x.tt !== 'bo' && x.tt !== 'doi' && (
-                <form className="flex min-w-0 flex-1 basis-60 gap-2" onSubmit={(e) => { e.preventDefault(); void gui('/api/voucher/bo', { action: 'bo_to', to: x.khoa, lyDo }, `Đã bỏ tờ số ${x.stt}`); }}>
+                <form className="flex min-w-0 flex-1 basis-60 gap-2" onSubmit={(e) => { e.preventDefault(); void lam('/api/voucher/bo', { action: 'bo_to', to: x.khoa, lyDo }, `Đã bỏ tờ số ${x.stt}`); }}>
                   <input className="field !h-8" aria-label="Lý do bỏ tờ" placeholder="Lý do: in hỏng, mất tờ" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
-                  <Button type="submit" size="sm" variant="destructive">Bỏ tờ</Button>
+                  <Button type="submit" size="sm" variant="destructive" disabled={dang}>Bỏ tờ</Button>
                 </form>
               )}
             </div>
@@ -308,57 +310,108 @@ function HinhTo() {
   );
 }
 
+/** Ô mã của phần Phát: đóng cửa sổ quét thì con trỏ về đây, súng quét tiếp được luôn. */
+const ID_O_MA = 'voucher-o-ma';
 function PhatCho({ t, dau, hang, gui, maSan, quet }: { t: TrangVoucher; dau: readonly string[]; hang: HangPhat; gui: Gui; maSan: string; quet: () => void }) {
-  const [ma, setMa] = useState(maSan), [don, setDon] = useState(''), oMa = useRef<HTMLInputElement>(null), oDon = useRef<HTMLInputElement>(null);
+  const [ma, setMa] = useState(maSan), [don, setDon] = useState(''), oMa = useRef<HTMLInputElement>(null), oDon = useRef<HTMLInputElement>(null), tay = useRef(false);
+  /** Súng đang quét thứ nào trước, theo gói vừa xong; `dang` = gói đang quét. `don` = số đơn vừa gửi. */
+  const nhip = useRef<{ vua: 'to' | 'don' | null; dang: 'to' | 'don' | null; don: string }>({ vua: null, dang: null, don: '' });
+  /** Sót nhịp: số đơn tới mà chưa có tờ, hay ngược lại. Khoá ô quét tới khi người gói bấm, không thì mọi gói sau lệch một đơn. */
+  const [sot, setSot] = useState<{ la: 'to' | 'don'; chu: string } | null>(null);
   const may = useMediaQuery('(pointer: fine)'), { chuaGhi, vua: ketVua, con, datNhanLai } = hang;
+  /** Bấm một nút xong thì con trỏ về ô mã, gói quét tiếp không rơi mất. Điện thoại thì thôi, kẻo bàn phím bật lên. */
+  const veO = () => { if (may) setTimeout(() => oMa.current?.focus({ preventScroll: true })); };
   useEffect(() => { if (maSan) oDon.current?.focus(); else if (may) oMa.current?.focus({ preventScroll: true }); }, [may, maSan]);
   /** Đưa một cặp chưa ghi được về hai ô và bôi đen ô phải sửa: lần quét sau đè lên, không nối đuôi vào chữ cũ. Đang gõ gói khác thì không đụng vào. */
-  const suaLai = useCallback((k: KetGoi) => {
+  const suaLai = (k: KetGoi) => {
     if (oMa.current?.value.trim() || oDon.current?.value.trim() || !oMa.current) return false;
     flushSync(() => { setMa(k.goi.ma); setDon(k.goi.don); });
-    if (k.kq.canSua) (k.kq.canSua === 'ma' ? oMa : oDon).current?.select();
+    (k.kq.canSua === 'don' || k.kq.chonPos ? oDon : oMa).current?.select();
     return true;
-  }, []);
-  useEffect(() => { datNhanLai(suaLai); return () => datNhanLai(null); }, [datNhanLai, suaLai]);
+  };
+  // Câu trả lời chỉ ra ô phải gõ lại thì đưa cặp đó về sẵn; rớt mạng thì đã có nút Gửi lại ở khung bên cạnh.
+  useEffect(() => { datNhanLai((k) => Boolean(k.kq.canSua || k.kq.chonPos) && suaLai(k)); return () => datNhanLai(null); });
   // Bấm Phát là cặp này vào hàng đợi và hai ô trống ngay: quét gói sau không phải chờ, câu trả lời về muộn không lẫn sang gói khác.
   const phat = () => {
+    if (sot) return;
     if (!ma.trim()) { oMa.current?.focus(); return; }
     if (!don.trim()) { oDon.current?.focus(); return; }
-    hang.phat({ ma, don });
+    hang.phat({ ma, don, tay: tay.current });
+    nhip.current = { vua: tay.current ? null : nhip.current.dang, dang: null, don: don.trim() };
     setMa(''); setDon(''); oMa.current?.focus({ preventScroll: true });
   };
-  /** Súng quét tờ khác khi con trỏ còn ở ô số đơn: chuyển mã về ô mã. */
-  const nhapDon = (v: string) => { const x = tachMa(v, dau); if (x) { setMa(x.ma); setDon(x.don); } else setDon(v); };
+  /** Súng quét tờ khác khi con trỏ còn ở ô số đơn: chuyển mã về ô mã. Tờ trước đó chưa có số đơn thì báo, đừng để mất im lặng. */
+  const nhapDon = (v: string) => {
+    const x = tachMa(v, dau);
+    if (!x) { setDon(v); return; }
+    if (ma.trim() && ma.trim().toUpperCase() !== x.ma.toUpperCase() && !x.don) { keu(); toast(`Tờ ${ma.trim()} chưa có số đơn. Quét lại gói đó sau.`, { kind: 'error', duration: 12000 }); }
+    setMa(x.ma); setDon(x.don);
+  };
+  /** Enter ở ô mã, là lúc súng quét xong một thứ. */
+  const xongMa = () => {
+    const chu = ma.trim(), co = don.trim(), n = nhip.current;
+    if (!laSoDon(ma)) {
+      if (n.vua === 'don' && chu) { keu(); setMa(''); setSot({ la: 'to', chu }); return; }
+      n.dang = 'to'; oDon.current?.focus();
+      return;
+    }
+    setMa('');
+    // Quét tờ trước, đơn sau mà số đơn lại tới khi chưa có tờ: súng đọc một số đơn hai lần thì bỏ qua, còn lại là sót một tờ.
+    if (n.vua === 'to' && !co) { if (chu !== n.don) { keu(); setSot({ la: 'don', chu }); } return; }
+    if (co && co !== chu) { keu(); toast(`Đơn ${co} chưa có tờ nào. Quét lại gói đó sau.`, { kind: 'error', duration: 12000 }); }
+    // Quét đơn trước tờ: số đơn sang ô của nó, con trỏ đợi mã.
+    n.dang = 'don'; setDon(chu);
+  };
+  const hetSot = (quetNot: boolean) => {
+    if (!sot) return;
+    // Quét nốt gói sót rồi thì chưa biết gói sau quét thứ nào trước: cho cả hai cách.
+    nhip.current = { ...nhip.current, dang: null, vua: quetNot ? null : nhip.current.vua };
+    if (quetNot) flushSync(() => { setSot(null); setMa(sot.la === 'to' ? sot.chu : ''); setDon(sot.la === 'don' ? sot.chu : ''); });
+    else flushSync(() => setSot(null));
+    (quetNot && sot.la === 'to' ? oDon : oMa).current?.focus({ preventScroll: true });
+  };
+  /** Bỏ thẻ chưa ghi; hai ô còn giữ đúng cặp đó thì xoá luôn. */
+  const boCap = (k: KetGoi) => { if (oMa.current?.value === k.goi.ma && oDon.current?.value === k.goi.don) { setMa(''); setDon(''); } };
   const vua = useMemo(() => { const m = new Map(t.to.map((x) => [x.khoa, x])); return t.vua.flatMap((k) => m.get(k) ?? []); }, [t]);
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
       <section className={`min-w-0 p-3.5 ${KHOI}`}>
         <h2 className="mb-2.5 text-[17px] font-bold text-ink">Bỏ voucher vào gói hàng</h2>
         <HinhTo />
+        {sot && (
+          <div className="mt-3">
+            <KetQua mau="xau" tieuDe={sot.la === 'don' ? `Đơn ${sot.chu} chưa có tờ nào` : `Tờ ${sot.chu} chưa có số đơn`} dong={[`Súng bỏ sót ${sot.la === 'don' ? 'tờ' : 'số đơn'} của gói này. Hai ô quét đang khoá để các gói sau không bị ghi lệch đơn.`]}>
+              <Button size="sm" onClick={() => hetSot(true)}>{sot.la === 'don' ? 'Quét tờ cho đơn này' : 'Quét số đơn cho tờ này'}</Button>
+              <Button size="sm" variant="outline" onClick={() => hetSot(false)}>Bỏ qua, quét gói sau</Button>
+            </KetQua>
+          </div>
+        )}
         <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); phat(); }}>
           <label className="grid gap-1 text-sm font-semibold text-ink">Mã voucher, gõ 6 ký tự cuối là đủ
-            <input ref={oMa} className={O_NHAP} value={ma} onChange={(e) => setMa(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" placeholder="6 ký tự cuối, in ở mặt trước"
+            <input ref={oMa} id={ID_O_MA} readOnly={!!sot} className={O_NHAP} value={ma} onChange={(e) => setMa(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="next" placeholder="6 ký tự cuối, in ở mặt trước"
               onKeyDown={(e) => {
-                if (e.key !== 'Enter' || (don.trim() && !laSoDon(ma))) return;
+                if (e.key !== 'Enter') return;
+                if (sot) { e.preventDefault(); keu(); return; }
+                if (don.trim() && !laSoDon(ma)) return;
                 e.preventDefault();
-                // Quét đơn trước tờ: số đơn sang ô của nó, con trỏ đợi mã.
-                if (laSoDon(ma)) { setDon(ma.trim()); setMa(''); } else oDon.current?.focus();
+                xongMa();
               }} />
           </label>
           <label className="grid gap-1 text-sm font-semibold text-ink">Số đơn Pancake của gói hàng
-            <input ref={oDon} className={O_NHAP} value={don} onChange={(e) => nhapDon(e.target.value)} inputMode="numeric" autoComplete="off" enterKeyHint="send" placeholder="Số đơn in trên phiếu" />
+            <input ref={oDon} readOnly={!!sot} className={O_NHAP} value={don} onChange={(e) => nhapDon(e.target.value)} inputMode="numeric" autoComplete="off" enterKeyHint="send" placeholder="Số đơn in trên phiếu" />
           </label>
-          <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11">Phát tờ này</Button><Button type="button" variant="outline" className="h-11" onClick={quet}><ScanLine aria-hidden="true" />Quét bằng camera</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="submit" className="h-11" onClick={(e) => { tay.current = e.detail > 0; }}>Phát tờ này</Button><Button type="button" variant="outline" className="h-11" onClick={quet}><ScanLine aria-hidden="true" />Quét bằng camera</Button></div>
         </form>
         <p className="mt-3 text-[13px] leading-snug text-ink-3">Tên, số điện thoại khách web tự lấy từ đơn, không phải ghi tay cuống lưu. Có súng quét thì quét QR ở mặt sau rồi quét mã đơn, sang gói sau quét tiếp luôn.</p>
         <p className="mt-1.5 text-[13px] leading-snug text-ink-3">Người gói không có tài khoản web thì ghi <b className="text-ink-2">KÈM + mã</b> vào ghi chú đơn trên Pancake, khoảng 5 phút sau web tự nhận.</p>
       </section>
       <div className="grid min-w-0 gap-3">
         {chuaGhi.map((k) => (
-          <KetQua key={k.id} mau={k.kq.mau === 'thuong' ? 'luu_y' : k.kq.mau} tieuDe={k.kq.tieuDe} dong={[`Chưa ghi: tờ ${k.goi.ma.trim()}, đơn ${k.goi.don.trim()}`, ...k.kq.dong]}>
-            {k.kq.chonPos && <ChonPos ds={k.kq.chonPos} khoa={con > 0} chon={(pos) => { if (oMa.current?.value === k.goi.ma && oDon.current?.value === k.goi.don) { setMa(''); setDon(''); } hang.phat({ ...k.goi, pos }); }} />}
+          <KetQua key={k.id} mau={k.kq.mau === 'thuong' ? 'luu_y' : k.kq.mau} tieuDe={k.kq.tieuDe} dong={[`${k.kq.chuaRo ? 'Chưa rõ đã ghi hay chưa' : 'Chưa ghi'}: tờ ${k.goi.ma.trim()}, đơn ${k.goi.don.trim()}`, ...(k.kq.chuaRo ? ['Bấm Gửi lại, web không ghi hai lần.'] : k.kq.dong)]}>
+            {k.kq.chonPos && <ChonPos ds={k.kq.chonPos} khoa={con > 0} chon={(pos) => { boCap(k); hang.phat({ ...k.goi, pos }); veO(); }} />}
+            {!k.kq.chonPos && !k.kq.canSua && <Button size="sm" variant="outline" disabled={con > 0} onClick={() => { boCap(k); hang.phat(k.goi); veO(); }}>Gửi lại</Button>}
             <Button size="sm" variant="outline" onClick={() => { if (!suaLai(k) && !(oMa.current?.value === k.goi.ma && oDon.current?.value === k.goi.don)) toast('Ghi xong gói đang gõ đã, rồi bấm Sửa lại.'); }}>Sửa lại</Button>
-            <Button size="sm" variant="ghost" onClick={() => hang.boQua(k.id)}>Bỏ qua</Button>
+            <Button size="sm" variant="ghost" onClick={() => { boCap(k); hang.boQua(k.id); veO(); }}>Bỏ qua</Button>
           </KetQua>
         ))}
         {con > 0 ? <KetQua mau="thuong" tieuDe={con > 1 ? `Đang ghi ${vi.format(con)} tờ…` : 'Đang ghi…'} dong={['Quét gói sau luôn cũng được, web ghi lần lượt.']} />
@@ -371,7 +424,7 @@ function PhatCho({ t, dau, hang, gui, maSan, quet }: { t: TrangVoucher; dau: rea
             {vua.map((x) => (
               <li key={x.khoa} className={`flex items-center justify-between gap-3 py-2.5 ${VACH}`} style={{ '--v': '#8CC94A' } as React.CSSProperties}>
                 <div className="min-w-0"><b className="tracking-[.02em] text-ink">{x.ma}</b><p className="text-[13px] leading-snug text-ink-3">{x.phat && !('an' in x.phat) ? `Đơn ${x.phat.so} · ${x.phat.khach}${x.phat.sdt ? ` · ${x.phat.sdt}` : ''}` : 'Đơn ngoài phạm vi của bạn'}</p></div>
-                {x.huyDuoc && <Button size="sm" variant="outline" onClick={() => { hang.xoaVua(); void gui('/api/voucher/phat', { to: x.khoa, huy: true }); }}>Hoàn tác</Button>}
+                {x.huyDuoc && <Button size="sm" variant="outline" onClick={() => { hang.xoaVua(); void gui('/api/voucher/phat', { to: x.khoa, huy: true }); veO(); }}>Hoàn tác</Button>}
               </li>
             ))}
           </ul>
@@ -384,9 +437,10 @@ function PhatCho({ t, dau, hang, gui, maSan, quet }: { t: TrangVoucher; dau: rea
 // ----- Đổi quà -----
 
 function KiemMa({ dau, phat }: { dau: readonly string[]; phat: (ma: string) => void }) {
-  const [q, setQ] = useState(''), [lan, setLan] = useState(0), [ket, setKet] = useState<{ q: string; lan: number; kq: KetQuaKiem; hong: boolean } | null>(null);
+  const [q, setQ] = useState(''), [lan, setLan] = useState(0), [bam, setBam] = useState(''), [ket, setKet] = useState<{ q: string; lan: number; kq: KetQuaKiem; hong: boolean } | null>(null);
   // Câu trả lời của chữ đang gõ; gõ tiếp là câu cũ tự biến mất.
-  const kq = ket?.q === q && ket.lan === lan ? ket.kq : null, du = duGo(q, dau);
+  // Chữ có dấu là bộ gõ tiếng Việt đang gộp phím: chỉ người gõ biết đã đủ mã chưa, nên đợi bấm Enter hoặc nút Kiểm.
+  const kq = ket?.q === q && ket.lan === lan ? ket.kq : null, muc = mucGo(q, dau), du = muc === 2 || (muc === 1 && bam === q);
   useEffect(() => {
     if (!du) return;
     const c = new AbortController(), tra = (kq: KetQuaKiem, hong = false) => { if (!c.signal.aborted) setKet({ q, lan, kq, hong }); };
@@ -398,14 +452,15 @@ function KiemMa({ dau, phat }: { dau: readonly string[]; phat: (ma: string) => v
   return (
     <section className={`min-w-0 p-3.5 ${KHOI}`}>
       <h2 className="text-[17px] font-bold text-ink">Kiểm mã trước khi hứa với khách</h2>
-      <input className={`${O_NHAP} my-2.5`} aria-label="Mã voucher hoặc số điện thoại khách" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="6 ký tự cuối, hoặc số điện thoại khách" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className={`${O_NHAP} my-2.5`} aria-label="Mã voucher hoặc số điện thoại khách" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="6 ký tự cuối, hoặc số điện thoại khách" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') setBam(q); }} enterKeyHint="search" />
       {kq ? (
         <KetQua mau={kq.mau} tieuDe={kq.tieuDe} dong={kq.dong}>
           {kq.ghiChu && <Button size="sm" variant={kq.phatDuoc ? 'outline' : 'default'} onClick={() => void chep(kq.ghiChu!, 'Đã chép, dán vào ghi chú đơn Pancake')}><Copy aria-hidden="true" />Chép ghi chú đơn</Button>}
           {kq.phatDuoc && kq.ma && <Button size="sm" variant="outline" onClick={() => phat(kq.ma!)}>Đang gói hàng, phát tờ này</Button>}
           {ket?.hong && <Button size="sm" onClick={() => setLan(lan + 1)}><RotateCw aria-hidden="true" />Kiểm lại</Button>}
         </KetQua>
-      ) : <output className="block rounded-2xl bg-surface-2 p-3.5 text-[13px] leading-snug text-ink-3">{du ? 'Đang kiểm…' : 'Khách làm mất tờ vẫn tra được bằng số điện thoại.'}</output>}
+      ) : muc === 1 && !du ? <KetQua mau="thuong" tieuDe="Gõ xong thì bấm Kiểm" dong={['Bộ gõ tiếng Việt đang bật nên chữ có dấu, web vẫn đọc được mã.']}><Button size="sm" onClick={() => setBam(q)}>Kiểm</Button></KetQua>
+        : <output className="block rounded-2xl bg-surface-2 p-3.5 text-[13px] leading-snug text-ink-3">{du ? 'Đang kiểm…' : 'Khách làm mất tờ vẫn tra được bằng số điện thoại.'}</output>}
     </section>
   );
 }
@@ -464,7 +519,7 @@ export function VoucherView() {
       {chon === 'ql' && <QuanLy t={data} gui={gui} />}
       {chon === 'phat' && <PhatCho key={maSan} t={data} dau={dau} hang={hang} gui={gui} maSan={maSan} quet={() => setQuet(true)} />}
       {chon === 'doi' && <DoiQua dau={dau} phat={moPhat} />}
-      {quet && <QuetVoucher dau={dau} dong={() => setQuet(false)} xong={reload} />}
+      {quet && <QuetVoucher dau={dau} dong={() => setQuet(false)} xong={reload} veO={ID_O_MA} />}
     </div>
   );
 }
