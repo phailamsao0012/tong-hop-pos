@@ -110,9 +110,11 @@ struct MarketingView: View {
     @State private var ownPeriod: Period
     /// S10.4: POS dùng chung toàn app (`nav.pos`), đổi ở Marketing thì mọi màn đổi theo và ngược lại.
     @State private var ownPos: String
-    init(period: Period? = nil, pos: String = "", initialPage: String? = nil) {
+    /// Bản 27: mở từ một dòng thẻ báo cáo Marketing (marketer, team, sản phẩm) thì đặt sẵn bộ lọc đó.
+    init(period: Period? = nil, pos: String = "", initialPage: String? = nil, marketerId: String? = nil, teamId: String? = nil, product: String? = nil) {
         _ownPeriod = State(initialValue: period ?? NavMemory.period)
         _ownPos = State(initialValue: pos)
+        _marketerId = State(initialValue: marketerId); _teamId = State(initialValue: teamId); _product = State(initialValue: product)
         if initialPage == "rank" || initialPage == "people" {
             _detailTab = State(initialValue: .people)
         }

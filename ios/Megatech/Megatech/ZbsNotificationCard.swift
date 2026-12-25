@@ -386,6 +386,10 @@ enum ZbsActionRouter {
             applyRootTabFilterIfNeeded(targetPeriod: requestedPeriod, targetPos: requestedPos, nav: nav)
             nav.main = .overview
             nav.overviewPath = [.dept(.mkt, period: nav.period, pos: nav.pos, product: nav.product)]
+        case "trong-ca", "shift":
+            // Bản 27: trang Điều hành trong ca (ca hiện tại, hôm nay), cùng nguồn API.shift với thẻ.
+            nav.main = .overview
+            nav.overviewPath = [.page("shift")]
         case "viec":
             // C6: mở phòng Bot Nhắc việc trong tab Tin nhắn; chưa có phòng thì trang báo một câu.
             if let room = ChatStore.shared.rooms.first(where: { $0.bot == "viec" }) {

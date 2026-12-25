@@ -437,8 +437,7 @@ struct BaoCaoDestination: View {
                 if let appNav {
                     // Chữ Quay lại ghi đúng mục đang đứng ("Tin nhắn"), không phải "Tổng quan".
                     local.tab = appNav.tab
-                    local.product = appNav.product
-                    local.hrUnit = appNav.hrUnit
+                    // Bản 27: số của thẻ là mọi nhóm đơn, mọi team: không mang nhóm đơn / team con đang chọn của app vào trang.
                 }
             }
     }
@@ -458,7 +457,7 @@ struct BaoCaoDestination: View {
             let dept = q["dept"] == "cskh" ? "cskh" : "sale"
             let team = q["team"] ?? ""
             ScrollView {
-                StaffTableBlock(team: dept, by: dept == "cskh" ? "care" : "seller", period: p, pos: pos, product: "all",
+                StaffTableBlock(team: dept, by: "seller", period: p, pos: pos, product: "all",
                                 hrTeam: team.isEmpty ? nil : HrUnit(id: team, name: Self.personName(title), dept: dept))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -477,18 +476,31 @@ struct BaoCaoDestination: View {
             }
         case "cskh":
             DeptDestination(dept: .cskh, period: p, pos: pos)
+        case "mkt", "marketing" where !(q["team"] ?? "").isEmpty || !(q["marketer"] ?? "").isEmpty || q["sp"] != nil:
+            // Bản 27: dòng team / marketer / sản phẩm của thẻ Marketing mở trang đặt sẵn đúng bộ lọc đó.
+            DeptPage(title: "Marketing") {
+                MarketingView(period: p, pos: pos, marketerId: q["marketer"].flatMap { $0.isEmpty ? nil : $0 },
+                              teamId: q["team"].flatMap { $0.isEmpty ? nil : $0 }, product: q["sp"])
+            }
         case "mkt", "marketing":
             DeptDestination(dept: .mkt, period: p, pos: pos)
         case "van-don", "ops":
             DeptDestination(dept: .vandon, period: p, pos: pos)
+        case "nhan-vien" where q["dept"] == "mkt":
+            // Bản 27: marketer không bán hàng: mở Marketing lọc đúng marketer (trang nhân viên chỉ có số bán hàng).
+            DeptPage(title: Self.personName(title).isEmpty ? "Marketing" : Self.personName(title)) {
+                MarketingView(period: p, pos: pos, initialPage: "people", marketerId: q["id"])
+            }
         case "nhan-vien":
             let dept = q["dept"] ?? ""
             StaffDetailView(query: StaffDetailQuery(period: p, pos: pos, team: ["sale", "cskh"].contains(dept) ? dept : "all", product: "all",
                                                     hrTeam: nil, sellerId: q["id"] ?? "", name: Self.personName(title), department: dept))
         case "don":
             let group = q["group"] ?? ""
+            // Bản 27: link có `dem` (vd. chot-don-cu) thì gửi kèm, như bảng A.
             OrderListView(query: OrderQuery(start: r.0, end: r.1, posIds: pos.isEmpty ? [] : [pos], group: group,
-                                            basis: q["basis"] ?? "created", title: BaoCaoLink.orderTitle(group: group, fallback: title),
+                                            basis: q["basis"] ?? "created", dem: q["dem"].flatMap { $0.isEmpty ? nil : $0 },
+                                            title: BaoCaoLink.orderTitle(group: group, fallback: title),
                                             team: ["sale", "cskh"].contains(q["team"] ?? "") ? (q["team"] ?? "all") : "all"))
         case "hang":
             CarrierDetailView(query: CarrierDetailQuery(carrier: q["ma"] ?? "", start: r.0, end: r.1, posIds: pos.isEmpty ? [] : [pos]))

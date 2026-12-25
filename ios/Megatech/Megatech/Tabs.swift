@@ -886,15 +886,16 @@ struct AlertsPage: View {
                 let low = r < 40
                 list.append(ZbsCardData(
                     senderTag: low ? "Bot Cảnh báo" : "Bot Báo cáo ca",
-                    title: low ? "Tỉ lệ chốt Sale dưới 40%" : "Báo cáo điều hành trong ca",
+                    title: low ? "Tỉ lệ chốt trong ca dưới 40%" : "Báo cáo điều hành trong ca",
                     intro: low ? "Tỉ lệ chốt trong ca đang thấp hơn ngưỡng chuẩn 40%." : "Tổng hợp nhịp chốt đơn từ đầu ca hôm nay.",
                     rows: [
                         ZbsCardRowItem(label: "Tỉ lệ chốt", value: Fmt.pct(r), alert: low),
                         ZbsCardRowItem(label: "Số đã nhận", value: "\(Fmt.int(shiftReceived)) số"),
                         ZbsCardRowItem(label: "Đơn chốt", value: "\(Fmt.int(shiftClosed)) đơn"),
                     ],
-                    primaryTitle: "Xem bộ phận Sale",
-                    primaryAction: "app://sale?period=today",
+                    // Bản 27: số của thẻ là số Trong ca (ca hiện tại, cả Sale và CSKH): mở đúng trang Điều hành trong ca.
+                    primaryTitle: "Xem điều hành trong ca",
+                    primaryAction: "app://trong-ca",
                     secondaryTitle: "Xem chi tiết",
                     secondaryAction: "app://overview?period=today",
                     timeText: nowHm
@@ -2089,12 +2090,12 @@ enum DebugTour {
                     }),
                     ("s3b-danh-sach-don-dvvc", {
                         nav.main = .ops
-                        nav.ordersPath = [.orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", title: "Đơn xuất đi trong tháng"))]
+                        nav.ordersPath = [.orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn xuất đi trong tháng"))]
                     }),
                     ("s4-chi-tiet-don-substatus", {
                         nav.main = .ops
                         nav.ordersPath = [
-                            .orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", title: "Đơn xuất đi")),
+                            .orders(OrderQuery(start: VNDate.monthStart(), end: VNDate.string(.now), group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn xuất đi")),
                             .order("mgt-apex:MT90102")
                         ]
                     }),
