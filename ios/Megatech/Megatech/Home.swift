@@ -373,6 +373,8 @@ struct CenterBlocks: View {
     @State private var shift: API.Shift?
     @State private var pipeline: API.Pipeline?
     @State private var customers: API.CustomerPage?
+    /// POS của số khách đang hiện.
+    @State private var customersPos = ""
     @State private var repurchase: API.Repurchase?
     @State private var batches: API.Batches?
     @State private var targets: API.Targets?
@@ -439,7 +441,13 @@ struct CenterBlocks: View {
     #endif
     private func q(_ group: String, _ basis: String, _ title: String, posIds: [String]? = nil) -> Route {
         let o = OrderQuery(start: r.0, end: r.1, posIds: posIds ?? self.posIds, group: group, basis: basis, title: title, team: team, product: product)
-        return .orders(group == "closed" ? o.theoTongQuan() : o) // Bản 26 phần 4: đơn chốt theo ngày tạo
+        // Bản 26/27 (bảng A): nhóm trạng thái theo ngày tạo là dem=tong-quan; mọi đơn tạo là dem=don-tao.
+        guard basis == "created" else { return .orders(o) }
+        return .orders(group.isEmpty ? o.theoTongQuan("don-tao") : o.theoTongQuan())
+    }
+    /// Bản 27: ô Vận đơn ở Tổng quan (số theo giờ vào Chờ xác nhận): lọc theo mã trạng thái, không gửi nhóm.
+    private func vd(_ ma: [String]?, _ title: String) -> Route {
+        .orders(OrderQuery(start: r.0, end: r.1, posIds: posIds, title: title, team: team, product: product).vaoChoXn(ma))
     }
     @State private var staffGroup = "top"
     @AppStorage("thp_hide_money") private var hideMoney = false
@@ -526,8 +534,8 @@ struct CenterBlocks: View {
                 Panel {
                     HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Vận đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
-                    Text("Chốt → xuất đi → đã nhận · theo giờ chốt trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
-                    NavigationLink(value: q("closed", "created", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
+                    Text("Vào Chờ xác nhận → xuất đi → đã nhận · theo giờ vào Chờ xác nhận trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
+                    NavigationLink(value: vd(OrderQuery.maDaChot, "Đơn vào Chờ xác nhận")) { FunnelLine(label: "Đơn vào Chờ xác nhận", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
                     NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.bam)
                     NavigationLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.bam)
                     ViewThatFits(in: .horizontal) {
@@ -582,12 +590,12 @@ struct CenterBlocks: View {
                     if applied != nil { Text("Khách hàng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Toàn bộ lịch sử · bấm một ô để mở trang tương ứng").font(.footnote).foregroundStyle(Color.inkSoft)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                        NavigationLink(value: Route.page("customers")) { MiniCell(label: "Tổng khách", value: Fmt.int(g["total"] ?? 0)) }
-                        NavigationLink(value: Route.page("customers")) { MiniCell(label: "Hoạt động 30 ngày", value: Fmt.int(seg["active"] ?? 0)) }
-                        NavigationLink(value: Route.page("customers")) { MiniCell(label: "Thân thiết", value: Fmt.int(seg["loyal"] ?? 0)) }
-                        NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Nguy cơ rời bỏ", value: Fmt.int(seg["risk"] ?? 0)) }
-                        NavigationLink(value: Route.page("dormant")) { MiniCell(label: "Lâu chưa mua (>90)", value: Fmt.int(seg["dormant"] ?? 0)) }
-                        NavigationLink(value: Route.page("customers")) { MiniCell(label: "Tổng chi tiêu", value: hideMoney ? "•••" : Fmt.shortMoney(seg["ltvTotal"] ?? 0)) }
+                        NavigationLink(value: Route.page("khach:tong")) { MiniCell(label: "Tổng khách", value: Fmt.int(g["total"] ?? 0)) }
+                        NavigationLink(value: Route.page("khach:active")) { MiniCell(label: "Hoạt động 30 ngày", value: Fmt.int(seg["active"] ?? 0)) }
+                        NavigationLink(value: Route.page("khach:loyal")) { MiniCell(label: "Thân thiết", value: Fmt.int(seg["loyal"] ?? 0)) }
+                        NavigationLink(value: Route.page("dormant-60")) { MiniCell(label: "Nguy cơ rời bỏ", value: Fmt.int(seg["risk"] ?? 0)) }
+                        NavigationLink(value: Route.page("dormant-90")) { MiniCell(label: "Lâu chưa mua (>90)", value: Fmt.int(seg["dormant"] ?? 0)) }
+                        NavigationLink(value: Route.page("khach:spend")) { MiniCell(label: "Tổng chi tiêu", value: hideMoney ? "•••" : Fmt.shortMoney(seg["ltvTotal"] ?? 0)) }
                     }.buttonStyle(.bam)
                 }
                 Panel {
@@ -599,7 +607,7 @@ struct CenterBlocks: View {
                     let maxV = max(1, buckets.map { g[$0.0] ?? 0 }.max() ?? 1)
                     ForEach(buckets, id: \.0) { k, label in
                         let n = g[k] ?? 0, net = c.groupNets?[k]
-                        NavigationLink(value: Route.page("dormant")) {
+                        NavigationLink(value: Route.page("khach:\(k)")) {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack { Text(label).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink); Spacer(); VStack(alignment: .trailing, spacing: 0) { Text(Fmt.int(n)).font(.footnote.weight(.bold)).monospacedDigit(); Text("\(Fmt.pct0(n / buyers * 100)) khách đã mua").font(.caption).foregroundStyle(Color.inkSoft) } }
                                 Bar(value: n / maxV, tint: dormantTone(k), height: 5)
@@ -663,23 +671,27 @@ struct CenterBlocks: View {
         let goal = (targets?.items ?? []).filter { $0.scope == "pos" && (pos.isEmpty || $0.refId == pos) }.reduce(0.0) { $0 + $1.revenue }
         let ym = String(r.1.prefix(7))
         let day = Double(Int(r.1.suffix(2)) ?? 1), dim = Double(Int(VNDate.monthEnd(ym).suffix(2)) ?? 30)
-        let pct = goal > 0 ? t.closedNet / goal * 100 : nil
-        return NavigationLink(value: Route.page("cskh-kpi")) {
+        // Bản 27: số đạt chỉ so được với mục tiêu tháng khi đang xem Tháng này / Tháng trước; kỳ khác hiện "—" (như DeptProgressCard).
+        let thang = period == .month || period == .last
+        let pct = goal > 0 && thang ? t.closedNet / goal * 100 : nil
+        return NavigationLink(value: Route.overviewPos(pos)) {
             VStack(alignment: .leading, spacing: MT.cellGap) {
                 HStack {
                     Text("Mục tiêu tháng · POS").mtFont(.cardHeader).foregroundStyle(Palette.ink)
                     Spacer(minLength: 6)
-                    HStack(spacing: 2) { Text("Xem KPI"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
+                    HStack(spacing: 2) { Text("Theo POS"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
                         .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Đã đạt / Mục tiêu").mtFont(.caption).foregroundStyle(Palette.muted)
                         Spacer(minLength: 6)
-                        Text(goal > 0 ? "\(money(t.closedNet)) / \(money(goal)) (\(Fmt.pct0(pct)))" : "\(money(t.closedNet)) / —")
+                        Text(!thang ? (goal > 0 ? "— / \(money(goal))" : "— / —") : goal > 0 ? "\(money(t.closedNet)) / \(money(goal)) (\(Fmt.pct0(pct)))" : "\(money(t.closedNet)) / —")
                             .mtFont(.body).fontWeight(.bold).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    if goal > 0 {
+                    if goal > 0, !thang {
+                        Text("Chọn kỳ Tháng này để xem số đã đạt so với mục tiêu tháng.").mtFont(.caption).foregroundStyle(Palette.muted)
+                    } else if goal > 0 {
                         Bar(value: t.closedNet / goal, tint: Palette.accent, height: 7)
                         Text("Mốc cần đạt tới hôm nay: \(money(goal * day / dim))").mtFont(.caption).foregroundStyle(Palette.muted)
                     } else {
@@ -711,10 +723,10 @@ struct CenterBlocks: View {
         .heroSurface()
     }
     @ViewBuilder private func pipelinePills(_ total: [String: API.Bucket]) -> some View {
-        NavigationLink(value: q("shipping", "confirmed", "Đang giao")) { StatusPill(name: "Đang giao \(Fmt.int(total["shipping"]?.orders ?? 0))", code: 2) }
+        NavigationLink(value: vd(["2"], "Đang giao")) { StatusPill(name: "Đang giao \(Fmt.int(total["shipping"]?.orders ?? 0))", code: 2) }
         NavigationLink(value: q("returned", "confirmed", "Hoàn")) { StatusPill(name: "Hoàn \(Fmt.int(total["returned"]?.orders ?? 0))", code: 4) }
-        NavigationLink(value: q("cancelled", "confirmed", "Hủy sau chốt")) { StatusPill(name: "Hủy \(Fmt.int(total["cancelled"]?.orders ?? 0))", code: 6) }
-        NavigationLink(value: q("processing", "confirmed", "Chưa xuất kho")) { StatusPill(name: "Chưa xuất \(Fmt.int(total["processing"]?.orders ?? 0))", code: 0) }
+        NavigationLink(value: vd(["6"], "Hủy")) { StatusPill(name: "Hủy \(Fmt.int(total["cancelled"]?.orders ?? 0))", code: 6) }
+        NavigationLink(value: vd(OrderQuery.maChuaXuat, "Chưa xuất kho")) { StatusPill(name: "Chưa xuất \(Fmt.int(total["processing"]?.orders ?? 0))", code: 0) }
     }
     private func byDay(_ s: [API.SeriesRow]) -> [(String, Double)] { var m: [String: Double] = [:]; for x in s { m[x.bucket, default: 0] += x.closedNet }; return m.keys.sorted().map { ($0, m[$0]!) } }
     /// Điểm biểu đồ trong kỳ: nhãn "01/11" thay "2026-11-01" (khung 03, 04); khoá không phải ngày thì giữ nguyên.
@@ -733,7 +745,9 @@ struct CenterBlocks: View {
         loading = true; defer { if g == gen { loading = false } }
         let r = self.r, ids = posIds, tm = team, prod = product, unit = applied
         let today = VNDate.string(.now), trendStart = VNDate.string(VNDate.add(-29)), month = String(r.1.prefix(7))
-        let wantCustomers = customers == nil
+        // Bản 27: khối Khách hàng tải lại khi đổi POS hay kéo làm mới (trước giữ số mọi POS sau khi chọn POS khác).
+        if customersPos != pos { customers = nil }
+        let wantCustomers = customers == nil || force
         let trace = LoadTrace("trung-tam", requests: wantCustomers ? 8 : 7)
         let newFilter = dataKey != k
         teamError = nil
@@ -781,7 +795,7 @@ struct CenterBlocks: View {
                 case .pipeline(let x): take(x) { pipeline = $0 }
                 case .targets(let x): take(x) { targets = $0 }
                 case .trend(let x): take(x) { trend = teamError == nil ? $0 : nil }
-                case .customers(let x): take(x) { customers = $0 }
+                case .customers(let x): take(x) { customers = $0 }; if case .success? = x { customersPos = ids.first ?? "" }
                 case .repurchase(let x): take(x) { repurchase = $0 }
                 case .batches(let x): take(x) { batches = $0 }
                 }

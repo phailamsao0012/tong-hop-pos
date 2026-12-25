@@ -1783,8 +1783,10 @@ enum API {
         var id: String { posId + ":" + phone }
     }
     struct CustomerPage: Decodable { let page: Int; let hasMore: Bool; let total: Double; let segments: [String: Double]?; let groups: [String: Double]?; let groupNets: [String: Double]?; let customers: [CustomerRow] }
-    static func customers(segment: String, sort: String, q: String, page: Int, size: Int = 50, posIds: [String] = []) async throws -> CustomerPage {
-        try await request("/api/reports/customers?posIds=\(posIds.map(encodeParam).joined(separator: ","))&segment=\(encodeParam(segment))&sort=\(encodeParam(sort))&q=\(encodeParam(q))&page=\(page)&size=\(size)")
+    static func customers(segment: String, sort: String, q: String, page: Int, size: Int = 50, posIds: [String] = [], group: String? = nil) async throws -> CustomerPage {
+        // Bản 27: group (30-45, 46-60, 61-90, 90+, active) luôn mã hoá: "90+" không mã hoá thì máy chủ bỏ bộ lọc.
+        let g = group.map { "&group=\(encodeParam($0))" } ?? ""
+        return try await request("/api/reports/customers?posIds=\(posIds.map(encodeParam).joined(separator: ","))&segment=\(encodeParam(segment))&sort=\(encodeParam(sort))&q=\(encodeParam(q))&page=\(page)&size=\(size)\(g)")
     }
     /// Ô tìm Hồ sơ khách (kế hoạch 1.5): tìm trong bảng khách theo SĐT đã chuẩn hóa hoặc tên, tối đa 20 dòng, không lọc ngày.
     static func customerSearch(_ q: String, posIds: [String]) async throws -> CustomerPage {

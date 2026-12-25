@@ -48,6 +48,7 @@ struct TheDoanhThuCongTy: View {
     /// Tăng mỗi lượt kéo xuống tải lại.
     var lamMoi = 0
     @Environment(AuthModel.self) private var auth
+    @Environment(AppNav.self) private var nav: AppNav?
     @State private var ref: SoKhoa<API.PancakeRef>?
     @State private var duong: SoKhoa<([Double], [Double])>?
     @State private var loiKhoa: String?
@@ -120,7 +121,7 @@ struct TheDoanhThuCongTy: View {
         func o(_ d: CompanyDept, _ v: Double?) -> TheXanhO {
             let text = "\(d.title) \(v.map { Fmt.shortMoney($0) } ?? "…")"
             return TheXanhO(icon: d == .sale ? "so_phone_calling_rounded" : "so_headphones_round_sound", text: text,
-                            route: d.canOpen(auth.me) ? Route.dept(d, period: period, pos: pos) : nil,
+                            route: d.canOpen(auth.me) ? Route.dept(d, period: period, pos: pos, product: nav?.product ?? "all") : nil,
                             label: "Doanh thu \(d.title) \(v.map { Fmt.shortMoney($0) } ?? "đang tải")")
         }
         return [o(.sale, s?.sale.net), o(.cskh, s?.cskh.net)]
@@ -400,9 +401,10 @@ struct BonTheBoPhan: View {
         case .cskh: return TheBoPhan(title: "CSKH", value: data.map { Fmt.shortMoney($0.cskh.net) } ?? "000 tr", icon: "so_headphones_round_sound",
                                      phu: data.flatMap { $0.cskh.orders > 0 ? "\(Fmt.int($0.cskh.orders)) đơn chốt" : nil })
         case .mkt:
-            let k = SoMkt.chon(mkt, data?.mkt)
+            // Bản 27: số mkt-analytics là mọi sản phẩm; đang chọn nhóm đơn thì dùng số của bảng chung (đã lọc nhóm), bỏ dòng "số new".
+            let k = SoMkt.chon(product == "all" ? mkt : nil, data?.mkt)
             return TheBoPhan(title: "MKT, \(k.nhan)", value: k.so.map { Fmt.shortMoney($0) } ?? "000 tr", icon: "so_megaphone",
-                                    phu: mkt.flatMap { $0.phones > 0 ? "\(Fmt.int($0.phones)) số new" : nil })
+                                    phu: product == "all" ? mkt.flatMap { $0.phones > 0 ? "\(Fmt.int($0.phones)) số new" : nil } : nil)
         case .vandon: return TheBoPhan(title: "Đơn chuyển đi", value: data.map { Fmt.int($0.shipping.total.orders) } ?? "00", icon: "so_truck", money: false,
                                        phu: data.flatMap { $0.shipping.total.net > 0 ? "\(Fmt.shortMoney($0.shipping.total.net)) chuyển đi" : nil }, phuMoney: true)
         }

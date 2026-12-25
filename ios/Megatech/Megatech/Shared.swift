@@ -121,6 +121,21 @@ extension OrderQuery {
     func theoTongQuan(_ dem: String = "tong-quan") -> OrderQuery {
         var q = self; q.basis = "created"; q.dem = dem; return q
     }
+    /// Bản 27: đơn đang Chờ xác nhận (mã 17) tạo trong kỳ. Nhóm "unconfirmed" của máy chủ là đơn thiếu mốc xác nhận, không dùng.
+    static func choXacNhan(start: String, end: String, posIds: [String], title: String = "Đơn đang chờ xác nhận") -> OrderQuery {
+        var q = OrderQuery(start: start, end: end, posIds: posIds, basis: "created", title: title); q.locStatus = ["17"]; return q
+    }
+    /// Bản 27: mã "Chưa xuất kho" (Chờ xác nhận, Đã xác nhận, đóng hàng, chờ chuyển…), theo bảng A.
+    static let maChuaXuat = ["17", "1", "8", "9", "11", "12", "13", "20"]
+    /// Bản 27: số đếm theo lúc đơn vào Chờ xác nhận (Vận hành đơn theo giờ chốt, Vận đơn): `basis=confirmed&dem=vao-cho-xn`,
+    /// lọc theo mã trạng thái thay cho nhóm (nil = mọi trạng thái).
+    func vaoChoXn(_ ma: [String]?) -> OrderQuery {
+        var q = self; q.group = ""; q.basis = "confirmed"; q.dem = "vao-cho-xn"; q.locStatus = ma; return q
+    }
+    /// Bản 27: số theo ngày tạo lọc theo mã trạng thái (Vận hành đơn xem theo ngày tạo): `basis=created&dem=hanh-trinh`.
+    func hanhTrinh(_ ma: [String]?) -> OrderQuery {
+        var q = self; q.group = ""; q.basis = "created"; q.dem = "hanh-trinh"; q.locStatus = ma; return q
+    }
 }
 
 // MARK: Danh sách đơn có lọc

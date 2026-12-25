@@ -18,7 +18,11 @@ struct RawOrdersView: View {
     @State private var error: String?
     @Environment(SyncStatus.self) private var sync
     static let groups = [("", "Tất cả"), ("closed", "Đơn chốt"), ("unconfirmed", "Chờ xác nhận"), ("confirmed", "Đang xử lý"), ("shipping", "Đang giao"), ("delivered", "Hoàn thành"), ("returned", "Hoàn"), ("cancelled", "Đã hủy")]
-    private var query: OrderQuery { var x = OrderQuery(start: period.range.0, end: period.range.1, posIds: pos.isEmpty ? [] : [pos], group: group, title: "Đơn nguồn"); x.q = q; return x }
+    private var query: OrderQuery {
+        var x = OrderQuery(start: period.range.0, end: period.range.1, posIds: pos.isEmpty ? [] : [pos], group: group, title: "Đơn nguồn"); x.q = q
+        if group == "unconfirmed" { x.group = ""; x.locStatus = ["17"] }   // Bản 27: Chờ xác nhận = mã 17
+        return x
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -206,13 +210,18 @@ struct MonthlyView: View {
                     let rawPr = (t.groups["confirmed"]?.orders ?? 0) + (t.groups["shipping"]?.orders ?? 0) + (t.groups["new"]?.orders ?? 0)
                     let pr = t.orders >= (dl + rt + cn) ? max(rawPr, t.orders - dl - rt - cn) : rawPr
                     let shownTotalOrders = dl + pr + rt + cn
+                    // Bản 27: số đang xử lý gồm Mới, Chờ xác nhận, đã xác nhận, đóng hàng, đang giao: lọc theo mã, không theo nhóm.
+                    let dangXuLy: Route = {
+                        var o = OrderQuery(start: month.0, end: month.1, posIds: posIds, title: "Đơn đang xử lý").theoTongQuan()
+                        o.locStatus = ["0", "17", "1", "11", "20", "12", "13", "8", "9", "2"]; return .orders(o)
+                    }()
                     let pcts = Self.exactPercentages100([dl, pr, rt, cn])
                     NavigationLink(value: q("", "created", "Đơn tạo")) {
                         MTStatCell(label: "Tổng đơn hàng", value: Fmt.int(shownTotalOrders > 0 ? shownTotalOrders : t.orders), note: Fmt.delta(t.orders, p?.orders).map { "\($0) so với tháng trước" })
                     }.buttonStyle(MTPressStyle())
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MT.cellGap) {
                         NavigationLink(value: q("delivered", "created", "Đơn đã giao")) { SmallStat(icon: "truck.box.fill", tint: .good, label: "Đơn đã giao", value: Fmt.int(dl), pct: pcts?[0]) }
-                        NavigationLink(value: q("confirmed", "created", "Đơn đang xử lý")) { SmallStat(icon: "clock.fill", tint: .warn, label: "Đơn đang xử lý", value: Fmt.int(pr), pct: pcts?[1]) }
+                        NavigationLink(value: dangXuLy) { SmallStat(icon: "clock.fill", tint: .warn, label: "Đơn đang xử lý", value: Fmt.int(pr), pct: pcts?[1]) }
                         NavigationLink(value: q("returned", "created", "Đơn hoàn")) { SmallStat(icon: "arrow.uturn.backward.circle.fill", tint: Palette.mtRolePurpleInk, label: "Đơn hoàn", value: Fmt.int(rt), pct: pcts?[2]) }
                         NavigationLink(value: q("cancelled", "created", "Đơn hủy")) { SmallStat(icon: "ic_m_cancelled", tint: .bad, label: "Đơn hủy", value: Fmt.int(cn), pct: pcts?[3]) }
                     }.buttonStyle(.bam)
@@ -231,7 +240,7 @@ struct MonthlyView: View {
                         PosBreakdown(rows: data?.current.byPos ?? [], total: t.closedNet, pick: { posBinding.wrappedValue = $0 }, prev: data?.compare?.byPos ?? [])
                     }
                     PrimaryButton(title: "Xuất báo cáo", icon: "square.and.arrow.down") { share = true; API.logExport(view: "monthly", file: "Báo cáo \(month.2) (chữ)", rows: (data?.current.byPos ?? []).count) }
-                    HStack(alignment: .top, spacing: 8) { Ico("info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo giờ xác nhận lần đầu (như Pancake); đơn đã giao, đang xử lý, hoàn, hủy tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 14))
+                    HStack(alignment: .top, spacing: 8) { Ico("info.circle.fill").foregroundStyle(Color.mtBrandPrimary); VStack(alignment: .leading, spacing: 3) { Text("Ghi chú & Định nghĩa số liệu").mtFont(.body).foregroundStyle(Color.ink); Text("Doanh thu: tổng tiền hàng sau chiết khấu, chưa gồm phí vận chuyển. Đơn chốt tính theo ngày tạo đơn trong tháng; đơn đã giao, đang xử lý, hoàn, hủy cũng tính theo ngày tạo đơn trong tháng.").mtFont(.caption).foregroundStyle(Color.inkSoft) } }.padding(12).background(Color.mtBrandPrimary.opacity(0.08), in: .rect(cornerRadius: 14))
                     if let synced = data?.syncedAt { Text("Đồng bộ Pancake lúc \(Fmt.dateTime(synced))").font(.caption).foregroundStyle(Color.inkSoft).chuTrenNen() }
                 } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
             }.padding(16)
@@ -337,7 +346,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 // MARK: Báo cáo tùy chỉnh (ảnh 5.3)
 
-enum SeriesMetric: String, CaseIterable, Identifiable { case closedNet = "Doanh thu", closedOrders = "Số đơn hàng", orders = "Đơn tạo", delivered = "Giao thành công"; var id: String { rawValue }
+enum SeriesMetric: String, CaseIterable, Identifiable { case closedNet = "Doanh thu", closedOrders = "Đơn chốt", orders = "Đơn tạo", delivered = "Giao thành công"; var id: String { rawValue }
     func value(_ r: API.SeriesRow) -> Double { switch self { case .closedNet: return r.closedNet; case .closedOrders: return r.closedOrders; case .orders: return r.orders; case .delivered: return r.groups["delivered"]?.orders ?? 0 } }
     func total(_ t: API.Metrics) -> Double { switch self { case .closedNet: return t.closedNet; case .closedOrders: return t.closedOrders; case .orders: return t.orders; case .delivered: return t.groups["delivered"]?.orders ?? 0 } }
 }
@@ -488,19 +497,27 @@ struct CustomReportView: View {
     private func route(for label: String) -> Route? {
         if dim == "pos", let d = data {
             guard let row = d.current.byPos.first(where: { (PosBreakdown.short[$0.posId] ?? $0.posId) == label }) else { return nil }
-            return .orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: [row.posId], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: "created", dem: main == .orders || main == .delivered ? nil : "tong-quan", title: "\(main.rawValue) · \(label)"))
+            return .orders(cotDon(period.range.0, period.range.1, [row.posId], "\(main.rawValue) · \(label)"))
         }
         guard dim == "time", let d = data else { return nil }
         var m: [String: Double] = [:]; for r in d.current.series ?? [] { m[r.bucket, default: 0] += 1 }
         guard let b = m.keys.sorted().first(where: { (groupBy == "month" ? "T" + String($0.suffix(2)) : String($0.suffix(5))) == label }) else { return nil }
         let start = groupBy == "month" ? b + "-01" : b
         let end = groupBy == "day" ? b : groupBy == "week" ? VNDate.string(VNDate.add(6, to: VNDate.date(b) ?? .now)) : VNDate.monthEnd(b)
-        return .orders(OrderQuery(start: start, end: end, posIds: pos.map { [$0] } ?? [], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: "created", dem: main == .orders || main == .delivered ? nil : "tong-quan", title: main.rawValue))
+        // Bản 27: cột tuần / tháng kẹp trong kỳ đang xem (kỳ bắt đầu giữa tháng thì cột đầu không mở cả tháng).
+        return .orders(cotDon(max(start, period.range.0), min(end, period.range.1), pos.map { [$0] } ?? [], main.rawValue))
+    }
+    /// Bản 27 (bảng A): mọi chỉ số theo ngày tạo đơn. Doanh thu, Đơn chốt: nhóm closed, dem=tong-quan; Giao thành công: delivered,
+    /// dem=tong-quan; Đơn tạo: dem=don-tao, bỏ đơn Đã xoá (mã 7).
+    private func cotDon(_ start: String, _ end: String, _ posIds: [String], _ title: String) -> OrderQuery {
+        let o = OrderQuery(start: start, end: end, posIds: posIds, group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", title: title)
+        guard main == .orders else { return o.theoTongQuan() }
+        var t = o.theoTongQuan("don-tao"); t.locStatus = ["0"] + OrderQuery.maDaChot; return t
     }
     private func restore() {
         guard let s = UserDefaults.standard.dictionary(forKey: "thp_custom_report") else { return }
         if let ms = s["metrics"] as? [String] {
-            let parsed = ms.compactMap(SeriesMetric.init(rawValue:))
+            let parsed = ms.compactMap { SeriesMetric(rawValue: $0) ?? ($0 == "Số đơn hàng" ? .closedOrders : nil) }   // tên cũ trước bản 27
             if !parsed.isEmpty { metrics = parsed }
         }
         groupBy = s["groupBy"] as? String ?? groupBy; dim = s["dim"] as? String ?? dim; chart = s["chart"] as? String ?? chart

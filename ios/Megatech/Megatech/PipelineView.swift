@@ -22,7 +22,7 @@ struct PipelineView: View {
         ownPos = p
         nav?.pos = p
     }
-    @State private var basis = "confirmed"
+    @State private var basis = "created"   // Bản 27: mặc định theo ngày tạo, như số đơn chốt ở các trang khác
     @State private var data: API.Pipeline?
     @State private var loading = false
     @State private var error: String?
@@ -35,7 +35,7 @@ struct PipelineView: View {
 
     /// Gốc tab Đơn hàng: mở lại tab mà số chưa quá 60 giây thì không tải lại (kéo để làm mới thì luôn tải).
     @State private var fresh = Freshness()
-    private var mainKey: String { "\(period.khoa)|\(basis)|\(pos)" }
+    private var mainKey: String { "\(period.khoa)|\(basis)|\(pos)|\(product)" }
     private var hasSearchQuery: Bool { !typed.trimmingCharacters(in: .whitespaces).isEmpty }
 
     private struct StageBar: Identifiable {
@@ -43,17 +43,20 @@ struct PipelineView: View {
         let group: String
         let label: String
         let color: Color
+        /// Bản 27: có mã thì danh sách lọc theo mã trạng thái (bảng A), không gửi nhóm.
+        var ma: [String]? = nil
         var id: String { key }
     }
 
     private var chartStages: [StageBar] {
         var items: [StageBar] = []
         if basis == "created" {
-            items.append(StageBar(key: "unconfirmed", group: "unconfirmed", label: "Chờ XN", color: MTSignalTier.fair.color))
+            // Bản 27: cột này đếm đơn trạng thái Mới (nhóm new); đơn Chờ xác nhận (17) đã nằm trong cột Chưa xuất kho.
+            items.append(StageBar(key: "unconfirmed", group: "new", label: "Mới", color: MTSignalTier.fair.color))
         }
         items += [
-            StageBar(key: "processing", group: "processing", label: "Đã XN", color: MTSignalTier.elite.color),
-            StageBar(key: "shipping", group: "shipping", label: "Giao vận", color: Palette.info),
+            StageBar(key: "processing", group: "processing", label: "Chưa xuất kho", color: MTSignalTier.elite.color, ma: OrderQuery.maChuaXuat),
+            StageBar(key: "shipping", group: "shipping", label: "Giao vận", color: Palette.info, ma: ["2"]),
             StageBar(key: "delivered", group: "delivered", label: "Đã giao", color: MTSignalTier.strong.color),
             StageBar(key: "returned", group: "returned", label: "Hoàn hàng", color: MTSignalTier.weak.color),
         ]
@@ -62,8 +65,14 @@ struct PipelineView: View {
 
     private func q(_ group: String, _ title: String, basis overrideBasis: String? = nil) -> OrderQuery {
         let effectiveBasis = overrideBasis ?? (basis == "confirmed" ? "confirmed" : "created")
-        return OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: group, basis: effectiveBasis, title: title)
+        return OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: group, basis: effectiveBasis, title: title, product: product)
     }
+    /// Bản 27 (bảng A): lọc theo mã trạng thái theo mốc đang xem: giờ chốt = vao-cho-xn, ngày tạo = hanh-trinh.
+    private func theoMa(_ ma: [String], _ title: String) -> OrderQuery {
+        let o = q("", title)
+        return basis == "confirmed" ? o.vaoChoXn(ma) : o.hanhTrinh(ma)
+    }
+    private var product: String { nav?.product ?? "all" }
 
     private func n(_ b: [String: API.Bucket], _ k: String) -> Double { b[k]?.orders ?? 0 }
     /// Bản 26 phần 4: số `closed` theo cách xem đang chọn. Ngày tạo: dem=hanh-trinh; giờ chốt: basis=confirmed&dem=vao-cho-xn.
@@ -203,7 +212,7 @@ struct PipelineView: View {
                 ForEach(Array(stages.enumerated()), id: \.element.id) { i, st in
                     let val = values[i]
                     let barHeight = max(6, 76 * CGFloat(val / maxV))
-                    NavigationLink(value: Route.orders(q(st.group, st.label))) {
+                    NavigationLink(value: Route.orders(st.ma.map { theoMa($0, st.label) } ?? q(st.group, st.label, basis: st.group == "new" ? "created" : nil))) {
                         VStack(spacing: 6) {
                             Text(Fmt.int(val))
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -270,7 +279,7 @@ struct PipelineView: View {
     // MARK: - Block 4: Các Đề Mục Đi Sâu Xem Chi Tiết
 
     private func drilldownSection(_ T: [String: API.Bucket]) -> some View {
-        let unconfirmed = n(T, "unconfirmed")
+        let pending = n(T, "pending")
         let closed = n(T, "closed")
         let shipping = n(T, "shipping")
         let shipped = n(T, "shipped")
@@ -285,13 +294,14 @@ struct PipelineView: View {
                 .padding(.horizontal, 2)
                 .padding(.top, 2)
 
-            NavigationLink(value: Route.orders(q("unconfirmed", "Đơn mới chờ xác nhận", basis: "created"))) {
+            // Bản 27: đơn chờ gọi xác nhận là mã 17: số = total["pending"], danh sách loc 17 theo ngày tạo.
+            NavigationLink(value: Route.orders(q("", "Đơn chờ xác nhận", basis: "created").hanhTrinh(["17"]))) {
                 MTDrilldownRow(
                     icon: "clock.badge.exclamationmark",
                     title: "Đơn mới chờ xác nhận ngay",
                     subtitle: "Kiểm tra đơn đang chờ gọi xác nhận, người lên đơn và thời điểm tạo",
-                    badgeText: "\(Fmt.int(unconfirmed)) đơn",
-                    tier: unconfirmed > 0 ? .fair : .strong
+                    badgeText: "\(Fmt.int(pending)) đơn",
+                    tier: pending > 0 ? .fair : .strong
                 )
             }
             .buttonStyle(MTPressStyle())
@@ -307,10 +317,10 @@ struct PipelineView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(q("shipping", "Đơn đang giao vận", basis: activeBasis))) {
+            NavigationLink(value: Route.orders(theoMa(["2"], "Đơn đang giao vận"))) {
                 MTDrilldownRow(
                     icon: "truck.box.fill",
-                    title: "Đơn đang giao vận & Đã giao",
+                    title: "Đơn đang giao vận",
                     subtitle: "Theo dõi tiến độ giao hàng và các đơn đang trên đường phát tới khách",
                     badgeText: "\(Fmt.int(shipping)) đang giao",
                     tier: .strong
@@ -499,11 +509,11 @@ struct PipelineView: View {
             return
         }
         loading = true; defer { loading = false }
-        let r = period.range, b = basis, ids = posIds
+        let r = period.range, b = basis, ids = posIds, prod = product
         let trace = LoadTrace("don-hang", requests: 1)
         defer { trace.end(cancelled: Task.isCancelled) }
         do {
-            data = try await trace.run { try await API.pipeline(start: r.0, end: r.1, basis: b, posIds: ids) }
+            data = try await trace.run { try await API.pipeline(start: r.0, end: r.1, basis: b, posIds: ids, product: prod) }
             error = nil
             if k == mainKey { fresh.stamp(k) }
             #if DEBUG

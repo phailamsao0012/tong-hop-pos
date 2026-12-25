@@ -463,7 +463,7 @@ struct CskhHubHome: View {
         return VStack(alignment: .leading, spacing: 6) {
             TheXanhNhan(text: "Doanh thu CSKH")
             Text("\(period.title) · \(posText)").coChu(13).foregroundStyle(.white.opacity(0.86))
-            NavigationLink(value: Route.dept(.cskh, period: period, pos: nav.pos)) {
+            NavigationLink(value: Route.dept(.cskh, period: period, pos: nav.pos, product: nav.product)) {
                 TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? (loi ? "—" : "000 tr"), size: 40)
                     .redacted(reason: c == nil && !loi ? .placeholder : [])
             }.buttonStyle(.theBam).disabled(c == nil)

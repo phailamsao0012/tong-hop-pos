@@ -836,9 +836,11 @@ struct DeptDestination: View {
     var root = false
     var body: some View {
         // S10.4: POS là lớp tính đầu tiên — mọi trang bộ phận luôn theo lựa chọn POS & kỳ dùng chung của AppNav.
-        let p = nav?.period ?? period ?? NavMemory.period
-        let ps = nav?.pos ?? (period == nil ? NavMemory.pos : pos)
-        let pr = nav?.product ?? (period == nil ? NavMemory.product : product)
+        // Bản 27: lượt mở có truyền kỳ (ô số Hôm nay, thẻ thông báo, tab Vận đơn) thì theo đúng kỳ, POS, nhóm đơn của con số đó;
+        // không truyền (trang gốc ở thanh dưới) thì theo lựa chọn dùng chung.
+        let p = period ?? nav?.period ?? NavMemory.period
+        let ps = period != nil ? pos : (nav?.pos ?? NavMemory.pos)
+        let pr = period != nil ? product : (nav?.product ?? NavMemory.product)
         switch dept {
         case .sale where page == "staff":
             DeptPage(title: "Từng nhân viên", parent: "Sale", root: root) { CompareView(team: "sale", embedded: true, period: p, pos: ps, product: pr, mode: .table) }

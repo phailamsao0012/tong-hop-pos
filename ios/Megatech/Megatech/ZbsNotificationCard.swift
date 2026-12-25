@@ -331,8 +331,9 @@ enum ZbsActionRouter {
         )
         // C5 (Build 21): có `ngay` thì kỳ là đúng ngày đó (tháng: từ ngày 1 tới `ngay`).
         let requestedPeriod: Period? = q["ngay"].map { BaoCaoLink.period(raw: q["period"], ngay: $0) } ?? parsePeriod(q["period"])
+        // Bản 27: link có ngày / kỳ mà không ghi pos là số mọi POS: không giữ POS đang chọn của app.
         let requestedPos: String? = {
-            guard let pos = q["pos"], !pos.isEmpty else { return nil }
+            guard let pos = q["pos"], !pos.isEmpty else { return requestedPeriod != nil ? "" : nil }
             return pos == "all" ? "" : pos
         }()
 
@@ -371,7 +372,7 @@ enum ZbsActionRouter {
             let p = requestedPeriod ?? nav.period
             let pos = requestedPos ?? nav.pos
             nav.main = .overview
-            nav.overviewPath = [.dept(.sale, period: p, pos: pos, product: nav.product)]
+            nav.overviewPath = [.dept(.sale, period: p, pos: pos, product: "all")]   // số của thẻ là mọi nhóm đơn
         case "sale-team" where !(q["team"] ?? "").isEmpty:
             // C6 (chốt 22/12): có mã team thì mở bảng nhân viên lọc đúng team.
             nav.main = .overview
@@ -380,7 +381,7 @@ enum ZbsActionRouter {
             let p = requestedPeriod ?? nav.period
             let pos = requestedPos ?? nav.pos
             nav.main = .overview
-            nav.overviewPath = [.dept(.sale, period: p, pos: pos, product: nav.product, page: "compare")]
+            nav.overviewPath = [.dept(.sale, period: p, pos: pos, product: "all", page: "compare")]
         case "mkt", "marketing":
             applyRootTabFilterIfNeeded(targetPeriod: requestedPeriod, targetPos: requestedPos, nav: nav)
             nav.main = .overview
@@ -405,7 +406,8 @@ enum ZbsActionRouter {
             let scopedPos = requestedPos ?? nav.pos
             let ids = scopedPos.isEmpty ? [] : [scopedPos]
             nav.main = .ops
-            nav.ordersPath = [.orders(OrderQuery(start: r.0, end: r.1, posIds: ids, group: "unconfirmed", basis: "created", title: "Đơn mới chờ xác nhận"))]
+            // Bản 27: đơn đang Chờ xác nhận là mã 17 (nhóm "unconfirmed" trên máy chủ là đơn thiếu mốc xác nhận, không phải đơn chờ).
+            nav.ordersPath = [.orders(OrderQuery.choXacNhan(start: r.0, end: r.1, posIds: ids))]
         default:
             applyRootTabFilterIfNeeded(targetPeriod: requestedPeriod, targetPos: requestedPos, nav: nav)
             nav.overviewPath = []

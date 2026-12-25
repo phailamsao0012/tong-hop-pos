@@ -702,7 +702,7 @@ struct OrderFilterSheet: View {
     static func sauLoc(goc: OrderQuery, moi: OrderQuery) -> OrderQuery {
         var q = moi
         if q.basis != goc.basis { q.dem = nil; q.shift = nil; q.locStatus = nil }
-        if q.group != goc.group, q.locStatus != nil { q.locStatus = nil }
+        if q.group != goc.group, q.locStatus != nil, q.locStatus == goc.locStatus { q.locStatus = nil }
         return q
     }
     @Environment(AuthModel.self) private var auth: AuthModel?
@@ -719,7 +719,8 @@ struct OrderFilterSheet: View {
         var p = [KhoangNgay.chu((VNDate.string(min(start, end)), VNDate.string(max(start, end))), gon: true)]
         p.append(query.posIds.first.map { PosInfo.ten($0, ngan: true) } ?? "Mọi POS")
         p.append(Self.bases.first { $0.0 == query.basis }?.1 ?? "Ngày tạo")
-        if let g = Self.groups.first(where: { $0.0 == query.group }), !g.0.isEmpty { p.append(g.1) }
+        if query.group.isEmpty, query.locStatus == ["17"] { p.append("Chờ xác nhận") }
+        else if let g = Self.groups.first(where: { $0.0 == query.group }), !g.0.isEmpty { p.append(g.1) }
         return p.joined(separator: " · ")
     }
     var body: some View {
@@ -743,7 +744,12 @@ struct OrderFilterSheet: View {
                 DauKhoi(icon: "shippingbox", title: "Trạng thái")
                 LuoiO(cot: 2) {
                     ForEach(Self.groups, id: \.0) { k, t in
-                        oChon(query.group == k, a11y: t, tap: { query.group = k }) {
+                        // Bản 27: "Chờ xác nhận" là mã trạng thái 17 (loc), không phải nhóm "unconfirmed" của máy chủ.
+                        let choXn = query.group.isEmpty && query.locStatus == ["17"]
+                        oChon(k == "unconfirmed" ? choXn : (query.group == k && !(k.isEmpty && choXn)), a11y: t, tap: {
+                            if k == "unconfirmed" { query.group = ""; query.locStatus = ["17"] }
+                            else { query.group = k; if choXn { query.locStatus = nil } }
+                        }) {
                             Text(t).coChu(14.5, .semibold).fixedSize(horizontal: false, vertical: true).minimumScaleFactor(0.85)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 4).frame(minHeight: 46)
                         }

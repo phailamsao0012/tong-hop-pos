@@ -1114,7 +1114,7 @@ struct VanDonTabView: View {
             }
             .buttonStyle(.bam)
 
-            NavigationLink(value: Route.orders(OrderQuery(start: r.0, end: r.1, posIds: posIds, group: "unconfirmed", basis: "created", title: "Đơn chờ xác nhận"))) {
+            NavigationLink(value: Route.orders(OrderQuery.choXacNhan(start: r.0, end: r.1, posIds: posIds))) {
                 MTDrilldownRow(
                     icon: "clock.badge.exclamationmark.fill",
                     tint: Palette.warn,

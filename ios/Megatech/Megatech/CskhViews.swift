@@ -441,6 +441,11 @@ struct CustomerCallList: View {
 struct CareView: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
+    /// Bản 27: mở từ số "N khách quá 20 ngày" thì mở sẵn ô "Cần chăm sóc" (minDays 20: chưa ghi chú hoặc quá 20 ngày).
+    init(embedded: Bool = false, moDau: Int = 0) {
+        self.embedded = embedded
+        _minDays = State(initialValue: moDau); _prio = State(initialValue: moDau == 20 ? "20" : "")
+    }
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPos = NavMemory.pos
     private var posBinding: Binding<String> {
@@ -514,10 +519,12 @@ struct CareView: View {
                     }
                 }
                 Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
-                let over20 = cur?.over20 ?? d.summary.over20, over7 = cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }, never = cur?.neverNoted ?? d.summary.neverNoted, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
+                // Bản 27: ô theo đúng danh sách nó mở (minDays 20 / 7 gồm cả khách chưa ghi chú); cùng một nguồn staff[].
+                let never = cur?.neverNoted ?? cleanStaff.reduce(0) { $0 + $1.neverNoted }
+                let over20 = (cur?.over20 ?? cleanStaff.reduce(0) { $0 + $1.over20 }) + never, over7 = (cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }) + never, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: MT.cellGap) {
                     PrioTile(label: "Cần chăm sóc", n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
-                    PrioTile(label: "Có nguy cơ rời", n: over7, tint: .warn, on: prio == "7") { prio = prio == "7" ? "" : "7"; minDays = prio.isEmpty ? 0 : 7; sort = "note_old" }
+                    PrioTile(label: "Chưa ghi chú hoặc quá 7 ngày", n: over7, tint: .warn, on: prio == "7") { prio = prio == "7" ? "" : "7"; minDays = prio.isEmpty ? 0 : 7; sort = "note_old" }
                     PrioTile(label: "Chưa ghi chú", n: never, tint: Palette.info, on: prio == "never") { prio = prio == "never" ? "" : "never"; minDays = 0; sort = "note_old" }
                     PrioTile(label: "Vừa chăm sóc", n: today, tint: .good, on: prio == "today") { prio = prio == "today" ? "" : "today"; minDays = 0; sort = prio.isEmpty ? "note_old" : "note_new" }
                 }
@@ -621,8 +628,8 @@ struct CareView: View {
         .task(id: "\(assigned)|\(sort)|\(minDays)|\(posIds.joined())") { await load(next: false) }
         .pullToReload { await load(next: false) }
     }
-    private func label(_ r: API.CareRow) -> String { guard let d = r.daysSinceNote else { return "Cần chăm sóc" }; return d > 20 ? "Cần chăm sóc" : d > 7 ? "Có nguy cơ rời" : r.succeedOrders > 0 ? "Ổn định" : "Tiềm năng" }
-    private func tone(_ r: API.CareRow) -> Tone { guard let d = r.daysSinceNote else { return .red }; return d > 20 ? .red : d > 7 ? .orange : r.succeedOrders > 0 ? .green : .blue }
+    private func label(_ r: API.CareRow) -> String { guard let d = r.daysSinceNote else { return "Cần chăm sóc" }; return d >= 20 ? "Cần chăm sóc" : d >= 7 ? "Có nguy cơ rời" : r.succeedOrders > 0 ? "Ổn định" : "Tiềm năng" }
+    private func tone(_ r: API.CareRow) -> Tone { guard let d = r.daysSinceNote else { return .red }; return d >= 20 ? .red : d >= 7 ? .orange : r.succeedOrders > 0 ? .green : .blue }
     private func tint(_ r: API.CareRow) -> Color { tone(r).color }
     @MainActor private func load(next: Bool) async {
         if next { loadingMore = true }
@@ -786,8 +793,31 @@ struct ActionPill: View {
 
 // MARK: Khách lâu chưa mua (ảnh 3.1)
 
+/// Bản 27: nhóm khách cố định mở từ một ô ở Tổng quan (segment / group / sort của /api/reports/customers), để danh sách
+/// đúng con số vừa bấm. Mã gọn để đi trong `Route.page("khach:<ma>")` (lưu được để mở lại).
+struct NhomKhach: Hashable {
+    let ma: String; let ten: String; let segment: String; let group: String?; let sort: String; let days: Int?
+    static let tatCa: [NhomKhach] = [
+        NhomKhach(ma: "tong", ten: "Tổng khách", segment: "", group: nil, sort: "recent", days: nil),
+        NhomKhach(ma: "active", ten: "Khách hoạt động 30 ngày", segment: "", group: "active", sort: "recent", days: nil),
+        NhomKhach(ma: "loyal", ten: "Khách thân thiết", segment: "loyal", group: nil, sort: "spend", days: nil),
+        NhomKhach(ma: "spend", ten: "Khách theo tổng chi tiêu", segment: "", group: nil, sort: "spend", days: nil),
+        NhomKhach(ma: "30-45", ten: "Khách 30–45 ngày chưa mua", segment: "", group: "30-45", sort: "dormant", days: nil),
+        NhomKhach(ma: "46-60", ten: "Khách 46–60 ngày chưa mua", segment: "", group: "46-60", sort: "dormant", days: nil),
+        NhomKhach(ma: "61-90", ten: "Khách 61–90 ngày chưa mua", segment: "", group: "61-90", sort: "dormant", days: nil),
+        NhomKhach(ma: "90+", ten: "Khách trên 90 ngày chưa mua", segment: "", group: "90+", sort: "dormant", days: nil),
+    ]
+    static func theo(_ ma: String) -> NhomKhach? { tatCa.first { $0.ma == ma } }
+}
+
 struct DormantView: View {
     var embedded = false
+    /// Bản 27: mở từ ô Tổng quan: nhóm cố định (không hiện chọn 30/60/90).
+    var nhom: NhomKhach? = nil
+    init(embedded: Bool = false, days: Int = 30, nhom: NhomKhach? = nil) {
+        self.embedded = embedded; self.nhom = nhom
+        _days = State(initialValue: days); _sort = State(initialValue: nhom?.sort ?? "dormant")
+    }
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPos = NavMemory.pos
     private var posBinding: Binding<String> {
@@ -803,11 +833,11 @@ struct DormantView: View {
     @State private var loadingMore = false
     @State private var error: String?
     @State private var searchRunner = SearchRunner()
-    private var segment: String { days == 30 ? "potential" : days == 60 ? "risk" : "dormant" }
+    private var segment: String { nhom?.segment ?? (days == 30 ? "potential" : days == 60 ? "risk" : "dormant") }
     var body: some View {
-        Embed(embedded: embedded, title: "Khách lâu chưa mua") {
+        Embed(embedded: embedded, title: nhom?.ten ?? "Khách lâu chưa mua") {
             PageTitle(
-                title: "Khách lâu chưa mua",
+                title: nhom?.ten ?? "Khách lâu chưa mua",
                 subtitle: "Gọi lại đúng lúc, giữ khách ở lại.",
                 icon: "moon.zzz.fill",
                 trailing: AnyView(
@@ -834,13 +864,13 @@ struct DormantView: View {
                 PosChipRow(selection: posBinding, allLabel: "Mọi POS")
                 Spacer()
             }
-            MTSegmentedControl(selection: $days, options: [(30, "30 ngày"), (60, "60 ngày"), (90, "90 ngày")])
+            if nhom == nil { MTSegmentedControl(selection: $days, options: [(30, "30 ngày"), (60, "60 ngày"), (90, "90 ngày")]) }
             if let error, rows.isEmpty { StateView(error: error) { await load(next: false) } }
             if let d = data {
                 HStack(spacing: 12) {
                     Ico("bell.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.bad, in: .circle)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(days == 30 ? "Mua 1 lần, 31–90 ngày chưa quay lại" : days == 60 ? "Từng mua ≥2 lần, quá 60 ngày chưa mua" : "Ngủ đông: quá 90 ngày chưa mua").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                        Text(nhom.map { "\($0.ten), toàn bộ lịch sử" } ?? (days == 30 ? "Mua 1 lần, 31–90 ngày chưa quay lại" : days == 60 ? "Từng mua ≥2 lần, quá 60 ngày chưa mua" : "Ngủ đông: quá 90 ngày chưa mua")).mtFont(.caption).foregroundStyle(Color.inkSoft)
                         HStack(alignment: .firstTextBaseline, spacing: 4) { Text(Fmt.int(d.total)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(d.total)); Text("khách hàng").mtFont(.body).foregroundStyle(Color.ink) }
                         Text("cần liên hệ lại").mtFont(.caption).foregroundStyle(Color.inkSoft)
                     }
@@ -850,7 +880,7 @@ struct DormantView: View {
                     searchRunner.cancelPending()
                     Task { await load(next: false) }
                 }
-                SectionHead(title: "Khách hàng ưu tiên liên hệ (\(days) ngày)", action: "\(Fmt.int(d.total)) khách")
+                SectionHead(title: nhom?.ten ?? "Khách hàng ưu tiên liên hệ (\(days) ngày)", action: "\(Fmt.int(d.total)) khách")
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                         NavigationLink(value: Route.customer(posId: r.posId, phone: r.phone)) {
@@ -899,7 +929,7 @@ struct DormantView: View {
         defer { if next { loadingMore = false } }
         let targetPage = next ? (data?.page ?? 1) + 1 : 1
         do {
-            let p = try await API.customers(segment: segment, sort: sort, q: SearchText.clean(q), page: targetPage, posIds: posIds)
+            let p = try await API.customers(segment: segment, sort: sort, q: SearchText.clean(q), page: targetPage, posIds: posIds, group: nhom?.group)
             guard !Task.isCancelled else { return }
             if next {
                 let existing = Set(rows.map(\.id))

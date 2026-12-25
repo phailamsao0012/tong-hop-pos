@@ -667,7 +667,7 @@ struct RootTabs: View {
         }
         if me?.canView("care") == true, over20 > 0 {
             out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(Fmt.int(over20)) khách quá 20 ngày chưa ghi chú",
-                            sub: "CSKH · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care"),
+                            sub: "CSKH · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care-20"),
                             label: "Khách quá 20 ngày chưa ghi chú", count: Fmt.int(over20)))
         }
         if hrPending > 0 {
@@ -697,7 +697,7 @@ struct RootTabs: View {
         ]
         if me?.canView("care") == true {
             out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(Fmt.int(over20)) khách quá 20 ngày chưa ghi chú",
-                            sub: "CSKH phụ trách · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care"),
+                            sub: "CSKH phụ trách · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care-20"),
                             label: "Khách quá 20 ngày chưa ghi chú", count: Fmt.int(over20)))
         }
         out.append(Item(id: "hr", icon: "checkmark.seal.fill", tone: .purple, title: "\(hrPending) yêu cầu nhân sự chờ duyệt",
@@ -1100,9 +1100,13 @@ struct PageDestination: View {
             case "pipeline": PipelineView()
             case "recruit": RecruitView()
             case "care": CareView()
+            case "care-20": CareView(moDau: 20)
             case "calls": CallsView()
             case "repurchase": RepurchaseView()
             case "dormant": DormantView()
+            case "dormant-60": DormantView(days: 60)
+            case "dormant-90": DormantView(days: 90)
+            case let id where id.hasPrefix("khach:"): DormantView(nhom: NhomKhach.theo(String(id.dropFirst(6))))
             case "compare": CompareView()
             case "batches": BatchesView()
             case "raw-orders": RawOrdersView()
