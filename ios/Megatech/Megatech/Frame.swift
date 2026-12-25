@@ -84,7 +84,8 @@ struct QRHeaderButton: View {
 }
 
 /// Dải nền phủ vùng giờ, pin, Dynamic Island: nội dung cuộn lên không đè lên thanh trạng thái.
-/// ScrollView tràn lên tận mép trên màn, nên lấy chiều cao vùng an toàn của cửa sổ rồi phủ một dải đúng chiều cao đó ở mép trên.
+/// ScrollView tràn lên tận mép trên màn, nên phủ một dải ở mép trên, cao đúng vùng an toàn phía trên của chính trang đó
+/// (không quá vùng giờ của cửa sổ). Trang mở trong phiếu không có vùng giờ thì dải cao 0: không che tên trang và nút quay lại.
 struct StatusBarBackdrop: ViewModifier {
     @MainActor private var topInset: CGFloat {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -94,15 +95,17 @@ struct StatusBarBackdrop: ViewModifier {
     func body(content: Content) -> some View {
         // Bản 23: dải che vùng giờ cùng màu vệt xanh đầu trang (NenTren), nền trang cũng là NenTren.
         content.background { NenTren() }.overlay {
-            // Đúng đoạn đầu của vệt NenTren (cắt theo chiều cao vùng giờ): không lộ mép dải.
-            Color.clear.frame(height: topInset)
-                .overlay(alignment: .top) { NenTren.vet }
-                // Bản 25: cùng hoạ tiết, cùng neo mép trên màn với NenTren, để vùng giờ không lộ dải trơn.
-                .overlay(alignment: .top) { HoaTietNen() }
-                .clipped()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false).accessibilityHidden(true)
+            GeometryReader { g in
+                // Đúng đoạn đầu của vệt NenTren (cắt theo chiều cao vùng giờ): không lộ mép dải.
+                Color.clear.frame(height: max(0, min(topInset, g.safeAreaInsets.top)))
+                    .overlay(alignment: .top) { NenTren.vet }
+                    // Bản 25: cùng hoạ tiết, cùng neo mép trên màn với NenTren, để vùng giờ không lộ dải trơn.
+                    .overlay(alignment: .top) { HoaTietNen() }
+                    .clipped()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea(edges: .top)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
