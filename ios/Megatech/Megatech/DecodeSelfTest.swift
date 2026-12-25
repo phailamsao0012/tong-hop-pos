@@ -24,6 +24,7 @@ enum DecodeSelfTest {
         demoWorldLan6(&r)
         demoWorldLan7(&r)
         demoWorldLan8(&r)
+        mauMayChu(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
@@ -1994,3 +1995,93 @@ enum DecodeSelfTest {
     }
 }
 #endif
+
+// MARK: - Bản 26 phần H: giải mã JSON thật kiểu (số ảo) của máy chủ bằng JSONDecoder thật
+
+/// Đọc thư mục ở biến môi trường `MEGATECH_MAU` (vd. .../json/sap-len): mỗi vai trò đọc `_duong.json`, bỏ dòng `ma` khác 200,
+/// giải mã `<ten>.json` theo kiểu ở `kieu`. Kiểu chưa có trong bảng tra thì ca đó hỏng, không bỏ qua. Không có biến thì bỏ qua.
+/// Chỉ in đường, kiểu, vị trí ô; không in giá trị.
+extension DecodeSelfTest {
+    static let bangMau: [String: (Data) throws -> Void] = [
+        "Approvals": { _ = try JSONDecoder().decode(API.Approvals.self, from: $0) },
+        "Audit": { _ = try JSONDecoder().decode(API.Audit.self, from: $0) },
+        "Batches": { _ = try JSONDecoder().decode(API.Batches.self, from: $0) },
+        "BotDanhSach": { _ = try JSONDecoder().decode(BotDanhSach.self, from: $0) },
+        "BotSo": { _ = try JSONDecoder().decode(BotSo.self, from: $0) },
+        "BotXem": { _ = try JSONDecoder().decode(BotXem.self, from: $0) },
+        "Calls": { _ = try JSONDecoder().decode(API.Calls.self, from: $0) },
+        "Care": { _ = try JSONDecoder().decode(API.Care.self, from: $0) },
+        "CarrierDetailResponse": { _ = try JSONDecoder().decode(API.CarrierDetailResponse.self, from: $0) },
+        "Config": { _ = try JSONDecoder().decode(API.Config.self, from: $0) },
+        "CskhBadge": { _ = try JSONDecoder().decode(API.CskhBadge.self, from: $0) },
+        "CskhOriginReport": { _ = try JSONDecoder().decode(API.CskhOriginReport.self, from: $0) },
+        "CskhS2Addon": { _ = try JSONDecoder().decode(API.CskhS2Addon.self, from: $0) },
+        "CustomerPage": { _ = try JSONDecoder().decode(API.CustomerPage.self, from: $0) },
+        "HR.Overview": { _ = try JSONDecoder().decode(API.HR.Overview.self, from: $0) },
+        "HrTeamList": { _ = try JSONDecoder().decode(API.HrTeamList.self, from: $0) },
+        "Kpi2Report": { _ = try JSONDecoder().decode(API.Kpi2Report.self, from: $0) },
+        "LoginStep": { _ = try JSONDecoder().decode(API.LoginStep.self, from: $0) },
+        "Marketing": { _ = try JSONDecoder().decode(API.Marketing.self, from: $0) },
+        "Me": { _ = try JSONDecoder().decode(API.Me.self, from: $0) },
+        "MetricPrefsResponse": { _ = try JSONDecoder().decode(API.MetricPrefsResponse.self, from: $0) },
+        "MktAnalytics": { _ = try JSONDecoder().decode(API.MktAnalytics.self, from: $0) },
+        "MktTeams": { _ = try JSONDecoder().decode(API.MktTeams.self, from: $0) },
+        "MyProfilePhase1": { _ = try JSONDecoder().decode(API.MyProfilePhase1.self, from: $0) },
+        "OrderPage": { _ = try JSONDecoder().decode(API.OrderPage.self, from: $0) },
+        "Overview": { _ = try JSONDecoder().decode(API.Overview.self, from: $0) },
+        "PancakeRef": { _ = try JSONDecoder().decode(API.PancakeRef.self, from: $0) },
+        "Pipeline": { _ = try JSONDecoder().decode(API.Pipeline.self, from: $0) },
+        "ProductGroupsReport": { _ = try JSONDecoder().decode(API.ProductGroupsReport.self, from: $0) },
+        "RecruitList": { _ = try JSONDecoder().decode(API.RecruitList.self, from: $0) },
+        "Repurchase": { _ = try JSONDecoder().decode(API.Repurchase.self, from: $0) },
+        "SatModules": { _ = try JSONDecoder().decode(API.SatModules.self, from: $0) },
+        "Sections": { _ = try JSONDecoder().decode(API.Sections.self, from: $0) },
+        "Security": { _ = try JSONDecoder().decode(API.Security.self, from: $0) },
+        "SentTodayResponse": { _ = try JSONDecoder().decode(API.SentTodayResponse.self, from: $0) },
+        "Sessions": { _ = try JSONDecoder().decode(API.Sessions.self, from: $0) },
+        "Shift": { _ = try JSONDecoder().decode(API.Shift.self, from: $0) },
+        "StaffCompare": { _ = try JSONDecoder().decode(API.StaffCompare.self, from: $0) },
+        "StaffSettings": { _ = try JSONDecoder().decode(API.StaffSettings.self, from: $0) },
+        "StaffTable": { _ = try JSONDecoder().decode(API.StaffTable.self, from: $0) },
+        "StaffTenureReport": { _ = try JSONDecoder().decode(API.StaffTenureReport.self, from: $0) },
+        "Targets": { _ = try JSONDecoder().decode(API.Targets.self, from: $0) },
+        "Telegram": { _ = try JSONDecoder().decode(API.Telegram.self, from: $0) },
+        "UnifiedFindResult": { _ = try JSONDecoder().decode(API.UnifiedFindResult.self, from: $0) },
+        "VanDon": { _ = try JSONDecoder().decode(API.VanDon.self, from: $0) },
+        "VanDonCarriersResponse": { _ = try JSONDecoder().decode(API.VanDonCarriersResponse.self, from: $0) },
+        "VanDonS3Bundle": { _ = try JSONDecoder().decode(API.VanDonS3Bundle.self, from: $0) },
+        "VoucherKiem": { _ = try JSONDecoder().decode(VoucherKiem.self, from: $0) },
+        "[Employee]": { _ = try JSONDecoder().decode([API.Employee].self, from: $0) },
+        "[SyncPos]": { _ = try JSONDecoder().decode([API.SyncPos].self, from: $0) },
+        "[User]": { _ = try JSONDecoder().decode([API.User].self, from: $0) },
+    ]
+    private static func mauMayChu(_ r: inout Run) {
+        #if DEBUG
+        guard let goc = ProcessInfo.processInfo.environment["MEGATECH_MAU"], !goc.isEmpty else { return }
+        let fm = FileManager.default
+        guard let vais = try? fm.contentsOfDirectory(atPath: goc) else { r.check("MAU_THU_MUC", false); return }
+        struct Dong: Decodable { let ten: String; let kieu: String; let duong: String; let ma: Int }
+        var tong = 0, mentor = 0
+        for vai in vais.sorted() {
+            let d = (goc as NSString).appendingPathComponent(vai)
+            guard let dd = fm.contents(atPath: d + "/_duong.json"), let ds = try? JSONDecoder().decode([Dong].self, from: dd) else { continue }
+            for x in ds where x.ma == 200 {
+                let duong = x.duong.split(separator: "?", maxSplits: 1).first.map(String.init) ?? x.duong
+                let ten = "MAU_\(vai)_\(x.ten)"
+                guard let data = fm.contents(atPath: "\(d)/\(x.ten).json") else { r.check(ten, false); continue }
+                tong += 1
+                guard let giai = bangMau[x.kieu] else { print("[MAU] \(vai) \(duong) kiểu chưa có trong bảng tra: \(x.kieu)"); r.check(ten, false); continue }
+                do { try giai(data); r.check(ten, true) }
+                catch let e as DecodingError {
+                    // Mentor chưa gán team: app có đường lui riêng (hiện câu máy chủ), không tính là hỏng.
+                    if API.laMentorChuaGan(data) { mentor += 1; r.check(ten, true); continue }
+                    print("[MAU] \(vai) \(duong) \(x.kieu) \(API.giaiMaMoTa(e))")
+                    r.check(ten, false)
+                } catch { print("[MAU] \(vai) \(duong) \(x.kieu) lỗi khác"); r.check(ten, false) }
+            }
+        }
+        print("MAU_TONG \(tong) JSON, \(mentor) gói Mentor chưa gán team")
+        r.check("MAU_CO_JSON", tong > 0)
+        #endif
+    }
+}
