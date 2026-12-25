@@ -539,7 +539,7 @@ struct CompareChart: View {
             }
         }
         .font(.caption2).monospacedDigit().padding(8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.inkSoft.opacity(0.2)))
         .fixedSize(horizontal: false, vertical: true)
     }

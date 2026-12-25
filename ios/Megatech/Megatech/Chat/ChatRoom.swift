@@ -2988,7 +2988,7 @@ private struct ZaloCreateReminderSheet: View {
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 .padding(.horizontal, MT.gutter)
                 .padding(.vertical, 10)
-                .background(.bar)
+                .background(Palette.card)
             }
         }
         .presentationDetents([.medium, .large])

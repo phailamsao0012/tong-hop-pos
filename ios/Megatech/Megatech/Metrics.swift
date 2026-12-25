@@ -205,7 +205,7 @@ struct MetricSettingsView: View {
                 }
             }.padding(16).padding(.bottom, 90)
         }
-        .overlay(alignment: .top) { if prefs.saving { ProgressView().padding(8).background(.regularMaterial, in: .capsule).padding(.top, 8) } }
+        .overlay(alignment: .top) { if prefs.saving { ProgressView().padding(8).background(Palette.card, in: .capsule).padding(.top, 8) } }
         .navigationTitle("Cách tính").navigationBarTitleDisplayMode(.inline).brandNav()
         .refreshable { await prefs.load() }
         .task { await prefs.load() }

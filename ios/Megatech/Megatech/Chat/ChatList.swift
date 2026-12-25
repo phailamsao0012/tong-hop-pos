@@ -1013,7 +1013,7 @@ struct ChatRulesSheet: View {
                 Button { ChatRules.accepted = true; agree() } label: {
                     Text("Tôi đồng ý").font(.headline).foregroundStyle(Palette.onFill).frame(maxWidth: .infinity).padding(.vertical, 15)
                         .background(Color.mtBrandPrimary, in: .rect(cornerRadius: 14))
-                }.buttonStyle(.bam).padding(16).background(.bar)
+                }.buttonStyle(.bam).padding(16).background(Palette.card)
             }
         }
         .interactiveDismissDisabled()
