@@ -1812,6 +1812,15 @@ enum DemoMode {
             if wantDial && dialAccess.canDial {
                 detail["dialPhone"] = o.dialPhone
             }
+            // Bản 26 F14: hai gói tách nhau. /api/raw/orders/detail (máy chủ cũ) không có các khoá mới;
+            // /api/app/don-chi-tiet mang đúng khoá máy chủ sắp lên trả (subStatus số, sellerAssignedAt, warehouse, receiver,
+            // address, returnedReason, pancakeUrl). Đơn có mã tận cùng 7 thiếu địa chỉ để thử dòng "Nơi nhận" chỉ có tỉnh.
+            if path == "/api/raw/orders/detail" {
+                for k in ["subStatus", "sellerAssignedAt", "warehouse", "receiver", "returnedReason", "pancakeUrl"] { detail.removeValue(forKey: k) }
+            } else {
+                detail["pancakeUrl"] = NSNull()
+                if o.orderId.hasSuffix("7") { detail["address"] = NSNull() }
+            }
             return (detail, 200)
 
         case "/api/app/don-the":

@@ -121,7 +121,20 @@ struct ChatRoomView: View {
     @State private var shareURL: URL?
     @FocusState private var typing: Bool
 
-    private static let quickReactions = ["❤️", "👍", "😆", "😮", "😢", "😠"]
+    /// Bản 26 F9: tin chuyển tiếp chưa tới (tin, phòng), để báo "x tin chưa chuyển được" và thử lại.
+    @State private var chuyenHong: [(ChatMessage, String)] = []
+    private func chuyenTiep(_ viec: [(ChatMessage, [String])]) async {
+        var hong: [(ChatMessage, String)] = []
+        var phong = Set<String>()
+        for (m, ids) in viec {
+            phong.formUnion(ids)
+            hong += await store.forward([m], to: ids, from: roomId)
+        }
+        chuyenHong = hong
+        notice = hong.isEmpty ? "Đã chuyển tiếp tới \(phong.count) cuộc trò chuyện." : "\(hong.count) tin chưa chuyển được."
+    }
+
+    private static let quickReactions = ["❤️", "👍", "😂", "😮", "😢", "😡"] // Bản 26 F8: đúng 6 cảm xúc máy chủ nhận
     private static let emojis = Array("😀😁😂🤣😊😍😘😎🤔😴😅😭😡👍👎👏🙏💪🤝👌✌️❤️🧡💚💙💯🔥🎉✅❌⚠️📌📞📦💰📈📉🐔🐷🐟🌾💊🙌😢😮🥰😇🤗😬🙄😤").map(String.init)
     private static let officeStickers: [(emoji: String, label: String)] = [
         ("👍", "Đã nhận, chuẩn rồi!"),
@@ -342,9 +355,9 @@ struct ChatRoomView: View {
         .animation(.easeOut(duration: 0.2), value: undoIds)
         .sheet(isPresented: Binding(get: { !forwarding.isEmpty }, set: { if !$0 { forwarding = [] } })) {
             ForwardSheet(count: forwarding.count) { ids in
-                store.forward(forwarding, to: ids)
-                notice = "Đã chuyển tiếp tới \(ids.count) cuộc trò chuyện."
+                let msgs = forwarding
                 selecting = false; selected = []
+                Task { await chuyenTiep(msgs.map { ($0, ids) }) }
             }
         }
         .sheet(isPresented: $pickDay) {
@@ -416,7 +429,17 @@ struct ChatRoomView: View {
             }
         }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
-            Button("OK") { notice = nil }
+            if !chuyenHong.isEmpty {
+                Button("Thử lại") {
+                    let lai = chuyenHong; chuyenHong = []; notice = nil
+                    Task { await chuyenTiep(lai.map { ($0.0, [$0.1]) }) }
+                }
+                Button("Để sau", role: .cancel) { chuyenHong = []; notice = nil }
+            } else {
+                Button("OK") { notice = nil }
+            }
+        } message: {
+            if !chuyenHong.isEmpty { Text("Máy chủ chưa nhận các tin này. Ảnh, tệp của người khác hoặc của bot có thể bị máy chủ từ chối chuyển tiếp.") }
         }
         .onAppear {
             draft = store.drafts[roomId] ?? ""

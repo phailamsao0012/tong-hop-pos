@@ -933,7 +933,7 @@ enum DecodeSelfTest {
                 let idEnc = API.encodeParam(ord.id)
                 if let det = demoGet(&r, "L2_DET_\(ord.orderId)", "/api/app/don-chi-tiet?id=\(idEnc)", as: API.OrderDetail.self) {
                     let netMatch = abs((det.net ?? 0) - (ord.net ?? 0)) < 1
-                    let provOk = (det.province != nil) && (det.address?.contains(det.province ?? "") == true)
+                    let provOk = (det.province != nil) && (det.address == nil || det.address?.contains(det.province ?? "") == true) // Bản 26 F14: có đơn ảo thiếu địa chỉ
                     let subOk = det.subStatus != "1"
                     r.check("L2_DET_OK_\(ord.orderId)", netMatch && provOk && subOk && !det.items.isEmpty)
                 }
@@ -1449,6 +1449,47 @@ enum DecodeSelfTest {
         r.check("B26_E1_KHOANG", KhoangNgay.chu(("2026-12-19", "2026-12-25"), gon: true) == "19 đến 25/12"
                 && KhoangNgay.chu(("2026-12-19", "2026-12-25"), gon: false) == "19/12 đến 25/12"
                 && KhoangNgay.chu(("2026-11-28", "2026-12-02"), gon: true) == "28/11 đến 02/12" && KhoangNgay.chu(("2026-12-25", "2026-12-25"), gon: true) == "25/12")
+
+        // Bản 26 F7: thẻ rút gọn 403 đọc được thành AppOrderCard (trạng thái thật).
+        do {
+            let b = Data(#"{"authorized":false,"id":"oxytetra:MT1","orderId":"MT1","posId":"oxytetra","posName":"Oxytetra","statusCode":2,"statusName":"Đang giao"}"#.utf8)
+            let e = API.APIError(message: "x", status: 403, reason: .forbidden, body: b)
+            let the = e.body.flatMap { try? JSONDecoder().decode(API.AppOrderCard.self, from: $0) }
+            r.check("B26_F7_THE_403", the?.authorized == false && the?.statusName == "Đang giao" && the?.orderId == "MT1")
+        }
+        // Bản 26 F8: 6 cảm xúc nhanh đúng bộ máy chủ nhận.
+        r.check("B26_F8_CAM_XUC", ChatStore.camXucMayChu == ["❤️", "👍", "😂", "😮", "😢", "😡"] && !ChatStore.camXucMayChu.contains("😆") && !ChatStore.camXucMayChu.contains("😠"))
+        // Bản 26 F11: dòng thay đổi tuyển dụng đọc `col` khi thiếu `field`, giá trị số.
+        do {
+            let a = try? JSONDecoder().decode([API.RecruitEvent.Change].self, from: Data(#"[{"col":"Trạng thái","from":"Mới","to":"Hẹn"},{"field":"Lương","col":"x","from":7,"to":8.5}]"#.utf8))
+            r.check("B26_F11_COL", a?.first?.field == "Trạng thái" && a?.last?.field == "Lương" && a?.last?.from == "7" && a?.last?.to == "8.5")
+        }
+        // Bản 26 F12: trackingCode là số vẫn đọc được.
+        do {
+            let h = try? JSONDecoder().decode(API.OrderSearchHit.self, from: Data(#"{"id":"a:1","orderId":"1","posId":"a","posName":"A","statusCode":2,"statusName":"Đang giao","net":100,"maskedPhone":"09xx","trackingCode":84123456789}"#.utf8))
+            r.check("B26_F12_MA_SO", h?.trackingCode == "84123456789" && h?.orderId == "1")
+        }
+        // Bản 26 F14: gói số ảo don-chi-tiet mang khoá mới; raw/orders/detail không có.
+        do {
+            func goi(_ p: String) -> [String: Any]? {
+                let rep = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: p, relativeTo: URL(string: "https://posmegatech.com")!)!))
+                return (try? JSONSerialization.jsonObject(with: rep.data)) as? [String: Any]
+            }
+            let moi = goi("/api/app/don-chi-tiet?id=sieu-vo-gao%3AMT90101"), cu = goi("/api/raw/orders/detail?id=sieu-vo-gao%3AMT90101")
+            let khoa = ["sellerAssignedAt", "warehouse", "receiver", "pancakeUrl"]
+            r.check("B26_F14_GOI_TACH", moi.map { m in khoa.allSatisfy { m.keys.contains($0) } } == true && cu.map { c in khoa.allSatisfy { !c.keys.contains($0) } } == true)
+        }
+
+        // Bản 26 F5: /api/auth/me có `pages` thì canView theo pages; Mentor chưa gán team hiện đúng câu máy chủ.
+        do {
+            let co = try? JSONDecoder().decode(API.Me.self, from: Data(#"{"userId":"u1","email":"a@b.c","displayName":"NV","role":"mentor","title":null,"views":["calls"],"posIds":[],"team":"cskh","mfaEnabled":false,"status":"active","hasPassword":true,"providers":[],"pages":["care","cskh-overview"]}"#.utf8))
+            let khong = try? JSONDecoder().decode(API.Me.self, from: Data(#"{"userId":"u1","email":"a@b.c","displayName":"NV","role":"staff","views":["calls"],"posIds":[],"team":"cskh"}"#.utf8))
+            r.check("B26_F5_PAGES", co?.canView("care") == true && co?.canView("calls") == false && co?.canSeeCskhTab == true
+                    && khong?.pages == nil && khong?.canView("calls") == true && khong?.canView("care") == false)
+            r.check("B26_F5_MENTOR", API.laMentorChuaGan(Data(#"{"mentorReport":true,"rows":[]}"#.utf8)) && !API.laMentorChuaGan(Data(#"{"rows":[]}"#.utf8))
+                    && LoadError.text(API.APIError(message: "Tài khoản Mentor này chưa được gán team.", status: 403, reason: .forbidden)) == API.cauMentor
+                    && LoadError.text(API.APIError(message: "khác", status: 403, reason: .forbidden)) == "Tài khoản chưa được xem phần này")
+        }
 
         // Bản 26 F3: kỳ dài máy chủ đang tính: 202 + x-thp-long, 202 + longJob, 409 "Kỳ dài đang tính"; mã khác thì không.
         do {

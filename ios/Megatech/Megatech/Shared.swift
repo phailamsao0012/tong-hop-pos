@@ -831,7 +831,9 @@ struct OrderDetailView: View {
                         Link(destination: link) { Label("Tra cứu hành trình vận đơn", so: "shippingbox.and.arrow.backward") }
                     }
                     if let w = d.warehouse, !w.isEmpty { row("Kho xuất", w) }
-                    if let a = d.address, !a.isEmpty { row("Địa chỉ nhận", [d.receiver, a, d.province].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
+                    // Bản 26 F14: thiếu địa chỉ vẫn hiện người nhận và tỉnh.
+                    let diaChi = [d.receiver, d.address, d.province].compactMap { $0 }.filter { !$0.isEmpty }
+                    if !diaChi.isEmpty { row((d.address ?? "").isEmpty ? "Nơi nhận" : "Địa chỉ nhận", diaChi.joined(separator: " · ")) }
                     if let r = d.returnedReason, !r.isEmpty { row("Lý do hoàn", r, bold: true) }
                     if let n = d.note, !n.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {

@@ -939,16 +939,29 @@ struct ChatRoom: Identifiable, Hashable {
         deliver(roomId, m)
     }
 
-    func forward(_ msgs: [ChatMessage], to roomIds: [String]) {
+    /// Bản 26 F9: chuyển tiếp chờ máy chủ nhận từng tin; trả về các cặp (tin, phòng) chưa chuyển được để báo và thử lại.
+    /// Thẻ báo cáo đi đường `chuyen-tiep` (forwardReport), không gửi lại như tin thường.
+    func forward(_ msgs: [ChatMessage], to roomIds: [String], from sourceRoom: String = "") async -> [(ChatMessage, String)] {
+        var hong: [(ChatMessage, String)] = []
         for r in roomIds {
             for m in msgs where !m.recalled {
+                if case .zbs? = m.card {
+                    if !(await forwardReport(from: sourceRoom, message: m, to: r, muc: nil, text: "")) { hong.append((m, r)) }
+                    continue
+                }
                 var a = m.attachment
                 if a?.url != nil { a?.localData = nil }
                 let keep = drafts[r]
-                send(r, text: m.text, replyTo: nil, attachment: a, card: m.card)
+                guard let i = index(r) else { hong.append((m, r)); continue }
+                let cid = UUID().uuidString
+                var tam = ChatMessage(id: "tam-" + cid, senderId: me.id, text: m.text, at: .now, replyTo: nil, attachment: a, card: m.card, state: .sending)
+                tam.clientId = cid
+                rooms[i].messages.append(tam)
                 drafts[r] = keep
+                if !(await deliverCho(r, tam)) { hong.append((m, r)) }
             }
         }
+        return hong
     }
 
     /// C8 (Build 21): chuyển tiếp thẻ báo cáo. Máy chủ chép lại từ tin gốc, chỉ các mục đã chọn (muc nil = cả thẻ), lời nhắn gửi ngay sau.
@@ -998,18 +1011,29 @@ struct ChatRoom: Identifiable, Hashable {
     }
 
     private func deliver(_ roomId: String, _ m: ChatMessage) {
+        Task { @MainActor in _ = await self.deliverCho(roomId, m) }
+    }
+
+    /// Gửi một tin và chờ máy chủ trả lời; true khi máy chủ (hoặc bản demo) đã nhận.
+    @discardableResult
+    private func deliverCho(_ roomId: String, _ m: ChatMessage) async -> Bool {
         let id = m.id, cid = m.clientId ?? UUID().uuidString, text = m.text, replyTo = m.replyTo, attachment = m.attachment, card = m.card
         if demo {
+            try? await Task.sleep(for: .milliseconds(350))
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["MEGATECH_DBG_CHUYEN_HONG"] == "1" {
+                self.update(roomId, id) { $0.state = .failed }
+                return false
+            }
+            #endif
+            self.update(roomId, id) { $0.state = .sent }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(350))
-                self.update(roomId, id) { $0.state = .sent }
                 try? await Task.sleep(for: .milliseconds(1600))
                 self.markDemoMessageSeen(roomId, id)
             }
-            return
+            return true
         }
-        Task { @MainActor in
-            do {
+        do {
                 var body: [String: Any] = ["clientId": cid]
                 if !text.isEmpty { body["text"] = text }
                 if let replyTo { body["replyTo"] = replyTo }
@@ -1029,11 +1053,12 @@ struct ChatRoom: Identifiable, Hashable {
                 }
                 let saved: Wire.Message = try await self.live.call("POST", "/api/phong/\(roomId)/tin", body: body)
                 self.absorbOwn(roomId, saved)
+                return true
             } catch {
                 self.update(roomId, id) { $0.state = .failed }
                 self.problem = error.localizedDescription
+                return false
             }
-        }
     }
 
     private func absorbOwn(_ roomId: String, _ w: Wire.Message) {
@@ -1079,27 +1104,44 @@ struct ChatRoom: Identifiable, Hashable {
         }
     }
 
-    private func remote<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]? = nil, as: T.Type = T.self, then: @escaping (T) -> Void) {
+    private func remote<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]? = nil, as: T.Type = T.self, failed: (() -> Void)? = nil, then: @escaping (T) -> Void) {
         Task { @MainActor in
             do { then(try await self.live.call(method, path, body: body, as: T.self)) }
-            catch { self.problem = error.localizedDescription }
+            catch { failed?(); self.problem = error.localizedDescription }
         }
+    }
+
+    /// Bản 26 F8: đúng 6 cảm xúc máy chủ nhận.
+    nonisolated static let camXucMayChu: Set<String> = ["❤️", "👍", "😂", "😮", "😢", "😡"]
+    /// Bản 26 F8: máy chủ từ chối thì trả lại cảm xúc cũ của tin.
+    private func traLaiCamXuc(_ roomId: String, _ msgId: String, _ cu: [String: [String]]?) {
+        guard let cu else { return }
+        update(roomId, msgId) { $0.reactions = cu }
+    }
+    private func camXucCu(_ roomId: String, _ msgId: String) -> [String: [String]]? {
+        guard let i = index(roomId) else { return nil }
+        return rooms[i].messages.first { $0.id == msgId }?.reactions
     }
 
     func toggleReaction(_ roomId: String, _ msgId: String, _ emoji: String) {
         let meId = me.id
         var mine = false
+        let cu = camXucCu(roomId, msgId)
         update(roomId, msgId) { m in
             var who = m.reactions[emoji] ?? []
             if let k = who.firstIndex(of: meId) { who.remove(at: k) } else { who.append(meId); mine = true }
             m.reactions[emoji] = who.isEmpty ? nil : who
         }
-        if !demo { remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": mine ? emoji : ""], as: Wire.Message.self) { self.replace($0) } }
+        if !demo {
+            remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": mine ? emoji : ""], as: Wire.Message.self,
+                   failed: { [weak self] in self?.traLaiCamXuc(roomId, msgId, cu) }) { self.replace($0) }
+        }
     }
 
     /// Xoá toàn bộ cảm xúc của mình trên 1 tin nhắn (nút ✖ trong dải cảm xúc Zalo).
     func clearMyReactions(_ roomId: String, _ msgId: String) {
         let meId = me.id
+        let cu = camXucCu(roomId, msgId)
         update(roomId, msgId) { m in
             for key in Array(m.reactions.keys) {
                 var who = m.reactions[key] ?? []
@@ -1107,7 +1149,10 @@ struct ChatRoom: Identifiable, Hashable {
                 m.reactions[key] = who.isEmpty ? nil : who
             }
         }
-        if !demo { remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": ""], as: Wire.Message.self) { self.replace($0) } }
+        if !demo {
+            remote("POST", "/api/tin/\(msgId)/cam-xuc", ["emoji": ""], as: Wire.Message.self,
+                   failed: { [weak self] in self?.traLaiCamXuc(roomId, msgId, cu) }) { self.replace($0) }
+        }
     }
 
     func canRecall(_ m: ChatMessage) -> Bool { m.senderId == me.id && !m.recalled && m.state != .sending && Date.now.timeIntervalSince(m.at) < 86400 }

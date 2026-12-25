@@ -653,7 +653,7 @@ private struct BotDongLan: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(d.map { "\(Fmt.hm($0)) \(VNDate.string($0) == VNDate.string(.now) ? "hôm nay" : Fmt.dm(VNDate.string($0)))" } ?? lan.at)
                     .coChu(15.5, .semibold).foregroundStyle(Palette.ink)
-                Text("\(lan.nguoi ?? 0) người nhận · \(lan.kieu == "anh" ? "ảnh" : "thẻ")").coChu(13.5).foregroundStyle(Palette.muted)
+                Text("\(lan.nguoi ?? 0) người nhận · \(lan.kieu == "anh" ? "ảnh" : lan.kieu == "chu" ? "tin chữ" : "thẻ")").coChu(13.5).foregroundStyle(Palette.muted)
             }
             Spacer()
             if let loi = lan.loi, loi > 0 {

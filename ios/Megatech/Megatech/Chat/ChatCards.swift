@@ -194,6 +194,17 @@ struct OrderCardBubble: View {
                         .font(.system(size: 16, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Color.mtTextPrimary)
+                    // Bản 26 F7: thẻ rút gọn vẫn hiện cửa hàng và trạng thái thật máy chủ gửi kèm.
+                    if !info.statusName.isEmpty || !info.posName.isEmpty {
+                        HStack(spacing: 6) {
+                            if !info.statusName.isEmpty {
+                                Text(info.statusName).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Palette.mtBrandPrimary)
+                            }
+                            if !info.posName.isEmpty {
+                                Text("· " + PosInfo.ten(info.posId, mayChu: info.posName, ngan: true)).font(.system(size: 12.5)).foregroundStyle(Color.mtTextSecondary)
+                            }
+                        }
+                    }
                     Text("Thẻ rút gọn · Tài khoản không có quyền xem chi tiết đơn này.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(Color.mtTextSecondary)
@@ -265,7 +276,8 @@ struct OrderCardBubble: View {
             defer { loading = false }
             if let fetched = try? await API.appOrderCard(id: payload.id, posId: payload.posId, orderId: payload.orderId) {
                 info = fetched
-                if !fetched.statusName.isEmpty {
+                // Bản 26 F7: thẻ rút gọn (không có quyền) không ghi đè trạng thái các thẻ khác của đơn.
+                if fetched.authorized && !fetched.statusName.isEmpty {
                     ChatStore.shared.syncOrderCardStatus(orderId: fetched.orderId, posId: fetched.posId, statusName: fetched.statusName)
                 }
             }

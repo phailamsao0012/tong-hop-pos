@@ -1083,6 +1083,8 @@ enum LoadError {
                 case .unauthorized:
                     return inDemo ? "Chưa tải được dữ liệu mẫu" : "Phiên đã hết, đăng nhập lại"
                 case .forbidden:
+                    // Bản 26 F5: Mentor chưa được gán team thì hiện đúng câu máy chủ.
+                    if a.message.localizedCaseInsensitiveContains("chưa được gán team") { return API.cauMentor }
                     return "Tài khoản chưa được xem phần này"
                 case .notFound, .methodNotAllowed, .redirected, .pathMismatch, .nonJSONContentType:
                     return "Máy chủ chưa hỗ trợ tính năng này"

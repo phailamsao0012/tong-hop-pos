@@ -131,6 +131,8 @@ enum API {
         let message: String
         var status = 0
         var reason: FailureReason? = nil
+        /// Bản 26 F7: thân trả lời 403 (một số đường như /api/app/don-the gửi kèm thẻ rút gọn).
+        var body: Data? = nil
         var errorDescription: String? { message }
     }
     /// Máy chủ báo phiên hết hạn (401 hoặc đường cũ bị đẩy về `/login`) khi app đang dùng: AuthModel nghe để quay về màn đăng nhập.
@@ -156,6 +158,11 @@ enum API {
     /// - `Content-Type` trả về không phải JSON (ví dụ trang HTML mã 200);
     /// - giải mã JSON hỏng (`DecodingError`) trên một đường mới có khai đường dự phòng (`hasFallback: true`).
     /// Câu "error" máy chủ gửi kèm mã lỗi, nguyên văn (bản 25: 403 hiện đúng câu này, không đổi thành lỗi mạng).
+    /// Bản 26 F5: câu máy chủ dùng khi Mentor chưa được gán team (thân `mentorReport: true` hoặc 403).
+    static let cauMentor = "Tài khoản Mentor này chưa được gán team."
+    static func laMentorChuaGan(_ data: Data) -> Bool {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["mentorReport"] as? Bool == true
+    }
     static func loiMayChu(_ data: Data) -> String? {
         guard let t = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String,
               !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
@@ -345,7 +352,7 @@ enum API {
                 notifySessionExpiredIfCurrent(sent: sent, inDemo: inDemo, isAuthCheck: isAuthCheck)
                 throw APIError(message: msg ?? "Phiên đã hết, đăng nhập lại", status: code, reason: .unauthorized)
             case 403:
-                throw APIError(message: msg ?? "Tài khoản chưa được xem phần này", status: code, reason: .forbidden)
+                throw APIError(message: msg ?? "Tài khoản chưa được xem phần này", status: code, reason: .forbidden, body: data)
             case 404:
                 throw APIError(message: msg ?? "Máy chủ chưa hỗ trợ tính năng này", status: code, reason: .notFound)
             case 405:
@@ -374,6 +381,10 @@ enum API {
 
         do {
             return try JSONDecoder().decode(T.self, from: data)
+        } catch let loi as DecodingError where laMentorChuaGan(data) {
+            // Bản 26 F5: Mentor chưa được gán team: máy chủ trả gói {mentorReport: true, ...} khác gói báo cáo thường.
+            _ = loi
+            throw APIError(message: cauMentor, status: 403, reason: .forbidden)
         } catch let loi as DecodingError {
             #if DEBUG
             // Bản 26: chỉ in đường dẫn (bỏ phần ?…), vị trí trường và kiểu lỗi. Không in giá trị, không in số tiền.
@@ -520,6 +531,8 @@ enum API {
         /// Plan 2026-12-12 (S1): "cho_duyet" = tài khoản mới chưa được chủ hệ thống duyệt, không xem số nào.
         /// hasPassword false = tài khoản chỉ đăng nhập bằng Apple / Google; providers: "apple", "google".
         let status: String?; let hasPassword: Bool?; let providers: [String]?
+        /// Bản 26 F5: danh sách trang tài khoản thật sự mở được (máy chủ đã tính quyền suy ra); có thì ưu tiên hơn `views`.
+        var pages: [String]? = nil
         var pending: Bool { status == "cho_duyet" }
         /// Cùng quy tắc với web (lib/access.ts): chủ hệ thống xem hết; Tuyển dụng và Nhân sự (recruit, people, person, levels, org)
         /// chỉ giám đốc; các trang chỉ chủ (config, audit, dispatch, cskh-kpi, sale-kpi) người khác không thấy.
@@ -545,6 +558,7 @@ enum API {
             if pending { return false }
             if v == "security" || v == "metrics" { return true }
             if role == "owner" { return true }
+            if let pages { return pages.contains(v) }
             if Self.directorViews.contains(v) { return role == "director" }
             if Self.ownerViews.contains(v) { return false }
             let granted = views ?? []
@@ -1095,6 +1109,35 @@ enum API {
         let primaryProduct: String?; let sellerName: String?; let createdAt: String?
         let customerName: String?; let maskedPhone: String
         let carrierName: String?; let trackingCode: String?
+        init(id: String, orderId: String, posId: String, posName: String, statusCode: Int?, statusName: String, net: Double,
+             primaryProduct: String?, sellerName: String?, createdAt: String?, customerName: String?, maskedPhone: String,
+             carrierName: String?, trackingCode: String?) {
+            self.id = id; self.orderId = orderId; self.posId = posId; self.posName = posName; self.statusCode = statusCode
+            self.statusName = statusName; self.net = net; self.primaryProduct = primaryProduct; self.sellerName = sellerName
+            self.createdAt = createdAt; self.customerName = customerName; self.maskedPhone = maskedPhone
+            self.carrierName = carrierName; self.trackingCode = trackingCode
+        }
+        private enum K: String, CodingKey {
+            case id, orderId, posId, posName, statusCode, statusName, net, primaryProduct, sellerName, createdAt, customerName, maskedPhone, carrierName, trackingCode
+        }
+        /// Bản 26 F12: mã vận đơn (và các mã khác) có thể là số; đọc mềm như các trường khác.
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: K.self)
+            id = FlexDecode.string(c, .id) ?? ""
+            orderId = FlexDecode.string(c, .orderId) ?? ""
+            posId = FlexDecode.string(c, .posId) ?? ""
+            posName = FlexDecode.string(c, .posName) ?? ""
+            statusCode = FlexDecode.double(c, .statusCode).map { Int($0) }
+            statusName = FlexDecode.string(c, .statusName) ?? ""
+            net = FlexDecode.double(c, .net) ?? 0
+            primaryProduct = FlexDecode.string(c, .primaryProduct)
+            sellerName = FlexDecode.string(c, .sellerName)
+            createdAt = FlexDecode.string(c, .createdAt)
+            customerName = FlexDecode.string(c, .customerName)
+            maskedPhone = FlexDecode.string(c, .maskedPhone) ?? ""
+            carrierName = FlexDecode.string(c, .carrierName)
+            trackingCode = FlexDecode.string(c, .trackingCode)
+        }
     }
     struct UnifiedFindResult: Decodable {
         let customers: [CustomerSearchHit]
@@ -1301,6 +1344,8 @@ enum API {
         do {
             return try await request(path, hasFallback: true)
         } catch let e as APIError where e.status == 403 {
+            // Bản 26 F7: 403 có kèm thẻ rút gọn (mã đơn, cửa hàng, trạng thái thật) thì dùng thẻ đó.
+            if let b = e.body, let the = try? JSONDecoder().decode(AppOrderCard.self, from: b) { return the }
             return AppOrderCard(
                 authorized: false, id: fallbackPk, orderId: orderId,
                 posId: posId, posName: posId,
@@ -1566,7 +1611,23 @@ enum API {
     }
     struct RecruitList: Decodable { let candidates: [Candidate]; let statusLabels: [String: String]; let sources: [RecruitSource]? }
     struct RecruitEvent: Decodable, Identifiable { let id: Int; let kind: String; let changes: [Change]; let createdAt: String
-        struct Change: Decodable { let field: String?; let from: String?; let to: String? } }
+        /// Bản 26 F11: máy chủ đang chạy trả `col`, bản sắp lên trả cả `field` lẫn `col`; giá trị có thể là số.
+        struct Change: Decodable {
+            let field: String?; let from: String?; let to: String?
+            init(field: String?, from: String?, to: String?) { self.field = field; self.from = from; self.to = to }
+            private enum K: String, CodingKey { case field, col, from, to }
+            init(from d: Decoder) throws {
+                let c = try d.container(keyedBy: K.self)
+                func chu(_ k: K) -> String? {
+                    if let v = try? c.decodeIfPresent(String.self, forKey: k) { return v }
+                    if let v = try? c.decodeIfPresent(Double.self, forKey: k) { return v.rounded() == v ? String(Int(v)) : String(v) }
+                    if let v = try? c.decodeIfPresent(Bool.self, forKey: k) { return v ? "có" : "không" }
+                    return nil
+                }
+                field = chu(.field) ?? chu(.col); from = chu(.from); to = chu(.to)
+            }
+        }
+    }
     struct RecruitCv: Decodable { let name: String; let mime: String; let size: Double; let viewable: Bool }
     struct CandidateDetail: Decodable { let candidate: Candidate; let events: [RecruitEvent]; let cv: RecruitCv? }
     static func recruit() async throws -> RecruitList { try await request("/api/recruit/candidates") }

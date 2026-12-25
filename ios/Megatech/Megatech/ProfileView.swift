@@ -76,6 +76,18 @@ struct ProfileView: View {
 
                 if let error, profile == nil {
                     StateView(error: error) { await load() }
+                } else if let error {
+                    // Bản 26 F4: đã có hồ sơ mà thao tác (ảnh đại diện, yêu cầu đổi) hỏng thì vẫn báo bằng dải ngắn ở đầu trang.
+                    HStack(spacing: 8) {
+                        Ico("exclamationmark.triangle.fill").foregroundStyle(Palette.bad)
+                        Text(error).mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Button { self.error = nil } label: { Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Palette.muted).frame(width: 44, height: 44) }
+                            .accessibilityLabel("Ẩn thông báo lỗi")
+                    }
+                    .padding(.leading, 12)
+                    .background(Palette.badSoft, in: .rect(cornerRadius: 14))
+                    .accessibilityElement(children: .combine)
                 }
 
                 avatarAndImmutableNameCard

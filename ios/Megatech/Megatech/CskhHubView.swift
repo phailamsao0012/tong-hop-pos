@@ -202,6 +202,8 @@ struct CskhHubHome: View {
     @State private var secLoi: String?
     /// Khoá kỳ, POS của callsToday / periodOverview / periodSections đang hiện: khác loadKey thì các khối "· <kỳ>" hiện khung chờ.
     @State private var kyDaTai = ""
+    /// Bản 26 F5: khối nào tải hỏng ("calls", "care", "doanh-thu") thì khối đó ghi "Chưa tải được, bấm để thử lại".
+    @State private var khoiLoi: Set<String> = []
     @State private var monthSections: API.Sections?
     @State private var targets: API.Targets?
     @State private var teams: [API.HrTeamItem]?
@@ -253,18 +255,22 @@ struct CskhHubHome: View {
                         StateView(error: error, compact: true) { await load() }
                     }
                     // 2. Hẹn gọi lại hôm nay
-                    callbacksTodaySection
+                    if khoiLoi.contains("care") { KhoiChuaTai(ten: "Hẹn gọi lại hôm nay") { await load() } } else { callbacksTodaySection }
 
                     // 3. Cuộc gọi hôm nay (tổng số, nghe/không nghe, Sim/Zalo, dải giờ, theo từng người)
-                    callsTodaySection.id("cskh-calls-today")
-                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
+                    if khoiLoi.contains("calls") { KhoiChuaTai(ten: "Cuộc gọi hôm nay") { await load() }.id("cskh-calls-today") } else {
+                        callsTodaySection.id("cskh-calls-today")
+                            .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
+                    }
 
                     // 4. Khách đang cầm (lâu chưa chăm lên đầu, bấm ra chi tiết khách)
-                    assignedCustomersSection
+                    if khoiLoi.contains("care") { KhoiChuaTai(ten: "Khách đang cầm") { await load() } } else { assignedCustomersSection }
 
                     // 5. Doanh thu CSKH + KPI (KPI tháng, KPI thực tế, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5)
-                    revenueAndKpiSection
-                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
+                    if khoiLoi.contains("doanh-thu") { KhoiChuaTai(ten: "Doanh thu CSKH và KPI") { await load() } } else {
+                        revenueAndKpiSection
+                            .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
+                    }
 
                     // 6. Xếp hạng CSKH & Bảng "Mua lần đầu gì"
                     rankingAndFirstPurchaseSection
@@ -1454,8 +1460,14 @@ struct CskhHubHome: View {
         if let aRes { addon = aRes }
         if cRes == nil && careRes == nil && mOv == nil && pSec == nil {
             error = firstLoadErr.flatMap { LoadError.text($0) } ?? "Mất mạng, kiểm tra kết nối."
+            khoiLoi = []
         } else {
             error = nil
+            var loi: Set<String> = []
+            if cRes == nil { loi.insert("calls") }
+            if careRes == nil { loi.insert("care") }
+            if mOv == nil && pSec == nil { loi.insert("doanh-thu") }
+            khoiLoi = loi
         }
     }
 }
@@ -2343,5 +2355,30 @@ private struct DualKeyboardCustomerSearchField: UIViewRepresentable {
             parent.onSubmit()
             return true
         }
+    }
+}
+
+/// Bản 26 F5: một khối tải hỏng thì ghi rõ, không để số 0 hay trống như thật; bấm để tải lại.
+struct KhoiChuaTai: View {
+    let ten: String
+    let thuLai: () async -> Void
+    @State private var dang = false
+    var body: some View {
+        Button { Task { dang = true; await thuLai(); dang = false } } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ten).mtFont(.cardHeader).foregroundStyle(Palette.ink)
+                    Text("Chưa tải được, bấm để thử lại").mtFont(.body).foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 6)
+                if dang { ProgressView() } else { Ico("arrow.clockwise").foregroundStyle(Palette.accent) }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.card, in: .rect(cornerRadius: MT.rCard, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(MTPressStyle())
+        .accessibilityLabel("\(ten): chưa tải được")
+        .accessibilityHint("Bấm để thử lại")
     }
 }
