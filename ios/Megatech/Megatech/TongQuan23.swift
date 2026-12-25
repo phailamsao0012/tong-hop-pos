@@ -186,11 +186,18 @@ struct TheDoanhThuCongTy: View {
     }
 }
 
-/// Chọn kỳ: Hôm nay, 7 ngày, Tháng, Khác (Hôm qua, Tháng trước, chọn ngày).
+/// Chọn kỳ: Hôm nay, 7 ngày, Tháng, Khác. Bản 26 phần 3 (E3): "Khác" mở thẳng tấm Bộ lọc kiểu Khối (bỏ PhieuKhac);
+/// trang có Bộ lọc thì truyền pos / product / team để tấm có đủ khối; không thì tấm chỉ có khối Kỳ.
 struct ThanhKy: View {
     @Binding var period: Period
+    var pos: Binding<String>? = nil
+    var product: Binding<String>? = nil
+    var team = false
+    @Environment(AuthModel.self) private var auth: AuthModel?
     @State private var khac = false
-    @State private var tuChon = false
+    private var teamAllowed: Bool {
+        team && ["sale-teams", "cskh-teams", "van-don"].contains { auth?.me?.canView($0) == true }
+    }
     private var chon: String {
         switch period {
         case .today: return "today"
@@ -210,42 +217,8 @@ struct ThanhKy: View {
             }
         }), options: [("today", "Hôm nay"), ("week", "7 ngày"), ("month", "Tháng"), ("khac", khacTen)])
         .sheet(isPresented: $khac) {
-            PhieuKhac(period: $period, tuChon: $tuChon)
+            ScopeFilterSheet(period: $period, periodOptions: Period.quick, pos: pos, product: product, team: teamAllowed)
         }
-        .sheet(isPresented: $tuChon) {
-            MTFilterSheet(title: "Khoảng tuỳ chọn", existingNavigation: true) { CustomRangeSheet(initial: period.range) { period = .custom($0, $1) } }
-        }
-    }
-}
-private struct PhieuKhac: View {
-    @Binding var period: Period
-    @Binding var tuChon: Bool
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Chọn kỳ khác").coChu(20, .bold).padding(.top, 8)
-            VStack(spacing: 0) {
-                dong("Hôm qua", "calendar", .yesterday)
-                Rectangle().fill(Palette.mtRowDivider).frame(height: 1).padding(.leading, 56)
-                dong("Tháng trước", "calendar", .last)
-                Rectangle().fill(Palette.mtRowDivider).frame(height: 1).padding(.leading, 56)
-                Button { dismiss(); Task { try? await Task.sleep(for: .milliseconds(350)); tuChon = true } } label: {
-                    DongSo(icon: "calendar.badge.plus", title: "Chọn ngày", sub: "Từ ngày nào tới ngày nào", chevron: true).padding(.horizontal, 14)
-                }.buttonStyle(.dongBam)
-            }.cardSurface()
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .presentationDetents([.height(330)]).presentationCornerRadius(MT.rSheet)
-        .presentationBackground(Palette.phieu).presentationDragIndicator(.visible)
-    }
-    private func dong(_ t: String, _ i: String, _ p: Period) -> some View {
-        Button { period = p; dismiss() } label: {
-            HStack {
-                DongSo(icon: i, title: t, sub: p.range.0 == p.range.1 ? Fmt.dm(p.range.0) : "\(Fmt.dm(p.range.0))–\(Fmt.dm(p.range.1))")
-                if period == p { Image(systemName: "checkmark").coChu(16, .bold).foregroundStyle(Palette.accent) }
-            }.padding(.horizontal, 14)
-        }.buttonStyle(.dongBam).accessibilityAddTraits(period == p ? .isSelected : [])
     }
 }
 

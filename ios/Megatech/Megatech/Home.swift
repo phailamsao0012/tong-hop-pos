@@ -55,7 +55,7 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
                             TheDoanhThuCongTy(period: period, pos: pos, sections: dataKey == key ? sections : nil, lamMoi: lamMoi)
-                            ThanhKy(period: $nav.period)
+                            ThanhKy(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
                             VStack(alignment: .leading, spacing: 6) {
                                 ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true, hidePeriod: true)
                                 CapNhatLuc(syncedAt: sections?.syncedAt, dangTai: loading)

@@ -70,7 +70,7 @@ struct LuoiO: Layout {
 }
 
 extension View {
-    fileprivate func chiemCot(_ n: Int) -> some View { layoutValue(key: OCot.self, value: n) }
+    func chiemCot(_ n: Int) -> some View { layoutValue(key: OCot.self, value: n) }
 }
 
 /// Kiểu ô lựa chọn: chữ nhật bo 12, viền 1,5; đang chọn nền xanh đậm chữ trắng, nhãn tích ở góc trên phải. Bấm thu còn 0,975.
@@ -108,7 +108,7 @@ struct OChonStyle: ButtonStyle {
 }
 
 /// Đầu khối: ô hình 30×30 bo 9 nền oHinh + hình hai màu, tên mục 16,5 đậm, chữ phải (tuỳ chọn).
-private struct DauKhoi: View {
+struct DauKhoi: View {
     let icon: String; let title: String; var phai: String? = nil
     var body: some View {
         HStack(spacing: 9) {
@@ -125,7 +125,7 @@ private struct DauKhoi: View {
 }
 
 /// Khối: nền card, bo 20, lề trong 12, bóng nhẹ.
-private struct Khoi<C: View>: View {
+struct Khoi<C: View>: View {
     @ViewBuilder let content: C
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
@@ -137,7 +137,7 @@ private struct Khoi<C: View>: View {
 }
 
 /// Chữ trên ô cấp cha: tên trái, "gộp N …" phải; không đủ chỗ (chữ lớn, máy hẹp) thì "gộp" xuống dòng dưới, không cắt.
-private struct ChuCha: View {
+struct ChuCha: View {
     let ten: String; let phu: String; let on: Bool
     var body: some View {
         let phuView = Text(phu).coChu(12.5, .medium).foregroundStyle(on ? Color.white.opacity(0.82) : Palette.muted)
@@ -155,6 +155,53 @@ private struct ChuCha: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 4).frame(minHeight: 46)
     }
+}
+
+/// Ô lựa chọn dùng chung (tấm Bộ lọc, Lọc đơn, Khoảng ngày).
+@MainActor func oChon<L: View>(_ on: Bool, cha: Bool = false, cot: Int = 1, a11y: String, tap: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
+    Button(action: tap) { label() }
+        .buttonStyle(OChonStyle(on: on, cha: cha))
+        .chiemCot(cot)
+        .accessibilityLabel(a11y)
+        .accessibilityAddTraits(on ? .isSelected : [])
+}
+
+/// Khối POS: ô "Mọi POS" cấp cha chiếm 2 cột, rồi các cửa hàng tài khoản được xem (bảng chung PosInfo).
+struct KhoiPOS: View {
+    @Binding var sel: String
+    let cuaHang: [String]
+    var rong: CGFloat = 402
+    var body: some View {
+        let hep = rong < 401
+        let b = $sel
+        Khoi {
+            DauKhoi(icon: "storefront", title: "POS")
+            LuoiO {
+                oChon(b.wrappedValue.isEmpty, cha: true, cot: 2, a11y: "Mọi POS, gộp \(cuaHang.count) cửa hàng", tap: { b.wrappedValue = "" }) {
+                    ChuCha(ten: "Mọi POS", phu: "gộp \(cuaHang.count) cửa hàng", on: b.wrappedValue.isEmpty)
+                }
+                ForEach(cuaHang, id: \.self) { id in
+                    let on = b.wrappedValue == id
+                    oChon(on, a11y: PosInfo.ten(id), tap: { b.wrappedValue = id }) {
+                        HStack(spacing: hep ? 4 : 6) {
+                            Image(PosInfo.asset(id)).renderingMode(.template).resizable().scaledToFit()
+                                .frame(width: 16, height: 16)
+                                .foregroundStyle(hep && on ? Color.white : PosInfo.color(id))
+                                .frame(width: hep ? 18 : 23, height: hep ? 20 : 23)
+                                .background(hep ? Color.clear : (on ? Color.white.opacity(0.94) : PosInfo.color(id).opacity(0.15)),
+                                            in: .rect(cornerRadius: 7, style: .continuous))
+                                .accessibilityHidden(true)
+                            Text(PosInfo.ten(id, ngan: true)).coChu(hep ? 12.6 : 14, .medium).lineLimit(2).minimumScaleFactor(0.8)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, hep ? 5 : 7).padding(.vertical, 4).frame(minHeight: 46)
+                    }
+                }
+            }
+        }
+    }
+
 }
 
 /// Chữ khoảng ngày trên ô kỳ: "25/12", "19 đến 25/12" (gọn, cùng tháng), "01/11 đến 30/11".
@@ -224,11 +271,7 @@ struct ScopeFilterSheet: View {
     // MARK: Ô
 
     private func o<L: View>(_ on: Bool, cha: Bool = false, cot: Int = 1, a11y: String, tap: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
-        Button(action: tap) { label() }
-            .buttonStyle(OChonStyle(on: on, cha: cha))
-            .chiemCot(cot)
-            .accessibilityLabel(a11y)
-            .accessibilityAddTraits(on ? .isSelected : [])
+        oChon(on, cha: cha, cot: cot, a11y: a11y, tap: tap, label: label)
     }
 
     private var khoiKy: some View {
@@ -265,35 +308,7 @@ struct ScopeFilterSheet: View {
         }
     }
 
-    private func khoiPos(_ b: Binding<String>) -> some View {
-        let hep = rong < 401
-        return Khoi {
-            DauKhoi(icon: "storefront", title: "POS")
-            LuoiO {
-                o(b.wrappedValue.isEmpty, cha: true, cot: 2, a11y: "Mọi POS, gộp \(cuaHang.count) cửa hàng", tap: { b.wrappedValue = "" }) {
-                    ChuCha(ten: "Mọi POS", phu: "gộp \(cuaHang.count) cửa hàng", on: b.wrappedValue.isEmpty)
-                }
-                ForEach(cuaHang, id: \.self) { id in
-                    let on = b.wrappedValue == id
-                    o(on, a11y: PosInfo.ten(id), tap: { b.wrappedValue = id }) {
-                        HStack(spacing: hep ? 4 : 6) {
-                            Image(PosInfo.asset(id)).renderingMode(.template).resizable().scaledToFit()
-                                .frame(width: 16, height: 16)
-                                .foregroundStyle(hep && on ? Color.white : PosInfo.color(id))
-                                .frame(width: hep ? 18 : 23, height: hep ? 20 : 23)
-                                .background(hep ? Color.clear : (on ? Color.white.opacity(0.94) : PosInfo.color(id).opacity(0.15)),
-                                            in: .rect(cornerRadius: 7, style: .continuous))
-                                .accessibilityHidden(true)
-                            Text(PosInfo.ten(id, ngan: true)).coChu(hep ? 12.6 : 14, .medium).lineLimit(2).minimumScaleFactor(0.8)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, hep ? 5 : 7).padding(.vertical, 4).frame(minHeight: 46)
-                    }
-                }
-            }
-        }
-    }
+    private func khoiPos(_ b: Binding<String>) -> some View { KhoiPOS(sel: b, cuaHang: cuaHang, rong: rong) }
 
     private func oNhom(_ b: Binding<String>, _ key: String) -> some View {
         let on = b.wrappedValue == key, ten = NhomDon.ten(key)
@@ -578,5 +593,195 @@ struct DanhSachTeam: View {
             }
             #endif
         } catch { if let text = LoadError.text(error) { self.error = text } }
+    }
+}
+
+// MARK: - E3: các tấm lọc khác cùng kiểu
+
+/// Khung tấm lọc dùng chung: đầu (tên, dòng tóm tắt, Đặt lại, X), phần giữa cuộn, nút cuối cao 52. Cao vừa nội dung.
+struct TamLoc<C: View>: View {
+    let title: String
+    var tomTat: String? = nil
+    var datLai: (() -> Void)? = nil
+    var nutCuoi = "Xem số"
+    var lonNhat = false
+    let xong: () -> Void
+    @ViewBuilder let content: C
+    @Environment(\.dismiss) private var dismiss
+    @State private var caoDau: CGFloat = 70
+    @State private var caoThan: CGFloat = 300
+    @State private var caoCuoi: CGFloat = 80
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).coChu(22, .bold).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    if let tomTat { Text(tomTat).coChu(13.5).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle) }
+                }
+                Spacer(minLength: 4)
+                if let datLai {
+                    Button("Đặt lại", action: datLai).coChu(15, .semibold).foregroundStyle(Palette.accent)
+                        .padding(.horizontal, 6).frame(minHeight: 44).contentShape(.rect)
+                }
+                NutVuong(icon: "xmark", a11y: "Đóng") { dismiss() }
+            }
+            .padding(.leading, 18).padding(.trailing, 14).padding(.top, 14).padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { caoDau = $0 }
+            ScrollView {
+                VStack(spacing: 10) { content }
+                    .padding(.horizontal, 14).padding(.top, 2).padding(.bottom, 6)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { caoThan = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            Button { xong(); dismiss() } label: {
+                Text(nutCuoi).coChu(17, .semibold).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Palette.mtBrandPrimary, in: .rect(cornerRadius: MT.rNut, style: .continuous))
+                    .shadow(color: Palette.mtBrandPrimary.opacity(0.4), radius: 8, y: 5)
+            }
+            .buttonStyle(MTPressStyle())
+            .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 12)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { caoCuoi = $0 }
+        }
+        .background(Palette.phieuLoc)
+        .presentationDetents([lonNhat ? .large : .height(caoDau + caoThan + caoCuoi + 8)])
+        .presentationCornerRadius(MT.rSheet)
+        .presentationBackground(Palette.phieuLoc)
+        .presentationDragIndicator(.visible)
+        .presentationContentInteraction(.scrolls)
+        .environment(\.trongThe, true)
+        .tint(Palette.accent)
+        .environment(\.locale, Locale(identifier: "vi_VN")).environment(\.timeZone, VNDate.tz)
+    }
+}
+
+/// Khối Từ ngày / Đến ngày: hai ô, chạm ô nào thì lịch của ô đó mở ngay bên dưới.
+struct KhoiTuDen: View {
+    @Binding var start: Date
+    @Binding var end: Date
+    var tieuDe = "Khoảng ngày"
+    @State private var mo: Int? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    private func oNgay(_ i: Int, _ ten: String, _ d: Date) -> some View {
+        oChon(mo == i, a11y: "\(ten) \(Fmt.day(VNDate.string(d)))", tap: { withAnimation(reduce ? nil : .snappy(duration: 0.3)) { mo = mo == i ? nil : i } }) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ten).coChu(12.5, .medium).foregroundStyle(mo == i ? Color.white.opacity(0.82) : Palette.muted)
+                Text(Fmt.day(VNDate.string(d))).coChu(15.5, .semibold).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 11).padding(.vertical, 6).frame(minHeight: 57)
+        }
+    }
+    var body: some View {
+        Khoi {
+            DauKhoi(icon: "calendar", title: tieuDe, phai: KhoangNgay.chu((VNDate.string(min(start, end)), VNDate.string(max(start, end))), gon: false))
+            LuoiO(cot: 2) {
+                oNgay(0, "Từ ngày", start)
+                oNgay(1, "Đến ngày", end)
+            }
+            if let mo {
+                DatePicker(mo == 0 ? "Từ ngày" : "Đến ngày", selection: mo == 0 ? $start : $end, in: ...Date.now, displayedComponents: .date)
+                    .datePickerStyle(.graphical).labelsHidden()
+                    .transition(.opacity)
+            }
+        }
+    }
+}
+
+/// Bản 26 phần 3 (E3): "Lọc đơn" kiểu Khối: POS, Khoảng ngày, Tính theo, Trạng thái; nút "Áp dụng" ở cuối.
+struct OrderFilterSheet: View {
+    @State var query: OrderQuery
+    let apply: (OrderQuery) -> Void
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    @State private var start = Date.now
+    @State private var end = Date.now
+    @State private var rong: CGFloat = 402
+    static let groups = [("", "Tất cả"), ("closed", "Đơn chốt"), ("unconfirmed", "Chờ xác nhận"), ("new", "Mới"), ("confirmed", "Đã XN / đang xử lý"), ("shipping", "Đang giao"), ("delivered", "Đã nhận"), ("returned", "Hoàn"), ("cancelled", "Hủy")]
+    static let bases = [("created", "Ngày tạo"), ("confirmed", "Ngày chốt"), ("assigned", "Ngày chia")]
+    private var cuaHang: [String] { ScopeFilterSheet.cuaHangDuocXem(role: auth?.me?.role, posIds: auth?.me?.posIds) }
+    private var posSel: Binding<String> {
+        Binding(get: { query.posIds.first ?? "" }, set: { query.posIds = $0.isEmpty ? [] : [$0] })
+    }
+    private var tomTat: String {
+        var p = [KhoangNgay.chu((VNDate.string(min(start, end)), VNDate.string(max(start, end))), gon: true)]
+        p.append(query.posIds.first.map { PosInfo.ten($0, ngan: true) } ?? "Mọi POS")
+        p.append(Self.bases.first { $0.0 == query.basis }?.1 ?? "Ngày tạo")
+        if let g = Self.groups.first(where: { $0.0 == query.group }), !g.0.isEmpty { p.append(g.1) }
+        return p.joined(separator: " · ")
+    }
+    var body: some View {
+        TamLoc(title: "Lọc đơn", tomTat: tomTat, nutCuoi: "Áp dụng", xong: {
+            var q = query; q.start = VNDate.string(min(start, end)); q.end = VNDate.string(max(start, end)); apply(q)
+        }) {
+            if cuaHang.count > 1 { KhoiPOS(sel: posSel, cuaHang: cuaHang, rong: rong) }
+            KhoiTuDen(start: $start, end: $end)
+            Khoi {
+                DauKhoi(icon: "slider.horizontal.3", title: "Tính theo")
+                LuoiO {
+                    ForEach(Self.bases, id: \.0) { k, t in
+                        oChon(query.basis == k, a11y: "Tính theo \(t)", tap: { query.basis = k }) {
+                            Text(t).coChu(14.5, .semibold).lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(minHeight: 46)
+                        }
+                    }
+                }
+            }
+            Khoi {
+                DauKhoi(icon: "shippingbox", title: "Trạng thái")
+                LuoiO(cot: 2) {
+                    ForEach(Self.groups, id: \.0) { k, t in
+                        oChon(query.group == k, a11y: t, tap: { query.group = k }) {
+                            Text(t).coChu(14.5, .semibold).fixedSize(horizontal: false, vertical: true).minimumScaleFactor(0.85)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).padding(.vertical, 4).frame(minHeight: 46)
+                        }
+                    }
+                }
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rong = $0 }
+        .onAppear { start = VNDate.date(query.start) ?? .now; end = VNDate.date(query.end) ?? .now }
+    }
+}
+
+/// Bản 26 phần 3 (E3): khoảng tuỳ chọn kiểu Khối: Từ, Đến, và hai ô "Tuần này", "Tuần trước".
+struct CustomRangeSheet: View {
+    let initial: (String, String); let apply: (String, String) -> Void
+    @State private var start = Date.now
+    @State private var end = Date.now
+    private func tuan(_ w: Int) -> (String, String) { VNDate.week(offset: -w) }
+    var body: some View {
+        TamLoc(title: "Chọn ngày", tomTat: KhoangNgay.chu((VNDate.string(min(start, end)), VNDate.string(max(start, end))), gon: false), nutCuoi: "Áp dụng", xong: {
+            apply(VNDate.string(min(start, end)), VNDate.string(max(start, end)))
+        }) {
+            KhoiTuDen(start: $start, end: $end)
+            Khoi {
+                DauKhoi(icon: "calendar", title: "Chọn nhanh")
+                LuoiO(cot: 2) {
+                    ForEach([("Tuần này", 0), ("Tuần trước", 1)], id: \.0) { t, w in
+                        let r = tuan(w), on = VNDate.string(min(start, end)) == r.0 && VNDate.string(max(start, end)) == r.1
+                        oChon(on, a11y: "\(t), \(KhoangNgay.chu(r, gon: false))", tap: { start = VNDate.date(r.0) ?? .now; end = VNDate.date(r.1) ?? .now }) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t).coChu(15.5, .semibold)
+                                Text(KhoangNgay.chu(r, gon: true)).coChu(12.5, .medium).foregroundStyle(on ? Color.white.opacity(0.82) : Palette.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 11).padding(.vertical, 6).frame(minHeight: 57)
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { start = VNDate.date(initial.0) ?? .now; end = VNDate.date(initial.1) ?? .now }
+    }
+}
+
+/// Bản 26 phần 3 (E3): bảng Team mở riêng ở nơi khác: cùng kiểu danh sách team trong tấm Bộ lọc.
+struct HrTeamSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        DanhSachTeam(dong: { dismiss() })
+            .presentationDetents([.medium, .large])
+            .presentationCornerRadius(MT.rSheet)
+            .presentationBackground(Palette.phieuLoc)
+            .presentationDragIndicator(.visible)
+            .tint(Palette.accent)
     }
 }

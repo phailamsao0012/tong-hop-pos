@@ -238,7 +238,7 @@ struct CskhHubHome: View {
                 }
 
                 // Thanh kỳ + POS gọn (S10.4: dùng chung 1 bộ chọn POS toàn app)
-                ThanhKy(period: $nav.period)
+                ThanhKy(period: $nav.period, pos: $nav.pos)
                 ScopeFilterPill(period: $nav.period, pos: $nav.pos, hidePeriod: true)
 
                 if let error, callsToday == nil && careData == nil && monthOverview == nil && periodSections == nil {

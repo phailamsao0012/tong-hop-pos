@@ -230,7 +230,7 @@ struct OrderListView: View {
         .navigationTitle(active.title)
         .navigationBarTitleDisplayMode(.inline).brandNav()
         .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", so: "line.3.horizontal.decrease.circle") } } } }
-        .sheet(isPresented: $showFilter) { MTFilterSheet(title: "Lọc đơn", existingNavigation: true) { OrderFilterSheet(query: active) { edited = $0 } } }
+        .sheet(isPresented: $showFilter) { OrderFilterSheet(query: active) { edited = $0 } }
         .searchable(text: $search, prompt: "Mã đơn, SĐT, tên khách")
         .onSubmit(of: .search) { Task { await load(next: false) } }
         .onChange(of: search) { _, v in if v.isEmpty { Task { await load(next: false) } } }
@@ -1599,45 +1599,6 @@ struct ExplainSheet: View {
 }
 
 /// Bộ lọc đơn nguồn: POS, khoảng ngày, cơ sở thời gian, nhóm trạng thái.
-struct OrderFilterSheet: View {
-    @State var query: OrderQuery
-    let apply: (OrderQuery) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var start = Date.now
-    @State private var end = Date.now
-    static let groups = [("", "Tất cả"), ("closed", "Đơn chốt"), ("unconfirmed", "Chờ xác nhận"), ("new", "Mới"), ("confirmed", "Đã XN / đang xử lý"), ("shipping", "Đang giao"), ("delivered", "Đã nhận"), ("returned", "Hoàn"), ("cancelled", "Hủy")]
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("POS") {
-                    Picker("POS", selection: Binding(get: { query.posIds.first ?? "" }, set: { query.posIds = $0.isEmpty ? [] : [$0] })) {
-                        Text("Tất cả POS").tag("")
-                        ForEach(PosBreakdown.order, id: \.self) { Text(PosBreakdown.names[$0] ?? $0).tag($0) }
-                    }
-                }
-                Section("Khoảng ngày") {
-                    DatePicker("Từ", selection: $start, in: ...Date.now, displayedComponents: .date)
-                    DatePicker("Đến", selection: $end, in: ...Date.now, displayedComponents: .date)
-                    Picker("Tính theo", selection: $query.basis) { Text("Ngày tạo").tag("created"); Text("Ngày chốt").tag("confirmed"); Text("Ngày chia").tag("assigned") }
-                }
-                Section("Trạng thái") {
-                    Picker("Nhóm", selection: $query.group) { ForEach(Self.groups, id: \.0) { Text($0.1).tag($0.0) } }
-                }
-            }
-            .navigationTitle("Lọc đơn").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hủy") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Áp dụng") { var q = query; q.start = VNDate.string(min(start, end)); q.end = VNDate.string(max(start, end)); apply(q); dismiss() } }
-            }
-            .onAppear {
-                start = VNDate.date(query.start) ?? .now; end = VNDate.date(query.end) ?? .now
-            }
-        }
-        .environment(\.timeZone, VNDate.tz)
-        .presentationDetents([.medium, .large])
-    }
-}
-
 // MARK: S16.2 & S16.3 — Cấp quyền gọi & Chuyển khách (chỉ hiển thị khi máy chủ bật `goi_cap_quyen_v1`)
 
 enum CallDelegationSheetMode: String, Identifiable {
