@@ -179,10 +179,10 @@ type SoNay = { at: number; data: BossData };
 /** Số vừa tính dùng lại trong 5 phút cho mọi bot, mọi người hỏi, nên hỏi dồn dập cũng chỉ đọc đơn gốc tối đa 12 lần một giờ. */
 export const GIU_SO_MS = 5 * 60000;
 const DOI_TOI_DA_MS = 80_000;
-/** Người chỉ xem một team: KPI chỉ lấy KPI của từng người trong team. KPI đặt theo POS và KPI marketer là của cả bộ phận, so với số của một team thì ra "đạt 5%" oan. */
+/** Người chỉ xem team mình: KPI đặt cho cả team, chưa đặt thì cộng KPI từng người trong team (như Tổng quan). KPI đặt theo POS và KPI marketer là của cả bộ phận, so với số của một team thì ra "đạt 5%" oan. */
 const cuaTeam = (d: BossData): BossData => {
-  const goal = (g?: Record<string, number>) => Object.values(g ?? {}).reduce((a, b) => a + b, 0) || null;
-  return { ...d, chiTeam: true, sale: { ...d.sale, kpi: { ...d.sale.kpi, goal: goal(d.sale.goals) } }, cskh: { ...d.cskh, kpi: { ...d.cskh.kpi, goal: goal(d.cskh.goals) } }, mkt: { ...d.mkt, kpi: { ...d.mkt.kpi, goal: null } } };
+  const goal = (x: { teamGoal?: number | null; goals?: Record<string, number> }) => x.teamGoal || Object.values(x.goals ?? {}).reduce((a, b) => a + b, 0) || null;
+  return { ...d, chiTeam: true, sale: { ...d.sale, kpi: { ...d.sale.kpi, goal: goal(d.sale) } }, cskh: { ...d.cskh, kpi: { ...d.cskh.kpi, goal: goal(d.cskh) } }, mkt: { ...d.mkt, kpi: { ...d.mkt.kpi, goal: null } } };
 };
 type O = { xong?: SoNay; dang?: Promise<SoNay> };
 /** Mỗi phạm vi xem một ô nhớ (24/12/2026): Leader đã gán team hỏi trước thì chủ hệ thống không nhận số của riêng team đó. */

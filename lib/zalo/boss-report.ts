@@ -57,8 +57,8 @@ export type BossData = {
   /** Nhãn gửi: "17h thứ Bảy 14/11" / "sáng thứ Bảy 14/11". */ title: string;
   /** Khoảng số: "số từ 0h tới 17h" / "số trọn ngày 13/11". */ range: string;
   company: { net: number; orders: number; yesterday: number };
-  sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[]; cells?: GoiCell[]; goals?: Record<string, number> };
-  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number>;
+  sale: { kpi: DeptKpi; base: number; closed: number; prevBase: number; prevClosed: number; packed: number; returned: number; cancelled: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: SalePosRow[]; cells?: GoiCell[]; goals?: Record<string, number>; /** KPI đặt cho cả team, chỉ có khi Leader xem team mình. */ teamGoal?: number | null };
+  cskh: { kpi: DeptKpi; orders: number; prevOrders: number; base: number; closed: number; prevBase: number; prevClosed: number; teams: TeamRow[]; people: PersonRow[]; prevNet?: number; byPos?: CskhPosRow[]; cells?: GoiCell[]; goals?: Record<string, number>; /** KPI đặt cho cả team, chỉ có khi Leader xem team mình. */ teamGoal?: number | null;
     /** Đơn tạo trước ngày báo cáo, chốt trong khung giờ báo cáo (dòng "Chốt đơn cũ", 15/12/2026). Thiếu = 0 đơn hoặc số lưu cũ. */ old?: OldClosed };
   mkt: { kpi: DeptKpi; leads: number; monthLeads: number; leadsGoal: number | null; cost: number; /** Số new theo POS (04/12/2026). */ leadsByPos?: LeadsByPos; prevNewNet?: number; prevLeads?: number; /** Lúc chi phí QC của ngày được nhập lần cuối (ISO), null = chưa có. */ costAt?: string | null; teams: MktTeamRow[]; people: MktPersonRow[];
     /** TL chốt theo sản phẩm (việc 10, 09/12/2026): số new chia theo sản phẩm marketer chạy, đơn chốt theo món; số lưu cũ không có thì ảnh bỏ bảng. */ bySp?: SpNewRow[] };

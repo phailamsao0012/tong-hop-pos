@@ -17,3 +17,9 @@ Con số, cách tính, lịch gửi, người nhận, lượt gọi Pancake. Ph�
 
 ## Kiểm
 `tests/so-moc.test.ts` (13 bài) và các bài báo cáo cũ. Quay lại bản cũ: bản cũ không đọc khoá mới, `zalo_tick_v1` vẫn ghi như trước.
+
+## KPI của Leader ở "Số bây giờ"
+- Trước: chỉ cộng KPI từng người trong team, dù team đã được đặt KPI riêng.
+- Sau: team nào đặt KPI cho cả team thì dùng số đó, chưa đặt thì cộng từng người, cùng luật với Tổng quan khi xem một team.
+- Người xem cả công ty và báo cáo gửi theo giờ: giữ nguyên cách tính.
+- Kiểm: `tests/bot-leader-team.test.ts` so với số của Tổng quan.

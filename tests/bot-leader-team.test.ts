@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { validateCardPayload, type ZbsCardPayload } from '../chat/lib/kho';
 import { theCua, type BaoCao, type BaoCaoO } from '../lib/chat/the-bao-cao';
 import type { BotBaoCao } from '../lib/chat/bot-cai-dat';
+import { overviewForecastTarget } from '../lib/reports/overview-api';
 import { withSegLens } from '../lib/shared/seg-lens';
-import { soBot } from '../lib/zalo/bot-may-chu';
+import { GIU_SO_MS, soBot } from '../lib/zalo/bot-may-chu';
 import { bossReportData } from '../lib/zalo/boss-data';
 import { BOSS_PAGES, OUTSIDE_TEAM } from '../lib/zalo/boss-report';
 import { theBaoCao } from '../lib/zalo/the-bao-cao';
@@ -69,6 +70,11 @@ void test('số bây giờ của Leader có team: KPI chỉ của người trong
     const gui = await bossReportData('2026-10-16', '17:00', false, LUC, db);
     assert.equal(gui.chiTeam, undefined);
     for (const { page } of BOSS_PAGES) assert.deepEqual(theBaoCao(gui, page), ca[page], page);
+    // KPI đặt cho cả team đứng trước KPI cộng từng người, như Tổng quan khi xem team đó. Người xem cả công ty vẫn cộng từng người.
+    kpi.run(`team:${WT}`, 'team', WT, 400e6, STAMP);
+    const sau = LUC + GIU_SO_MS, moi = (await leader(() => soBot(db, 'sale', sau))).the, chung = (await soBot(db, 'sale', sau)).the;
+    assert.deepEqual([moi, chung].map((b) => oCua(b).get('Doanh thu Sale')!.phu!.split('/').at(-1)), ['400 tr', '1,05 tỷ']);
+    assert.equal((await leader(() => overviewForecastTarget('sale', { source: 'web', id: WT, dept: 'sale' } as never, [], '2026-10-16', { role: 'owner' as never }))), 400e6, 'cùng số với Tổng quan');
   } finally { (env as { DEMO_MODE?: string }).DEMO_MODE = cu; raw.close(); }
 });
 

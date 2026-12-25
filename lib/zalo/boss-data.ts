@@ -163,6 +163,14 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     // Leader có người đứng chung với team khác: dòng của team kia chỉ gồm phần của người đó, nên nói rõ và không so KPI (25/12/2026).
     const pv = scopeTeams();
     if (pv) for (const [k, t] of acc) if (k !== OUT && !pv.includes(k)) { t.phanChung = true; t.goal = null; }
+    // KPI đặt cho cả team đứng trước KPI cộng từng người, như Tổng quan khi xem một team (overviewForecastTarget). Chỉ áp cho Leader xem team mình: người xem cả
+    // công ty vẫn cộng từng người, để các dòng team cộng lại đúng bằng KPI bộ phận.
+    let teamGoal: number | null = null;
+    if (pv) {
+      const minhs = own.filter((t) => pv.includes(t.id)), dat = new Map(minhs.map((t) => [t.id, Number(tg.find((x) => x.scope === 'team' && x.ref_id === t.id)?.revenue) || 0]));
+      for (const [id, g] of dat) if (g) at(id).goal = g;
+      if ([...dat.values()].some(Boolean)) teamGoal = minhs.reduce((a, t) => a + (acc.get(t.id)?.goal ?? 0), 0);
+    }
     const teamRows = [...acc].filter(([k, t]) => k !== OUT && (t.net || t.base || t.goal || t.monthNet)).map(([, t]) => t).sort((x, y) => y.net - x.net);
     const outside = acc.get(OUT);
     if (outside && (outside.net || outside.base || outside.goal || outside.monthNet)) teamRows.push(outside);
@@ -198,7 +206,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     for (const r of ratePos) if (r.dept === dept) { const x = cellOf(r.id, r.pos, null); x.base += r.base; x.closed += r.closed; }
     const goals = Object.fromEntries([...empGoal].filter(([id, g]) => deptOf.get(id) === dept && g));
     return { total, byPos, teams: teamRows, people, base: r.base, closed: r.closed, prevBase: Number(p?.base ?? 0), prevClosed: Math.min(Number(p?.base ?? 0), Number(p?.closed ?? 0)),
-      cells: [...cellMap.values()], goals };
+      cells: [...cellMap.values()], goals, teamGoal };
   };
   const s = deptRows('sale'), c = deptRows('cskh');
 
@@ -288,9 +296,9 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
     range: morning ? 'số trọn ngày' : `số từ 0h tới ${h}`,
     company,
     sale: { kpi: { goal: goalOfDept('sale'), monthNet: s.total.month, todayNet: s.total.today }, base: s.base, closed: s.closed, prevBase: s.prevBase, prevClosed: s.prevClosed,
-      packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos, cells: s.cells, goals: s.goals },
+      packed: Number(ap?.packed ?? 0), returned: Number(ap?.returned ?? 0), cancelled: Number(ap?.cancelled ?? 0), teams: s.teams, people: s.people, prevNet: s.total.prev, byPos: s.byPos, cells: s.cells, goals: s.goals, teamGoal: s.teamGoal },
     cskh: { kpi: { goal: goalOfDept('cskh'), monthNet: c.total.month, todayNet: c.total.today }, orders: c.total.orders, prevOrders: c.total.prevOrders, base: c.base, closed: c.closed, prevBase: c.prevBase, prevClosed: c.prevClosed, teams: c.teams, people: c.people, prevNet: c.total.prev,
-      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals,
+      byPos: c.byPos.map((r): CskhPosRow => ({ name: r.name, net: r.net, prevNet: r.prevNet, orders: r.orders })), cells: c.cells, goals: c.goals, teamGoal: c.teamGoal,
       ...(cskhOld.total.orders ? { old: cskhOld.total } : {}) },
     mkt: { kpi: { goal: goalOfDept('mkt'), monthNet: (mMonth ?? mToday).current.newNet, todayNet: mToday.current.newNet }, leads: webLeads(wToday), monthLeads: webLeads(wMonth ?? wToday),
       leadsGoal: leadsGoalAll, cost: mToday.current.cost,
