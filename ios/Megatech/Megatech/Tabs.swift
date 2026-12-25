@@ -1275,7 +1275,7 @@ struct MoreHome: View {
                 icon: "cylinder.split.1x2.fill",
                 tint: Palette.mtRolePurpleInk,
                 title: "Đối soát Đơn nguồn Pancake",
-                subtitle: "Kiểm tra danh sách đơn gốc đồng bộ trực tiếp từ 6 shop POS",
+                subtitle: "Kiểm tra danh sách đơn gốc đồng bộ trực tiếp từ \(PosInfo.count) cửa hàng",
                 action: .route(.page("raw-orders"))
             ))
         }
