@@ -237,7 +237,7 @@ void test('gỡ tờ phát nhầm: trong ngày ai có trang cũng gỡ được,
 void test('theo phạm vi cửa hàng: gỡ tờ, bấm nút, danh sách đã bấm chỉ trong cửa hàng của mình', async (t) => {
   const f = await dung(t), gdQ = nguoi('director', { posIds: [Q] }), nvQ = nguoi('staff', { posIds: [Q] }), sale = nguoi('staff', { team: 'sale' }), khoa = '1-1';
   const a = f.don(1, { ngay: '2027-01-20' }), b = f.don(2, { ngay: '2027-01-20', sdt: KHAC }); f.phat(1, 1, a, '2027-01-20T01:00:00');
-  for (const u of [gdQ, nvQ, sale]) { const r = await huyPhat(f.db, u, khoa, NAY); assert.deepEqual([r.status, r.body.ok, r.body.tieuDe], [undefined, false, 'Tờ này không thuộc phạm vi của bạn'], u.role); assert.equal((await f.trang(u)).to[0].huyDuoc, false); }
+  for (const u of [gdQ, nvQ, sale]) { const r = await huyPhat(f.db, u, khoa, NAY); assert.deepEqual([r.status, r.ma, r.body.ok, r.body.tieuDe], [undefined, 403, false, 'Tờ này không thuộc phạm vi của bạn'], u.role); assert.equal((await f.trang(u)).to[0].huyDuoc, false); }
   // Tự mình phát thì trong ngày tự gỡ được, dù tài khoản không thấy khách của đơn.
   const kho = nguoi('staff', { team: 'sale', displayName: 'Kho' }); assert.equal((await f.trang(kho)).to[0].huyDuoc, true);
   f.ghi(ma(1, 1), b, `đổi ${ma(1, 1)}`); const gui = { to: khoa, don: b, loai: 'khach_khac', chon: 'cho' };

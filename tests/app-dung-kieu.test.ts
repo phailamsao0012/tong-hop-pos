@@ -12,7 +12,7 @@ import { choKyDaiChoApp } from '../lib/ops/long-response';
 import { rawJsonStatement } from '../lib/pancake/raw-json';
 import { rawOrdersPage } from '../lib/pancake/raw-orders';
 import { buildVanDonS3Bundle, dailyMatrix, xoaVanDonS3San } from '../lib/reports/app-s2-s3';
-import { checkCustomerFindRateDetail, findCustomersAndOrders, MAX_SEARCHES_PER_MINUTE, resetCustomerFindRateForTest } from '../lib/reports/customer-find';
+import { checkCustomerFindRateDetail, findCustomersAndOrders, loadAppCustomerDetail, MAX_SEARCHES_PER_MINUTE, resetCustomerFindRateForTest } from '../lib/reports/customer-find';
 import { customerDetail } from '../lib/reports/customer-report';
 import { mktOrders } from '../lib/reports/mkt-orders';
 import { loadAppOrderDetail, type OrderViewer } from '../lib/reports/order-access';
@@ -146,7 +146,14 @@ void test('Tuyển dụng, tìm đơn, hồ sơ khách: ô nào app cần thì c
     const tim = await findCustomersAndOrders(db, { userId: chu, role: 'owner', posIds: null, team: 'all', views: null } as never, '777001');
     assert.equal(tim.orders.length, 1); dung(tim.orders, [{ id: 'chu', orderId: 'chu', posId: 'chu', trackingCode: 'chu?', carrierName: 'chu?', net: 'so' }]);
     assert.equal(tim.orders[0].trackingCode, '880011223344');
-    assert.deepEqual((await customerDetail(pos, sdt)).profile?.notes, ['Gọi lại sau 3 ngày']);
+    // Ghi chú khách: app đọc bảng ghi chú đã đồng bộ, bỏ cái đã xoá, che số; trang web giữ như cũ.
+    const gc = raw.prepare('INSERT INTO customer_notes (id,pos_id,customer_id,message,created_at,fetched_at,removed_at) VALUES (?,?,?,?,?,?,?)');
+    gc.run('g1', pos, 'KA', 'Gọi lại sau 3 ngày', '2026-12-01T00:00:00', nay, null); gc.run('g2', pos, 'KA', 'Ghi nhầm khách', '2026-12-02T00:00:00', nay, nay); gc.run('g3', pos, 'KA', 'Số người nhà 0900000999', '2026-12-03T00:00:00', nay, null);
+    const app = await loadAppCustomerDetail(db, { userId: chu, role: 'owner', posIds: null, team: 'all', views: null } as never, { posId: pos, phone: sdt });
+    assert.equal(app.status, 200);
+    const ghi = (app.body as unknown as { profile: { notes: string[] } }).profile.notes;
+    assert.equal(ghi.length, 2); assert.equal(ghi[1], 'Gọi lại sau 3 ngày'); assert.ok(!ghi[0].includes('0900000999'));
+    assert.deepEqual((await customerDetail(pos, sdt)).profile?.notes, []);
   } finally { logout(); raw.close(); }
 });
 
@@ -170,6 +177,14 @@ void test('Chi tiết đơn trên app: có kho, địa chỉ nhận, lý do hoà
   dung(d, CHI_TIET_DON);
   assert.deepEqual([d.subStatus, d.sellerAssignedAt, d.warehouse, d.receiver, d.returnedReason, d.pancakeUrl], [2, nay, 'Kho Ảo', 'Người Nhận Ảo', 'Khách đổi ý', 'https://pos.pancake.vn/shop/4455/orders?order_id=888001']);
   assert.equal(d.address, 'Thôn Ảo, gọi •••789 trước khi giao');
+  // SĐT của khách viết kiểu lạ trong tên, ghi chú, địa chỉ cũng che; số nhà, ngày tháng giữ nguyên.
+  for (const viet of ['(090) 0000 789', '(+84) 900000789', '+84 (0) 900 000 789', '0084900000789', '0900 - 000 - 789', '0900,000,789', '0900/000/789', '900000789', '0900000789']) {
+    raw.prepare('UPDATE raw_pos_orders SET note=?,customer_name=? WHERE id=?').run(`Gọi ${viet} nhé`, `Khách ${viet}`, `${pos}:888001`);
+    const x = await mo(`${pos}:888001`);
+    assert.deepEqual([x.note, x.customer], ['Gọi •••789 nhé', 'Khách •••789'], viet);
+  }
+  raw.prepare('UPDATE raw_pos_orders SET note=? WHERE id=?').run('Số nhà 84/12/34, giao 25/12/2026', `${pos}:888001`);
+  assert.equal((await mo(`${pos}:888001`)).note, 'Số nhà 84/12/34, giao 25/12/2026');
   // Đơn không còn JSON gốc: các ô này trống, app không hỏng.
   const trong = await mo(`${pos}:888002`);
   dung(trong, CHI_TIET_DON); assert.deepEqual([trong.subStatus, trong.warehouse, trong.address, trong.returnedReason], [null, null, null, null]);
@@ -197,6 +212,7 @@ void test('Bấm DT New của một marketer trên app: ra đúng các đơn t�
     assert.deepEqual(app, so.orders.map((o) => o.id).sort(), 'đúng các đơn của số DT New'); co += app.length;
   }
   assert.ok(co > 0, 'dữ liệu thử có đơn New của marketer');
+  assert.deepEqual(await hoi(`team=cskh&marketerId=${encodeURIComponent(nguoi[0])}&mkt=1`), [], 'tài khoản chỉ xem CSKH: DT New không có đơn nào thuộc phạm vi');
   const cu = await hoi('team=sale'), khongMkt = await hoi(`team=sale&marketerId=${encodeURIComponent(nguoi[0])}`);
   assert.deepEqual(khongMkt, cu, 'không có mkt=1 thì đường này như cũ');
   raw.close();

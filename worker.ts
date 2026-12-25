@@ -11,7 +11,7 @@ import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { sessionGate } from '@/lib/auth/mfa-gate';
 import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
-import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
+import { AUDIT_HEADER, AUDIT_STATUS_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
 import { maybeNightlyHr } from '@/lib/teams/hr-sync';
 import { COUNTED_STAFF_KEY, usingHrTeams } from '@/lib/teams/team';
@@ -455,7 +455,7 @@ export default {
         const declared = response.headers.get(AUDIT_HEADER);
         let action = auditKind.action, detail = request.method === 'GET' ? auditBody : summarizeBody(auditBody);
         if (declared) { const d = decodeURIComponent(declared); const i = d.indexOf('|'); if (i > 0) { action = d.slice(0, i); detail = d.slice(i + 1); } else detail = d; }
-        ctx.waitUntil(audit({ action, target: auditKind.target, userId: auditUser.userId, email: auditUser.email, name: auditUser.actingAs ? `${auditUser.displayName} (do ${auditUser.actingAs.ownerName} xem như)` : auditUser.displayName, detail, status: response.status, request }));
+        ctx.waitUntil(audit({ action, target: auditKind.target, userId: auditUser.userId, email: auditUser.email, name: auditUser.actingAs ? `${auditUser.displayName} (do ${auditUser.actingAs.ownerName} xem như)` : auditUser.displayName, detail, status: Number(response.headers.get(AUDIT_STATUS_HEADER)) || response.status, request }));
       }
       return response;
     } finally {

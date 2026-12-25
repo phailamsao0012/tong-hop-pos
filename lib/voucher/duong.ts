@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { canView } from '@/lib/auth/access';
 import { forbidden, getSessionUser, unauthorized, type SessionUser } from '@/lib/auth/auth';
-import { auditHeaders } from '@/lib/ops/audit';
+import { AUDIT_STATUS_HEADER, auditHeaders } from '@/lib/ops/audit';
 import type { TraLoi } from '@/lib/voucher/thao-tac';
 
 /**
@@ -20,7 +20,7 @@ export async function guiVoucher<T extends object>(request: Request, viec: strin
     const vao = await request.json().catch(() => null) as unknown;
     if (!vao || typeof vao !== 'object' || Array.isArray(vao)) return ghi(Response.json({ error: 'Dữ liệu gửi lên không đúng.' }, { status: 400 }), 'Voucher: dữ liệu gửi lên không đúng');
     const r = await lam(env.DB, user, vao as Record<string, unknown>);
-    return ghi(Response.json(r.body, { status: r.status ?? 200 }), r.ghi);
+    return ghi(Response.json(r.body, { status: r.status ?? 200, headers: r.ma ? { [AUDIT_STATUS_HEADER]: String(r.ma) } : undefined }), r.ghi);
   } catch (error) {
     console.error(`voucher ${viec}`, error);
     return ghi(Response.json({ error: 'Máy chủ đang bận, thử lại sau vài giây.' }, { status: 500 }), 'Voucher: lỗi máy chủ');

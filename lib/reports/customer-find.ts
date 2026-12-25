@@ -2,6 +2,7 @@
 // Không tạo chỉ mục rộng mới trên raw_pos_orders; luôn lọc theo allowedPos + phân quyền 5 cấp bậc; SĐT trả ra luôn che giữa (098•••4321).
 import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef, redactPhones, seesFullPhone } from '@/lib/auth/phone-privacy';
+import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
 import { formatCustomerAuditInfo, isCallDelegationEnabled, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
@@ -798,15 +799,19 @@ export async function loadAppCustomerDetail(
     };
   }
 
-  const [dialAccess, detail, callLogs, target] = await Promise.all([
+  const [dialAccess, detail, callLogs, target, ghiChu] = await Promise.all([
     resolveCustomerDialAccess(db, user, { posId, phone }),
     customerDetail(posId, phone),
     loadCustomerCallLogsIfAvailable(db, posId, phone),
     customerAuditTarget(phone, [posId]),
+    // Ghi chú khách trên Pancake: đọc bảng ghi chú đã đồng bộ, bỏ ghi chú đã xoá (JSON của đơn chỉ là bản chụp lúc đơn đổi lần cuối). Trang web không đổi.
+    db.prepare(`SELECT n.message FROM customer_notes n INDEXED BY idx_customer_notes_customer WHERE n.pos_id=? AND n.customer_id IN (SELECT c.customer_id FROM pos_customers c WHERE c.pos_id=? AND c.phone=?)
+      AND ${NOTE_LIVE('n.')} AND TRIM(COALESCE(n.message,''))<>'' ORDER BY n.created_at DESC,n.id LIMIT 100`).bind(posId, posId, phone).all<{ message: string }>(),
   ]);
 
   const redacted = await redactPhones({
     ...detail,
+    profile: detail.profile && { ...detail.profile, notes: ghiChu.results.map((n) => n.message) },
     callLogsAvailable: callLogs.available,
     calls: callLogs.items,
   });
