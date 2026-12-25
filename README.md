@@ -47,3 +47,6 @@ dist-f8ebdb53.tgz (25/12): nhánh claude/doanh-thu-app-2512 tại f8ebdb53 = 94e
 
 dist-dca35da1.tgz (25/12): gói THỬ cho simulator, CHƯA dùng cho web thật. = f8ebdb53 + trả đúng kiểu, đủ ô cho các bản app iPhone đã cài.
 kiem-app-2512.tgz (25/12): bộ kiểm app với máy chủ số ảo (JSON mẫu, bộ soi kiểu, script chạy máy chủ số ảo). Đọc DOC-TRUOC.md bên trong. Mọi số và tên là ảo.
+
+dist-2a7c5a99.tgz (25/12): nhánh claude/so-ra-danh-sach-2512 tại 2a7c5a99 = f8ebdb53 + phần máy chủ cho app iPhone. Các đường app đang gọi trả đúng kiểu, đủ ô cho app đã cài (gồm mọi thứ ở gói thử dist-dca35da1). Thêm tham số dem=<khoá> ở /api/raw/orders để app bấm vào một con số thì danh sách ra đúng các đơn tạo ra số đó; trang web không gửi tham số này nên màn hình và số trên web giữ nguyên. Không đổi bảng, không đổi khoá cài đặt, không đổi lượt gọi Pancake, đổi qua lại với dist-f8ebdb53 lúc nào cũng được. Nhận diện: dist/server/_next/static/route-e0zt6BDG2.js.
+dist-chat-2a7c5a99.tgz: chỉ dist/chat, thay dist-chat-b198284b. Nhận thêm hai cảm xúc mà app đã cài đang gửi, và cho chuyển tiếp ảnh mình đang xem được. Không đổi bảng của chat.sqlite. Đổi trước hay sau web đều được.
