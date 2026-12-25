@@ -42,7 +42,8 @@ export async function customerDetail(posId: string, phone: string) {
     level: latest.level ?? null, rewardPoint: latest.reward_point ?? null, email: latest.email ?? null, customerSince: latest.customer_since ?? null,
     pancakeSuccessOrders: latest.pancake_success ?? null, pancakeAmount: latest.pancake_amount ?? null,
     tags: tags.map((t) => (typeof t === 'string' ? t : t.name ?? t.text ?? '')).filter(Boolean),
-    notes: (parseJson(latest.customer_notes) as { content?: string; note?: string }[] | null)?.map((n) => (typeof n === 'string' ? n : n.content ?? n.note ?? '')).filter(Boolean) ?? [],
+    // Chữ của ghi chú Pancake nằm ở `message` (trước 25/12/2026 đọc content / note nên khung này luôn trống); ghi chú đã xoá thì bỏ.
+    notes: (parseJson(latest.customer_notes) as { message?: string; content?: string; note?: string; removed_at?: unknown }[] | null)?.map((n) => (typeof n === 'string' ? n : n.removed_at ? '' : n.message ?? n.content ?? n.note ?? '')).filter(Boolean) ?? [],
     sources: [...new Set(orderRows.map((o) => o.source_name).filter(Boolean))],
     marketers: [...new Set(orderRows.map((o) => o.marketer_name).filter(Boolean))],
   } : null;

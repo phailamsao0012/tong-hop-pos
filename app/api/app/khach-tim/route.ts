@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { audit, maskPhonesIn } from '@/lib/ops/audit';
-import { checkCustomerFindRateDetail, findCustomersAndOrders, MAX_SEARCHES_PER_MINUTE } from '@/lib/reports/customer-find';
+import { choNhipTim, findCustomersAndOrders, MAX_SEARCHES_PER_MINUTE } from '@/lib/reports/customer-find';
 import { maskMiddlePhone } from '@/lib/reports/order-access';
 import { searchTermType } from '@/lib/shared/search-query';
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     return Response.json({ customers: [], orders: [] }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
 
-  const rate = checkCustomerFindRateDetail(user.userId);
+  const rate = await choNhipTim(user.userId);
   if (!rate.ok) {
     if (rate.reason === 'minute_cap') {
       await audit({

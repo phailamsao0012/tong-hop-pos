@@ -8,6 +8,7 @@ import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { COUNTED_STAFF, WORKING, teamFilter, webTeamMembers } from '@/lib/teams/team';
 import { WEB_TEAM_ID } from '@/lib/teams/web-teams';
 import { POS } from '@/lib/shared/report-model';
+import { laAppIos } from '@/lib/shared/app-ios';
 import { HEAVY_TIMEOUT_MS, heavyQuery, singleFlight, withTimeout } from '@/lib/shared/heavy-query';
 
 type ScopeUser = Access & { userId: string };
@@ -106,6 +107,8 @@ const MENTOR_LIGHT = new Set(['/api/reports/staff-compare', '/api/reports/staff-
 /** Route Mentor có hợp đồng riêng, chỉ được dùng bởi Team của tôi. Không cache phạm vi HR. */
 export async function mentorReport(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {
   const url = new URL(request.url);
+  // Bảng riêng này chỉ trang Team của tôi trên web đọc được (luôn gửi mentorView=1). App hỏi cùng đường mà nhận bảng này thì báo sai định dạng, hoặc hiện "0 cuộc gọi".
+  if (laAppIos(request) && url.searchParams.get('mentorView') !== '1') return Response.json({ error: 'Tài khoản Mentor này chưa được gán team.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   if (MENTOR_LIGHT.has(url.pathname)) return mentorReportRun(db, user, request);
   const key = `${user.userId}|${request.method}|${url.pathname}?${url.searchParams}`;
   try {

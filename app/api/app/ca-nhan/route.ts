@@ -24,14 +24,21 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, { status: 400 });
   }
 
-  if (body.kind === 'avatar') {
+  // App iPhone gửi `action` và đọc { ok, profile }; đường này trước chỉ nhận `kind` và trả hồ sơ ở ngay gốc, nên trên app hai việc này luôn báo lỗi (25/12/2026). Nhận cả hai, trả đủ cả hai.
+  const viec = body.kind ?? body.action;
+  const traHoSo = async () => {
+    const profile = await loadMyProfilePhase1(env.DB, user);
+    return Response.json({ ...profile, ok: true, profile }, { headers: { 'Cache-Control': 'private, no-store' } });
+  };
+
+  if (viec === 'avatar') {
     const res = await saveMyAvatar(env.DB, user.userId, body.avatarDataUrl);
     if (res.error) return Response.json({ error: res.error }, { status: 400 });
     await audit({ action: 'profile.avatar', userId: user.userId, name: user.displayName, request, status: 200 });
-    return Response.json(await loadMyProfilePhase1(env.DB, user), { headers: { 'Cache-Control': 'private, no-store' } });
+    return traHoSo();
   }
 
-  if (body.kind === 'contact_request') {
+  if (viec === 'contact_request' || viec === 'request_contact_change') {
     const res = await submitContactChangeRequest(env.DB, user, { phone: body.phone, email: body.email });
     if (res.error) return Response.json({ error: res.error }, { status: 400 });
     await audit({
@@ -42,7 +49,7 @@ export async function POST(request: Request) {
       request,
       status: 200,
     });
-    return Response.json(await loadMyProfilePhase1(env.DB, user), { headers: { 'Cache-Control': 'private, no-store' } });
+    return traHoSo();
   }
 
   return Response.json({ error: 'Loại thao tác không hợp lệ.' }, { status: 400 });

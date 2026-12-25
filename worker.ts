@@ -25,7 +25,8 @@ import { checkScheduler } from '@/lib/bot/watch';
 import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
-import { isLongPending } from '@/lib/ops/long-response';
+import { choKyDaiChoApp, isLongPending } from '@/lib/ops/long-response';
+import { laAppIos } from '@/lib/shared/app-ios';
 import { readDataVersion } from '@/lib/ops/data-version';
 import { onPc } from '@/lib/shared/pc-runtime';
 
@@ -441,7 +442,9 @@ export default {
       if (r.url.toString() !== request.url) scoped = new Request(r.url.toString(), request);
     }
     try {
-      const upstream = await cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
+      const goi = () => cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
+      const dau = await goi();
+      const upstream = request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau;
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {

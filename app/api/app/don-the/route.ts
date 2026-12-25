@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { audit } from '@/lib/ops/audit';
 import { loadAppOrderCard, resolveOrderPk } from '@/lib/reports/order-access';
+import { laAppIos } from '@/lib/shared/app-ios';
 
 // Tóm tắt Thẻ Đơn trong Chat (E2.1 / Z14 + S17): kiểm quyền 5 cấp bậc ở máy chủ và ghi nhật ký cả lượt xem được lẫn bị chặn.
 export async function GET(request: Request) {
@@ -27,5 +28,6 @@ export async function GET(request: Request) {
     status: card.authorized ? 200 : 403,
   });
 
-  return Response.json(publicCard, { status: card.authorized ? 200 : 403, headers: { 'Cache-Control': 'private, no-store' } });
+  // App iPhone nhận cùng một thẻ rút gọn (authorized: false) với mã 200: bản app đang cài gặp 403 thì ghi đè trạng thái trên thẻ. Nhật ký vẫn ghi 403.
+  return Response.json(publicCard, { status: card.authorized || laAppIos(request) ? 200 : 403, headers: { 'Cache-Control': 'private, no-store' } });
 }

@@ -231,13 +231,13 @@ void test('gỡ tờ phát nhầm: trong ngày ai có trang cũng gỡ được,
   assert.equal((await huy('1-2')).tieuDe, 'Chỉ sửa được tờ phát trong hôm nay'); assert.equal((await huy('1-2', GD)).ok, true);
   // Ghi chú của đơn vẫn còn mã: nói rõ là tờ chưa về số chưa phát.
   f.phat(1, 6, f.don(6, { ngay: '2027-01-20' }), '2027-01-20T01:00:00'); f.ghi(ma(1, 6), `${P}:6`, `kèm ${ma(1, 6)}`); const con = await huy('1-6'); assert.equal(con.ok, true); assert.equal(con.mau, 'luu_y'); assert.match(con.dong[0], /^Ghi chú đơn 6 vẫn còn mã này/); assert.equal(f.tt(await f.trang(), '1-6'), 'giu');
-  assert.equal((await huy('1-3', CHU)).tieuDe, 'Khách đã đổi quà bằng tờ này'); assert.equal((await huy('1-4', CHU)).tieuDe, 'Tờ này không phát ở trang Voucher'); assert.equal((await huyPhat(f.db, CHU, '9-9', NAY)).status, 404);
+  assert.equal((await huy('1-3', CHU)).tieuDe, 'Khách đã đổi quà bằng tờ này'); assert.equal((await huy('1-4', CHU)).tieuDe, 'Tờ này không phát ở trang Voucher'); const lac = await huyPhat(f.db, CHU, '9-9', NAY); assert.deepEqual([lac.status, lac.body.ok, lac.body.tieuDe], [undefined, false, 'Không thấy tờ này']);
 });
 
 void test('theo phạm vi cửa hàng: gỡ tờ, bấm nút, danh sách đã bấm chỉ trong cửa hàng của mình', async (t) => {
   const f = await dung(t), gdQ = nguoi('director', { posIds: [Q] }), nvQ = nguoi('staff', { posIds: [Q] }), sale = nguoi('staff', { team: 'sale' }), khoa = '1-1';
   const a = f.don(1, { ngay: '2027-01-20' }), b = f.don(2, { ngay: '2027-01-20', sdt: KHAC }); f.phat(1, 1, a, '2027-01-20T01:00:00');
-  for (const u of [gdQ, nvQ, sale]) { const r = await huyPhat(f.db, u, khoa, NAY); assert.equal(r.status, 403, u.role); assert.equal((await f.trang(u)).to[0].huyDuoc, false); }
+  for (const u of [gdQ, nvQ, sale]) { const r = await huyPhat(f.db, u, khoa, NAY); assert.deepEqual([r.status, r.body.ok, r.body.tieuDe], [undefined, false, 'Tờ này không thuộc phạm vi của bạn'], u.role); assert.equal((await f.trang(u)).to[0].huyDuoc, false); }
   // Tự mình phát thì trong ngày tự gỡ được, dù tài khoản không thấy khách của đơn.
   const kho = nguoi('staff', { team: 'sale', displayName: 'Kho' }); assert.equal((await f.trang(kho)).to[0].huyDuoc, true);
   f.ghi(ma(1, 1), b, `đổi ${ma(1, 1)}`); const gui = { to: khoa, don: b, loai: 'khach_khac', chon: 'cho' };

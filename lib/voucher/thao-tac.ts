@@ -181,16 +181,17 @@ export async function phatTo(db: D1Database, u: NguoiXem, vao: { ma: string; don
   return tra({ mau: 'tot', tieuDe: `Đã phát ${ma}`, dong: [cuaDon(don), `Còn ${con} tờ ${bo.ten} chưa phát.`] }, to, `${xem} cho đơn ${so} (${posShortName(don.pos)})`, null, null, true);
 }
 
-/** Bỏ gắn một tờ phát nhầm (ai gỡ được: goDuoc ở so-lieu.ts). Đã đổi quà thì thôi. */
+/** Bỏ gắn một tờ phát nhầm (ai gỡ được: goDuoc ở so-lieu.ts). Đã đổi quà thì thôi. Không gỡ được vẫn trả 200 kèm câu giải thích: trả 403 thì app iPhone coi là cả trang
+ *  Voucher bị khoá, web thì chỉ hiện "Lỗi máy chủ (403)". */
 export async function huyPhat(db: D1Database, u: NguoiXem, khoa: string, now = Date.now()): Promise<TraLoi<KetQuaPhat>> {
-  const nap = await napVoucher(db, now), k = nap && toTheoKhoa(nap, khoa), tra = (ok: boolean, mau: Mau, tieuDe: string, dong: string[], ghi: string, status?: number): TraLoi<KetQuaPhat> => ({ status, body: { ok, mau, tieuDe, dong, chonPos: null, to: k ? khoa : null }, ghi: `Hoàn tác phát tờ số ${k ? khoa : '?'}: ${ghi}` });
-  if (!nap || !k) return tra(false, 'xau', 'Không thấy tờ này', [], 'không có tờ', 404);
+  const nap = await napVoucher(db, now), k = nap && toTheoKhoa(nap, khoa), tra = (ok: boolean, mau: Mau, tieuDe: string, dong: string[], ghi: string): TraLoi<KetQuaPhat> => ({ body: { ok, mau, tieuDe, dong, chonPos: null, to: k ? khoa : null }, ghi: `Hoàn tác phát tờ số ${k ? khoa : '?'}: ${ghi}` });
+  if (!nap || !k) return tra(false, 'xau', 'Không thấy tờ này', [], 'không có tờ');
   // Bấm đúp nút Hoàn tác: lần hai tờ đã về số chưa phát rồi, đúng ý người bấm.
   if (k.tt === 'chua') return tra(true, 'luu_y', `Tờ số ${k.to.stt} đang chưa phát`, ['Không phải gỡ nữa.'], 'đang chưa phát');
   if (k.phatTu !== 'trang' || !k.to.donPhat) return tra(false, 'luu_y', 'Tờ này không phát ở trang Voucher', ['Phát bằng ghi chú đơn thì xoá mã khỏi ghi chú trên Pancake.'], 'không phát ở trang');
   if (k.tt === 'doi') return tra(false, 'xau', 'Khách đã đổi quà bằng tờ này', ['Không gỡ được nữa.'], 'đã đổi quà');
   const vi = goDuoc(nap, u, k);
-  if (vi === 'pham_vi') return tra(false, 'xau', 'Tờ này không thuộc phạm vi của bạn', ['Nhờ người đã phát, chủ hệ thống hoặc giám đốc gỡ.'], 'ngoài phạm vi', 403);
+  if (vi === 'pham_vi') return tra(false, 'xau', 'Tờ này không thuộc phạm vi của bạn', ['Nhờ người đã phát, chủ hệ thống hoặc giám đốc gỡ.'], 'ngoài phạm vi');
   if (vi) return tra(false, 'xau', 'Chỉ sửa được tờ phát trong hôm nay', ['Tờ cũ hơn thì nhờ chủ hệ thống hoặc giám đốc.'], 'quá ngày');
   const conGhi = await db.prepare('SELECT 1 AS co FROM voucher_don WHERE ma=? AND don=?').bind(k.to.ma, k.to.donPhat).first();
   const r = await db.prepare('UPDATE voucher_ma SET don_phat=NULL,phat_luc=NULL,phat_boi=NULL,sdt=NULL WHERE ma=? AND don_phat=?').bind(k.to.ma, k.to.donPhat).run();

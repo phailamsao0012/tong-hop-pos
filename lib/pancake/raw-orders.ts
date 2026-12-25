@@ -4,8 +4,9 @@ import { env } from 'cloudflare:workers';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
+import { mktClosedSql } from '@/lib/reports/mkt-closed';
 import { CLOSED, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
-import { parseTeam, teamFilter } from '@/lib/teams/team';
+import { MKT_STAFF, parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
 import { locSql, parseLoc } from '@/lib/shared/loc-filter';
@@ -31,7 +32,10 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   // Cơ sở thời gian của khoảng ngày: tạo đơn (mặc định), chốt (xác nhận lần đầu) hoặc giao người bán — để app/ web mở đúng
   // danh sách đơn cấu thành một con số (Đơn chốt xếp theo giờ chốt, số nhận theo giờ chia).
   const basisParam = params.get('basis');
-  const basis = basisParam === 'confirmed' ? 'first_confirmed_at' : basisParam === 'assigned' ? 'seller_assigned_at' : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
+  // App iPhone bấm DT New / Doanh thu MKT của một marketer thì gửi mkt=1 (kèm marketerId): ra đúng các đơn tạo ra số đó, cùng điều kiện với
+  // lib/reports/mkt-orders.ts (ngày TẠO đơn, đã xác nhận lần đầu, chỉ trừ mới / chờ / xoá, marketer được tính doanh số). Web không gửi mkt=1.
+  const mkt = params.get('mkt') === '1';
+  const basis = mkt && group === 'closed' ? 'created_at' : basisParam === 'confirmed' ? 'first_confirmed_at' : basisParam === 'assigned' ? 'seller_assigned_at' : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
   if (basisParam === 'sent') where.push('first_sent_at IS NOT NULL AND status_code<>7');
   if (start) { where.push(`${basis}>=?`); binds.push(vnRangeUtc(start, start).startUtc); }
   if (end) { where.push(`${basis}<?`); binds.push(vnRangeUtc(end, end).endUtc); }
@@ -39,13 +43,18 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   const EXTRA: Record<string, number[]> = { shipped: [2, 3, 16, 4, 5, 15], processing: [1, 8, 9, 11, 12, 13, 20], packing: [8], waiting: [9], justconfirmed: [1], other: [11, 12, 13, 20] };
   // Đơn đi (đã đóng hàng) và kết cục của chúng, đúng cách đếm ô "Đơn đi / Hoàn / Hủy (tháng)" của báo cáo (thẻ báo cáo trong app bấm vào, 22/12/2026).
   const DI: Record<string, string> = { di: PACKED_SQL('raw_pos_orders'), 'di-hoan': `${PACKED_SQL('raw_pos_orders')} AND ${AFTER_PACK_RETURNED_SQL('raw_pos_orders')}`, 'di-huy': AFTER_PACK_CANCELLED_SQL('raw_pos_orders') };
-  if (group === 'closed') where.push(CLOSED);
+  if (group === 'closed') where.push(mkt ? mktClosedSql('') : CLOSED);
   else if (Object.hasOwn(DI, group)) where.push(`status_code NOT IN (0,17,7) AND ${DI[group]}`);
   else if (Object.hasOwn(EXTRA, group)) where.push(`status_code IN (${EXTRA[group].join(',')})`);
   else if (group === 'unconfirmed') where.push("first_confirmed_at IS NULL AND status_code NOT IN (0,17,6,7)");
   else if (group === 'limited') where.push(`(history_limited=1 OR NOT ${hasRawJsonOf('raw_pos_orders')})`);
   else if (Object.hasOwn(STATUS_GROUPS, group)) where.push(`status_code IN (${STATUS_GROUPS[group as GroupKey].join(',')})`);
   if (sellerId) { where.push('seller_id=?'); binds.push(sellerId); }
+  if (mkt) {
+    where.push(`${marketerValue('raw_pos_orders')} IS NOT NULL AND marketer_id IN ${MKT_STAFF}`);
+    const marketerId = (params.get('marketerId') ?? '').trim().slice(0, 100);
+    if (marketerId) { where.push(`${marketerValue('raw_pos_orders')}=?`); binds.push(marketerId); }
+  }
   // Giờ (VN) trên cột cơ sở thời gian: cột theo giờ của Điều hành trong ca mở đúng các đơn trong giờ đó.
   const hour = params.get('hour') ?? '';
   if (/^\d{1,2}$/.test(hour) && Number(hour) < 24) { where.push(`CAST(strftime('%H', datetime(${basis}, '+7 hours')) AS INTEGER)=?`); binds.push(Number(hour)); }

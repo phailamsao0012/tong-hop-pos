@@ -63,7 +63,8 @@ const searchRateByUser = new Map<string, UserSearchWindow>();
 
 export type CustomerFindRateDecision =
   | { ok: true; count: number }
-  | { ok: false; reason: 'burst' | 'minute_cap'; count: number };
+  | { ok: false; reason: 'burst'; count: number; choMs: number }
+  | { ok: false; reason: 'minute_cap'; count: number };
 
 function pruneExpiredSearchWindows(now: number) {
   if (searchRateByUser.size < 256) return;
@@ -87,11 +88,23 @@ export function checkCustomerFindRateDetail(userId: string, now = Date.now()): C
     return { ok: false, reason: 'minute_cap', count: w.count };
   }
   if (w.lastAt > 0 && now - w.lastAt < MIN_INTERVAL_MS) {
-    return { ok: false, reason: 'burst', count: w.count };
+    return { ok: false, reason: 'burst', count: w.count, choMs: MIN_INTERVAL_MS - (now - w.lastAt) };
   }
   w.lastAt = now;
   w.count += 1;
   return { ok: true, count: w.count };
+}
+
+/** Gõ nhanh (app hỏi lại sau mỗi chữ, 25/12/2026): hai lượt cách nhau dưới 300 ms thì lượt sau chờ cho đủ nhịp rồi tìm, không trả lỗi. Trần mỗi phút giữ nguyên;
+ *  chờ quá `lanToiDa` nhịp mà vẫn có lượt khác chen vào thì mới từ chối. */
+export async function choNhipTim(userId: string, lanToiDa = 5): Promise<CustomerFindRateDecision> {
+  let kq = checkCustomerFindRateDetail(userId);
+  for (let i = 0; i < lanToiDa && !kq.ok && kq.reason === 'burst'; i++) {
+    const cho = kq.choMs;
+    await new Promise((xong) => setTimeout(xong, cho));
+    kq = checkCustomerFindRateDetail(userId);
+  }
+  return kq;
 }
 
 export function checkCustomerFindRate(userId: string, now = Date.now()): boolean {
@@ -494,7 +507,7 @@ export async function findCustomersAndOrders(
            FROM raw_pos_orders WHERE id=? LIMIT 1`,
         )
         .bind(o.id)
-        .first<{ carrier_name: string | null; tracking_code: string | null }>()
+        .first<{ carrier_name: string | null; tracking_code: string | number | null }>()
         .catch(() => null),
     ]);
     orders.push({
@@ -511,7 +524,8 @@ export async function findCustomersAndOrders(
       customerName: o.customer_name,
       maskedPhone: maskMiddlePhone(o.phone),
       carrierName: shipMeta?.carrier_name ?? null,
-      trackingCode: shipMeta?.tracking_code ?? null,
+      // Pancake có lúc ghi mã vận đơn là số: app cần chữ, gặp số là bỏ cả kết quả tìm.
+      trackingCode: shipMeta?.tracking_code == null ? null : String(shipMeta.tracking_code),
     });
   }
 

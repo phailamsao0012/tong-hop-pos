@@ -23,3 +23,16 @@ export async function longOrNow(request: Request, userId: string, start: string,
   if (s.state === 'error') return Response.json({ error: `Không tính được kỳ dài: ${s.error}` }, { status: 500, headers: HEADERS });
   return Response.json({ longJob: { state: s.state, waitedMs: s.waitedMs, ahead: s.ahead } }, { status: 202, headers: { ...HEADERS, 'x-thp-long': '1' } });
 }
+
+/** App tự bỏ một lời gọi sau 45 giây, nên phải trả lời sớm hơn. */
+const APP_CHO_MS = 35_000, APP_NHIP_MS = 2_000;
+/** App iPhone không biết hỏi lại như trình duyệt: nhận 202 là đọc như số thật rồi báo "chưa đúng định dạng" (bản 25 trở về trước). Hỏi lại giúp app tới khi có số.
+ *  Quá lâu thì trả 409, không phải 5xx: app hiện nguyên câu của mã 409, còn mọi mã 5xx thì đổi thành "Máy chủ chậm". */
+export async function choKyDaiChoApp(dau: Response, hoiLai: () => Promise<Response>, toiDaMs = APP_CHO_MS, nhipMs = APP_NHIP_MS): Promise<Response> {
+  let r = dau;
+  for (const het = Date.now() + toiDaMs; isLongPending(r) && Date.now() + nhipMs <= het;) {
+    await new Promise((xong) => setTimeout(xong, nhipMs));
+    r = await hoiLai();
+  }
+  return isLongPending(r) ? Response.json({ error: 'Kỳ dài đang tính, thử lại sau 1 đến 2 phút.' }, { status: 409, headers: HEADERS }) : r;
+}

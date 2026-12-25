@@ -17,19 +17,23 @@ import { teamFilter, type Team } from '@/lib/teams/team';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 
 const posNameOf = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
+/** Tên cửa hàng mà app bản 25 trở về trước biết (Pos.swift id(forName:)). Bảng "Theo dự án" của các bản đó không có mã cửa hàng, chạm vào một dòng thì dò lại
+ *  bằng tên: gặp tên lạ là mở đơn của MỌI cửa hàng. Bản sau đọc posId và tự ghi tên mới. */
+const TEN_POS_APP_CU: Readonly<Record<string, string>> = { 'sieu-vo-gao': 'Siêu Vô Gạo', 'thuy-san': 'Thủy sản Megatech', 'bio-nano': 'BIO NANO', megaroot: 'MEGAROOT', oxytetra: 'Oxytetra - Megatech' };
 
 /** Phần tháng này của màn Vận đơn: mọi số không đổi theo kỳ đang chọn, và các nhóm ngày × hãng để lọc ra kỳ nằm trong tháng. */
 async function vanDonS3Month(db: D1Database, posIds: string[], today: string, monthStart: string) {
   const bySent = await sentAtReady(db);
   const [monthByPos, groups, todayBox, monthVd] = await Promise.all([
-    vanDonByPos(db, posIds, monthStart, today, undefined, posNameOf),
+    vanDonByPos(db, posIds, monthStart, today, undefined, (id) => id),
     sentGroups(db, posIds, monthStart, today),
     sentToday(db, posIds),
     vanDonReport(db, posIds, monthStart, today, { unit: null }, bySent),
   ]);
   const saleLine = monthVd.sellerDepts.find((d) => d.dept === 'Sale') ?? monthVd.total;
   return {
-    monthByPos, groups, sentToday: todayBox,
+    monthByPos: { ...monthByPos, rows: monthByPos.rows.map((r) => ({ ...r, posId: r.name, name: TEN_POS_APP_CU[r.name] ?? posNameOf(r.name) })) },
+    groups, sentToday: todayBox,
     saleMonth: { packed: saleLine.packed, returned: saleLine.returned, cancelled: saleLine.cancelledAfter },
   };
 }
@@ -88,37 +92,24 @@ export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], toda
   };
 }
 
-export type VanDonDayCarrierRow = {
-  day: string;
-  total: number;
-  net: number;
-  vtp: number;
-  spx: number;
-  jt: number;
-  ghn: number;
-  ghtk: number;
-  other: number;
-};
+/** Bảng ngày × hãng. Tên ô và dạng { rows, total } là đúng kiểu app đọc (VanDonTabView.swift, ShipByDayMatrix): lệch một ô là app bỏ cả gói số này rồi gọi lại
+ *  hơn 20 đường lẻ, bảng theo ngày chỉ còn 14 ngày (tới 25/12/2026 trả thẳng một danh sách, ô J&T tên `jt`). */
+export type VanDonDayRow = { day: string; vtp: number; spx: number; jnt: number; ghn: number; ghtk: number; other: number; total: number; net: number };
+export type VanDonByDay = { rows: VanDonDayRow[]; total: VanDonDayRow };
+const O_HANG: Readonly<Record<CarrierKey, 'vtp' | 'spx' | 'jnt' | 'ghn' | 'ghtk' | 'other'>> = { VTP: 'vtp', SPX: 'spx', 'J&T': 'jnt', GHN: 'ghn', GHTK: 'ghtk', Khác: 'other' };
 
-/** Bảng ngày × hãng, ngày mới nhất trước. */
-export function dailyMatrix(groups: readonly SentGroup[]): VanDonDayCarrierRow[] {
-  const map = new Map<string, VanDonDayCarrierRow>();
+/** Ngày mới nhất trước; dòng Tổng cộng đủ mọi ngày. */
+export function dailyMatrix(groups: readonly SentGroup[]): VanDonByDay {
+  const dong = (day: string): VanDonDayRow => ({ day, vtp: 0, spx: 0, jnt: 0, ghn: 0, ghtk: 0, other: 0, total: 0, net: 0 });
+  const map = new Map<string, VanDonDayRow>(), total = dong('Tổng');
   for (const r of groups) {
     const n = Number(r.orders);
     if (!n || !r.day) continue;
-    const row = map.get(r.day) ?? { day: r.day, total: 0, net: 0, vtp: 0, spx: 0, jt: 0, ghn: 0, ghtk: 0, other: 0 };
-    row.total += n;
-    row.net += Number(r.net ?? 0);
-    const ck = carrierKey(r.partner);
-    if (ck === 'VTP') row.vtp += n;
-    else if (ck === 'SPX') row.spx += n;
-    else if (ck === 'J&T') row.jt += n;
-    else if (ck === 'GHN') row.ghn += n;
-    else if (ck === 'GHTK') row.ghtk += n;
-    else row.other += n;
+    const row = map.get(r.day) ?? dong(r.day), o = O_HANG[carrierKey(r.partner)];
+    for (const x of [row, total]) { x[o] += n; x.total += n; x.net += Number(r.net ?? 0); }
     map.set(r.day, row);
   }
-  return [...map.values()].sort((a, b) => b.day.localeCompare(a.day));
+  return { rows: [...map.values()].sort((a, b) => b.day.localeCompare(a.day)), total };
 }
 
 /** Hãng ngoài danh sách quen: đúng tên ghi trên Pancake, nhiều đơn trước (bằng nhau thì theo tên). */
