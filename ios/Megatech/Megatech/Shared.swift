@@ -279,6 +279,14 @@ struct OrderListView: View {
         .navigationTitle(active.title)
         .navigationBarTitleDisplayMode(.inline).brandNav()
         .toolbar { if filterable { ToolbarItem(placement: .primaryAction) { Button { showFilter = true } label: { Label("Lọc", so: "line.3.horizontal.decrease.circle") } } } }
+        #if DEBUG
+        // Lượt chụp ảnh (số ảo): MEGATECH_DBG_LOC=don mở tấm Lọc đơn.
+        .task {
+            guard ProcessInfo.processInfo.environment["MEGATECH_DBG_LOC"] == "don", !DebugLoc.daMo else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            if !DebugLoc.daMo { DebugLoc.daMo = true; showFilter = true }
+        }
+        #endif
         .sheet(isPresented: $showFilter) { OrderFilterSheet(query: active) { edited = $0 } }
         .searchable(text: $search, prompt: "Mã đơn, SĐT, tên khách")
         .onSubmit(of: .search) { Task { await load(next: false) } }

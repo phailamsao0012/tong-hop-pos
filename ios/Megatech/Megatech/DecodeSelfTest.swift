@@ -1994,7 +1994,7 @@ enum DecodeSelfTest {
         }
     }
 }
-#endif
+
 
 // MARK: - Bản 26 phần H: giải mã JSON thật kiểu (số ảo) của máy chủ bằng JSONDecoder thật
 
@@ -2085,3 +2085,4 @@ extension DecodeSelfTest {
         #endif
     }
 }
+#endif

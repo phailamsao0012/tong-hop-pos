@@ -195,6 +195,7 @@ struct ThanhKy: View {
     var team = false
     @Environment(AuthModel.self) private var auth: AuthModel?
     @State private var khac = false
+    @State private var chonNgay = false
     private var teamAllowed: Bool {
         team && ["sale-teams", "cskh-teams", "van-don"].contains { auth?.me?.canView($0) == true }
     }
@@ -219,6 +220,18 @@ struct ThanhKy: View {
         .sheet(isPresented: $khac) {
             ScopeFilterSheet(period: $period, periodOptions: Period.quick, pos: pos, product: product, team: teamAllowed)
         }
+        #if DEBUG
+        // Lượt chụp ảnh (số ảo): MEGATECH_DBG_LOC=khac mở tấm của nút Khác; =chon-ngay mở tấm Chọn ngày.
+        .task {
+            let m = ProcessInfo.processInfo.environment["MEGATECH_DBG_LOC"]
+            guard m == "khac" || m == "chon-ngay", !DebugLoc.daMo else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !DebugLoc.daMo else { return }
+            DebugLoc.daMo = true
+            if m == "khac" { khac = true } else { chonNgay = true }
+        }
+        .sheet(isPresented: $chonNgay) { CustomRangeSheet(initial: period.range) { period = .custom($0, $1) } }
+        #endif
     }
 }
 
