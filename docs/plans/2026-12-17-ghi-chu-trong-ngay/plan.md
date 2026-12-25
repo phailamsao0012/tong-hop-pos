@@ -13,7 +13,7 @@ Ngày 17/12/2026. Lập: Claude (Đầu não). Làm: Tổ web tổng. Duyệt: a
 
 ## 2. Cách sửa: hỏi Pancake theo từng nhân viên
 
-Pancake cho lọc danh sách khách theo người được giao: `GET /shops/{shop}/customers?assigned_user_id=<id>&page_size=1000`. Mỗi khách trả kèm **toàn bộ ghi chú** (`shop_customer.notes`: người viết, giờ viết, đã xoá). Đầu não đã thử trên Pancake 17/12: 1 nhân viên CSKH giữ 1.456 khách, tốn 2 lượt gọi, ra đủ 61 ghi chú hôm nay.
+Pancake cho lọc danh sách khách theo người được giao: `GET /shops/{shop}/customers?assigned_user_id=<id>&page_size=1000`. Mỗi khách trả kèm **toàn bộ ghi chú** (`shop_customer.notes`: người viết, giờ viết, đã xoá). Đầu não đã thử trên Pancake 17/12: hỏi một nhân viên CSKH tốn 2 lượt gọi, ra đủ ghi chú hôm nay của người đó.
 
 Bước mới `syncNotesByStaff` (lib/pancake/customers-sync.ts), chạy trong cron, mỗi người **15 phút một lần**:
 1. Danh sách người cần quét = mọi tài khoản POS thuộc bộ phận CSKH (`teamSubquery('cskh')`) còn làm việc, kèm POS của họ.
@@ -25,13 +25,13 @@ Bước mới `syncNotesByStaff` (lib/pancake/customers-sync.ts), chạy trong c
 
 Giữ nguyên các bước cũ (watch, vòng duyệt đêm). Bước mới chỉ thêm, không thay.
 
-**Ước lượt gọi (sửa 17/12 16h10 theo số PC đo):** POS Siêu Vô Gạo có 44.102 khách đang giao cho CSKH, tức ~45 lượt gọi (1.000 khách/lượt) cho 1 vòng. Quét đủ mọi người 15 phút/lần = ~180 lượt/giờ cho riêng POS này, **vượt trần 150 lượt/giờ** đang đặt (hiện đã dùng ~120 lượt/giờ cho việc khác). Các POS khác ít khách hơn nhiều.
+**Ước lượt gọi (sửa 17/12 16h10):** ở POS đông nhất, quét đủ mọi người 15 phút/lần thì **vượt trần 150 lượt/giờ** đang đặt. Các POS khác ít khách hơn nhiều.
 
 Vì vậy:
 - Chỉ chạy trong giờ làm **7h30–18h00**. Ngoài giờ để vòng đêm như cũ.
 - Riêng bước này có trần riêng **200 lượt/giờ/POS** (không cộng vào trần 150 cũ). Gặp 429 từ Pancake thì tự giãn: 15 → 30 phút trong 1 giờ rồi thử lại, ghi log.
 - Người có ghi chú mới trong 60 phút gần nhất được quét trước.
-- Dòng đọc mỗi giờ (Siêu Vô Gạo): ~176.000 dòng khách/giờ trong giờ làm. Mức này chưa từng chạy; Pancake chưa từng trả 429 cho web (PC soát 17/12). Nếu anh muốn nhẹ hơn: 30 phút/lần = ~90 lượt/giờ, ghi chú trễ tối đa 30 phút.
+- Mức gọi này chưa từng chạy ở POS đông nhất; Pancake chưa từng trả 429 cho web (PC soát 17/12). Nếu anh muốn nhẹ hơn: 30 phút/lần thì số lượt gọi giảm một nửa, ghi chú trễ tối đa 30 phút.
 
 ## 3. Kiểm (tiêu chí xong)
 
@@ -64,7 +64,7 @@ Lên theo luật cũ: thư mục mới, ngoài giờ báo cáo, có đường qu
 
 **Số đo 23/12 (POS đông nhất):** khoảng 30 nhân viên CSKH, gần 60 trang một vòng, thêm hơn 30 trang của 3 người giữ khách; mỗi trang 4–9 giây. Ghi chú trọn một ngày của CSKH: khoảng 94% nằm trên khách của chính người viết, khoảng 5% trên khách của một người giữ khách, phần còn lại dưới 0,5%.
 
-**Trần:** giữ 100 lượt/giờ/POS như anh chọn 17/12. Ở trần này mô phỏng cho nhân viên CSKH trễ tối đa 35–40 phút (ước ban đầu của plan là 30 phút vì tính 45 trang một vòng, thật là gần 60), người giữ khách khoảng 3 giờ. Muốn CSKH đúng 30 phút thì POS đông nhất cần khoảng 130 lượt/giờ. Cho đợt 2 chạy một ngày, đo bằng log, rồi mới đưa anh chọn có nâng trần không.
+**Trần:** giữ 100 lượt/giờ/POS như anh chọn 17/12. Ở trần này mô phỏng cho nhân viên CSKH trễ tối đa 35–40 phút (ước ban đầu của plan là 30 phút vì tính thiếu số trang của một vòng), người giữ khách khoảng 3 giờ. Muốn CSKH đúng 30 phút thì POS đông nhất cần khoảng 130 lượt/giờ. Cho đợt 2 chạy một ngày, đo bằng log, rồi mới đưa anh chọn có nâng trần không.
 
 **Điều phải nói rõ với người xem số:** quét theo vòng thì số hôm nay trên web luôn là số tính tới lần quét gần nhất của từng người, không trùng Pancake từng phút. Số của ngày đã qua thì đủ sau vòng đêm.
 
@@ -170,10 +170,12 @@ Bốn người review độc lập soi đợt 2 và đợt 3, mỗi phát hiện
 
 **Luật đổi bản:** bản chạy thử trên PC không được tự đồng bộ, để không có hai tiến trình cùng gọi Pancake: tắt cron (`THP_CRON=0`), dùng tệp hẹn giờ riêng (`THP_DO_DB` trỏ tới một tệp mới, không dùng chung với web đang chạy) và chỉ mở trang đăng nhập. Chỉ tắt cron là chưa đủ, vì bộ hẹn giờ đồng bộ được lưu trong tệp hẹn giờ và tự chạy lại khi tiến trình khởi động (bổ sung 24/12). Từ bản trước 23/12 (sổ kiểu cũ) chỉ đổi sang bản mới ngoài 7h30–18h00.
 
-**Còn phải làm:**
+**Kết quả ngày đầu, 24/12 (đọc log và bảng, chỉ đọc):** mỗi lượt đồng bộ không quá 8 lượt gọi, 60 phút dày nhất đúng 100 lượt, không gặp 429. Vòng chốt của POS đông nhất xong sau 55 phút, mọi POS chốt xong trước 19h00. So với Pancake: không thiếu ghi chú nào viết trước mốc của từng người.
+
+**Việc của ngày 24/12 (đã xong):**
 1. Sáng 24/12, lúc mở khung 7h30: PC đọc log các lượt đầu (kiểm 5 ở mục 7). Mỗi dòng phải có không quá 8 lượt gọi, 60 phút qua không quá 100, lỗi dưới 8.
 2. Tối 24/12: vòng chốt chạy lần đầu; xem dòng "vòng chốt ngày ... xong" và báo cáo 22h.
-3. Đợt sửa kế tiếp, mã `1f77875e` cùng nhánh: đã review độc lập xong sáng 24/12 (hai vòng, vòng nào cũng có người kiểm lại), không có phát hiện mức chặn hay mức nặng; đã đóng gói; lên web sau 22h15 tối 24/12 nếu ngày đầu của bản đang chạy không có gì lạ. Nội dung:
+3. Đợt sửa kế tiếp, mã `1f77875e` cùng nhánh: đã review độc lập xong sáng 24/12 (hai vòng, vòng nào cũng có người kiểm lại), không có phát hiện mức chặn hay mức nặng; đã lên web 8h35 ngày 25/12, nằm trong bản `94e990b6`. Nội dung:
    - một POS gặp 429 thì mọi POS của bước này cùng nghỉ vì dùng chung khoá, mốc nghỉ xét trước từng trang;
    - đọc được Pancake mà ghi bảng lỗi thì POS nghỉ tới giờ bắt đầu bước cộng 14 phút, tức chạy lại ở lượt phút 15;
    - Pancake lỗi liền nhiều lượt, kể cả lỗi chậm, thì POS bỏ các lượt chạy trong 4 phút kế;
@@ -263,7 +265,7 @@ Máy chủ soạn sẵn câu chữ để web và app luôn giống nhau, sau nà
 Bước quét, trần lượt gọi, cách đếm cuộc, bảng dữ liệu, dạng sổ `notes_by_staff_v1`, quyền xem, thẻ báo cáo của bot.
 
 ### 9.7. Lên web
-Nhánh `claude/len-toi-2412` (gộp `claude/du-toi-2412` và phần sửa sau khi soi), lên web tối 24/12 sau 22h15 cùng bản voucher.
+Nhánh `claude/len-toi-2412`, lên web 8h35 ngày 25/12 trong bản `94e990b6` (nhánh `claude/dot-sau-2512`, có thêm đợt 6 ở mục 11), web ngắt 12 giây. Bản này gồm cả đợt 5 ở mục 10. Voucher giấy đã lên trước đó, 15h16 ngày 24/12.
 
 ### 9.8. Đối chiếu trên dữ liệu thật (chỉ đọc)
 Hai lệnh trong thư mục `do/`, chạy trên máy đặt web, mở database chế độ chỉ đọc, chỉ in câu chữ và số đếm:
@@ -304,7 +306,7 @@ Hai người soi độc lập chạy thêm (24/12 chiều), chỗ bản mới g�
 - Nếu danh sách khách chỉ kèm một ghi chú gần nhất (thực tế không phải vậy, xem 10.5): cả ngày bằng nhau, nhưng lượt lấy đủ dồn từ tối sang ban ngày.
 - Trần 100 lượt mỗi 60 phút của bước quét theo người giữ nguyên trong mọi tình huống.
 
-**Phần còn chậm.** Khách của người giữ mà quá 90 ngày chưa ai ghi chú, khách chưa giao, khách của nhân viên đã nghỉ mà ít người gọi: vẫn đi theo bước quét từng trang hoặc vòng đêm, xấu nhất vài giờ tới đêm mới về. Câu giải thích của mốc giờ nói rõ điều này.
+**Phần còn chậm.** Khách của người giữ mà quá 90 ngày chưa ai ghi chú, khách chưa giao, khách của nhân viên đã nghỉ mà ít người gọi: vẫn đi theo bước quét từng trang hoặc vòng đêm, thường vài giờ tới đêm mới về. Riêng cửa hàng trên 10.000 khách, vòng đêm chỉ đọc lại khách có sửa trong 60 ngày: khách nằm ngoài khoảng đó mà Pancake không đổi `updated_at` khi có ghi chú mới thì ghi chú chưa về được (xem cuối mục 11.10).
 
 **Không đổi.** Trần lượt gọi, vòng chốt ngày, cách đếm cuộc, mốc "Đã đếm tới" (mốc của người giữ khách vẫn tính theo bước quét từng trang, nên vẫn là lời hứa chắc chắn), quyền xem.
 
@@ -321,7 +323,7 @@ Trước khi lên (24/12 lúc 17h16, chỉ đọc, bằng `do/note-hom-nay.ts`),
 - POS lớn nhất hỏi hết khách của người giữ khách (có ghi chú trong 90 ngày) mất khoảng 65 phút một vòng.
 
 Sau khi lên:
-- Sáng 25/12: độ trễ của ghi chú trên khách của người giữ (dòng log `giu khach`, trần lượt gọi vẫn dưới 100 mỗi giờ mỗi POS).
+- Sáng 26/12: độ trễ của ghi chú trên khách của người giữ (dòng log `giu khach`, trần lượt gọi vẫn dưới 100 mỗi giờ mỗi POS).
 - Chiều 25/12: chạy lại `do/note-hom-nay.ts`; cột phải đạt từ 99% ở mọi POS. Đo xong mới coi là xong.
 
 ### 10.6. Để đợt sau (không chặn lần lên này)
@@ -329,5 +331,151 @@ Sau khi lên:
 2. Khách của nhân viên CSKH đã khoá tài khoản mà không nằm trong danh sách người giữ khách: ban ngày không còn lượt xoay vòng nào hỏi tới. Số đo 24/12: cả tuần không có ghi chú mới nào; đo lại mỗi khi có nhân viên nghỉ. Cần thì để 1 trong 5 lượt gọi ban ngày cho nhóm này.
 3. Người phụ trách khách đổi trong ngày: ở POS lớn cột "Data cầm" chỉ theo kịp khi Pancake đổi `updated_at` hoặc tới vòng tối. Bước quét theo người đã đọc sẵn người phụ trách, có thể ghi luôn mà không gọi thêm.
 4. Khách có ghi chú mới nhất đã bị xoá: lần nào hỏi tới cũng xếp lại hàng chờ, tốn một lượt gọi. Làm cùng lúc với việc bỏ ghi chú đã xoá khỏi số cuộc gọi (đổi số, cần plan riêng).
-5. Bước lấp thiếu mỗi ngày chỉ đếm ghi chú nguồn `customer`; ghi chú vào web qua đơn hàng thì ngày nào cũng bị xếp lại. Đếm trên máy thật trước rồi mới sửa.
+5. (Đã làm tối 24/12, xem 10.7.) Bước lấp thiếu mỗi ngày chỉ đếm ghi chú nguồn `customer`; ghi chú vào web qua đơn hàng thì ngày nào cũng bị xếp lại.
 6. Đọc ghi chú trong danh sách khách ở một chỗ duy nhất (`listedNotes`).
+
+### 10.7. Bổ sung trước khi lên web (24/12 tối): hàng chờ ghi chú và vòng duyệt khách ban đêm
+
+Đo trên máy thật (chỉ đọc) rồi mới sửa. Ở đây chỉ ghi tỉ lệ.
+
+**Bước dò thiếu mỗi sáng (mục 10.6 ý 5): đã làm.** Khoảng 92% số khách bị xếp hàng chờ mỗi sáng thật ra đã đủ ghi chú, vì web chỉ đếm ghi chú lấy theo khách mà bỏ qua ghi chú vào qua đơn hàng và qua bước quét theo người. Nay đếm mọi nguồn. Khách thiếu thật được lấy ngay trong buổi sáng.
+
+**Hàng chờ ghi chú.** Mỗi lượt lấy 40 khách ở cuối hàng, nên vài khách lấy không được là chặn cả hàng.
+- Pancake báo lỗi với một khách, hoặc khách chưa có mã Pancake: khách đó về đầu hàng để khách khác tới lượt.
+- Pancake báo khách có ghi chú mà trả về rỗng: nghỉ 3 giờ mới hỏi lại, vẫn giữ trong hàng.
+- Pancake báo không có khách này (404): cũng nghỉ 3 giờ.
+- Hết quỹ thời gian của lượt: lần đầu giữ nguyên chỗ; cùng một khách làm hết quỹ hai lượt liền thì về đầu hàng.
+
+**Vòng duyệt khách ban đêm (22h30–5h30).** Ở POS đông nhất, từ 18/12 đêm nào vòng này cũng dừng sau khi đọc được khoảng 7 ngày.
+- Nguyên nhân: Pancake trả giờ UTC mà không ghi chữ Z. Máy đặt web chạy giờ Việt Nam nên đọc lệch 7 tiếng; một nhóm khách được sửa đúng lúc nửa đêm bị coi là ngoài khoảng đang hỏi, web tưởng Pancake bỏ qua bộ lọc và dừng cả vòng.
+- Sửa: đọc giờ theo UTC như mọi chỗ khác. Mỗi đêm hỏi lại tổng số khách của cửa hàng (trước đây giữ số của lần nạp đầu, cửa hàng có thêm khách là vòng dừng sớm). Sau lần nạp đầu, cửa hàng trên 10.000 khách mỗi đêm chỉ đọc lại khách có sửa trong 60 ngày, cửa hàng nhỏ hơn vẫn đọc hết danh sách. Vòng dừng vì Pancake bỏ qua bộ lọc thời gian không được tính là đã nạp xong lần đầu.
+- Một trang Pancake báo lỗi: các trang đã đọc vẫn được lưu, lượt gọi lại cũng tính vào trần, lượt sau đọc tiếp đúng trang đó. Lỗi ba lượt đồng bộ liền mà Pancake vẫn trả lời được một lời gọi nhẹ thì bỏ qua trang đó, đêm sau hỏi lại. Cả Pancake hay mạng đang hỏng thì giữ nguyên trang để không bỏ nhầm trang tốt.
+- Trần 150 lượt gọi mỗi giờ mỗi POS giữ nguyên. Chạy giả lập hai đêm liền bằng số khách ảo: POS đông nhất xong trước 5h30 ở cả hai đêm, không giờ nào quá 150 lượt.
+
+**Thẻ của bot.** Người chỉ xem một team hỏi bot thì câu trả lời ghi rõ là số của team đó.
+
+**Bài học.** Giờ của Pancake luôn phải ghép chữ Z trước khi đọc; bài kiểm chạy ở máy giờ UTC không thấy lỗi này, nên bài kiểm mới chạy ở giờ Việt Nam.
+
+**Biết trước.** Từ sáng hôm sau ngày lên web, số cuộc gọi của vài ngày cũ có thể tăng nhẹ vì web lấy thêm được ghi chú còn thiếu. Vài khách sẽ luôn hiện là thiếu (ghi chú nằm ở mã khách khác, ghi chú không có giờ tạo), mỗi khách tốn khoảng một lượt gọi mỗi ngày.
+
+## 11. Đợt 6 (25/12): ghi chú đã xoá trên Pancake, và khách đổi người phụ trách trong ngày
+
+**Vì sao.** Nhân viên ghi nhầm rồi xoá ghi chú trên Pancake: trang khách của Pancake không còn hiện ghi chú đó, nhưng web đã lưu trước khi xoá thì vẫn đếm. Đo ngày 17/12 trên khách của một nhân viên: khoảng 0,2% số ghi chú đã bị xoá. Ít, nhưng ai đếm tay trên Pancake rồi so với web thì lệch đúng chỗ này. Cùng nguyên tắc với đơn bị xoá trên Pancake (22/12): thôi đếm, không xoá dòng nào.
+
+**Cách nhận biết.** Pancake vẫn trả ghi chú đã xoá, kèm giờ xoá (`removed_at`). Đo sáng 25/12 trên dữ liệu web lấy qua khoá API (ghi chú khách đi kèm 5.000 đơn mới nhất): ghi chú nào cũng có trường này, 0,34% đã bị xoá. Danh sách khách qua khoá API thì đo sau đêm đầu, ở mục 11.4. Không gọi Pancake thêm lượt nào.
+
+### 11.1. Cách làm
+- Thêm cột `removed_at` vào bảng `customer_notes` (`drizzle/0064_ghi_chu_da_xoa.sql`). Máy PC không tự chạy migration, nên web tự thêm cột lúc khởi động và trước lượt đồng bộ đầu tiên (`ensureNoteRemovedAt`, `lib/pancake/note-removed.ts`). Thêm cột không đọc, không ghi lại dòng nào.
+- Thấy ghi chú có giờ xoá mà web đang đếm: ghi giờ xoá vào cột. Chưa từng lưu thì bỏ qua như trước.
+- Ban ngày bước quét theo người xét ghi chú viết hôm nay và hôm qua. Vòng chốt ngày (18h00–21h30) và vòng duyệt khách ban đêm lùi 62 ngày, đủ tháng này và tháng trước.
+- Pancake trả lại ghi chú như còn thì đếm lại. Chỉ danh sách khách được bỏ dấu này; ghi chú kèm đơn và `load_customer_notes` chỉ được đánh dấu, vì hai chỗ đó chưa chắc kèm giờ xoá.
+- Mọi câu đếm hoặc liệt kê ghi chú thêm điều kiện "chưa bị xoá": số cuộc gọi, khung Lịch sử, khung ghi chú của khách, ghi chú mới nhất ở mục CSKH, hồ sơ nhân viên, dòng thời gian của khách, bot. Có một bài kiểm đọc mã nguồn: câu mới nào đọc bảng này mà quên điều kiện thì bài kiểm báo đỏ; câu cố ý không lọc phải nằm trong danh sách kèm lý do.
+- Hai cột "Lần note cuối" và "Số note" trên dòng khách tính theo ghi chú còn sống. Khách có ghi chú mới nhất bị xoá cũng hết bị xếp lại hàng chờ ở mỗi lượt (mục 10.6 ý 4).
+- Sổ đêm: ngày có ghi chú vừa bị đánh dấu được đêm đó tính lại, trong ngày thì đọc thẳng ghi chú gốc như đã làm.
+
+### 11.2. Số nào đổi
+Số ghi chú và số cuộc gọi giảm rất nhẹ, khoảng 0,2%, ở những ngày có ghi chú bị xoá. Không đổi luật gộp cuộc, không đổi quyền xem, không đổi trần lượt gọi. Mục Cuộc gọi ghi thêm câu "Ghi chú đã bị xoá trên Pancake thì không tính." ở phần cách tính.
+
+### 11.3. Bài kiểm
+- `tests/ghi-chu-da-xoa.test.ts`: đánh dấu, khôi phục, chưa từng lưu, xoá ghi chú mới nhất và ghi chú duy nhất của khách, ngày cũ, sổ đêm, hai khung lịch sử, dữ liệu cũ chưa có cột, bài kiểm đọc mã nguồn.
+- `tests/demo-world.test.ts`: dữ liệu ảo có mỗi POS mỗi ngày một ghi chú gõ nhầm đã xoá.
+- Cố tình làm hỏng 10 chỗ trong phần mới: bài kiểm phát hiện cả 10.
+
+### 11.4. Lên web và đo lại
+- Đã lên web 8h35 ngày 25/12, mã `94e990b6`, web ngắt 12 giây. Vòng duyệt đêm đầu tiên đánh dấu một lần cho 62 ngày, sổ đêm tính lại ngay trong đêm.
+- Sáng hôm sau, chỉ đọc: đếm số ghi chú đã đánh dấu trên tổng số ghi chú 62 ngày, dự kiến từ 0,1% đến 0,5%. Trên 2% là bất thường, quay lại bản trước rồi tìm nguyên nhân. Bằng 0 thì danh sách khách qua khoá API không kèm giờ xoá, số giữ như cũ, tìm cách khác.
+- Chọn 5 ghi chú vừa bị đánh dấu, xem trên trang khách của Pancake: cả 5 phải không còn hiện.
+- Quay lại: bản trước bỏ qua cột mới, chạy bình thường. Sau khi quay lui, hôm nay đếm theo cách cũ; các ngày trước đã dựng lại sổ thì giữ số mới. Muốn các ngày đó cũng về cách cũ thì đánh dấu lại chúng trong `calls_daily_dirty` để đêm sau bản cũ tự dựng lại.
+
+**Biết trước.** Bản chạy thử ở cổng 8799 dùng chung cơ sở dữ liệu cũng thêm cột này; bản đang chạy không đọc cột nên không ảnh hưởng.
+
+### 11.5. Khách đổi người phụ trách trong ngày (mục 10.6 ý 3)
+**Vì sao.** Phần sửa ở mục 10.1, lên web cùng bản này, làm cho POS đông nhất ban ngày không còn xoay vòng hỏi lại từng khách của CSKH. Không sửa thêm thì khách đổi người phụ trách trên Pancake mà `updated_at` không đổi phải tới tối cột "Data cầm" và "Cần note" mới theo kịp.
+
+**Cách làm.** Bước quét theo người đã đọc sẵn danh sách khách của từng nhân viên CSKH mỗi 30 phút. Khách nào trong danh sách mà web còn ghi là của người khác hoặc chưa giao ai thì đổi sang người này. Không gọi Pancake thêm lượt nào. Web đọc trước rồi chỉ ghi đúng những khách lệch, trang nào không ai đổi thì không ghi gì, người đang bấm lưu trên web không phải chờ. Log mỗi lượt ghi thêm "N khách đổi người phụ trách".
+
+**Phần chưa làm.** Khách bị lấy khỏi nhân viên CSKH để giao cho người ngoài CSKH, hoặc bỏ trống người phụ trách: web biết khi Pancake đổi `updated_at` hoặc ở vòng xoay buổi tối cùng ngày, như trước.
+
+**Bài kiểm.** `tests/lan-note-cuoi.test.ts`: khách của người khác, khách chưa giao, khách trùng mã ở POS khác, khách lạ lẫn trong danh sách, khách chưa có trên web, chạy lại lần hai không ghi gì. Cố tình làm hỏng 4 chỗ, bài kiểm phát hiện cả 4.
+
+**Đo lại.** Vòng chốt ngày (18h00–21h30) đọc đủ danh sách của từng người, nên log mỗi lượt ghi luôn "khách đang giữ của N người: Pancake X, chênh ròng từng người lúc vừa đọc: web thiếu A, thừa B", lấy từ tổng Pancake trả kèm danh sách, không gọi thêm lượt nào. Một người vừa thiếu 2 vừa thừa 1 thì tính là thiếu 1. Tối 26/12 cộng các dòng này theo POS: thiếu phải dưới 1%. "Thừa" là khách đã xoá hoặc gộp trên Pancake mà web còn giữ, ghi lại để xét sau.
+
+### 11.6. Hai chỗ ghi rõ là số của ai
+- **Phím "Số bây giờ" trong phòng bot.** Leader đã gán team nhận số Sale, CSKH, MKT của team mình, còn doanh thu công ty, doanh thu theo POS, chi phí QC và đơn chuyển đi là số cả công ty. Thẻ nay ghi rõ phần nào của team, phần nào của cả công ty; ô chi phí QC bỏ tỉ lệ trên doanh thu với người hỏi là Leader, vì hai số khác phạm vi.
+- **Khối "Dự đoán & khuyến nghị".** Khối này tính trên cả bộ phận, kể cả khi người xem chỉ quản một team. Nay có thêm câu "số của cả bộ phận, không riêng team của bạn".
+
+Không đổi quyền xem. Ở mục này chỉ đổi chữ; KPI trong thẻ của Leader đổi cách tính, xem 11.8. Bài kiểm: `tests/bot-cai-dat.test.ts`, `tests/advisor-dem.test.ts`.
+
+### 11.7. Đơn Pancake từ chối cho xem (phần chốt ngày 24/12 của plan 2026-12-22-kiem-so)
+**Vì sao.** Có một ít đơn (đều trạng thái Mới, 0 đ) mà danh sách ngày của Pancake không có, hỏi thẳng thì Pancake trả "không có quyền xem". Đêm nào các đơn này cũng nằm trong mục "chưa rõ" và chiếm chỗ của đơn đã xoá thật.
+
+**Cách làm** (`lib/pancake/doi-chieu-don.ts`).
+- Ngày nào có đơn bị từ chối thì hỏi thêm một đơn khác của ngày đó. Đơn kia xem được thì tính một đêm; đơn kia cũng bị từ chối là khoá thiếu quyền, không tính.
+- Đủ 3 đêm thì tách khỏi "chưa rõ", 7 đêm mới hỏi lại một lần. Log ghi "N đơn Pancake từ chối cho xem".
+- Đơn hiện lại trong danh sách, xem được lại hoặc đã xoá thì tự ra khỏi sổ. Không đơn nào đổi trạng thái, đơn vẫn được đếm như cũ.
+
+**Bài kiểm.** `tests/doi-chieu-don.test.ts` thêm 4 bài; cố tình làm hỏng 12 chỗ, bài kiểm phát hiện cả 12. Quay lại bản trước thì phần sổ này không ai đọc, không ảnh hưởng.
+
+### 11.8. Sửa sau lượt soi đầu (25/12)
+Bốn người soi độc lập đều nói lên được, và chỉ ra 12 chỗ nhỏ. Mười một chỗ đã sửa, một chỗ xử bằng bước ghi trong lệnh.
+
+**Một mã ghi chú nằm ở hai khách.** Khi Pancake gộp hoặc chép khách, một ghi chú có thể nằm ở hai khách, một bên đã xoá, một bên còn. Trước khi sửa, hai bên thay nhau đánh dấu rồi bỏ dấu nên số cuộc gọi lật 0/1 ở mỗi lượt quét. Nay chỉ khách đang đứng tên dòng ghi chú mới đánh dấu được, bên còn thì nhận dòng về mình. Giả lập hai ngày: trước 62 lần lật, nay 2 lần rồi đứng yên.
+
+**Ghi chú được khôi phục.** Vòng chốt ngày và vòng duyệt đêm tra thêm các ghi chú Pancake trả như còn mà web đang mang dấu xoá, rồi bỏ dấu. Trước đây chỉ bỏ dấu khi khách có thay đổi khác. Tra 10.000 mã trên bảng 1,2 triệu ghi chú ảo mất 0,04 đến 0,8 giây, ở luồng đọc của việc nền. Tra lỗi thì bỏ qua trang đó, ghi chú vừa đọc vẫn được ghi.
+
+**Gõ nhầm rồi xoá ngay.** Danh sách khách báo ghi chú đã xoá mà `load_customer_notes` trả như còn, không kèm giờ xoá: không ghi vào nữa.
+
+**Dòng khách theo kịp.** "Số note" và "Lần note cuối" được sửa ở lượt sau nếu lượt trước ghi lỗi, hoặc đơn hàng đã đánh dấu trước. Xoá ghi chú ở giữa thì chỉ giảm số note. Dòng đã đúng thì không ghi.
+
+**Dò khách thiếu ghi chú.** Câu dò mỗi sáng chỉ đếm ghi chú còn trên Pancake. Trước đó khách thiếu một ghi chú mà có một ghi chú đã xoá trông như đủ.
+
+**"Số bây giờ" của Leader đã gán team.** KPI chỉ cộng KPI của từng người trong team; không ai có KPI thì ghi "Chưa có KPI riêng của team", không so với KPI của cả bộ phận. Không còn báo "chi mà chưa ra doanh thu New" từ chi phí của cả công ty. Việc quá hạn ghi rõ "cả công ty". Báo cáo gửi theo giờ và thẻ của người xem cả công ty giữ nguyên từng chữ, có bài kiểm so.
+
+**Lệnh /dongbo** đọc theo chỉ mục của từng POS thay vì quét cả bảng ghi chú, và ghi thêm câu "Không tính ghi chú đã bị xoá trên Pancake". Khung ghi chú khách và khung khách của Mentor luôn đi theo chỉ mục khách.
+
+**Thêm cột lúc khởi động.** Database đang bận thì thử lại khoảng một phút rồi mới báo lỗi.
+
+**Quay lại bản cũ qua đêm rồi lên lại.** Bản cũ dựng sổ đêm có tính ghi chú đã xoá. Trước khi lên lại phải đánh dấu tính lại những ngày bản cũ đã dựng (một câu ghi vào `calls_daily_dirty`, sao lưu trước, Đầu não ra lệnh). Bỏ bước này thì vài ngày lệch khoảng 0,2% cho tới khi ngày đó được tính lại.
+
+**Bài kiểm.** `tests/ghi-chu-da-xoa-2.test.ts` (10 bài), `tests/ghi-chu-da-xoa-bao-cao.test.ts` (thêm ghi chú đã xoá vào mọi khách thì 12 chỗ hiện số đều giữ nguyên, bỏ dấu xoá thì chỗ nào cũng đổi), `tests/bot-leader-team.test.ts` (đủ 5 bot).
+
+### 11.9. Sửa sau lượt soi thứ hai (25/12)
+Ba người soi và một người phản biện đều nói lên được, không lỗi chặn, còn 13 chỗ nhỏ: 7 chỗ đã sửa, 3 chỗ là thiếu bài kiểm thì đã thêm, 3 chỗ để đợt sau (cuối mục 11.10).
+
+**Một mã ghi chú ở hai khách của hai nhân viên, đọc ở hai lượt khác nhau.** Trước khi sửa: đọc bên còn trước, lượt sau đọc bên đã xoá thì ngày đó thiếu một cuộc từ khoảng 18h tới hết vòng duyệt đêm. Nay vòng chốt và vòng duyệt đêm cùng nhớ, theo từng POS và tối đa 12 tiếng, những ghi chú vừa thấy còn ở một khách mà web đang ghi ở khách khác. Tới bên kia mà Pancake báo đã xoá thì chuyển dòng sang khách còn giữ, vẫn đếm. Đọc bên đã xoá trước thì thiếu đúng một lượt quét rồi có lại. Ghi chú còn ở cả hai khách thì để yên một chỗ, không ghi gì.
+
+Dòng log "vòng chốt ngày ... xong" và "dừng vòng" ghi thêm "K ghi chú web đang ghi ở khách khác", chuyển xong thì thôi đếm. Số này cho biết cửa hàng có nhiều khách đã bị gộp trên Pancake hay không.
+
+**Hai ghi chú của một khách cùng bị xoá, một hôm nay, một ngày cũ.** Ban ngày bước quét rà luôn ghi chú cũ hơn (62 ngày) của đúng khách vừa có ghi chú bị xoá. Trước khi sửa, ngày cũ đếm thừa một cuộc tới vòng chốt 18h.
+
+**Sổ đơn Pancake từ chối** dùng chung cho mọi POS, nới từ 500 lên 3.000 đơn. Tràn sổ thì đơn cũ bị đẩy ra trước khi đủ 3 đêm và không đơn nào được gắn nhãn.
+
+**Leader có người đứng chung hai team.** Trong thẻ "Số bây giờ" có thêm dòng của team kia, chỉ gồm phần của người đứng chung. Dòng đó nay ghi "(phần của người đứng chung)" và không so KPI. Dòng của team mình giống hệt dòng người xem cả công ty thấy.
+
+**Chú thích trang Cuộc gọi** nói rõ: số ghi chú đã gom tính cả ghi chú đã bị xoá trên Pancake, còn số cuộc thì không.
+
+**Bài kiểm.** `tests/ghi-chu-da-xoa-3.test.ts` (10 bài), thêm vào `tests/bot-leader-team.test.ts`, `tests/doi-chieu-don.test.ts`, `tests/lan-note-cuoi.test.ts`. Bài đọc mã nguồn nay tìm cả câu JOIN, cả thư mục `app`, `chat`, `pc` và tệp `.tsx`. Cố tình làm hỏng 28 chỗ, bài kiểm phát hiện 27; chỗ còn lại là lớp chặn thứ hai, bỏ đi cũng không sai số.
+
+### 11.10. Sửa sau lượt soi thứ ba và thứ tư (25/12)
+Lượt ba soi phần vừa sửa ở 11.9: hai người soi, một người phản biện, không lỗi chặn. Lượt bốn: một người mới soi riêng phần sửa của lượt ba, cũng không lỗi chặn.
+
+**Số điện thoại đi theo khách.** Khi chuyển dòng ghi chú sang khách còn giữ nó, web đổi mã khách mà quên đổi số điện thoại, nên khung Lịch sử hiện tên khách này với số và đơn của khách kia. Nay đổi cả hai. Khách không có số thì để trống.
+
+**Chỗ nhớ đã cũ thì không dùng.** Chỗ nhớ "ghi chú còn ở khách khác" có thể cũ vài tiếng. Nay chỉ chuyển dòng khi web còn ghi ghi chú ở đúng khách vừa báo xoá, và khách đó xoá trước lúc web thấy bên kia còn. Xoá sau lúc đó thì có thể cả hai bên cùng bị xoá, nên web đánh dấu như trước; đọc lại bên kia mà còn thì có lại. Chuyển xong và ghi xong thì quên. Lần ghi hỏng, hoặc dừng sau bất kỳ câu nào, thì lượt sau vẫn làm lại đúng. Chỗ nhớ đầy 2.000 mục thì mục đang có vẫn được cập nhật giờ vừa thấy.
+
+**Khôi phục ghi chú cũ trong ngày.** Nhân viên xoá nhầm rồi khôi phục ghi chú của ngày cũ thì ngày đó có lại ở lượt quét kế tiếp, không chờ vòng chốt 18h.
+
+**Bấm vào dòng team đứng chung** trên thẻ "Số bây giờ" của Leader mở đúng bảng nhân viên của team đó. Ở 11.9 câu "(phần của người đứng chung)" nằm trong tên team nên bấm vào mở cả trang bộ phận.
+
+**Bài kiểm.** `tests/ghi-chu-da-xoa-4.test.ts` (12 bài, 46 trường hợp, có ba múi giờ), thêm kiểm đường bấm vào `tests/bot-leader-team.test.ts`. Cố tình làm hỏng 54 chỗ, bài kiểm phát hiện 53; chỗ còn lại vẫn là lớp chặn thứ hai nói ở 11.9.
+
+**Giả lập.** 393 chuỗi hai đến ba ngày sinh ngẫu nhiên, số ảo, chạy đúng mã đồng bộ, ghi chú nằm ở hai khách nhiều hơn thực tế rất nhiều, có chuỗi cho Pancake trả lỗi, ghi hỏng hoặc web khởi động lại giữa chừng. Sau vòng duyệt đêm, so với bản ở 11.8 thì đúng thêm 84 chỗ và sai thêm 4 chỗ (bản ở 11.9 sai thêm 66 chỗ). Dòng ghi chú kèm nhầm số điện thoại của khách khác: bản ở 11.9 có 1.091 chỗ, nay 0. Số lượt gọi Pancake như cũ, chênh dưới 0,01%.
+
+**Để đợt sau.**
+1. Cửa hàng trên 10.000 khách: khách không thuộc nhân viên CSKH nào và quá 60 ngày không có thay đổi trên Pancake thì không bước nào đọc lại. Ghi chú mới viết trên khách đó về web khi Pancake đổi `updated_at`; Pancake không đổi thì không về, ghi chú bị xoá cũng vẫn được đếm. Ý làm: duyệt xong phần 60 ngày thì vòng đêm đi tiếp phần khách cũ hơn, mỗi đêm một đoạn, trong đúng trần 150 lượt mỗi giờ mỗi POS. Ước vài đêm một vòng ở POS đông nhất; đo số lượt gọi của vài đêm đầu rồi mới làm.
+2. Khách bị gỡ người phụ trách trên Pancake vẫn nằm trong "Data cầm" của người cũ tới khi có bước khác hỏi tới khách đó.
+3. "Số bây giờ" của Leader chỉ cộng KPI từng người, chưa dùng KPI đặt cho cả team. Đếm xem có team nào đặt KPI kiểu đó không rồi mới quyết.
+4. Trước khi chuyển dòng thì hỏi lại Pancake đúng khách đang nhớ: đúng nhất, tốn thêm một lượt gọi khi gặp. Đếm xem mỗi tối có bao nhiêu ghi chú như vậy (câu log ở 11.9) rồi mới quyết.
+5. Khách không có số điện thoại nào, nhận về một ghi chú của hôm nay đang mang dấu đã xoá ở khách khác: dòng vẫn giữ số của khách kia. Có từ trước, hiếm, số cuộc gọi không sai. Sửa ở câu ghi ghi chú dùng chung, kèm bài kiểm riêng.
+6. Vòng duyệt khách đang dở lúc chuyển bản mà đã lùi quá 60 ngày thì đêm đó chỉ đọc một đoạn rồi dừng, đêm sau mới duyệt đủ. Ý làm: con trỏ dở đã quá 60 ngày thì bắt đầu vòng mới.
+7. Khi chuyển một ghi chú sang khách khác, log ghi thêm mã ghi chú và hai mã khách, để tra lại được nếu có số nào bị hỏi.
