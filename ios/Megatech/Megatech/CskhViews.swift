@@ -1324,18 +1324,21 @@ struct CompareView: View {
             if !leaders.isEmpty {
                 let ym = String(period.range.1.prefix(7))
                 let goalMap = Dictionary((targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a })
+                // Bản 27: chỉ so với KPI tháng khi số là số cả tháng (Tháng này / Tháng trước, mọi POS, mọi nhóm đơn).
+                let caThang = (period == .month || period == .last) && pos.isEmpty && product == "all"
                 let kpiItems = leaders.map { e in
                     PersonKpiItem(
                         id: e.sellerId,
                         rawName: e.name ?? "NV",
                         achieved: e.closedNet,
-                        goal: goalMap[e.sellerId],
+                        goal: caThang ? goalMap[e.sellerId] : nil,
                         orderQuery: OrderQuery.closedOrders(of: e, in: filters)
                     )
                 }
                 PersonKpiTableCard(
                     title: "KPI doanh số theo người",
                     monthYM: ym,
+                    phamVi: caThang ? nil : "\(period.title) · chưa so KPI tháng",
                     items: kpiItems
                 )
                 .environment(\.thinking, loading && data != nil)
@@ -2070,8 +2073,9 @@ struct BatchesView: View {
                     ForEach(list, id: \.self) { m in
                         let rows = all.filter { $0.month == m }
                         let r = rows.reduce(0) { $0 + $1.received }, b = rows.reduce(0) { $0 + $1.buyers }, net = rows.reduce(0) { $0 + $1.net }
-                        let monthStart = m + "-01", monthEnd = VNDate.monthEnd(m)
-                        let batchQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: posIds, basis: "assigned", title: "Data tháng \(m.suffix(2))/\(m.prefix(4))", team: effTeam)
+                        // Bản 27 (bảng A): basis=assigned&dem=data-cap; khoảng ngày kẹp trong kỳ đang xem (tháng đầu của 90 ngày không mở cả tháng).
+                        let monthStart = max(m + "-01", period.range.0), monthEnd = min(VNDate.monthEnd(m), period.range.1)
+                        let batchQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: posIds, basis: "assigned", dem: "data-cap", title: "Đơn chia trong tháng \(m.suffix(2))/\(m.prefix(4))", team: effTeam)
                         Panel(padding: 12) {
                             NavigationLink(value: Route.orders(batchQuery)) {
                                 VStack(alignment: .leading, spacing: 0) {
@@ -2098,7 +2102,8 @@ struct BatchesView: View {
                             ForEach(rows) { row in
                                 // Bản 26 F6: gói đợt Data có sẵn posId, mở đơn theo mã cửa hàng; mã rỗng mới dò theo tên.
                                 let rowPosIds = (row.posId.isEmpty ? PosInfo.id(forName: row.posName) : row.posId).map { [$0] } ?? posIds
-                                let rowQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: rowPosIds, sellerId: row.sellerId, basis: "assigned", title: row.sellerName, team: effTeam)
+                                // Bản 27: dòng "Chưa gán" gửi sellerId=__none (bảng A), không mở đơn của mọi người.
+                                let rowQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: rowPosIds, sellerId: row.sellerId.isEmpty ? "__none" : row.sellerId, basis: "assigned", dem: "data-cap", title: row.sellerName, team: effTeam)
                                 NavigationLink(value: Route.orders(rowQuery)) {
                                     HStack(alignment: .center, spacing: MT.cellGap) {
                                         VStack(alignment: .leading, spacing: 3) {

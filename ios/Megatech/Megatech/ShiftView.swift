@@ -109,7 +109,7 @@ struct ShiftView: View {
                                     HStack(alignment: .firstTextBaseline) {
                                         Text(s.name).mtFont(.body).foregroundStyle(Color.ink).lineLimit(1)
                                         Spacer()
-                                        Text("\(Fmt.int(s.closed)) đơn").mtFont(.body).foregroundStyle(Color.ink).monospacedDigit()
+                                        Text("\(Fmt.int(s.closed)) số").mtFont(.body).foregroundStyle(Color.ink).monospacedDigit()   // Bản 27: số đếm theo SĐT
                                     }
                                     Text("\(s.department ?? "Tư vấn bán hàng") · \(s.posIds.compactMap { PosBreakdown.short[$0] }.prefix(2).joined(separator: ", "))").mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1)
                                     HStack(spacing: 8) {
@@ -139,7 +139,7 @@ struct ShiftView: View {
                     let maxV = max(1, d.hourly.map(\.received).max() ?? 1)
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(d.hourly, id: \.hour) { h in
-                            NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "", basis: "assigned", hour: Int(h.hour.prefix(2)), title: "Số nhận \(h.hour)"))) {
+                            NavigationLink(value: Route.orders({ var o = trongCa(closed: false, title: "Trong ca lúc \(Int(h.hour.prefix(2)) ?? 0)h"); o.hour = Int(h.hour.prefix(2)); return o }())) {   // Bản 27: bảng A, giữ giờ
                                 VStack(spacing: 3) {
                                     ZStack(alignment: .bottom) {
                                         GrowBar(height: max(3, 80 * h.received / maxV), color: Color.good.opacity(0.3))
@@ -199,7 +199,12 @@ struct ShiftView: View {
     private func rateColor(_ r: Double?) -> Color { Fmt.rateTone(r) }
     private func rateLabel(_ r: Double?) -> String { Fmt.rateWord(r) }
     private func alertRoute(_ a: API.ShiftAlert, in d: API.Shift) -> Route {
-        if let s = d.staff.first(where: { a.detail.hasPrefix($0.name) }) { return .orders(OrderQuery(start: day, end: day, posIds: posIds, group: a.title.contains("quá tải") ? "unconfirmed" : "", sellerId: s.employeeId, basis: "assigned", title: s.name)) }
+        // Bản 27 (bảng A): số của ca theo ngày tạo, dem=trong-ca; cảnh báo quá tải là đơn Mới chưa chốt (group=new).
+        if let s = d.staff.first(where: { a.detail.hasPrefix($0.name) }) {
+            var o = trongCa(closed: false, sellerId: s.employeeId, title: s.name)
+            if a.title.contains("quá tải") { o.group = "new" }
+            return .orders(o)
+        }
         return .page("config")
     }
     @MainActor func load() async {

@@ -94,6 +94,8 @@ struct PersonKpiItem: Identifiable, Hashable {
 struct PersonKpiTableCard: View {
     let title: String
     let monthYM: String
+    /// Bản 27: số đạt không phải số cả tháng (kỳ khác Tháng này, đang lọc POS / nhóm đơn): ghi phạm vi này thay chữ "Tháng".
+    var phamVi: String? = nil
     let items: [PersonKpiItem]
     var footnote: String? = nil
     var initialLimit: Int = 12
@@ -123,7 +125,7 @@ struct PersonKpiTableCard: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 8)
-                Text("Tháng \(Fmt.monthLabel(monthYM))")
+                Text(phamVi ?? "Tháng \(Fmt.monthLabel(monthYM))")
                     .mtFont(.caption)
                     .foregroundStyle(Palette.muted)
             }
