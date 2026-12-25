@@ -24,5 +24,9 @@ export async function GET(request: Request) {
     console.error('pancake-ref', error);
     return Response.json({ error: `Không tính được số tham chiếu: ${error instanceof Error ? error.message : 'lỗi không rõ'}` }, { status: 500 });
   }
-  return Response.json({ start, end, prevStart: prev.start, prevEnd: prev.end, prevCutoff: prev.cutoff, current, previous }, { headers: { 'Cache-Control': 'private, no-store' } });
+  // prevCutoff phải là true/false: app iPhone (bản 21 đến 25) đọc ô này kiểu có/không, gửi chữ "08:35" thì app bỏ cả kết quả
+  // và ô Doanh thu công ty báo lỗi mãi. Giờ cắt để riêng ở prevCutoffTime.
+  return Response.json({
+    start, end, prevStart: prev.start, prevEnd: prev.end, prevCutoff: prev.cutoff !== null, prevCutoffTime: prev.cutoff, current, previous,
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
