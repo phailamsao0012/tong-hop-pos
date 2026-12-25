@@ -136,7 +136,7 @@ void test('tick: chưa chỉnh gì thì đủ 5 thẻ như trước; tắt bot, 
   f.xoa(); await f.dat(BOT_CAI_DAT_KEY, { v: 1, bots: { vandon: { ...macDinhBot('vandon'), gio: ['15:00'] } } });
   await f.tick(luc('15:00')); assert.ok(f.cua(f.a.id).includes('vandon'), 'đổi giờ bot Vận đơn sang 15h');
   f.xoa(); await f.tick(luc('17:00', '2026-10-28')); assert.ok(!f.cua(f.a.id).includes('vandon'));
-  f.xoa(); await f.dat('zalo_tick_v1', { morningTest: 'anh-1' });
+  f.xoa(); await f.dat('zalo_tick_v1', { morningTest: 'anh-1' }); f.raw.prepare("DELETE FROM app_settings WHERE key='bao_cao_moc_v1'").run();
   await f.dat(BOT_CAI_DAT_KEY, { v: 1, bots: {
     tong: { ...macDinhBot('tong'), bat: false }, sale: { ...macDinhBot('sale'), phan: tat('sale', 'nguoi', 'chu-y') }, cskh: { ...macDinhBot('cskh'), gio: ['12:00'] }, mkt: { ...macDinhBot('mkt'), kieu: 'anh' }, vandon: { ...macDinhBot('vandon'), gio: null, thu: [1] },
   } });

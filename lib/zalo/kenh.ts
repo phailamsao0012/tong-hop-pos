@@ -17,19 +17,19 @@ import { deliverByKenh, kenhOf, parseKenhMap, toBase64, tomTatOf, KENH_KEY, type
 
 export * from '@/lib/zalo/kenh-ten';
 
-export async function loadKenh(db: D1Database): Promise<KenhMap> {
-  const row = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KENH_KEY).first<{ value: string }>().catch(() => null);
-  return parseKenhMap(row?.value ?? null);
-}
+const docKenh = async (db: D1Database): Promise<KenhMap> => parseKenhMap((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KENH_KEY).first<{ value: string }>())?.value ?? null);
+/** Đọc lỗi thì coi như chưa ai đổi kênh. */
+export const loadKenh = (db: D1Database): Promise<KenhMap> => docKenh(db).catch(() => ({}));
 
-/** Danh bạ dùng để gửi tin chủ động: bot Zalo đang tắt thì chỉ còn người nhận trong app (lib/zalo/tat-bot.ts). */
+/** Danh bạ dùng để gửi tin chủ động: bot Zalo đang tắt thì chỉ còn người nhận trong app (lib/zalo/tat-bot.ts). Đọc kênh lỗi thì báo lỗi, không coi là không có
+ *  ai nhận: báo cáo theo giờ nhờ vậy được làm lại ở lượt sau (lib/zalo/so-moc.ts). */
 export async function nguoiNhanDuoc<T extends { id: string; user_id?: string | null; chat_id?: string | null }>(db: D1Database, list: T[]): Promise<T[]> {
-  return (await loadTat(db)) ? locNhanDuoc(list, true, await loadKenh(db)) : list;
+  return (await loadTat(db)) ? locNhanDuoc(list, true, await docKenh(db)) : list;
 }
 
 /** Ai nhận CHỈ trong app: mỗi loại báo cáo một tin, từ bot của loại đó (anh Vũ 22/12/2026 "Mỗi con báo cáo 1 loại"). Người còn nhận ở Zalo vẫn ghép ảnh để tiết kiệm hạn mức. */
 export async function chiNhanApp(db: D1Database): Promise<(c: { id: string }) => boolean> {
-  const map = await loadKenh(db);
+  const map = await docKenh(db);
   return (c) => kenhOf(map, c.id) === 'app';
 }
 

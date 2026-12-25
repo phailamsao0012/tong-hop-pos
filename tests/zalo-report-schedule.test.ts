@@ -164,11 +164,13 @@ void test('lên bản giữa ngày: ca 12h đã gửi theo khoá cũ slot12 thì
   for (const g of Object.values(store.people)) if (g.slots.times.length) g.slots.times.push('20:00');
   await writeZaloSetting(f.db, GOI_KEY, store);
   await writeZaloSetting(f.db, 'zalo_tick_v1', { ...f.state(), slots: { '12:00': '2026-10-27', '17:00': '2026-10-27' } });
+  f.raw.prepare("DELETE FROM app_settings WHERE key='bao_cao_moc_v1'").run(); // coi như chưa gửi giờ 20h
   await f.tick('20:00'); assert.equal(toLeader().length, 2); assert.match(f.messages.at(-1)!.text, /khung 17h–20h: 300/);
 });
 
 void test('lịch tự chọn: phút không có việc vẫn chỉ một lần đọc D1; tắt báo cáo ca thì giờ ca mới cũng không gửi', async () => {
   const f = await fixture(custom({ morning: { time: '07:30' }, slots: { times: ['11:00'] } }));
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1', morning: '2026-10-27' }); // báo cáo 7h30 đã gửi rồi, không có gì phải làm bù
   let reads = 0;
   const original = f.db.prepare.bind(f.db);
   f.db.prepare = ((sql: string) => { reads++; return original(sql); }) as typeof f.db.prepare;

@@ -86,7 +86,7 @@ void test('bot tắt, app đang hỏng: giữ ảnh chờ, có app lại thì g�
     assert.equal((JSON.parse((f.raw.prepare('SELECT value FROM app_settings WHERE key=?').get(PHOTO_WAIT_KEY) as { value: string }).value) as unknown[]).length, 6);
     f.ok.app = true;
     await maybeZaloTick(at('17:00') + 3 * 60000, { ...f.opts, photoWait: true });
-    assert.deepEqual(tin(f.chat), SAU_ANH); // gửi lại dạng ảnh, vẫn đúng bot
+    assert.deepEqual(tin(f.chat), SAU_TIN); // gửi lại vẫn là thẻ, đúng bot (25/12/2026; trước đây gửi lại dạng ảnh)
     assert.equal(f.zalo().length, 0);
   } finally { f.done(); }
 });

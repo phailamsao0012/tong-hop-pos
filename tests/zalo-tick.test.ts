@@ -57,7 +57,7 @@ void test('báo cáo 8h: gửi ảnh kèm chữ; Zalo không nhận ảnh thì g
 });
 void test('Z4 missing snapshot explicitly says from start of day; morning disabled still captures 08', async () => {
   const f = await fixture(); await f.tick('12:00'); assert.match(f.messages[0].text, /số từ 0h tới 12h/); assert.match(f.photos.at(-1)!.caption, /từ đầu ngày tới 12h|khung 8h–12h/);
-  await writeZaloSetting(f.db, 'zalo_tick_v1', {});
+  await writeZaloSetting(f.db, 'zalo_tick_v1', {}); f.raw.prepare("DELETE FROM app_settings WHERE key='bao_cao_moc_v1'").run();
   await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, morningBrief: false });
   f.messages.length = 0; await f.tick('08:00'); assert.equal(f.messages.length, 0); await f.tick('12:00'); assert.match(f.messages[0].text, /Đơn chốt 12/); assert.match(f.photos.at(-1)!.caption, /khung 8h–12h: 400/);
 });

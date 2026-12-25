@@ -114,7 +114,7 @@ void test('sếp vai trò Giám đốc: mặc định nhận báo cáo ca từng
   assert.equal(teamCopies(other), 0, 'sếp thường không nhận như cũ');
   await writeZaloSetting(f.db, REPORT_RECIPIENTS_KEY, { [f.boss.id]: { slots: false }, [other.id]: { slots: true } });
   f.raw.prepare(`DELETE FROM app_settings WHERE key='${GOI_KEY}'`).run(); // chép lại gói từ bảng mới
-  await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' });
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' }); f.raw.prepare("DELETE FROM app_settings WHERE key='bao_cao_moc_v1'").run();
   await f.tick('08:00'); f.clear();
   await f.tick('12:00');
   assert.equal(teamCopies(f.boss), 0);
