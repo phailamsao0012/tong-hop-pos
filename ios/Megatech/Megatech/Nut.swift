@@ -47,9 +47,9 @@ struct NutChinhStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .frame(maxWidth: full ? .infinity : nil, minHeight: cao)
             // Kiểm D5: nút tắt nền vien, chữ muted, không bóng (không làm mờ cả nút để chữ vẫn đọc được).
-            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.chinhAn : Palette.mtBrandPrimary, in: .capsule)
+            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.chinhAn : Palette.mtBrandPrimary, in: .rect(cornerRadius: MT.rNut, style: .continuous))
             .shadow(color: Palette.mtBrandPrimary.opacity(enabled ? 0.28 : 0), radius: 10, y: 6)
-            .contentShape(.capsule)
+            .contentShape(.rect(cornerRadius: MT.rNut))
             .modifier(CoKhiAn(an: configuration.isPressed))
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, p in p }
     }
@@ -67,9 +67,9 @@ struct NutPhuStyle: ButtonStyle {
             .font(.system(size: nho ? 14 : 16, weight: .semibold)).foregroundStyle(enabled ? Palette.chuPhu : Palette.muted)
             .padding(.horizontal, nho ? 14 : 20)
             .frame(maxWidth: full ? .infinity : nil, minHeight: cao ?? (nho ? 38 : 50))
-            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.phuAn : Palette.oHinh, in: .capsule)
+            .background(!enabled ? Palette.vien : configuration.isPressed ? Palette.phuAn : Palette.oHinh, in: .rect(cornerRadius: MT.rNut, style: .continuous))
             .frame(minHeight: 44)
-            .contentShape(.capsule)
+            .contentShape(.rect(cornerRadius: MT.rNut))
             .modifier(CoKhiAn(an: configuration.isPressed))
     }
 }
@@ -82,10 +82,10 @@ struct NutXoaStyle: ButtonStyle {
             .coChu(16, .semibold).foregroundStyle(Palette.baoA)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(configuration.isPressed ? Palette.oBao : Palette.mtSurfaceCard, in: .capsule)
-            .overlay { Capsule().strokeBorder(Palette.baoA.opacity(0.28), lineWidth: 1) }
+            .background(configuration.isPressed ? Palette.oBao : Palette.mtSurfaceCard, in: .rect(cornerRadius: MT.rNut, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: MT.rNut, style: .continuous).strokeBorder(Palette.baoA.opacity(0.28), lineWidth: 1) }
             .opacity(enabled ? 1 : 0.42)
-            .contentShape(.capsule)
+            .contentShape(.rect(cornerRadius: MT.rNut))
             .modifier(CoKhiAn(an: configuration.isPressed))
     }
 }
@@ -113,7 +113,7 @@ struct CumNutTron<Content: View>: View {
     var body: some View {
         HStack(spacing: 0) { content.buttonStyle(NutTronTrong()) }
             .padding(.horizontal, 2)
-            .background(Palette.mtSurfaceCard, in: .capsule)
+            .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: MT.rNut, style: .continuous))
             .modifier(BongNhe())
     }
 }
@@ -190,8 +190,9 @@ struct Vien: View {
         .font(.system(size: 14.5, weight: on ? .semibold : .medium))
         .foregroundStyle(on ? Color.white : Palette.ink)
         .padding(.horizontal, 16).frame(minHeight: 40)
-        .background(on ? Palette.mtBrandPrimary : Palette.vien, in: .capsule)
-        .frame(minHeight: 44).contentShape(.capsule)
+        .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5) }
+        .frame(minHeight: 44).contentShape(.rect)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -214,8 +215,8 @@ struct PhimSoStyle: ButtonStyle {
         configuration.label
             .coChu(27, .regular, design: .rounded).foregroundStyle(Palette.ink)
             .frame(maxWidth: 120, minHeight: 62)
-            .background(configuration.isPressed ? Palette.phuAn : Palette.vien, in: .capsule)
-            .contentShape(.capsule)
+            .background(configuration.isPressed ? Palette.phuAn : Palette.vien, in: .rect(cornerRadius: 18, style: .continuous))
+            .contentShape(.rect(cornerRadius: 18))
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, p in p }
     }
 }

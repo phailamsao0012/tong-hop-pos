@@ -148,19 +148,18 @@ struct PosChip: View {
     var state: String? = nil
     let tap: () -> Void
     var body: some View {
-        let c = PosInfo.color(id)
         Button(action: tap) {
             HStack(spacing: 6) {
-                PosBadge(id: id, size: 24, muted: !on)
+                PosBadge(id: id, size: 24, muted: !on).background(on ? Color.white.opacity(0.94) : .clear, in: .rect(cornerRadius: 7, style: .continuous))
                 Text(compact ? (PosInfo.tiny[id] ?? id) : (PosBreakdown.short[id] ?? id)).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                    .foregroundStyle(on ? Color.ink : Color.inkSoft)
+                    .foregroundStyle(on ? Color.white : Color.inkSoft)
                 if let state { Circle().fill(state == "error" ? Color.bad : Color.warn).frame(width: 6, height: 6) }
-                if on { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(.white).frame(width: 16, height: 16).background(c, in: .circle) }
+                if on { Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(Palette.tichDau).frame(width: 16, height: 16).background(Palette.tichNen, in: .rect(cornerRadius: 5, style: .continuous)) }
             }
             .padding(.leading, 5).padding(.trailing, on ? 6 : 11).padding(.vertical, 4)
             .frame(minHeight: 38)
-            .background(on ? c.opacity(0.08) : Color.mtSurfaceCell, in: .capsule)
-            .overlay(Capsule().strokeBorder(on ? c.opacity(0.55) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
+            .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5))
             .animation(.snappy(duration: 0.25), value: on)
         }.buttonStyle(.bam)
     }
@@ -213,18 +212,17 @@ struct PosMiniChip: View {
     var state: String? = nil
     let tap: () -> Void
     var body: some View {
-        let c = PosInfo.color(id)
         Button(action: tap) {
             HStack(spacing: 3) {
-                PosBadge(id: id, size: tight ? 14 : 16, muted: !on)
+                PosBadge(id: id, size: tight ? 14 : 16, muted: !on).background(on ? Color.white.opacity(0.94) : .clear, in: .rect(cornerRadius: 5, style: .continuous))
                 Text(PosInfo.abbr[id] ?? id).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                    .foregroundStyle(on ? Color.ink : Color.inkSoft)
+                    .foregroundStyle(on ? Color.white : Color.inkSoft)
                 if let state { Circle().fill(state == "error" ? Color.bad : Color.warn).frame(width: 5, height: 5) }
             }
             .padding(.leading, tight ? 2 : 3).padding(.trailing, tight ? 5 : 7).padding(.vertical, 5)
             .frame(minHeight: 36)
-            .background(on ? c.opacity(0.1) : Color.mtSurfaceCell, in: .capsule)
-            .overlay(Capsule().strokeBorder(on ? c.opacity(0.6) : Color.mtCardBorder, lineWidth: on ? 1.5 : 1))
+            .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5))
             .animation(.snappy(duration: 0.25), value: on)
         }
         .buttonStyle(.bam)

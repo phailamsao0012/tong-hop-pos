@@ -381,7 +381,7 @@ struct CustomReportView: View {
                                 .mtFont(.caption).foregroundStyle(Color.good).padding(.horizontal, 10).padding(.vertical, 6).background(Color.brandSoft, in: .capsule)
                             }.buttonStyle(.bam)
                         }
-                        if metrics.count < 3 { Menu { ForEach(SeriesMetric.allCases.filter { !metrics.contains($0) }) { m in Button(m.rawValue) { metrics.append(m) } } } label: { HStack(spacing: 4) { Image(systemName: "plus"); Text("Thêm chỉ số") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).overlay(Capsule().stroke(Color.mtCardBorder)) } }
+                        if metrics.count < 3 { Menu { ForEach(SeriesMetric.allCases.filter { !metrics.contains($0) }) { m in Button(m.rawValue) { metrics.append(m) } } } label: { HStack(spacing: 4) { Image(systemName: "plus"); Text("Thêm chỉ số") }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 6).background(Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous)).overlay(RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(Palette.vienO, lineWidth: 1.5)) } }
                     }
                 }
                 Panel {

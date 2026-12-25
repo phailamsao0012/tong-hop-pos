@@ -861,8 +861,8 @@ struct DormantView: View {
                         }
                         .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.ink)
                         .padding(.horizontal, 10).padding(.vertical, 7)
-                        .background(Palette.card, in: .capsule)
-                        .overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
+                        .background(Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(Palette.vienO, lineWidth: 1.5) }
                     }
                 )
             )

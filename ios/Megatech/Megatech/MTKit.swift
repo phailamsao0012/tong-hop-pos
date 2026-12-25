@@ -367,7 +367,7 @@ struct MTSegmentedControl<Value: Hashable>: View {
                 .foregroundStyle(on ? selectedInk : Palette.muted)
                 .background {
                     if on {
-                        Capsule().fill(selectedFill).matchedGeometryEffect(id: "chon", in: ns)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous).fill(selectedFill).matchedGeometryEffect(id: "chon", in: ns)
                     }
                 }
                 .contentShape(.rect)
@@ -376,7 +376,7 @@ struct MTSegmentedControl<Value: Hashable>: View {
     var body: some View {
         HStack(spacing: 3) {
             ForEach(options, id: \.0) { value, title in segment(value, title) }
-        }.padding(4).background(Palette.mtSurfaceCard, in: .capsule)
+        }.padding(5).background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 16, style: .continuous))
             .modifier(BongNhe())
             .sensoryFeedback(.selection, trigger: selection)
     }

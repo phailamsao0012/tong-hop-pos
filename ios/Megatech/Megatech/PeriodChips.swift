@@ -17,7 +17,8 @@ struct QuickChip: View {
                 .foregroundStyle(on ? Color.white : Palette.ink)
                 .padding(.horizontal, compact ? 9 : 15)
                 .frame(minHeight: 40)
-                .background(on ? Palette.mtBrandPrimary : Palette.vien, in: .capsule)
+                .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5) }
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }.buttonStyle(TheBamStyle()).accessibilityAddTraits(on ? .isSelected : [])

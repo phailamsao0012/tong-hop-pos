@@ -38,7 +38,7 @@ struct GlobalSearchHeaderButton: View {
                     Text("Tìm").coChu(16, .medium)
                 }
                 .foregroundStyle(Palette.ink).padding(.horizontal, 16).frame(height: 44)
-                .background(Palette.mtSurfaceCard, in: .capsule).modifier(BongNhe()).contentShape(.capsule)
+                .background(Palette.mtSurfaceCard, in: .rect(cornerRadius: 14, style: .continuous)).modifier(BongNhe()).contentShape(.rect(cornerRadius: 14))
             } else {
                 Ico("magnifyingglass", kieu: .net)
                     .modifier(HeaderSquare())

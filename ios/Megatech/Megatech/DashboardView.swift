@@ -9,8 +9,8 @@ struct Chip: View {
             Text(label).font(.caption.weight(.semibold))
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .frame(minHeight: 38)
-                .background(on ? Color.brand : Palette.wash, in: .capsule)
-                .overlay { Capsule().strokeBorder(on ? Color.clear : Palette.line, lineWidth: 1) }
+                .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5) }
                 .foregroundStyle(on ? .white : Palette.ink)
                 .animation(.snappy(duration: 0.25), value: on)
         }.buttonStyle(.bam)

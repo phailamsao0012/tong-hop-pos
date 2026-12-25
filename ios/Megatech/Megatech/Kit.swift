@@ -55,13 +55,14 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 8) {
             if let leading { leading }
-            else if let icon { Ico(icon).font(.system(size: 15)).foregroundStyle(Palette.muted) }
+            else if let icon { Ico(icon).font(.system(size: 15)).foregroundStyle(on ? Color.white.opacity(0.85) : Palette.muted) }
             Text(title).mtFont(.body).fixedSize(horizontal: false, vertical: true)
-            if chevron { Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted) }
-        }.foregroundStyle(on ? Palette.accent : Palette.ink)
+            if chevron { Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(on ? Color.white.opacity(0.85) : Palette.muted) }
+        }.foregroundStyle(on ? Color.white : Palette.ink)
+        .environment(\.soMau, on ? (Color.white, Color.white.opacity(0.7)) : nil)
         .padding(.horizontal, 14).frame(minHeight: 40)
-        .background(on ? Palette.oHinh : Palette.mtSurfaceCard, in: .capsule)
-        .overlay { Capsule().strokeBorder(on ? Palette.accent.opacity(0.6) : .clear, lineWidth: 1.5) }
+        .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5) }
         .frame(minHeight: 44)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -784,7 +785,8 @@ struct FilterChip: View {
             }
             .foregroundStyle(on ? Color.white : Palette.ink).padding(.horizontal, 15)
             .frame(minHeight: 40)
-            .background(on ? Palette.mtBrandPrimary : Palette.vien, in: .capsule)
+            .background(on ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(on ? Color.clear : Palette.vienO, lineWidth: 1.5) }
             .frame(minHeight: 44)
             .contentShape(.rect)
             .animation(reduce ? nil : .snappy(duration: 0.25), value: on)

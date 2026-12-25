@@ -2131,10 +2131,10 @@ struct QuickCallLogSheet: View {
                             .foregroundStyle(selected ? Color.white : Palette.ink)
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
-                            .background(selected ? Palette.mtKpiGreen : Palette.mtRowStripe, in: Capsule())
+                            .background(selected ? Palette.mtBrandPrimary : Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
                             .overlay {
                                 if !selected {
-                                    Capsule().strokeBorder(Palette.mtRowDivider, lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(Palette.vienO, lineWidth: 1.5)
                                 }
                             }
                     }

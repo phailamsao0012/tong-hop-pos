@@ -185,8 +185,8 @@ struct PipelineView: View {
                     .foregroundStyle(Palette.accent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Palette.wash, in: Capsule())
-                    .overlay { Capsule().strokeBorder(Palette.mtCardBorder, lineWidth: 1) }
+                    .background(Palette.card, in: .rect(cornerRadius: MT.rO, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: MT.rO, style: .continuous).strokeBorder(Palette.vienO, lineWidth: 1.5) }
                 }
                 .accessibilityLabel("Mốc ngày: \(basis == "confirmed" ? "theo giờ chốt" : "theo ngày tạo")")
             }
