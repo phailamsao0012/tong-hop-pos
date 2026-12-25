@@ -977,7 +977,8 @@ struct VanDonView: View {
     private var vdOrdersQuery: OrderQuery {
         let r = activePeriod.range
         let ids = activePos.isEmpty ? [] : [activePos]
-        return OrderQuery(start: r.0, end: r.1, posIds: ids, group: "closed", basis: "confirmed", title: "Danh sách Vận đơn")
+        // Bản 26 phần 4: đơn vào Chờ xác nhận trong kỳ: basis=confirmed&dem=vao-cho-xn, không gửi group.
+        return OrderQuery(start: r.0, end: r.1, posIds: ids, basis: "confirmed", dem: "vao-cho-xn", title: "Danh sách Vận đơn")
     }
 
     var body: some View {

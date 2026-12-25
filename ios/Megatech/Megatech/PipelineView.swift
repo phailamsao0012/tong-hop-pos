@@ -66,6 +66,14 @@ struct PipelineView: View {
     }
 
     private func n(_ b: [String: API.Bucket], _ k: String) -> Double { b[k]?.orders ?? 0 }
+    /// Bản 26 phần 4: số `closed` theo cách xem đang chọn. Ngày tạo: dem=hanh-trinh; giờ chốt: basis=confirmed&dem=vao-cho-xn.
+    /// Kèm loc mọi mã trừ 0 và 7, không gửi group.
+    private var donChotVanHanh: OrderQuery {
+        var o = q("", "Đơn đã chốt & Người xác nhận")
+        o.dem = o.basis == "confirmed" ? "vao-cho-xn" : "hanh-trinh"
+        o.locStatus = OrderQuery.maDaChot
+        return o
+    }
 
     var body: some View {
         Embed(embedded: embedded, title: "Vận đơn") {
@@ -288,7 +296,7 @@ struct PipelineView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(q("closed", "Đơn đã chốt & Người xác nhận", basis: "confirmed"))) {
+            NavigationLink(value: Route.orders(donChotVanHanh)) {
                 MTDrilldownRow(
                     icon: "checkmark.seal.fill",
                     title: "Đơn đã chốt & Người xác nhận",

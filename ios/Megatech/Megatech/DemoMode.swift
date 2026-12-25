@@ -1703,9 +1703,18 @@ enum DemoMode {
                 default:
                     break
                 }
-                if let locRaw = q["loc"], !locRaw.isEmpty {
-                    let cKey = o.carrierKey ?? ShippingCarrier.from(o.carrierName).rawValue
-                    if !locRaw.contains("\"\(cKey)\"") { return false }
+                // Bản 26 phần 4: loc là một mảng gộp (status, carrier); đọc từng điều kiện.
+                if let locRaw = q["loc"], !locRaw.isEmpty,
+                   let dk = (try? JSONSerialization.jsonObject(with: Data(locRaw.utf8))) as? [[String: Any]] {
+                    for c in dk {
+                        let v = (c["v"] as? [Any])?.map { "\($0)" } ?? []
+                        if c["f"] as? String == "carrier" {
+                            let cKey = o.carrierKey ?? ShippingCarrier.from(o.carrierName).rawValue
+                            if !v.contains(cKey) { return false }
+                        } else if c["f"] as? String == "status" {
+                            if !v.contains("\(o.statusCode)") { return false }
+                        }
+                    }
                 }
                 if !search.isEmpty {
                     let hay = fold("\(o.orderId) \(o.customerName) \(o.maskedPhone) \(o.dialPhone) \(o.trackingCode ?? "") \(o.carrierName ?? "") \(o.posName) \(o.primaryProduct)")

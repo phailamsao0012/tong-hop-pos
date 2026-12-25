@@ -16,7 +16,13 @@ struct ShiftView: View {
     private var posIds: [String] { let p = nav?.pos ?? ""; return p.isEmpty ? [] : [p] }
     private var day: String { VNDate.string(date) }
     private func staffQuery(_ s: API.ShiftStaff, closed: Bool) -> OrderQuery {
-        OrderQuery(start: day, end: day, posIds: posIds, group: closed ? "closed" : "", sellerId: s.employeeId, basis: closed ? "confirmed" : "assigned", title: s.name)
+        trongCa(closed: closed, sellerId: s.employeeId, title: s.name)
+    }
+    /// Bản 26 phần 4: số của ca: `basis=created&dem=trong-ca&shift=<ca máy chủ trả>`, ngày = ngày của ca; số chốt thêm group=closed.
+    private func trongCa(closed: Bool, sellerId: String = "", title: String) -> OrderQuery {
+        let ngay = data?.date ?? day
+        return OrderQuery(start: ngay, end: ngay, posIds: posIds, group: closed ? "closed" : "", sellerId: sellerId, basis: "created", dem: "trong-ca",
+                          title: title, shift: data?.shift)
     }
     private var progress: (Double, String) {
         guard let d = data else { return (0, "Đang tải…") }
@@ -80,14 +86,14 @@ struct ShiftView: View {
                 }
                 // 4 số của ca
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "", basis: "assigned", title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "closed", basis: "confirmed", title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
+                    NavigationLink(value: Route.orders(trongCa(closed: false, title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
+                    NavigationLink(value: Route.orders(trongCa(closed: true, title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
                     VStack(alignment: .leading, spacing: MT.cellGap) {
                         Text("Tỷ lệ chốt nóng").mtFont(.caption).foregroundStyle(Palette.muted)
                         MTRateBadge(rate: d.total.rate, kind: .saleClose)
                         Text("hôm qua \(Fmt.pct(d.yesterday.rate))").mtFont(.caption).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(MT.cardPad).tileSurface()
-                    NavigationLink(value: Route.orders(OrderQuery(start: day, end: day, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
+                    NavigationLink(value: Route.orders(trongCa(closed: true, title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
                 }.buttonStyle(.bam)
                 // Hiệu suất nhân viên
                 SectionHead(title: "Hiệu suất nhân viên", action: showAll ? "Thu gọn" : "Xem tất cả")

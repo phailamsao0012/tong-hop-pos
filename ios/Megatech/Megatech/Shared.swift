@@ -30,6 +30,10 @@ struct OrderQuery: Hashable, Codable {
     var mktOnly = false
     /// Bản 26 phần 4 (B3): team con đang chọn ở bảng Nhân sự, gửi `hrTeam=`.
     var hrTeam: String? = nil
+    /// Bản 26 phần 4 (A): ca của Trong ca (máy chủ trả `shift`), gửi `shift=`.
+    var shift: String? = nil
+    /// Bản 26 phần 4 (A): lọc mã trạng thái Pancake qua `loc` (gộp chung một mảng với hãng vận chuyển).
+    var locStatus: [String]? = nil
 
     /// Không có ngày (tìm SĐT, mã đơn trong mọi đơn, kế hoạch 1.5): không gửi khoảng ngày và mốc ngày, máy chủ không lọc ngày.
     var hasDates: Bool { !start.isEmpty || !end.isEmpty }
@@ -45,10 +49,13 @@ struct OrderQuery: Hashable, Codable {
         if let hour { parts.append("hour=\(hour)") }
         if team != "all" { parts.append("team=\(team)") }
         if product != "all" { parts.append("productSegment=\(product)") }
-        if !carrier.isEmpty {
-            let locJson = "[{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"\(carrier)\"]}]"
-            parts.append("loc=\(API.encodeParam(locJson))")
+        if let shift, !shift.isEmpty { parts.append("shift=\(API.encodeParam(shift))") }
+        var loc: [String] = []
+        if let locStatus, !locStatus.isEmpty {
+            loc.append("{\"f\":\"status\",\"m\":\"in\",\"v\":[" + locStatus.map { "\"\($0)\"" }.joined(separator: ",") + "]}")
         }
+        if !carrier.isEmpty { loc.append("{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"\(carrier)\"]}") }
+        if !loc.isEmpty { parts.append("loc=\(API.encodeParam("[" + loc.joined(separator: ",") + "]"))") }
         if !q.isEmpty { parts.append("q=\(SearchText.urlValue(q))") }
         return parts.joined(separator: "&")
     }
@@ -108,6 +115,8 @@ extension OrderQuery {
         q.dem = dem
         return q
     }
+    /// Mã trạng thái Pancake của "đơn chốt" ở Vận hành đơn: mọi mã trừ 0 (Mới) và 7 (Đã xóa) (lib/pancake/pancake.ts ORDER_STATUS).
+    static let maDaChot = ["17", "11", "12", "13", "20", "1", "8", "9", "2", "3", "16", "4", "15", "5", "6"]
     /// Một nhóm trạng thái của số tổng (đơn chốt, mới, đã xác nhận, đang giao, đã nhận, hoàn, hủy): theo ngày tạo, `dem=tong-quan`.
     func theoTongQuan(_ dem: String = "tong-quan") -> OrderQuery {
         var q = self; q.basis = "created"; q.dem = dem; return q

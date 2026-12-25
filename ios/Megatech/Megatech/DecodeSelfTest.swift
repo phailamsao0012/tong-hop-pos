@@ -1462,6 +1462,12 @@ enum DecodeSelfTest {
             let cu = try? JSONDecoder().decode(OrderQuery.self, from: Data(#"{"start":"2026-12-01","end":"2026-12-02","posIds":[],"group":"closed","sellerId":"","basis":"confirmed","q":"","title":"Đơn chốt","team":"all","product":"all","carrier":"","marketerId":"","mktOnly":false}"#.utf8))
             r.check("B26_P4_NAVMEMORY_CU", cu != nil && cu?.dem == nil && cu?.hrTeam == nil && cu?.queryString.contains("dem=") == false)
             let tq = OrderQuery(start: "2026-12-01", end: "2026-12-02", group: "shipping", basis: "confirmed").theoTongQuan().queryString
+            var ca = OrderQuery(start: "2026-12-25", end: "2026-12-25", group: "closed", basis: "created", dem: "trong-ca", shift: "chieu")
+            ca.carrier = "VTP"; ca.locStatus = ["17", "1"]
+            let caQ = ca.queryString
+            let locMa = API.encodeParam(#"[{"f":"status","m":"in","v":["17","1"]},{"f":"carrier","m":"in","v":["VTP"]}]"#)
+            r.check("B26_P4_TRONG_CA_LOC", caQ.contains("shift=chieu") && caQ.contains("dem=trong-ca") && caQ.contains("loc=" + locMa))
+            r.check("B26_P4_MA_CHOT", OrderQuery.maDaChot.count == 15 && !OrderQuery.maDaChot.contains("0") && !OrderQuery.maDaChot.contains("7"))
             r.check("B26_P4_THEO_TONG_QUAN", tq.contains("basis=created") && tq.contains("dem=tong-quan") && tq.contains("group=shipping"))
             let cP = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: "/api/raw/orders?posIds=&start=2026-11-01&end=2026-12-25&basis=created&group=closed&dem=tong-quan&only=total", relativeTo: URL(string: "https://posmegatech.com")!)!))
             let tot = try? JSONDecoder().decode(API.OrderTotal.self, from: cP.data)
