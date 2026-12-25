@@ -139,18 +139,10 @@ extension API {
             let legacyPath = "/api/reports/calls/history?authorId=\(encodeParam(authorId))&start=\(encodeParam(start))&end=\(encodeParam(end))&posIds=\(posParam)&limit=200"
             let legacy: LegacyCallsHistoryResponse = try await request(legacyPath)
             let rawRows = legacy.rows ?? legacy.items ?? []
-            let fallbackPosNames: [String: String] = [
-                "sieu-vo-gao": "Siêu Vô Gạo",
-                "mgt-apex": "MGT APEX",
-                "thuy-san": "Thủy sản Megatech",
-                "bio-nano": "Bio Nano",
-                "megaroot": "Megaroot",
-                "oxytetra": "Oxytetra"
-            ]
             var seenPhones = Set<String>()
             let mapped: [StaffCallS7Item] = rawRows.enumerated().map { idx, r in
                 let pId = r.posId ?? posIds.first ?? "sieu-vo-gao"
-                let pName = r.posName ?? fallbackPosNames[pId] ?? pId
+                let pName = PosInfo.ten(pId, mayChu: r.posName)
                 let masked = Fmt.maskedPhone(r.phone)
                 let customerKey = "\(pId)|\(masked.isEmpty ? (r.customerName ?? r.name ?? "\(idx)") : masked)"
                 seenPhones.insert(customerKey)

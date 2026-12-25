@@ -390,7 +390,7 @@ struct CenterBlocks: View {
         let department: String = team == "sale" ? "Sale" : "CSKH"
         let departmentSuffix: String = team == "all" ? "" : " · \(department)"
         let posSuffix: String = pos.isEmpty ? "" : " · \(PosBreakdown.short[pos] ?? pos)"
-        let productName: String = product == "gentadox" ? "Gentadox" : "SK + GK"
+        let productName: String = NhomDon.ten(product)
         let productSuffix: String = product == "all" ? "" : " · \(productName)"
         let teamSuffix: String = applied.map { " · team \($0.shortName)" } ?? ""
         return "\(departmentSuffix)\(posSuffix)\(productSuffix)\(teamSuffix)"

@@ -2963,7 +2963,7 @@ private struct ZaloCreateReminderSheet: View {
         NavigationStack {
             Form {
                 Section("Nội dung nhắc hẹn") {
-                    TextField("Ví dụ: Họp chốt số ca chiều 6 POS", text: $title)
+                    TextField("Ví dụ: Họp chốt số ca chiều", text: $title)
                     DatePicker("Thời gian", selection: $date)
                         .environment(\.locale, Locale(identifier: "vi_VN"))
                 }

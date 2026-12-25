@@ -93,9 +93,10 @@ struct KpiTile: View {
 
 struct PosBreakdown: View {
     let rows: [API.PosRow]; let total: Double; var pick: (String) -> Void = { _ in }
-    static let names = ["sieu-vo-gao": "Siêu Vô Gạo", "mgt-apex": "MGT - APEX", "thuy-san": "Thủy sản Megatech", "bio-nano": "BIO NANO", "megaroot": "MEGAROOT", "oxytetra": "Oxytetra - Megatech"]
-    static let order = ["sieu-vo-gao", "mgt-apex", "thuy-san", "bio-nano", "megaroot", "oxytetra"]
-    static let short = ["sieu-vo-gao": "Siêu Vô Gạo", "mgt-apex": "MGT APEX", "thuy-san": "Thủy sản", "bio-nano": "BIO NANO", "megaroot": "MEGAROOT", "oxytetra": "Oxytetra"]
+    /// Bản 26 (D): lấy từ bảng chung PosInfo (7 cửa hàng, tên Pancake).
+    static var names: [String: String] { PosInfo.names }
+    static var order: [String] { PosInfo.order }
+    static var short: [String: String] { PosInfo.short }
     var prev: [API.PosRow] = []
     var series: [API.SeriesRow] = []
     var body: some View {

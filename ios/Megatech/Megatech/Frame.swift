@@ -326,7 +326,7 @@ struct ScopeFilterSheet: View {
     }
     private func productChips(_ binding: Binding<String>) -> some View {
         MTFlowLayout(spacing: MT.cellGap) {
-            ForEach([("all", "Tất cả nhóm"), ("gentadox", "Gentadox"), ("skgk", "SK + GK")], id: \.0) { key, name in
+            ForEach([(NhomDon.tatCa, NhomDon.ten(NhomDon.tatCa))] + NhomDon.nhom(pos: pos?.wrappedValue ?? fixedPos ?? "").map { ($0, NhomDon.ten($0)) }, id: \.0) { key, name in
                 QuickChip(label: name, on: binding.wrappedValue == key) { binding.wrappedValue = key }
             }
         }
@@ -337,10 +337,14 @@ struct ScopeFilterSheet: View {
                 ScopeStrip(text: "Đang xem: " + scope)
                 section("Kỳ") { periodChips }
                 if let pos { section("POS") { posChips(pos) } }
-                if let product { section("Nhóm đơn") { productChips(product) } }
+                if let product, NhomDon.coChon(pos: pos?.wrappedValue ?? fixedPos ?? "") { section("Nhóm đơn") { productChips(product) } }
                 if team { section("Team") { HStack { HrTeamChip(); Spacer() } } }
             }
             .sensoryFeedback(.selection, trigger: scope)
+            .onChange(of: pos?.wrappedValue ?? "") { _, p in
+                // Bản 26 F13: cửa hàng mới không có nhóm đang chọn thì về "Tất cả sản phẩm".
+                if let product { let c = NhomDon.chuan(product.wrappedValue, pos: p); if c != product.wrappedValue { product.wrappedValue = c } }
+            }
         }
         .sheet(isPresented: $custom) {
             MTFilterSheet(title: "Khoảng tuỳ chọn", existingNavigation: true) {

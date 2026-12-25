@@ -61,8 +61,8 @@ enum NavMemory {
     static func period(in options: [Period], else fallback: Period) -> Period { let p = period; return options.contains(p) ? p : fallback }
     /// POS chung ("" = tất cả POS).
     static var pos: String { let p = store.string(forKey: posKey) ?? ""; return PosInfo.has(p) ? p : "" }
-    /// Nhóm đơn chung: all · gentadox · skgk.
-    static var product: String { let p = store.string(forKey: productKey) ?? ""; return p == "gentadox" || p == "skgk" ? p : "all" }
+    /// Nhóm đơn chung (bảng NhomDon). Giá trị nhớ cũ `skgk` (ngừng bán) hay khoá lạ đọc thành `all`.
+    static var product: String { let p = store.string(forKey: productKey) ?? ""; return NhomDon.all.contains { $0.key == p } ? p : NhomDon.tatCa }
     static var generation: Int { store.integer(forKey: genKey) }
 
     /// Đăng xuất, đổi tài khoản: bỏ tab, kỳ, POS, nhóm đơn và đường đi đã lưu (giữ "Mở app vào").
@@ -91,7 +91,7 @@ extension AppNav {
             n.period = NavMemory.period
         }
         n.pos = NavMemory.pos
-        n.product = NavMemory.product
+        n.product = NhomDon.chuan(NavMemory.product, pos: n.pos)
         return n
     }
     private var openForcesToday: Bool { NavMemory.open == .home }

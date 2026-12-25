@@ -4,19 +4,88 @@ import SwiftUI
 // màu giữ đúng 6 màu POS của web. Dùng chung cho chip lọc, ô POS trên Trang chủ / Tổng quan POS và mọi dòng có tên POS.
 
 enum PosInfo {
-    static let hex: [String: UInt32] = ["sieu-vo-gao": 0x2a78d6, "mgt-apex": 0xeb6834, "thuy-san": 0x1baf7a, "bio-nano": 0xeda100, "megaroot": 0xe87ba4, "oxytetra": 0x4a3aa7]
+    /// Bản 26 (D): MỘT bảng 7 cửa hàng, đúng tên Pancake (đổi từ 07/12/2026) và đúng thứ tự trong mọi chỗ chọn cửa hàng.
+    struct CuaHang { let id: String; let full: String; let short: String; let abbr: String; let light: UInt32; let dark: UInt32 }
+    static let all: [CuaHang] = [
+        CuaHang(id: "sieu-vo-gao", full: "MGT - GENTADOX", short: "Gentadox", abbr: "GENTA", light: 0x2a78d6, dark: 0x3F86DC),
+        CuaHang(id: "oxytetra", full: "MGT - MYCOS SUIS", short: "Mycos Suis", abbr: "MYCOS", light: 0x4a3aa7, dark: 0x7F6FD2),
+        CuaHang(id: "ho-hap-combo-2", full: "MGT - HÔ HẤP & COMBO 2", short: "Hô hấp 2", abbr: "HH2", light: 0x0e93ad, dark: 0x2fb3cc),
+        CuaHang(id: "bio-nano", full: "MGT - DOXY TYLO", short: "Doxy Tylo", abbr: "DOXY", light: 0xeda100, dark: 0xBF8608),
+        CuaHang(id: "thuy-san", full: "MGT - THUỶ SẢN", short: "Thuỷ sản", abbr: "TS", light: 0x1baf7a, dark: 0x1BAF7A),
+        CuaHang(id: "megaroot", full: "MGT - MEGAROOT", short: "Megaroot", abbr: "ROOT", light: 0xe87ba4, dark: 0xD66594),
+        CuaHang(id: "mgt-apex", full: "MGT - APEX", short: "Apex", abbr: "APEX", light: 0xeb6834, dark: 0xE06A3C),
+    ]
+    static let order: [String] = all.map(\.id)
+    static var count: Int { all.count }
+    static let names: [String: String] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.full) })
+    static let short: [String: String] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.short) })
+    static let hex: [String: UInt32] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.light) })
+    static let darkHex: [String: UInt32] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.dark) })
     /// Tên ngắn trên chip khi hẹp.
-    static let tiny = ["sieu-vo-gao": "Vô Gạo", "mgt-apex": "APEX", "thuy-san": "Thủy sản", "bio-nano": "BIO", "megaroot": "ROOT", "oxytetra": "Oxytetra"]
-    /// Tên viết tắt trên chip POS khi màn hẹp (kế hoạch 1.4: cả 6 POS vừa một hàng); VoiceOver đọc tên đầy đủ.
-    static let abbr = ["sieu-vo-gao": "VG", "mgt-apex": "APEX", "thuy-san": "TS", "bio-nano": "BIO", "megaroot": "ROOT", "oxytetra": "OXY"]
+    static let tiny: [String: String] = short
+    /// Tên viết tắt trên chip POS khi màn hẹp; VoiceOver đọc tên đầy đủ.
+    static let abbr: [String: String] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0.abbr) })
     static func color(_ id: String) -> Color { Palette.dynamic(hex[id] ?? 0x6b7771, darkHex[id] ?? 0xA9B5AE) }
-    static let darkHex: [String: UInt32] = ["sieu-vo-gao": 0x3F86DC, "mgt-apex": 0xE06A3C, "thuy-san": 0x1BAF7A, "bio-nano": 0xBF8608, "megaroot": 0xD66594, "oxytetra": 0x7F6FD2]
     static func asset(_ id: String) -> String { "pos_" + id.replacingOccurrences(of: "-", with: "_") }
     static func has(_ id: String) -> Bool { hex[id] != nil }
-    /// Tìm posId theo tên POS (các API chỉ trả posName).
+    /// Tên hiện theo mã (bảng trên); mã lạ thì tên máy chủ gửi, không có nữa thì chính mã.
+    static func ten(_ id: String?, mayChu: String? = nil, ngan: Bool = false) -> String {
+        if let id, let t = (ngan ? short : names)[id] { return t }
+        if let mayChu, !mayChu.trimmingCharacters(in: .whitespaces).isEmpty { return mayChu }
+        return id ?? ""
+    }
+    /// Tên cũ web đang chạy còn gửi (tab Vận đơn, lịch sử gọi…), so không phân biệt hoa thường, dấu, khoảng trắng, gạch.
+    private static let tenCu: [String: String] = [
+        "Siêu Vô Gạo": "sieu-vo-gao", "Oxytetra - Megatech": "oxytetra", "Oxytetra": "oxytetra",
+        "HÔ HẤP - COMBO 2": "ho-hap-combo-2", "BIO NANO": "bio-nano", "TEAM GÀ": "bio-nano",
+        "THỦY SẢN MEGATECH": "thuy-san", "MGT- THUỶ SẢN": "thuy-san", "MEGAROOT": "megaroot", "MGT APEX": "mgt-apex",
+    ]
+    static func gon(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "vi_VN"))
+            .replacingOccurrences(of: "đ", with: "d").replacingOccurrences(of: "Đ", with: "d")
+            .lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+    private static let bangTen: [String: String] = {
+        var m: [String: String] = [:]
+        for (t, id) in tenCu { m[gon(t)] = id }
+        for c in all { for t in [c.full, c.short, c.id] where m[gon(t)] == nil { m[gon(t)] = c.id } }
+        return m
+    }()
+    /// Tìm posId theo tên POS (gói không có `posId`). Có `posId` thì luôn dùng `posId`.
     static func id(forName name: String) -> String? {
-        let n = name.lowercased()
-        return PosBreakdown.names.first { $0.value.lowercased() == n }?.key ?? PosBreakdown.short.first { $0.value.lowercased() == n }?.key
+        let k = gon(name)
+        return k.isEmpty ? nil : bangTen[k]
+    }
+}
+
+/// Bản 26 (F13): MỘT bảng nhóm đơn (khoá gửi máy chủ → tên hiện), và nhóm nào có ở cửa hàng nào. "SK + GK" ngừng bán, khoá cũ `skgk` đọc thành `all`.
+enum NhomDon {
+    static let tatCa = "all"
+    static let all: [(key: String, name: String)] = [
+        ("gentadox", "Gentadox"), ("oxy", "Combo Oxytetra"), ("ho-hap", "Hô hấp (Flo + Brom)"),
+        ("sat-trung", "CB2 (Bencid + Glucan)"), ("flo-doxy", "Flo-Doxy"), ("doxytylo", "Doxy Tylo"), ("khac", "Khác"),
+    ]
+    static let theoCuaHang: [String: [String]] = [
+        "sieu-vo-gao": ["gentadox", "oxy", "sat-trung", "flo-doxy", "doxytylo", "khac"],
+        "bio-nano": ["doxytylo", "khac"],
+        "ho-hap-combo-2": ["ho-hap", "sat-trung", "khac"],
+        "oxytetra": ["oxy"],
+        "thuy-san": ["khac"], "megaroot": ["khac"], "mgt-apex": ["khac"],
+    ]
+    /// Tên hiện; "all" là "Tất cả sản phẩm".
+    static func ten(_ key: String) -> String {
+        key == tatCa ? "Tất cả sản phẩm" : (all.first { $0.key == key }?.name ?? key)
+    }
+    /// Các nhóm của cửa hàng đang chọn ("" = Mọi POS: cả 7 nhóm), theo thứ tự bảng chung.
+    static func nhom(pos: String) -> [String] {
+        guard !pos.isEmpty, let ds = theoCuaHang[pos] else { return all.map(\.key) }
+        return all.map(\.key).filter { ds.contains($0) }
+    }
+    /// Có cần hiện hàng chọn nhóm không (cửa hàng chỉ một nhóm thì không).
+    static func coChon(pos: String) -> Bool { nhom(pos: pos).count > 1 }
+    /// Khoá hợp lệ ở cửa hàng đang chọn; không có (hoặc khoá cũ `skgk`, khoá lạ) thì về "all".
+    static func chuan(_ key: String, pos: String) -> String {
+        nhom(pos: pos).contains(key) ? key : tatCa
     }
 }
 
@@ -97,8 +166,8 @@ struct PosChip: View {
     }
 }
 
-/// Dải chip POS: "Tất cả" + 6 POS, đổi POS bằng 1 chạm. Trạng thái đồng bộ lấy từ SyncStatus.
-/// Đủ chỗ thì chip tên như cũ; màn iPhone hẹp hơn thì chip viết tắt (PosInfo.abbr) để cả 6 POS vừa một hàng (kế hoạch 1.4);
+/// Dải chip POS: "Tất cả" + các POS, đổi POS bằng 1 chạm. Trạng thái đồng bộ lấy từ SyncStatus.
+/// Đủ chỗ thì chip tên như cũ; màn iPhone hẹp hơn thì chip viết tắt (PosInfo.abbr) để cả các POS vừa một hàng (kế hoạch 1.4);
 /// vẫn không vừa (chữ hệ thống rất to) thì vuốt ngang như cũ.
 struct PosChipRow: View {
     @Binding var selection: String

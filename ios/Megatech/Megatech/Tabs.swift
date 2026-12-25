@@ -26,11 +26,12 @@ enum MainTab: Hashable { case home, overview, sale, cskh, mkt, ops, chat, more }
     }
 
     var tab: AppTab = .overview
-    /// Kỳ, POS ("" = tất cả), nhóm đơn (all · gentadox · skgk) chung: Tổng quan mở mặc định kỳ Hôm nay (S2.1).
+    /// Kỳ, POS ("" = tất cả), nhóm đơn (bảng NhomDon) chung: Tổng quan mở mặc định kỳ Hôm nay (S2.1).
     var period: Period = .today
     /// Q3 (17/12/2026): Kỳ riêng của tab Vận đơn (mặc định mở Tháng này theo S3.1, nhưng khi bấm nút trên thẻ thông báo ZBS thì phải đổi đúng theo kỳ của thẻ).
     var opsPeriod: Period = .month
-    var pos = ""
+    /// Bản 26 F13: đổi cửa hàng mà nhóm đơn đang chọn không có ở cửa hàng mới thì về "Tất cả sản phẩm".
+    var pos = "" { didSet { if pos != oldValue { let p = NhomDon.chuan(product, pos: pos); if p != product { product = p } } } }
     /// P9 (17/12/2026): Khi bấm nút trên thẻ thông báo làm đổi bộ lọc của tab đích, hiện băng báo rõ + cho hoàn tác 1 chạm.
     var filterNotice: FilterNotice?
     var hrUnit: HrUnit?
@@ -1307,7 +1308,7 @@ struct MoreHome: View {
                 id: "config",
                 icon: "gearshape.2.fill",
                 tint: Palette.mtSuccessInk,
-                title: "Cấu hình 6 POS & Cảnh báo Telegram",
+                title: "Cấu hình \(PosInfo.count) POS & Cảnh báo Telegram",
                 subtitle: "Quản lý kết nối shop Pancake, lịch đồng bộ, phân quyền & bot",
                 action: .route(.page("config"))
             ))

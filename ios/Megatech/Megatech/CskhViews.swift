@@ -2102,13 +2102,14 @@ struct BatchesView: View {
                             }.buttonStyle(.bam)
 
                             ForEach(rows) { row in
-                                let rowPosIds = PosInfo.id(forName: row.posName).map { [$0] } ?? posIds
+                                // Bản 26 F6: gói đợt Data có sẵn posId, mở đơn theo mã cửa hàng; mã rỗng mới dò theo tên.
+                                let rowPosIds = (row.posId.isEmpty ? PosInfo.id(forName: row.posName) : row.posId).map { [$0] } ?? posIds
                                 let rowQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: rowPosIds, sellerId: row.sellerId, basis: "assigned", title: row.sellerName, team: effTeam)
                                 NavigationLink(value: Route.orders(rowQuery)) {
                                     HStack(alignment: .center, spacing: MT.cellGap) {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(row.sellerName).mtFont(.body).fontWeight(.medium).foregroundStyle(Palette.ink)
-                                            Text(row.posName).mtFont(.caption).foregroundStyle(Palette.muted)
+                                            Text(PosInfo.ten(row.posId, mayChu: row.posName)).mtFont(.caption).foregroundStyle(Palette.muted)
                                             Text(Fmt.int(row.received) + " số · " + Fmt.int(row.buyers) + " đã mua").mtFont(.caption).foregroundStyle(Palette.muted)
                                         }
                                         Spacer()

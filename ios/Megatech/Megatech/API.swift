@@ -1467,14 +1467,6 @@ enum API {
                     "staff": "Nhân viên",
                     "viewer": "Nhân viên",
                 ]
-                let posNameMap: [String: String] = [
-                    "sieu-vo-gao": "Siêu Vô Gạo",
-                    "mgt-apex": "MGT APEX",
-                    "thuy-san": "Thủy sản Megatech",
-                    "bio-nano": "Bio Nano",
-                    "megaroot": "MegaRoot",
-                    "oxytetra": "Oxytetra",
-                ]
                 return MyProfilePhase1(
                     userId: m.userId,
                     immutableName: m.displayName,
@@ -1486,7 +1478,7 @@ enum API {
                     teamName: m.team,
                     mentorName: nil,
                     leaderName: nil,
-                    posNames: (m.posIds ?? []).map { posNameMap[$0] ?? $0 },
+                    posNames: (m.posIds ?? []).map { PosInfo.ten($0) },
                     email: m.email,
                     phone: nil,
                     avatarDataUrl: SessionStore.cachedAvatarDataUrl,

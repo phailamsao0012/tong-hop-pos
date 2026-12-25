@@ -149,7 +149,7 @@ func returnTone(_ rate: Double?) -> Color {
 
 extension Fmt {
     /// Tên nhóm đơn (bộ lọc Nhóm đơn ở Tổng quan); "all" = rỗng.
-    static func productGroup(_ p: String) -> String { p == "gentadox" ? "Gentadox" : p == "skgk" ? "SK + GK" : p == "all" ? "" : p }
+    static func productGroup(_ p: String) -> String { p == NhomDon.tatCa ? "" : NhomDon.ten(p) }
 }
 
 /// Bảng hiện dần từ dưới lên, lần lượt từng bảng.

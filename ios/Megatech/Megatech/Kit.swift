@@ -76,10 +76,12 @@ struct FilterBar<Content: View>: View {
 
 struct ProductPill: View {
     @Binding var selection: String
-    private var title: String { selection == "gentadox" ? "Gentadox" : selection == "skgk" ? "SK + GK" : "Tất cả nhóm" }
+    /// Cửa hàng đang chọn ("" = Mọi POS): chỉ hiện nhóm có ở cửa hàng đó (bảng NhomDon).
+    var pos: String = ""
+    private var title: String { NhomDon.ten(selection) }
     var body: some View {
         Menu {
-            ForEach([("all", "Tất cả nhóm"), ("gentadox", "Gentadox"), ("skgk", "SK + GK")], id: \.0) { key, name in
+            ForEach([(NhomDon.tatCa, NhomDon.ten(NhomDon.tatCa))] + NhomDon.nhom(pos: pos).map { ($0, NhomDon.ten($0)) }, id: \.0) { key, name in
                 Button { selection = key } label: { if selection == key { Label(name, so: "checkmark") } else { Text(name) } }
             }
         } label: { Pill(title: title, icon: "shippingbox", on: selection != "all") }

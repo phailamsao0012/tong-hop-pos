@@ -56,6 +56,10 @@ extension API {
         /// Bản 26 F2: máy chủ mới gửi mã cửa hàng ở từng dòng; có thì mở danh sách đơn theo mã, không dò theo tên.
         var posId: String? = nil
         var id: String { posId ?? name }
+        /// Mã cửa hàng: posId nếu có, không thì dò theo tên (web đang chạy còn gửi tên cũ).
+        var maCuaHang: String? { posId.flatMap { $0.isEmpty ? nil : $0 } ?? PosInfo.id(forName: name) }
+        /// Tên hiện theo bảng chung; mã lạ thì tên máy chủ gửi.
+        var tenHien: String { PosInfo.ten(maCuaHang, mayChu: name) }
     }
 
     struct ShipOtherPerson: Decodable, Hashable {
@@ -232,19 +236,10 @@ extension API {
         }
     }
 
-    private static let vdPosNames: [String: String] = [
-        "sieu-vo-gao": "Siêu Vô Gạo",
-        "mgt-apex": "MGT APEX",
-        "thuy-san": "Thủy sản Megatech",
-        "bio-nano": "Bio Nano",
-        "megaroot": "MegaRoot",
-        "oxytetra": "Oxytetra",
-    ]
-
     private static func vanDonS3LiveFallback(start: String, end: String, posIds: [String], permittedPosIds: [String]) async throws -> VanDonS3Bundle {
         let today = VNDate.string(.now)
         let monthStart = VNDate.monthStart()
-        let activePos = posIds.isEmpty ? (permittedPosIds.isEmpty ? Array(vdPosNames.keys).sorted() : permittedPosIds) : posIds
+        let activePos = posIds.isEmpty ? (permittedPosIds.isEmpty ? PosInfo.order : permittedPosIds) : posIds
 
         async let mCarriersReq = vanDonCarriers(start: monthStart, end: today, posIds: posIds)
         async let pCarriersReq = (start == monthStart && end == today)
@@ -266,8 +261,7 @@ extension API {
                     let totalSent = vd.total.sent
                     let otherSent = max(0, totalSent - saleSent - cskhSent)
                     guard totalSent > 0 else { return nil }
-                    let pName = vdPosNames[pid] ?? pid.uppercased()
-                    return ShipPosRow(name: pName, sale: saleSent, cskh: cskhSent, other: otherSent, total: totalSent, net: vd.total.sentNet)
+                    return ShipPosRow(name: PosInfo.ten(pid), sale: saleSent, cskh: cskhSent, other: otherSent, total: totalSent, net: vd.total.sentNet, posId: pid)
                 }
             }
             for await row in group {
@@ -363,7 +357,7 @@ extension API {
             let sum = all.rows.first(where: { $0.carrier == q.carrier })
                 ?? CarrierStatRow(carrier: q.carrier, orders: 0, shipping: 0, delivered: 0, returned: 0, cancelled: 0, net: 0, tagVtp: nil, tagSpx: nil)
 
-            let activePos = q.posIds.isEmpty ? (permittedPosIds.isEmpty ? Array(vdPosNames.keys).sorted() : permittedPosIds) : q.posIds
+            let activePos = q.posIds.isEmpty ? (permittedPosIds.isEmpty ? PosInfo.order : permittedPosIds) : q.posIds
             var byPos: [CarrierPosBreakdown] = []
             await withTaskGroup(of: CarrierPosBreakdown?.self) { group in
                 for pid in activePos {
@@ -372,7 +366,7 @@ extension API {
                               let c = res.rows.first(where: { $0.carrier == q.carrier }), c.orders > 0 else { return nil }
                         return CarrierPosBreakdown(
                             posId: pid,
-                            posName: vdPosNames[pid] ?? pid.uppercased(),
+                            posName: PosInfo.ten(pid),
                             orders: c.orders, shipping: c.shipping, delivered: c.delivered,
                             returned: c.returned, cancelled: c.cancelled, net: c.net
                         )
@@ -601,7 +595,7 @@ struct VanDonTabView: View {
                     .padding(14)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
-                    let rowPosIds = (row.posId.flatMap { $0.isEmpty ? nil : $0 } ?? PosInfo.id(forName: row.name)).map { [$0] } ?? posIds
+                    let rowPosIds = row.maCuaHang.map { [$0] } ?? posIds
                     projectLine(row: row, posScope: rowPosIds, start: d.monthStart, end: d.today, hasOther: hasOther, isTotal: false)
                         .mtGreenRow(index: idx, showTop: false, showBottom: true)
                 }
@@ -643,24 +637,24 @@ struct VanDonTabView: View {
     private func projectLine(row: API.ShipPosRow, posScope: [String], start: String, end: String, hasOther: Bool, isTotal: Bool) -> some View {
         let weight: Font.Weight = isTotal ? .bold : .regular
         return HStack(spacing: 4) {
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.name)"))) {
-                Text(row.name)
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.tenHien)"))) {
+                Text(row.tenHien)
                     .font(.system(size: 13.5, weight: isTotal ? .bold : .medium))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.bam)
-            .accessibilityLabel("\(row.name), mở đơn chuyển đi")
+            .accessibilityLabel("\(row.tenHien), mở đơn chuyển đi")
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi Sale · \(row.name)", team: "sale"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi Sale · \(row.tenHien)", team: "sale"))) {
                 Text(Fmt.int(row.sale))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
             .buttonStyle(.bam)
             .accessibilityLabel("Sale \(Fmt.int(row.sale)) đơn")
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi CSKH · \(row.name)", team: "cskh"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi CSKH · \(row.tenHien)", team: "cskh"))) {
                 Text(Fmt.int(row.cskh))
                     .frame(width: hasOther ? 42 : 48, alignment: .trailing)
             }
@@ -668,7 +662,7 @@ struct VanDonTabView: View {
             .accessibilityLabel("CSKH \(Fmt.int(row.cskh)) đơn")
 
             if hasOther {
-                NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.name)"))) {
+                NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.tenHien)"))) {
                     Text(Fmt.int(row.other))
                         .frame(width: 38, alignment: .trailing)
                 }
@@ -676,7 +670,7 @@ struct VanDonTabView: View {
                 .accessibilityLabel("Khác \(Fmt.int(row.other)) đơn")
             }
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Tổng đơn xuất đi · \(row.name)"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Tổng đơn xuất đi · \(row.tenHien)"))) {
                 Text(Fmt.int(row.total))
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .frame(width: 60, alignment: .trailing)
@@ -684,7 +678,7 @@ struct VanDonTabView: View {
             .buttonStyle(.bam)
             .accessibilityLabel("Tổng \(Fmt.int(row.total)) đơn")
 
-            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "DS chuyển đi · \(row.name)"))) {
+            NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "DS chuyển đi · \(row.tenHien)"))) {
                 Text(hideMoney ? "•••" : Fmt.short(row.net))
                     .font(.system(size: 13.5, weight: isTotal ? .bold : .medium, design: .rounded))
                     .frame(width: 80, alignment: .trailing)
@@ -1301,9 +1295,9 @@ struct CarrierDetailView: View {
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                     let retPct = r.orders > 0 ? (r.returned / r.orders * 100) : 0
-                    NavigationLink(value: Route.orders(OrderQuery(start: query.start, end: query.end, posIds: [r.posId], group: "shipped", basis: "sent", title: "\(carrier.fullName) · \(r.posName)", carrier: query.carrier))) {
+                    NavigationLink(value: Route.orders(OrderQuery(start: query.start, end: query.end, posIds: [r.posId], group: "shipped", basis: "sent", title: "\(carrier.fullName) · \(PosInfo.ten(r.posId, mayChu: r.posName))", carrier: query.carrier))) {
                         HStack(spacing: 4) {
-                            Text(r.posName).fontWeight(.medium).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(PosInfo.ten(r.posId, mayChu: r.posName)).fontWeight(.medium).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                             Text(Fmt.int(r.orders)).frame(width: 78, alignment: .trailing)
                             Text(Fmt.int(r.delivered)).frame(width: 54, alignment: .trailing)
                             Text(Fmt.int(r.returned))

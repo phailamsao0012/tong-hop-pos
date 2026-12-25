@@ -1405,6 +1405,42 @@ enum DecodeSelfTest {
             r.check("B26_F1_KPI_TRUNG_MA", kpi["nv1"] == 10 && kpi.count == 2)
         }
 
+        // Bản 26 D: 7 cửa hàng một bảng, đúng thứ tự; tên cũ (không phân biệt hoa thường, dấu) vẫn ra đúng mã; mã lạ hiện tên máy chủ.
+        r.check("B26_D_BAY_CUA_HANG", PosInfo.order == ["sieu-vo-gao", "oxytetra", "ho-hap-combo-2", "bio-nano", "thuy-san", "megaroot", "mgt-apex"]
+                && PosBreakdown.order == PosInfo.order && PosInfo.count == 7 && PosInfo.has("ho-hap-combo-2"))
+        r.check("B26_D_TEN", PosInfo.names["sieu-vo-gao"] == "MGT - GENTADOX" && PosInfo.short["ho-hap-combo-2"] == "Hô hấp 2"
+                && PosInfo.abbr["oxytetra"] == "MYCOS" && PosBreakdown.short["mgt-apex"] == "Apex")
+        do {
+            let cu: [(String, String)] = [("Siêu Vô Gạo", "sieu-vo-gao"), ("Oxytetra - Megatech", "oxytetra"), ("Oxytetra", "oxytetra"),
+                ("HÔ HẤP - COMBO 2", "ho-hap-combo-2"), ("BIO NANO", "bio-nano"), ("TEAM GÀ", "bio-nano"), ("THỦY SẢN MEGATECH", "thuy-san"),
+                ("MGT- THUỶ SẢN", "thuy-san"), ("MEGAROOT", "megaroot"), ("MGT APEX", "mgt-apex"), ("sieu vo gao", "sieu-vo-gao"),
+                ("mgt - thủy sản", "thuy-san"), ("MGT - HÔ HẤP & COMBO 2", "ho-hap-combo-2"), ("Doxy Tylo", "bio-nano")]
+            r.check("B26_D_TEN_CU", cu.allSatisfy { PosInfo.id(forName: $0.0) == $0.1 } && PosInfo.id(forName: "Tổng") == nil && PosInfo.id(forName: "") == nil)
+            r.check("B26_D_MA_LA", PosInfo.ten("pos-moi", mayChu: "Cửa hàng mới") == "Cửa hàng mới" && PosInfo.ten("oxytetra", mayChu: "Oxytetra") == "MGT - MYCOS SUIS"
+                    && PosInfo.ten(nil, mayChu: nil) == "")
+            let row = API.ShipPosRow(name: "BIO NANO", sale: 1, cskh: 0, other: 0, total: 1, net: 1)
+            let rowMa = API.ShipPosRow(name: "Tên lạ", sale: 1, cskh: 0, other: 0, total: 1, net: 1, posId: "megaroot")
+            r.check("B26_D_VD_DONG", row.maCuaHang == "bio-nano" && row.tenHien == "MGT - DOXY TYLO" && rowMa.maCuaHang == "megaroot" && rowMa.tenHien == "MGT - MEGAROOT")
+        }
+        // Bản 26 F13: nhóm đơn theo cửa hàng; đổi cửa hàng thì nhóm không có về "all"; khoá cũ skgk đọc thành all.
+        r.check("B26_F13_TEN", NhomDon.ten("all") == "Tất cả sản phẩm" && NhomDon.ten("oxy") == "Combo Oxytetra" && NhomDon.ten("sat-trung") == "CB2 (Bencid + Glucan)"
+                && Fmt.productGroup("ho-hap") == "Hô hấp (Flo + Brom)" && Fmt.productGroup("all") == "")
+        r.check("B26_F13_THEO_CUA_HANG", NhomDon.nhom(pos: "sieu-vo-gao") == ["gentadox", "oxy", "sat-trung", "flo-doxy", "doxytylo", "khac"]
+                && NhomDon.nhom(pos: "bio-nano") == ["doxytylo", "khac"] && NhomDon.nhom(pos: "ho-hap-combo-2") == ["ho-hap", "sat-trung", "khac"]
+                && NhomDon.nhom(pos: "").count == 7 && !NhomDon.coChon(pos: "oxytetra") && !NhomDon.coChon(pos: "mgt-apex") && NhomDon.coChon(pos: ""))
+        r.check("B26_F13_VE_TAT_CA", NhomDon.chuan("gentadox", pos: "ho-hap-combo-2") == "all" && NhomDon.chuan("sat-trung", pos: "ho-hap-combo-2") == "sat-trung"
+                && NhomDon.chuan("skgk", pos: "") == "all" && NhomDon.chuan("all", pos: "oxytetra") == "all")
+        do {
+            let nav = AppNav(); nav.product = "gentadox"; nav.pos = "sieu-vo-gao"
+            let giu = nav.product == "gentadox"
+            nav.pos = "ho-hap-combo-2"
+            r.check("B26_F13_NAV_DOI_CUA_HANG", giu && nav.product == "all")
+            let kho = UserDefaults.standard, cu = kho.string(forKey: NavMemory.productKey)
+            kho.set("skgk", forKey: NavMemory.productKey)
+            r.check("B26_F13_NHO_SKGK", NavMemory.product == "all")
+            if let cu { kho.set(cu, forKey: NavMemory.productKey) } else { kho.removeObject(forKey: NavMemory.productKey) }
+        }
+
         // Bản 26 F3: kỳ dài máy chủ đang tính: 202 + x-thp-long, 202 + longJob, 409 "Kỳ dài đang tính"; mã khác thì không.
         do {
             let longJob = Data("{\"longJob\":{\"id\":\"j1\"}}".utf8), rong = Data("{}".utf8)

@@ -18,7 +18,7 @@ struct OrderQuery: Hashable, Codable {
     var title = "Đơn hàng"
     /// all · sale · cskh
     var team = "all"
-    /// all · gentadox · skgk
+    /// Khoá nhóm đơn (bảng NhomDon), "all" = tất cả
     var product = "all"
     /// Lọc theo đơn vị vận chuyển (VTP · SPX · J&T · GHN · GHTK · Khác) qua tham số ?loc= chuẩn của web (S3/S3b).
     var carrier = ""
@@ -56,7 +56,7 @@ struct OrderQuery: Hashable, Codable {
         }
         if let hour { s += " · \(hour):00–\(hour + 1):00" }
         if team != "all" { s += " · " + (team == "sale" ? "Sale" : "CSKH") }
-        if product != "all" { s += " · " + (product == "gentadox" ? "Gentadox" : "SK + GK") }
+        if product != "all" { s += " · " + NhomDon.ten(product) }
         if !carrier.isEmpty { s += " · ĐVVC \(carrier)" }
         if !posIds.isEmpty { s += " · " + posIds.map { PosBreakdown.names[$0] ?? $0 }.joined(separator: ", ") }
         return s
@@ -72,7 +72,7 @@ struct OrderFilters: Hashable {
     var pos = ""
     /// all · sale · cskh
     var team = "all"
-    /// all · gentadox · skgk
+    /// Khoá nhóm đơn (bảng NhomDon), "all" = tất cả
     var product = "all"
     init(range: (String, String), pos: String = "", team: String = "all", product: String = "all") {
         start = range.0; end = range.1

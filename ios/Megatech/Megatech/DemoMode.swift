@@ -429,13 +429,21 @@ enum DemoMode {
         let calls: [CallSpec]
     }
 
+    /// Bản 26 (D): 7 cửa hàng, tên mới như máy chủ gửi từ 07/12 (riêng gói Vận đơn còn tên cũ, xem tenCuVanDon).
     private static let posCatalog: [PosSpec] = [
-        PosSpec(id: "sieu-vo-gao", name: "Siêu Vô Gạo", records: 14_820),
-        PosSpec(id: "mgt-apex", name: "MGT APEX", records: 11_940),
-        PosSpec(id: "thuy-san", name: "Thủy sản Megatech", records: 10_360),
-        PosSpec(id: "bio-nano", name: "Bio Nano", records: 8_450),
-        PosSpec(id: "megaroot", name: "Megaroot", records: 6_710),
-        PosSpec(id: "oxytetra", name: "Oxytetra", records: 5_290)
+        // Thứ tự sinh số ảo giữ như cũ (số ảo các bản kiểm không đổi); app tự xếp theo PosInfo.order.
+        PosSpec(id: "sieu-vo-gao", name: "MGT - GENTADOX", records: 14_820),
+        PosSpec(id: "mgt-apex", name: "MGT - APEX", records: 11_940),
+        PosSpec(id: "thuy-san", name: "MGT - THUỶ SẢN", records: 10_360),
+        PosSpec(id: "bio-nano", name: "MGT - DOXY TYLO", records: 8_450),
+        PosSpec(id: "megaroot", name: "MGT - MEGAROOT", records: 6_710),
+        PosSpec(id: "oxytetra", name: "MGT - MYCOS SUIS", records: 5_290),
+        PosSpec(id: "ho-hap-combo-2", name: "MGT - HÔ HẤP & COMBO 2", records: 4_180)
+    ]
+    /// Web đang chạy còn gửi tên cũ ở gói Vận đơn (van-don-s3, monthByPos.rows không có posId).
+    static let tenCuVanDon: [String: String] = [
+        "sieu-vo-gao": "Siêu Vô Gạo", "oxytetra": "Oxytetra - Megatech", "ho-hap-combo-2": "HÔ HẤP - COMBO 2",
+        "bio-nano": "BIO NANO", "thuy-san": "THỦY SẢN MEGATECH", "megaroot": "MEGAROOT", "mgt-apex": "MGT APEX",
     ]
 
     private static let staffCatalog: [StaffSpec] = [
@@ -496,14 +504,15 @@ enum DemoMode {
 
         let assignees = ["cskh-1", "cskh-2", "cskh-3", "cskh-4", "emp-1", "emp-2", "emp-3", "emp-4"]
         let customers: [CustomerSpec] = locationCatalog.enumerated().map { idx, loc in
-            let pos = posCatalog[idx % posCatalog.count]
+            // Bản 26: giữ cách chia 6 cửa hàng cũ (số ảo các ca kiểm không đổi); mỗi khách thứ 7 (idx % 7 == 6) về cửa hàng mới Hô hấp 2.
+            let pos = (idx % 7 == 6 && idx >= 13) ? posCatalog[6] : posCatalog[idx % 6]
             let staffId = assignees[idx % assignees.count]
             let staffName = staffCatalog.first { $0.id == staffId }?.name ?? "NV905 - Nguyễn Minh Tâm"
             let numStr = String(format: "%02d", idx + 1)
             let dial = "\(loc.prefix)000\(loc.tail)"
             let masked = "\(loc.prefix)•••\(loc.tail)"
             let daysNote = [0, 1, 3, 8, 22, 0, 5, 25, 2, 11, 27, 0][idx % 12]
-            let tagGroup = idx % 3 == 0 ? ["Combo SK + GK", "Khách thân thiết"] : (idx % 3 == 1 ? ["Gentadox", "Ao nuôi lớn"] : ["Bio Nano Shield", "Tái mua"])
+            let tagGroup = idx % 3 == 0 ? ["CB2 (Bencid + Glucan)", "Khách thân thiết"] : (idx % 3 == 1 ? ["Gentadox", "Ao nuôi lớn"] : ["Bio Nano Shield", "Tái mua"])
             return CustomerSpec(
                 ref: "ref_demo_\(numStr)",
                 posId: pos.id,
@@ -523,12 +532,12 @@ enum DemoMode {
 
         let productsByPos: [String: [(name: String, price: Double, group: String)]] = [
             "sieu-vo-gao": [
-                ("Combo Siêu Vô Gạo Đậm Đặc 500ml", 380_000, "Combo SK + GK"),
-                ("Siêu Vô Gạo Can 2L Chuyên Đại Lý", 820_000, "Combo SK + GK")
+                ("Combo Siêu Vô Gạo Đậm Đặc 500ml", 380_000, "CB2 (Bencid + Glucan)"),
+                ("Siêu Vô Gạo Can 2L Chuyên Đại Lý", 820_000, "CB2 (Bencid + Glucan)")
             ],
             "mgt-apex": [
-                ("Dinh Dưỡng MGT APEX Tăng Trưởng 1L", 460_000, "Combo SK + GK"),
-                ("Bộ MGT APEX Dưỡng Bông Cao Cấp", 540_000, "Combo SK + GK")
+                ("Dinh Dưỡng MGT APEX Tăng Trưởng 1L", 460_000, "CB2 (Bencid + Glucan)"),
+                ("Bộ MGT APEX Dưỡng Bông Cao Cấp", 540_000, "CB2 (Bencid + Glucan)")
             ],
             "thuy-san": [
                 ("Gentadox Thủy Sản Đặc Trị 500g", 670_000, "Gentadox"),
@@ -539,8 +548,12 @@ enum DemoMode {
                 ("Bio Nano Phục Hồi Đất Phèn 1L", 620_000, "Bio Nano Shield")
             ],
             "megaroot": [
-                ("Kích Rễ Megaroot Hữu Cơ Sinh Học 1L", 410_000, "Combo SK + GK"),
-                ("Bộ Đôi Megaroot & Vi Lượng Chelate", 590_000, "Combo SK + GK")
+                ("Kích Rễ Megaroot Hữu Cơ Sinh Học 1L", 410_000, "CB2 (Bencid + Glucan)"),
+                ("Bộ Đôi Megaroot & Vi Lượng Chelate", 590_000, "CB2 (Bencid + Glucan)")
+            ],
+            "ho-hap-combo-2": [
+                ("Combo Hô Hấp Flo + Brom 1L", 520_000, "Hô hấp (Flo + Brom)"),
+                ("Combo 2 Bencid + Glucan 500ml", 450_000, "CB2 (Bencid + Glucan)")
             ],
             "oxytetra": [
                 ("Oxytetra Phòng Trị Khuẩn Thủy Sản 250g", 340_000, "Gentadox"),
@@ -644,7 +657,7 @@ enum DemoMode {
             let mktSpec: StaffSpec? = isFromMkt ? staffCatalog.first { $0.id == mktIds[idx % mktIds.count] } : nil
             let closerSpec: StaffSpec? = ([0, 17, 6].contains(st.code)) ? nil : staffCatalog.first { $0.id == vdIds[idx % vdIds.count] }
 
-            let prods = productsByPos[cust.posId] ?? [("Combo Siêu Vô Gạo Đậm Đặc 500ml", 380_000, "Combo SK + GK")]
+            let prods = productsByPos[cust.posId] ?? [("Combo Siêu Vô Gạo Đậm Đặc 500ml", 380_000, "CB2 (Bencid + Glucan)")]
             let pMain = prods[idx % prods.count]
             // Lần 6 #4: 12 đơn đại lý kỳ tháng trước (idx >= 48) có quy mô lô hàng tương xứng tháng này (~55 tr vs ~65 tr -> ~+18%, không lệch +2440%).
             let qty = (idx >= 48) ? (10 + (idx % 5)) : (2 + (idx % 4))
@@ -1542,7 +1555,7 @@ enum DemoMode {
                 let saleCount = Double(sub.filter { $0.team == "sale" }.count)
                 let cskhCount = Double(sub.filter { $0.team == "cskh" }.count)
                 return [
-                    "name": p.name,
+                    "name": tenCuVanDon[p.id] ?? p.name,
                     "sale": saleCount,
                     "cskh": cskhCount,
                     "other": 0.0,
@@ -2188,7 +2201,7 @@ enum DemoMode {
         case "/api/reports/cskh-origin":
             let baseCusts = w.customers.filter { posIds.isEmpty || posIds.contains($0.posId) }
             let cskhStaff = w.staffList.filter { $0.teamKey == "cskh" }
-            let groups = ["Combo SK + GK", "Gentadox", "Bio Nano Shield"].map { g -> [String: Any] in
+            let groups = ["CB2 (Bencid + Glucan)", "Gentadox", "Bio Nano Shield"].map { g -> [String: Any] in
                 let cnt = baseCusts.filter { $0.tags.contains(g) }.count
                 return ["label": g, "customers": Double(cnt)]
             }
@@ -2260,7 +2273,7 @@ enum DemoMode {
             let staffPool = w.staffList.filter { $0.teamKey == team }
 
             if dim == "main" {
-                let groupNames = ["Combo SK + GK", "Gentadox", "Bio Nano Shield"]
+                let groupNames = ["CB2 (Bencid + Glucan)", "Gentadox", "Bio Nano Shield"]
                 let groups: [[String: Any]] = groupNames.map { g in
                     let sub = cur.filter { $0.isConfirmed && $0.productGroup == g }
                     return ["label": g, "closed": Double(sub.count), "closedNet": sub.reduce(0.0) { $0 + $1.net }]
@@ -2551,7 +2564,7 @@ enum DemoMode {
             let productDefs: [(String, [String])] = [
                 ("Siêu Vô Gạo & Megaroot", ["sieu-vo-gao", "megaroot", "mgt-apex"]),
                 ("Gentadox Thủy sản", ["thuy-san"]),
-                ("Oxytetra & Bio Nano", ["oxytetra", "bio-nano"])
+                ("Mycos Suis, Doxy Tylo & Hô hấp 2", ["oxytetra", "bio-nano", "ho-hap-combo-2"])
             ]
             let matchedProductPosIds: Set<String>? = {
                 guard hasProductFilter else { return nil }

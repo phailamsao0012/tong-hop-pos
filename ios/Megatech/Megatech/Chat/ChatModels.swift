@@ -1578,8 +1578,8 @@ enum DemoChat {
                 msg("b5", "bot", "Báo cáo 17h · ảnh mẫu, số ảo", 5, bot: true, att: ChatAttachment(kind: .image, name: "bao-cao-17h.jpg", bytes: 900_000, url: "demo-file-bao-cao", width: 1080, height: 9076)),
             ], unread: 1, pinnedRoom: true),
 
-            ChatRoom(id: "g-sale1", kind: .group, name: "Điều hành Sale & MKT 6 POS", memberIds: [me.id, "p1", "p2", "p3", "p5"], adminIds: [me.id, "p1"], messages: [
-                msg("s0", "p5", ChatRichCard.encodeReminder(title: "Họp rà soát tỷ lệ chốt 6 POS", whenText: Fmt.hm(ago(180)) + " Hôm nay", note: "Đủ mặt các trưởng nhóm Sale, MKT, Vận đơn"), 180, pin: true),
+            ChatRoom(id: "g-sale1", kind: .group, name: "Điều hành Sale & MKT", memberIds: [me.id, "p1", "p2", "p3", "p5"], adminIds: [me.id, "p1"], messages: [
+                msg("s0", "p5", ChatRichCard.encodeReminder(title: "Họp rà soát tỷ lệ chốt các POS", whenText: Fmt.hm(ago(180)) + " Hôm nay", note: "Đủ mặt các trưởng nhóm Sale, MKT, Vận đơn"), 180, pin: true),
                 msg("s1", "p1", "Sáng nay Siêu Vô Gạo và MGT APEX số về rất đều, tiến độ chốt đơn đang bám sát mục tiêu ngày 🔥", 55, react: ["❤️": ["p5", me.id], "👍": ["p2", "p3"]]),
                 msg("s2", me.id, "Tuyệt vời, giữ nhịp này cho ca chiều nhé! Xem link đối soát tại https://posmegatech.com", 52, reply: "s1", pin: true, state: .seen, seen: 4),
                 msg("s3", "p2", ChatRichCard.encodePosSnapshot(title: livePosSnap.title, revenue: livePosSnap.revenue, orders: livePosSnap.orders, delta: livePosSnap.delta), 44, react: ["❤️": ["p1", "p5", me.id]]),
