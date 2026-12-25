@@ -1322,6 +1322,38 @@ enum DecodeSelfTest {
             r.check("B21_S2_PREV_CUTOFF_DECODE", a?.prevCutoff == true && b != nil && b?.prevCutoff == nil)
         }
 
+        // Bản 26: prevCutoff có thể là chữ giờ cắt (máy chủ cũ, kỳ có hôm nay), null (kỳ cũ), thiếu trường, hay true/false kèm prevCutoffTime.
+        // Trước đây khai Bool? nên chữ "08:35" làm hỏng cả PancakeRef (mã vẫn 200, app không thử lại): ô Doanh thu công ty lỗi mãi.
+        do {
+            func ref(_ cut: String) -> API.PancakeRef? {
+                let j = "{\"start\":\"2026-12-25\",\"end\":\"2026-12-25\",\"prevStart\":\"2026-12-24\",\"prevEnd\":\"2026-12-24\"\(cut)\"current\":[],\"previous\":[]}"
+                return try? JSONDecoder().decode(API.PancakeRef.self, from: Data(j.utf8))
+            }
+            let chu = ref(",\"prevCutoff\":\"08:35\",")
+            r.check("B26_PREV_CUTOFF_CHU", chu != nil && chu?.prevCutoff == true && chu?.prevCutoffTime == "08:35")
+            let rong = ref(",\"prevCutoff\":\"\",")
+            r.check("B26_PREV_CUTOFF_CHU_RONG", rong != nil && rong?.prevCutoff == nil && rong?.prevCutoffTime == nil)
+            let null = ref(",\"prevCutoff\":null,")
+            r.check("B26_PREV_CUTOFF_NULL", null != nil && null?.prevCutoff == nil && null?.prevCutoffTime == nil)
+            let thieu = ref(",")
+            r.check("B26_PREV_CUTOFF_THIEU", thieu != nil && thieu?.prevCutoff == nil && thieu?.prevCutoffTime == nil)
+            let dung = ref(",\"prevCutoff\":true,\"prevCutoffTime\":\"08:35\",")
+            r.check("B26_PREV_CUTOFF_TRUE", dung != nil && dung?.prevCutoff == true && dung?.prevCutoffTime == "08:35")
+            let sai = ref(",\"prevCutoff\":false,\"prevCutoffTime\":null,")
+            r.check("B26_PREV_CUTOFF_FALSE", sai != nil && sai?.prevCutoff == false && sai?.prevCutoffTime == nil)
+            let so = ref(",\"prevCutoff\":1,")
+            r.check("B26_PREV_CUTOFF_KIEU_LA", so != nil && so?.prevCutoff == nil)
+            // Thẻ Doanh thu công ty: chữ giờ cắt vẫn cho dòng so cùng giờ hôm qua như true.
+            r.check("B26_PREV_CUTOFF_CHU_GIONG_TRUE", chu?.prevCutoff == dung?.prevCutoff)
+            // Dòng [GIAIMA] (bản Debug): có vị trí trường và kiểu lỗi, không có giá trị.
+            struct Cu: Decodable { let prevCutoff: Bool?; let tien: Double? }
+            do { _ = try JSONDecoder().decode(Cu.self, from: Data("{\"prevCutoff\":\"08:35\",\"tien\":1234567}".utf8)); r.check("B26_GIAIMA_MO_TA", false) }
+            catch let e as DecodingError {
+                let m = API.giaiMaMoTa(e)
+                r.check("B26_GIAIMA_MO_TA", m.hasPrefix("prevCutoff typeMismatch") && !m.contains("08:35") && !m.contains("1234567"))
+            } catch { r.check("B26_GIAIMA_MO_TA", false) }
+        }
+
         // Build 21 T10: tab đã lưu của bản cũ (kể cả giá trị lạ) mở lên không lỗi; Sale / MKT lưu được.
         do {
             let saved = UserDefaults.standard.string(forKey: NavMemory.tabKey)

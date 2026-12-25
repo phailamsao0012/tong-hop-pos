@@ -70,17 +70,17 @@ struct TheXanhNen: ViewModifier {
                 LinearGradient(stops: [.init(color: Color(hex: 0x0D4D27), location: 0), .init(color: Color(hex: 0x186932), location: 0.48), .init(color: Color(hex: 0x26803B), location: 1)],
                                startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
                 RadialGradient(colors: [Color(hex: 0x96D642).opacity(scheme == .dark ? 0.25 : 0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
-                HoaTietThe()
+                // Bản 26: hoạ tiết chỉ nằm ở nền trang, ô xanh chỉ còn dải xanh và vệt sáng góc.
             }
         }.accessibilityIgnoresInvertColors().allowsHitTesting(false)
     }
 }
 /// Bản 25: hoạ tiết khắc chìm của nền (kiểu Vân ruộng). Neo mép trên, co theo bề ngang 440 pt,
-/// để nền trang, đầu màn và dải che vùng giờ khớp nhau. Đổi kiểu sau này: đổi `lat` và ảnh NenKhac, TheKhac.
+/// để nền trang, đầu màn và dải che vùng giờ khớp nhau. Đổi kiểu sau này: đổi `lat` và ảnh NenKhac.
 struct HoaTietNen: View {
     /// true: ảnh nhỏ lát đều. false: ảnh phủ cả màn (vân ruộng).
     static let lat = false
-    static let dam = 0.68, damThe = 0.78
+    static let dam = 0.68
     @Environment(\.colorSchemeContrast) private var tuongPhan
     var body: some View {
         if tuongPhan != .increased {
@@ -111,19 +111,6 @@ struct HoaTietNenNeo: View {
                 .offset(y: -y)
         }
         .clipped().allowsHitTesting(false).accessibilityHidden(true)
-    }
-}
-/// Hoạ tiết trên thẻ xanh, neo góc trên phải: thẻ cao bao nhiêu cũng không lộ mép.
-struct HoaTietThe: View {
-    @Environment(\.colorSchemeContrast) private var tuongPhan
-    var body: some View {
-        if tuongPhan != .increased {
-            Group {
-                if HoaTietNen.lat { Image(decorative: "TheKhac").resizable(resizingMode: .tile) }
-                else { Color.clear.overlay(alignment: .topTrailing) { Image(decorative: "TheKhac") } }
-            }
-            .opacity(HoaTietNen.damThe).allowsHitTesting(false).accessibilityHidden(true)
-        }
     }
 }
 /// true khi đang ở trong thẻ hay phiếu nền trơn: chữ không cần quầng. Thẻ (cardSurface) bật, khung trang (brandNav, childChrome, TabPage) tắt lại.

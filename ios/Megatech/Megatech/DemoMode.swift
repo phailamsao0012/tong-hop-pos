@@ -1466,6 +1466,8 @@ enum DemoMode {
                 "prevEnd": prev.1,
                 // Kỳ có hôm nay: máy chủ thật cắt kỳ trước cùng giờ (prevCutoff); số ảo coi như đã cắt để chụp được dòng so sánh.
                 "prevCutoff": end >= w.today,
+                // Bản 26: dạng máy chủ mới, giờ cắt "HH:mm" đi kèm cờ true/false.
+                "prevCutoffTime": end >= w.today ? { let f = DateFormatter(); f.timeZone = VNDate.tz; f.dateFormat = "HH:mm"; return f.string(from: .now) }() as Any : NSNull(),
                 "current": makePosList(pStart: start, pEnd: end),
                 "previous": makePosList(pStart: prev.0, pEnd: prev.1)
             ], 200)

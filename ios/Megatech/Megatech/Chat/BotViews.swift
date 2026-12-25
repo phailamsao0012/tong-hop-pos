@@ -555,7 +555,7 @@ struct BotCaiDatView: View {
             }
         }
         .padding(.horizontal, MT.gutter).padding(.top, 12).padding(.bottom, trongPhieu ? 8 : 22)
-        .background(.ultraThinMaterial)
+        .background(Palette.card)  // Bản 26: nền đặc, hoạ tiết nền trang không xuyên qua thanh Lưu
         .overlay(alignment: .top) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
     }
 

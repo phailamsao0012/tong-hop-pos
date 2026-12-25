@@ -345,7 +345,11 @@ enum API {
 
         do {
             return try JSONDecoder().decode(T.self, from: data)
-        } catch is DecodingError {
+        } catch let loi as DecodingError {
+            #if DEBUG
+            // Bản 26: chỉ in đường dẫn (bỏ phần ?…), vị trí trường và kiểu lỗi. Không in giá trị, không in số tiền.
+            print("[GIAIMA] \(path.split(separator: "?", maxSplits: 1).first.map(String.init) ?? path) \(Self.giaiMaMoTa(loi))")
+            #endif
             throw APIError(
                 message: hasFallback ? "Máy chủ chưa hỗ trợ tính năng này" : "Dữ liệu máy chủ trả về chưa đúng định dạng",
                 status: code,
@@ -353,6 +357,22 @@ enum API {
             )
         }
     }
+
+    #if DEBUG
+    /// "<codingPath> <kiểu lỗi>" của một DecodingError, chỉ tên trường và tên kiểu.
+    static func giaiMaMoTa(_ e: DecodingError) -> String {
+        func duong(_ p: [CodingKey]) -> String {
+            p.isEmpty ? "(gốc)" : p.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }.joined(separator: ".")
+        }
+        switch e {
+        case .typeMismatch(let t, let c): return "\(duong(c.codingPath)) typeMismatch(\(t))"
+        case .valueNotFound(let t, let c): return "\(duong(c.codingPath)) valueNotFound(\(t))"
+        case .keyNotFound(let k, let c): return "\(duong(c.codingPath + [k])) keyNotFound"
+        case .dataCorrupted(let c): return "\(duong(c.codingPath)) dataCorrupted"
+        @unknown default: return "(không rõ) khác"
+        }
+    }
+    #endif
 
     /// Gửi một request lên máy chủ, nhận Set-Cookie (SessionStore.absorb), trả dữ liệu + metadata HTTP (mã, Content-Type, Location, đường dẫn cuối).
     /// Dùng chung cho request() và phần tải trước lúc hộp Face ID đang hiện (UnlockPrefetch, qua memoryOnlySession).

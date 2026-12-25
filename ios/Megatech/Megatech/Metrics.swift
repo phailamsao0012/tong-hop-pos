@@ -39,7 +39,38 @@ extension API {
     struct RefPart: Decodable { let total: RefBlock; let online: RefBlock; let counter: RefBlock; let returned: RefReturned }
     struct RefPos: Decodable { let posId: String; let source: String; let error: String?; let web: RefPart; let pancake: RefPart?; var part: RefPart { pancake ?? web } }
     /// prevCutoff: kỳ trước đã cắt ở cùng giờ hiện tại (kỳ đang xem có hôm nay); máy chủ đã trả trường này, app đọc từ Build 21 (S2).
-    struct PancakeRef: Decodable { let start: String; let end: String; let prevStart: String; let prevEnd: String; var prevCutoff: Bool? = nil; let current: [RefPos]; let previous: [RefPos] }
+    /// Bản 26: máy chủ cũ trả prevCutoff là chữ giờ cắt ("08:35") khi kỳ có hôm nay, null khi kỳ cũ; máy chủ mới trả true/false
+    /// kèm prevCutoffTime "HH:mm". Đọc được cả bốn dạng (true/false, chữ, null, thiếu trường): một trường lạ không làm hỏng cả thẻ.
+    struct PancakeRef: Decodable {
+        let start: String; let end: String; let prevStart: String; let prevEnd: String
+        var prevCutoff: Bool? = nil
+        /// Giờ kỳ trước bị cắt, "HH:mm" (máy chủ mới, hoặc lấy từ chữ của máy chủ cũ).
+        var prevCutoffTime: String? = nil
+        let current: [RefPos]; let previous: [RefPos]
+
+        private enum CodingKeys: String, CodingKey { case start, end, prevStart, prevEnd, prevCutoff, prevCutoffTime, current, previous }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            start = try c.decode(String.self, forKey: .start)
+            end = try c.decode(String.self, forKey: .end)
+            prevStart = try c.decode(String.self, forKey: .prevStart)
+            prevEnd = try c.decode(String.self, forKey: .prevEnd)
+            current = try c.decode([RefPos].self, forKey: .current)
+            previous = try c.decode([RefPos].self, forKey: .previous)
+            var gio = (try? c.decodeIfPresent(String.self, forKey: .prevCutoffTime)) ?? nil
+            if let b = try? c.decodeIfPresent(Bool.self, forKey: .prevCutoff) {
+                prevCutoff = b
+            } else if let t = try? c.decodeIfPresent(String.self, forKey: .prevCutoff) {
+                // Có chữ = đã cắt ở giờ đó; chữ rỗng coi như máy chủ không nói.
+                let t = t.trimmingCharacters(in: .whitespaces)
+                prevCutoff = t.isEmpty ? nil : true
+                if gio == nil, !t.isEmpty { gio = t }
+            } else {
+                prevCutoff = nil  // null, thiếu trường, hay kiểu khác: không so kỳ trước
+            }
+            if let g = gio?.trimmingCharacters(in: .whitespaces), !g.isEmpty { prevCutoffTime = g } else { prevCutoffTime = nil }
+        }
+    }
     static func pancakeRef(start: String, end: String, posIds: [String] = []) async throws -> PancakeRef {
         try await request(pancakeRefPath(start: start, end: end, posIds: posIds))
     }
