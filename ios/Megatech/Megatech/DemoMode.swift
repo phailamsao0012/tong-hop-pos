@@ -127,6 +127,10 @@ enum DemoMode {
         }
         let path = url.path
         let method = req.httpMethod ?? "GET"
+        // Bản 26 F3: MEGATECH_DEMO_KY_DAI=N: N lượt đầu của /api/reports/pancake-ref trả 202 {longJob} (máy chủ đang tính kỳ dài).
+        if path == "/api/reports/pancake-ref", DemoKyDai.conCho() {
+            return (Data(#"{"longJob":{"id":"demo"}}"#.utf8), 202)
+        }
 
         // Bản 23 (C): bot báo cáo ảo chỉ trong bộ nhớ app, không gọi web (không đổi lịch báo cáo thật).
         if BotDemo.handles(path) || VoucherDemo.handles(path) {
@@ -3700,6 +3704,20 @@ enum DemoRefLoi {
         case "tu2": return n >= 2 ? 503 : nil
         default: return n <= (Int(v) ?? 0) ? 503 : nil
         }
+    }
+}
+#endif
+
+#if DEBUG
+/// Bản 26 F3: đếm lượt giả "kỳ dài đang tính" (chỉ bản Debug, số ảo).
+enum DemoKyDai {
+    nonisolated(unsafe) private static var da = 0
+    private static let khoa = NSLock()
+    static func conCho() -> Bool {
+        guard let n = ProcessInfo.processInfo.environment["MEGATECH_DEMO_KY_DAI"].flatMap(Int.init), n > 0 else { return false }
+        khoa.lock(); defer { khoa.unlock() }
+        da += 1
+        return da <= n
     }
 }
 #endif

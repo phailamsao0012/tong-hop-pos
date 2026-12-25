@@ -93,6 +93,8 @@ enum API {
         let location: String?
         let requestedPath: String
         let finalPath: String
+        /// Bản 26 F3: đầu trả lời `x-thp-long: 1` (máy chủ đang tính kỳ dài, trả 202).
+        var thpLong: Bool = false
 
         var isRedirect: Bool { (300..<400).contains(status) }
         var isPathChanged: Bool {
@@ -273,6 +275,8 @@ enum API {
         return false
     }
 
+    /// Bản 26 F3: kỳ dài (hơn 62 ngày) máy chủ trả 202 kèm `x-thp-long: 1` hoặc thân `longJob`, bản mới trả 409 "Kỳ dài đang tính…".
+    /// Gặp thì chờ 3 giây rồi hỏi lại, tối đa 5 phút; thoát màn (huỷ task) thì dừng. Trong lúc chờ app hiện dải "Kỳ dài đang tính".
     static func request<T: Decodable>(
         _ path: String,
         method: String = "GET",
@@ -280,6 +284,30 @@ enum API {
         as: T.Type = T.self,
         hasFallback: Bool = false,
         timeout: TimeInterval? = nil
+    ) async throws -> T {
+        let batDau = Date.now
+        var dangBao = false
+        defer { if dangBao { Task { @MainActor in KyDai.shared.xong() } } }
+        while true {
+            do {
+                return try await requestMot(path, method: method, body: body, as: T.self, hasFallback: hasFallback, timeout: timeout)
+            } catch is KyDai.DangTinh {
+                if !dangBao { dangBao = true; await MainActor.run { KyDai.shared.bat() } }
+                if Date.now.timeIntervalSince(batDau) >= KyDai.choToiDa {
+                    throw APIError(message: KyDai.cauHetGio, status: 202, reason: .serverError)
+                }
+                try await Task.sleep(for: .seconds(KyDai.nghi))
+            }
+        }
+    }
+
+    private static func requestMot<T: Decodable>(
+        _ path: String,
+        method: String,
+        body: [String: Any]?,
+        as: T.Type,
+        hasFallback: Bool,
+        timeout: TimeInterval?
     ) async throws -> T {
         let sent = SessionStore.token
         var req = try makeRequest(path, method: method, body: body)
@@ -289,6 +317,7 @@ enum API {
         if let warm = UnlockPrefetch.shared.take(req) { reply = try await warm.value }
         else { reply = try await transfer(req, sent: sent, via: timeout.map { $0 > requestTimeout ? slowSession : session } ?? session) }
         let data = reply.data, code = reply.status
+        if KyDai.laDangTinh(status: code, thpLong: reply.thpLong, data: data) { throw KyDai.DangTinh() }
         #if DEBUG
         let inDemo = DemoMode.isActive
         #else
@@ -392,7 +421,8 @@ enum API {
                 contentType: "application/json; charset=utf-8",
                 location: nil,
                 requestedPath: requestedPath,
-                finalPath: requestedPath
+                finalPath: requestedPath,
+                thpLong: demoReply.status == 202
             )
         }
         // Máy thử: MEGATECH_FAIL_NET giả mất mạng (xem DebugNet).
@@ -407,7 +437,8 @@ enum API {
             contentType: http?.value(forHTTPHeaderField: "Content-Type"),
             location: http?.value(forHTTPHeaderField: "Location"),
             requestedPath: requestedPath,
-            finalPath: http?.url?.path ?? requestedPath
+            finalPath: http?.url?.path ?? requestedPath,
+            thpLong: http?.value(forHTTPHeaderField: "x-thp-long")?.trimmingCharacters(in: .whitespaces) == "1"
         )
     }
 
@@ -1793,3 +1824,29 @@ enum DebugNet {
     }
 }
 #endif
+
+/// Bản 26 F3: số request đang chờ máy chủ tính kỳ dài; khác 0 thì app hiện dải "Kỳ dài đang tính, khoảng 2 đến 4 phút".
+@MainActor @Observable final class KyDai {
+    static let shared = KyDai()
+    private(set) var dangCho = 0
+    func bat() { dangCho += 1 }
+    func xong() { dangCho = max(0, dangCho - 1) }
+
+    struct DangTinh: Error {}
+    nonisolated static let choToiDa: TimeInterval = 300
+    nonisolated static let nghi: Double = 3
+    nonisolated static let cauCho = "Kỳ dài đang tính, khoảng 2 đến 4 phút"
+    nonisolated static let cauHetGio = "Kỳ dài đang tính, thử lại sau 1 đến 2 phút."
+    /// 202 kèm `x-thp-long: 1` hoặc thân có `longJob`; hoặc 409 với câu "Kỳ dài đang tính".
+    nonisolated static func laDangTinh(status: Int, thpLong: Bool, data: Data) -> Bool {
+        switch status {
+        case 202:
+            if thpLong { return true }
+            return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["longJob"] != nil
+        case 409:
+            return API.loiMayChu(data)?.localizedCaseInsensitiveContains("kỳ dài đang tính") == true
+        default:
+            return false
+        }
+    }
+}

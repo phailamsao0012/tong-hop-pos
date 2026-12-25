@@ -71,6 +71,11 @@ struct MegatechApp: App {
                 .blur(radius: cover ? 22 : 0)
                 .allowsHitTesting(!cover)
                 .accessibilityHidden(cover)
+                // Bản 26 F3: kỳ dài máy chủ đang tính (202/409): dải chờ thay cho khung lỗi.
+                if signedIn, KyDai.shared.dangCho > 0 && !cover {
+                    KyDaiDai().frame(maxHeight: .infinity, alignment: .top).zIndex(1)
+                        .transition(.opacity).allowsHitTesting(false)
+                }
                 // Sheet duyệt luôn nằm trong cây giao diện (kể cả khi Face ID làm app tạm "inactive") để không mất số đã chọn.
                 if signedIn, let item = approvals.current {
                     ApprovalSheet(item: item).id(item.id)
@@ -319,5 +324,21 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
         if SessionStore.hasSession { await API.logout() } else { API.purgeLocal() }
         BoNhoTheXanh.xoa()
         SessionStore.lastEmail = nil; notice = nil; state = .signedOut
+    }
+}
+
+/// Bản 26 F3: dải nhỏ ở đầu màn khi máy chủ đang tính kỳ dài.
+struct KyDaiDai: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(KyDai.cauCho).coChu(14, .semibold).foregroundStyle(Palette.ink)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(Palette.card, in: .capsule)
+        .overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
     }
 }

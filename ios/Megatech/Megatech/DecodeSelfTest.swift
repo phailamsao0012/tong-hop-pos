@@ -1405,6 +1405,17 @@ enum DecodeSelfTest {
             r.check("B26_F1_KPI_TRUNG_MA", kpi["nv1"] == 10 && kpi.count == 2)
         }
 
+        // Bản 26 F3: kỳ dài máy chủ đang tính: 202 + x-thp-long, 202 + longJob, 409 "Kỳ dài đang tính"; mã khác thì không.
+        do {
+            let longJob = Data("{\"longJob\":{\"id\":\"j1\"}}".utf8), rong = Data("{}".utf8)
+            let c409 = Data("{\"error\":\"Kỳ dài đang tính, thử lại sau 1 đến 2 phút.\"}".utf8)
+            r.check("B26_F3_202_DAU", KyDai.laDangTinh(status: 202, thpLong: true, data: rong))
+            r.check("B26_F3_202_LONGJOB", KyDai.laDangTinh(status: 202, thpLong: false, data: longJob))
+            r.check("B26_F3_409", KyDai.laDangTinh(status: 409, thpLong: false, data: c409))
+            r.check("B26_F3_KHAC", !KyDai.laDangTinh(status: 202, thpLong: false, data: rong) && !KyDai.laDangTinh(status: 409, thpLong: false, data: rong)
+                    && !KyDai.laDangTinh(status: 200, thpLong: true, data: longJob))
+        }
+
         // Build 21 T10: tab đã lưu của bản cũ (kể cả giá trị lạ) mở lên không lỗi; Sale / MKT lưu được.
         do {
             let saved = UserDefaults.standard.string(forKey: NavMemory.tabKey)
