@@ -280,76 +280,16 @@ struct ScopeFilterPill: View {
             .onChange(of: DebugTap.shared.tick) { _, _ in
                 if DebugTap.shared.target == "team-mo" && teamAllowed { teamOpen = true }
             }
+            // Lượt chụp ảnh (số ảo): MEGATECH_DBG_LOC=1 mở tấm Bộ lọc của trang sau 1,5 giây.
+            .task {
+                guard ProcessInfo.processInfo.environment["MEGATECH_DBG_LOC"] == "1", !DebugLoc.daMo else { return }
+                try? await Task.sleep(for: .milliseconds(1500))
+                if !DebugLoc.daMo { DebugLoc.daMo = true; open = true }
+            }
             #endif
     }
 }
 
-/// Bảng lọc: dòng phạm vi đầy đủ (kỳ, ngày, POS) rồi từng mục chọn bằng 1 chạm.
-struct ScopeFilterSheet: View {
-    @Binding var period: Period
-    let periodOptions: [Period]
-    var pos: Binding<String>?
-    var product: Binding<String>?
-    var team: Bool
-    var fixedPos: String? = nil
-    var fixedProduct: String? = nil
-    @Environment(AuthModel.self) private var auth: AuthModel?
-    @State private var custom = false
-    private var granted: Int {
-        guard let me = auth?.me, me.role != "owner" else { return 0 }
-        return me.posIds?.count ?? 0
-    }
-    private var scope: String {
-        ScopeText.text(period: period, pos: pos?.wrappedValue ?? fixedPos, product: product?.wrappedValue ?? fixedProduct ?? "all", granted: granted)
-    }
-    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: MT.cellGap) {
-            Text(title).mtFont(.cardHeader).foregroundStyle(Palette.ink)
-            content()
-        }
-    }
-    private var periodChips: some View {
-        let other = !periodOptions.contains(period)
-        return MTFlowLayout(spacing: MT.cellGap) {
-            ForEach(periodOptions) { p in QuickChip(label: p.title, on: period == p) { period = p } }
-            QuickChip(label: other ? period.title : "Khác…", on: other) { custom = true }
-        }
-    }
-    private func posChips(_ binding: Binding<String>) -> some View {
-        MTFlowLayout(spacing: MT.cellGap) {
-            QuickChip(label: "Mọi POS", on: binding.wrappedValue.isEmpty) { binding.wrappedValue = "" }
-            ForEach(PosBreakdown.order, id: \.self) { id in
-                QuickChip(label: PosBreakdown.short[id] ?? id, on: binding.wrappedValue == id) { binding.wrappedValue = id }
-                    .accessibilityLabel(PosBreakdown.names[id] ?? id)
-            }
-        }
-    }
-    private func productChips(_ binding: Binding<String>) -> some View {
-        MTFlowLayout(spacing: MT.cellGap) {
-            ForEach([(NhomDon.tatCa, NhomDon.ten(NhomDon.tatCa))] + NhomDon.nhom(pos: pos?.wrappedValue ?? fixedPos ?? "").map { ($0, NhomDon.ten($0)) }, id: \.0) { key, name in
-                QuickChip(label: name, on: binding.wrappedValue == key) { binding.wrappedValue = key }
-            }
-        }
-    }
-    var body: some View {
-        MTFilterSheet(title: "Bộ lọc") {
-            VStack(alignment: .leading, spacing: MT.cardGap + 4) {
-                ScopeStrip(text: "Đang xem: " + scope)
-                section("Kỳ") { periodChips }
-                if let pos { section("POS") { posChips(pos) } }
-                if let product, NhomDon.coChon(pos: pos?.wrappedValue ?? fixedPos ?? "") { section("Nhóm đơn") { productChips(product) } }
-                if team { section("Team") { HStack { HrTeamChip(); Spacer() } } }
-            }
-            .sensoryFeedback(.selection, trigger: scope)
-            .onChange(of: pos?.wrappedValue ?? "") { _, p in
-                // Bản 26 F13: cửa hàng mới không có nhóm đang chọn thì về "Tất cả sản phẩm".
-                if let product { let c = NhomDon.chuan(product.wrappedValue, pos: p); if c != product.wrappedValue { product.wrappedValue = c } }
-            }
-        }
-        .sheet(isPresented: $custom) {
-            MTFilterSheet(title: "Khoảng tuỳ chọn", existingNavigation: true) {
-                CustomRangeSheet(initial: period.range) { period = .custom($0, $1) }
-            }
-        }
-    }
-}
+#if DEBUG
+@MainActor enum DebugLoc { static var daMo = false }
+#endif
