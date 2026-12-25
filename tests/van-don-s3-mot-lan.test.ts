@@ -41,8 +41,12 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
     const b = await buildVanDonS3Bundle(spy, posIds, today, monthStart, start, end);
     assert.deepEqual(plain(b.monthCarriers), plain(await vanDonCarriers(posIds, monthStart, today, undefined, db)));
     assert.deepEqual(plain(b.periodCarriers), plain(await vanDonCarriers(posIds, start, end, undefined, db)));
-    assert.deepEqual(plain(b.monthByDay), plain(await loadVanDonDailyMatrix(db, posIds, monthStart, today)));
-    assert.deepEqual(plain(b.periodByDay), plain(await loadVanDonDailyMatrix(db, posIds, start, end)));
+    // Số từng ngày như cách cũ; chỉ tên ô J&T và dạng { rows, total } là theo đúng kiểu app đọc (25/12/2026).
+    for (const [moi, s, e, hang] of [[b.monthByDay, monthStart, today, b.monthCarriers], [b.periodByDay, start, end, b.periodCarriers]] as const) {
+      assert.deepEqual(plain(moi.rows), plain(await loadVanDonDailyMatrix(db, posIds, s, e)).map(({ jt, ...r }) => ({ ...r, jnt: jt })));
+      assert.deepEqual([moi.total.total, moi.total.net], [hang.total.orders, hang.total.net], 'dòng Tổng của bảng theo ngày bằng tổng bảng theo hãng');
+      for (const o of ['vtp', 'spx', 'jnt', 'ghn', 'ghtk', 'other', 'total', 'net'] as const) assert.equal(moi.rows.reduce((t, r) => t + r[o], 0), moi.total[o], o);
+    }
     assert.deepEqual(plain(b.otherPartners).sort(byName), plain(await loadRawOtherPartners(db, posIds, start, end)).sort(byName));
     return b;
   };

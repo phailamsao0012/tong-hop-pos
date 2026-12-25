@@ -92,6 +92,9 @@ void test('cảm xúc, thu hồi 24 giờ, ghim tối đa 3, tìm không dấu',
   assert.deepEqual(kho.react(ids[0], 'u2', '👍').reactions, { '👍': ['u2'] });
   assert.deepEqual(kho.react(ids[0], 'u2', '❤️').reactions, { '❤️': ['u2'] });
   assert.deepEqual(kho.react(ids[0], 'u2', '').reactions, {});
+  // 😆 và 😠: thanh cảm xúc của các bản app đã cài.
+  for (const e of ['😆', '😠']) assert.deepEqual(kho.react(ids[0], 'u2', e).reactions, { [e]: ['u2'] });
+  kho.react(ids[0], 'u2', '');
   assert.equal(status(() => kho.react(ids[0], 'u2', '🍕')), 400);
   assert.deepEqual(kho.search('u3', 'thuc an').map((m) => m.id), [ids[0]]);
   assert.deepEqual(kho.search('u3', 'cho').map((m) => m.id), [ids[3]]);
@@ -107,6 +110,36 @@ void test('cảm xúc, thu hồi 24 giờ, ghim tối đa 3, tìm không dấu',
   assert.equal(kho.room(g, 'u1').pinnedMessages.length, 2);
   tick(25 * 3600_000);
   assert.equal(status(() => kho.recall(ids[1], 'u1')), 403);
+});
+
+void test('chuyển tiếp tệp người khác gửi: xem được thì gửi tiếp được, người nhận tải được; không xem được, đã thu hồi, chờ kiểm, bị chặn thì không', () => {
+  const { kho } = setup();
+  const tep = (id: string, owner: string, mime: string, sha: string, scan: 'ok' | 'nghi' | 'xau' = 'ok') => { kho.addFile({ id, owner, kind: mime.startsWith('image/') ? 'anh' : 'tep', name: `${id}.bin`, mime, size: 10, path: `/tep/${id}`, thumbPath: null }); kho.setScan(id, sha, scan, null); };
+  const r12 = kho.openDirect('u1', 'u2'), r23 = kho.openDirect('u2', 'u3');
+  let n = 0;
+  const gui = (room: string, uid: string, fileId: string) => kho.postMessage(room, uid, { clientId: `t${++n}`, fileId }).message;
+  tep('f-bang', 'u1', 'application/pdf', 'a1'); tep('f-anh', 'u1', 'image/jpeg', 'a2'); tep('f-cho', 'u1', 'image/jpeg', 'a3', 'nghi'); tep('f-xau', 'u1', 'image/jpeg', 'a4', 'xau');
+  // Chưa ai gửi tệp này cho u2: biết mã tệp cũng không gửi được.
+  assert.equal(status(() => gui(r23, 'u2', 'f-bang')), 400);
+  gui(r12, 'u1', 'f-bang'); const anh = gui(r12, 'u1', 'f-anh');
+  assert.equal(kho.fileFor('f-anh', 'u3'), null);
+  const chuyen = gui(r23, 'u2', 'f-anh');
+  assert.deepEqual([chuyen.from.uid, chuyen.file?.fileId, chuyen.moderation], ['u2', 'f-anh', undefined]);
+  assert.equal(gui(r23, 'u2', 'f-bang').file?.name, 'f-bang.bin');
+  assert.equal((kho.fileFor('f-anh', 'u3') as { id: string }).id, 'f-anh', 'người nhận tin chuyển tiếp tải được');
+  assert.equal(kho.fileFor('f-anh', 'u4'), null, 'người ngoài phòng vẫn không');
+  // Người thứ ba chuyển tiếp nữa cũng được.
+  assert.equal(gui(kho.openDirect('u3', 'u4'), 'u3', 'f-anh').file?.fileId, 'f-anh');
+  // Ảnh đang chờ kiểm và ảnh bị chặn.
+  assert.equal(gui(r12, 'u1', 'f-cho').moderation, 'cho-kiem'); assert.equal(status(() => gui(r23, 'u2', 'f-cho')), 400);
+  assert.equal(gui(r12, 'u1', 'f-xau').moderation, 'chan'); assert.equal(status(() => gui(r23, 'u2', 'f-xau')), 400);
+  // Người gửi gốc thu hồi, và không còn tin nào khác: hết chuyển tiếp được.
+  tep('f-thu', 'u1', 'application/pdf', 'a5'); const thu = gui(r12, 'u1', 'f-thu'); kho.recall(thu.id, 'u1'); assert.equal(status(() => gui(r23, 'u2', 'f-thu')), 400);
+  // Thu hồi ảnh gốc không làm mất tin đã chuyển tiếp.
+  kho.recall(anh.id, 'u1'); assert.equal((kho.fileFor('f-anh', 'u3') as { id: string }).id, 'f-anh');
+  // Khoá gửi ảnh thì chuyển tiếp ảnh cũng bị khoá, tệp thường thì không.
+  for (let i = 0; i < 3; i++) kho.strike('u2');
+  assert.equal(status(() => gui(r23, 'u2', 'f-anh')), 403); assert.equal(gui(r23, 'u2', 'f-bang').file?.fileId, 'f-bang');
 });
 
 void test('nhóm theo team: tự tạo, đổi thành viên + trưởng nhóm, không tự rời', () => {

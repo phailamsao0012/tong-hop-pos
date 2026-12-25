@@ -117,4 +117,6 @@ export async function audit(e: AuditInput) {
 
 /** Route tự mô tả thao tác cho nhật ký: worker đọc header này thay cho tóm tắt tự động. */
 export const AUDIT_HEADER = 'x-audit';
+/** Kết quả thật để ghi nhật ký khi câu trả lời phải là 200 (app iPhone coi 403 là cả trang bị khoá). */
+export const AUDIT_STATUS_HEADER = 'x-audit-status';
 export const auditHeaders = (summary: string, action?: string) => ({ [AUDIT_HEADER]: encodeURIComponent(action ? `${action}|${summary}` : summary) });

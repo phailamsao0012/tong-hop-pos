@@ -11,7 +11,7 @@ import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { sessionGate } from '@/lib/auth/mfa-gate';
 import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
-import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
+import { AUDIT_HEADER, AUDIT_STATUS_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
 import { maybeNightlyHr } from '@/lib/teams/hr-sync';
 import { COUNTED_STAFF_KEY, usingHrTeams } from '@/lib/teams/team';
@@ -25,7 +25,8 @@ import { checkScheduler } from '@/lib/bot/watch';
 import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
-import { isLongPending } from '@/lib/ops/long-response';
+import { choKyDaiChoApp, isLongPending } from '@/lib/ops/long-response';
+import { laAppIos } from '@/lib/shared/app-ios';
 import { readDataVersion } from '@/lib/ops/data-version';
 import { onPc } from '@/lib/shared/pc-runtime';
 
@@ -441,7 +442,9 @@ export default {
       if (r.url.toString() !== request.url) scoped = new Request(r.url.toString(), request);
     }
     try {
-      const upstream = await cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
+      const goi = () => cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
+      const dau = await goi();
+      const upstream = request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau;
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {
@@ -452,7 +455,7 @@ export default {
         const declared = response.headers.get(AUDIT_HEADER);
         let action = auditKind.action, detail = request.method === 'GET' ? auditBody : summarizeBody(auditBody);
         if (declared) { const d = decodeURIComponent(declared); const i = d.indexOf('|'); if (i > 0) { action = d.slice(0, i); detail = d.slice(i + 1); } else detail = d; }
-        ctx.waitUntil(audit({ action, target: auditKind.target, userId: auditUser.userId, email: auditUser.email, name: auditUser.actingAs ? `${auditUser.displayName} (do ${auditUser.actingAs.ownerName} xem như)` : auditUser.displayName, detail, status: response.status, request }));
+        ctx.waitUntil(audit({ action, target: auditKind.target, userId: auditUser.userId, email: auditUser.email, name: auditUser.actingAs ? `${auditUser.displayName} (do ${auditUser.actingAs.ownerName} xem như)` : auditUser.displayName, detail, status: Number(response.headers.get(AUDIT_STATUS_HEADER)) || response.status, request }));
       }
       return response;
     } finally {

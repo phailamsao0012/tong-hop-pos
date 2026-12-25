@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { STATUS_LABELS, type CandidateRow } from '@/lib/teams/recruit';
+import { STATUS_LABELS, type CandidateRow, type Change } from '@/lib/teams/recruit';
 import { telegramFileUrl } from '@/lib/bot/telegram';
 
 // Tuyển dụng: trang đã chuyển sang web nhân sự, web nhân sự gọi các hàm này qua /api/hr/recruit (bí mật dùng chung).
@@ -16,7 +16,7 @@ export async function recruitGet(request: Request) {
       db.prepare('SELECT drive_file_id, name, mime, size, telegram_file_id, sent_at, updated_at FROM recruit_cv WHERE candidate_id=?').bind(id).first<{ drive_file_id: string; name: string; mime: string; size: number; telegram_file_id: string | null; sent_at: string | null; updated_at: string }>(),
     ]);
     if (!c) return Response.json({ error: 'Không có ứng viên này.' }, { status: 404 });
-    return Response.json({ candidate: pack(c), events: events.results.map((e) => ({ id: e.id, kind: e.kind, changes: JSON.parse(e.changes_json || '[]'), createdAt: e.created_at, notifiedAt: e.notified_at })), cv: cv ? { name: cv.name, mime: cv.mime, size: cv.size, viewable: !!cv.telegram_file_id, updatedAt: cv.updated_at } : null }, { headers: { 'Cache-Control': 'private, no-store' } });
+    return Response.json({ candidate: pack(c), events: events.results.map((e) => ({ id: e.id, kind: e.kind, changes: (JSON.parse(e.changes_json || '[]') as Change[]).map((c) => ({ ...c, field: c.col })), createdAt: e.created_at, notifiedAt: e.notified_at })), cv: cv ? { name: cv.name, mime: cv.mime, size: cv.size, viewable: !!cv.telegram_file_id, updatedAt: cv.updated_at } : null }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
   const includeDeleted = p.get('deleted') === '1';
   const [rows, sources, cvs] = await Promise.all([

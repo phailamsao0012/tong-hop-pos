@@ -17,7 +17,7 @@ import { listStaffSettings } from '@/lib/teams/staff-settings';
 // Ca đêm 0h–8h thêm theo ý sếp (anh Vũ 07/11/2026).
 // Từ 03/12/2026 (anh Vũ, plan 2026-12-03-chot-nong-ngay-tao): số nhận, số chốt, theo giờ, đơn nhận trong ca đều theo NGÀY TẠO ĐƠN
 // (đơn tạo trong khung, đã có người bán); đơn cũ chia lại trong khung không tính. "Xác nhận mới nhất" vẫn theo giờ xác nhận.
-const SHIFTS: Record<string, [number, number]> = { night: [0, 8], morning: [8, 12], afternoon: [12, 17], evening: [17, 22], day: [0, 24], personal: [0, 24] };
+export const SHIFTS: Record<string, [number, number]> = { night: [0, 8], morning: [8, 12], afternoon: [12, 17], evening: [17, 22], day: [0, 24], personal: [0, 24] };
 const utcAt = (date: string, hour: number) => new Date(Date.parse(`${date}T00:00:00+07:00`) + hour * 3600000).toISOString().slice(0, 19);
 const NET = 'COALESCE(net_total,COALESCE(current_total,0)-COALESCE(total_discount,0))';
 

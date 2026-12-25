@@ -76,6 +76,39 @@ void test('Mục 1 sau khi thống nhất: hai trang cùng kỳ trước', async
   } finally { done(); }
 });
 
+void test('Doanh thu công ty trên app iPhone: prevCutoff là có/không, mọi số bắt buộc đều có', async () => {
+  // App bản 21–25 khai (ios/Megatech/Megatech/Metrics.swift): prevCutoff là Bool?, số tiền và số đơn là Double bắt buộc.
+  // Sai kiểu một ô là app bỏ cả kết quả, nên bài này khoá đúng kiểu của từng ô.
+  const text = (v: unknown, name: string) => assert.equal(typeof v, 'string', `${name} phải là chữ`);
+  const block = (b: Record<string, unknown>, name: string) => {
+    for (const k of ['orders', 'sales', 'revenue', 'quantity']) assert.ok(typeof b[k] === 'number' && Number.isFinite(b[k]), `${name}.${k} phải là số`);
+    assert.ok(b.profit === null || typeof b.profit === 'number', `${name}.profit là số hoặc trống`);
+  };
+  const part = (p: Record<string, Record<string, unknown>>, name: string) => {
+    for (const k of ['total', 'online', 'counter']) block(p[k], `${name}.${k}`);
+    for (const k of ['orders', 'revenue', 'quantity']) assert.equal(typeof p.returned[k], 'number', `${name}.returned.${k} phải là số`);
+  };
+  try {
+    await day1();
+    for (const [q, cut, time] of [
+      [{ start: TODAY, end: TODAY }, true, '12:00'],
+      [{ start: MONTH_START, end: TODAY }, true, '12:00'],
+      [{ start: '2026-11-04', end: '2026-11-04' }, false, null],
+    ] as const) {
+      const ref = await get(pancakeRefGET, '/api/reports/pancake-ref', q);
+      assert.equal(ref.prevCutoff, cut, `prevCutoff của kỳ ${q.start}..${q.end}`);
+      assert.equal(ref.prevCutoffTime, time);
+      for (const k of ['start', 'end', 'prevStart', 'prevEnd']) text(ref[k], k);
+      for (const k of ['current', 'previous']) for (const p of ref[k] as Record<string, unknown>[]) {
+        text(p.posId, 'posId'); text(p.source, 'source');
+        assert.ok(p.error === undefined || p.error === null || typeof p.error === 'string');
+        part(p.web as never, 'web');
+        if (p.pancake) part(p.pancake as never, 'pancake');
+      }
+    }
+  } finally { done(); }
+});
+
 // ---- Mục 2a: CSKH theo người bán hay người chăm sóc ----
 // Đơn do người bán thuộc Sale lên, người chăm sóc thuộc CSKH.
 const careWorld = async () => world([SALE, CSKH], [

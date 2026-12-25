@@ -10,7 +10,8 @@ import { chonMuc, theCua, type BaoCao } from '../../lib/chat/the-bao-cao';
 import { docBaoCao } from './the-bao-cao';
 
 export const RULES_VERSION = '2026-12-12';
-export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡'] as const;
+/** Sáu cảm xúc của máy chủ, thêm 😆 và 😠 mà các bản app iPhone đã cài đang gửi (25/12/2026: trước đó thả hai cái này luôn báo lỗi). */
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '😡', '😆', '😠'] as const;
 export const MAX_TEXT = 4000;
 export const PAGE = 50;
 export const MAX_PINS = 3;
@@ -532,12 +533,16 @@ export class Kho {
     }
     let moderation: 'cho-kiem' | 'chan' | null = null;
     if (fileId) {
-      const f = this.get<{ owner_uid: string; used: number; mime: string; scan: string | null }>('SELECT owner_uid,used,mime,scan FROM files WHERE id=?', fileId);
-      if (!f || f.owner_uid !== uid) throw new ChatError(400, 'Tệp không hợp lệ, tải lên lại.');
+      // Tệp mình tải lên, hoặc tệp người khác / bot gửi mà mình đang xem được trong phòng của mình (app bấm "Chuyển tiếp", 25/12/2026).
+      const f = this.fileFor(fileId, uid);
+      if (f === 'cho-kiem') throw new ChatError(400, 'Ảnh đang chờ kiểm, chưa chuyển tiếp được.');
+      if (!f) throw new ChatError(400, 'Tệp không hợp lệ, tải lên lại.');
       // Ảnh / video (mục 9a): quét lúc tải lên; xấu → chặn, không chắc hoặc chưa quét được → chờ chủ hệ thống kiểm.
       if (isVisual(f.mime)) {
         if (me?.image_locked) throw new ChatError(403, 'Tài khoản đang bị khoá gửi ảnh, liên hệ quản trị.');
-        moderation = f.scan === 'ok' ? null : f.scan === 'xau' ? 'chan' : 'cho-kiem';
+        if (f.owner_uid === uid) moderation = f.scan === 'ok' ? null : f.scan === 'xau' ? 'chan' : 'cho-kiem';
+        // Ảnh của người khác chỉ tới được đây khi có tin đã qua kiểm; đã vào danh sách chặn thì thôi, không tính lỗi cho người chuyển tiếp.
+        else if (f.sha256 && this.hashBlocked(f.sha256)) throw new ChatError(400, 'Ảnh đã bị chặn, không chuyển tiếp được.');
       }
     }
     const replyTo = typeof input.replyTo === 'string' && input.replyTo ? input.replyTo : null;

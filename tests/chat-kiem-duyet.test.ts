@@ -91,6 +91,10 @@ void test('máy chủ: ảnh qua máy quét giả (1 luồng), chờ kiểm 423,
     assert.equal(blocked.moderation, 'chan');
     assert.equal((await fetch(`${base}/tep/${ups[1].data!.fileId}`, { headers: { Authorization: `Bearer ${tk.u2}` } })).status, 423);
     assert.equal((await fetch(`${base}/tep/${ups[0].data!.fileId}`, { headers: { Authorization: `Bearer ${tk.u2}` } })).status, 200);
+    // Người nhận chuyển tiếp ảnh sạch thì được, không phải quét lại; ảnh chờ kiểm thì chưa.
+    const tiep = await call('u2', `/api/phong/${room}/tin`, { clientId: 'tiep', fileId: ups[0].data!.fileId });
+    assert.equal(tiep.status, 200); assert.equal((tiep.data as unknown as { moderation?: string }).moderation, undefined);
+    assert.equal((await call('u2', `/api/phong/${room}/tin`, { clientId: 'tiep-cho', fileId: ups[1].data!.fileId })).status, 400);
     const again = await up('u1', 'xau', 'chuyen-tiep.jpg');
     assert.equal(again.status, 422);
     assert.equal((await up('u1', 'x', 'game.apk', 'application/vnd.android.package-archive', 'tep')).status, 400);

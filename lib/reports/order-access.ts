@@ -2,6 +2,7 @@
 // Luật cốt lõi: POS luôn là lớp chặn đầu tiên; máy chủ kiểm quyền mỗi lần mở đơn hoặc mở thẻ đơn, không chỉ ẩn trên app.
 import { allowedPos, isOwner, NO_POS, type Access } from '@/lib/auth/access';
 import { phoneRef } from '@/lib/auth/phone-privacy';
+import { maskPhonesIn } from '@/lib/ops/audit';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonOf } from '@/lib/pancake/raw-json';
 import { formatCustomerAuditInfo, resolveCustomerDialAccess } from '@/lib/reports/call-access';
@@ -362,6 +363,13 @@ export async function loadAppOrderDetail(
   const partner = (raw?.partner as { partner_name?: string; extend_code?: string } | null) ?? null;
   const addr = raw?.shipping_address as Record<string, string> | undefined;
   const shopId = (shopsRes.results as { id: string; shop_id: string | null }[]).find((s) => s.id === order.pos_id)?.shop_id ?? null;
+  // SĐT của chính khách viết kiểu lạ, vd. (090) 0000 001 hay 0900,000,001: nhận theo 9 số cuối rồi che, sau đó mới che các số viết kiểu thường.
+  const chin = (order.phone ?? '').replace(/\D/g, '').slice(-9);
+  const cuaKhach = chin.length === 9 ? new RegExp(`(?:\\(?\\+?(?:0{0,2}84|0)\\D{0,3}(?:0\\D{0,3})?)?${chin.split('').join('\\D{0,3}')}(?!\\d)`, 'g') : null;
+  const chu = (v: unknown) => {
+    if (typeof v !== 'string' || !v.trim()) return null;
+    return maskPhonesIn(cuaKhach ? v.trim().replace(cuaKhach, `•••${chin.slice(-3)}`) : v.trim());
+  };
   const calls = await relatedCallsIfAvailable(db, order.pos_id, order.phone, order.source_order_id);
   const ref = order.phone ? await phoneRef(order.pos_id, order.phone).catch(() => null) : null;
 
@@ -375,7 +383,7 @@ export async function loadAppOrderDetail(
       posId: order.pos_id,
       posName: POS.find((p) => p.id === order.pos_id)?.name ?? order.pos_id,
       shopId,
-      customer: order.customer_name,
+      customer: chu(order.customer_name),
       customerId: dialAccess.customerId,
       maskedPhone: maskMiddlePhone(order.phone),
       phone: maskMiddlePhone(order.phone),
@@ -391,6 +399,14 @@ export async function loadAppOrderDetail(
       updatedAt: order.updated_at,
       statusCode: order.status_code,
       statusName: ORDER_STATUS[Number(order.status_code)] ?? String(order.status_code ?? '—'),
+      // Bảy ô web có mà app thiếu (25/12/2026; E1 "hiện rõ mọi thứ của đơn", ai mở được đơn theo năm cấp ở canAccessOrder): SĐT lẫn trong tên, địa chỉ vẫn che.
+      subStatus: order.sub_status ?? null,
+      sellerAssignedAt: order.seller_assigned_at ?? null,
+      warehouse: chu((raw?.warehouse_info as { name?: unknown } | null | undefined)?.name),
+      receiver: chu(addr?.full_name),
+      address: chu(addr?.full_address),
+      returnedReason: chu(raw?.returned_reason_name),
+      pancakeUrl: shopId ? `https://pos.pancake.vn/shop/${shopId}/orders?order_id=${order.source_order_id}` : null,
       sellerName: who(order.seller_id ?? order.creator_id),
       creatorName: who(order.creator_id),
       marketerName: who(order.marketer_id) ?? ((raw?.marketer as { name?: string } | null)?.name ?? null),
@@ -414,7 +430,7 @@ export async function loadAppOrderDetail(
       carrierName: partner?.partner_name ?? null,
       trackingLink: (raw?.tracking_link as string | undefined) ?? null,
       province: addr?.province_name ?? null,
-      note: order.note,
+      note: chu(order.note),
       tags: (parse(order.tags_json) as unknown[]) ?? [],
       items: (itemsRes.results as Record<string, string | number | null>[]).map((i) => ({
         name: String(i.name ?? ''),

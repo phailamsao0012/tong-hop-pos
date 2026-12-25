@@ -4,12 +4,14 @@ import { env } from 'cloudflare:workers';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
-import { parseTeam, teamFilter } from '@/lib/teams/team';
+import { mktClosedSql } from '@/lib/reports/mkt-closed';
+import { CLOSED, NET, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
+import { MKT_STAFF, parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
 import { locSql, parseLoc } from '@/lib/shared/loc-filter';
 import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@/lib/reports/van-don';
+import type { DungSo } from '@/lib/pancake/raw-orders-dung-so';
 
 // Đơn nguồn Pancake: danh sách có bộ lọc (POS, ngày tạo, nhóm trạng thái, nhân viên, mã đơn / SĐT).
 // Truy vấn theo chỉ mục (pos_id, created_at); tìm SĐT dùng chỉ mục (pos_id, phone) khi nhập đủ số.
@@ -20,8 +22,9 @@ type RawOrder = {
   carrier_name: string | null; tracking_code: string | null;
 };
 
-/** Một trang đơn nguồn theo bộ lọc đã kiểm (POS, trang, cỡ, khoảng ngày, nhóm trạng thái, người bán, tìm mã / SĐT / tên). */
-export async function rawOrdersPage(params: URLSearchParams, posIds: string[], page: number, size: number, start: string, end: string, group: string, sellerId: string, q: string) {
+/** Một trang đơn nguồn theo bộ lọc đã kiểm (POS, trang, cỡ, khoảng ngày, nhóm trạng thái, người bán, tìm mã / SĐT / tên).
+ *  `so` = cách đếm của con số vừa bấm trong app (dem=, raw-orders-dung-so.ts): thay cột ngày, điều kiện người bán và team. Trang web không gửi nên luôn null. */
+export async function rawOrdersPage(params: URLSearchParams, posIds: string[], page: number, size: number, start: string, end: string, group: string, sellerId: string, q: string, so: DungSo | null = null) {
   const phones = phoneVariants(q);
   // IN nhiều biến thể cộng ORDER BY có thể khiến SQLite chọn chỉ mục ngày và đọc cả POS.
   const source = phones.length ? 'raw_pos_orders INDEXED BY idx_raw_orders_phone' : 'raw_pos_orders';
@@ -31,25 +34,36 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   // Cơ sở thời gian của khoảng ngày: tạo đơn (mặc định), chốt (xác nhận lần đầu) hoặc giao người bán — để app/ web mở đúng
   // danh sách đơn cấu thành một con số (Đơn chốt xếp theo giờ chốt, số nhận theo giờ chia).
   const basisParam = params.get('basis');
-  const basis = basisParam === 'confirmed' ? 'first_confirmed_at' : basisParam === 'assigned' ? 'seller_assigned_at' : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
-  if (basisParam === 'sent') where.push('first_sent_at IS NOT NULL AND status_code<>7');
+  // App iPhone bấm DT New / Doanh thu MKT của một marketer thì gửi mkt=1 (kèm marketerId): ra đúng các đơn tạo ra số đó, cùng điều kiện với
+  // lib/reports/mkt-orders.ts (ngày TẠO đơn, đã xác nhận lần đầu, chỉ trừ mới / chờ / xoá, marketer được tính doanh số). Web không gửi mkt=1.
+  const mkt = params.get('mkt') === '1';
+  const basis = so ? so.cot : mkt && group === 'closed' ? 'created_at' : basisParam === 'confirmed' ? 'first_confirmed_at' : basisParam === 'assigned' ? 'seller_assigned_at' : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
+  if (basisParam === 'sent' && !so) where.push('first_sent_at IS NOT NULL AND status_code<>7');
   if (start) { where.push(`${basis}>=?`); binds.push(vnRangeUtc(start, start).startUtc); }
   if (end) { where.push(`${basis}<?`); binds.push(vnRangeUtc(end, end).endUtc); }
   // Nhóm mở rộng trùng các bậc của trang Vận hành đơn (ngoài STATUS_GROUPS).
   const EXTRA: Record<string, number[]> = { shipped: [2, 3, 16, 4, 5, 15], processing: [1, 8, 9, 11, 12, 13, 20], packing: [8], waiting: [9], justconfirmed: [1], other: [11, 12, 13, 20] };
   // Đơn đi (đã đóng hàng) và kết cục của chúng, đúng cách đếm ô "Đơn đi / Hoàn / Hủy (tháng)" của báo cáo (thẻ báo cáo trong app bấm vào, 22/12/2026).
   const DI: Record<string, string> = { di: PACKED_SQL('raw_pos_orders'), 'di-hoan': `${PACKED_SQL('raw_pos_orders')} AND ${AFTER_PACK_RETURNED_SQL('raw_pos_orders')}`, 'di-huy': AFTER_PACK_CANCELLED_SQL('raw_pos_orders') };
-  if (group === 'closed') where.push(CLOSED);
+  if (group === 'closed') where.push(mkt ? mktClosedSql('') : CLOSED);
   else if (Object.hasOwn(DI, group)) where.push(`status_code NOT IN (0,17,7) AND ${DI[group]}`);
   else if (Object.hasOwn(EXTRA, group)) where.push(`status_code IN (${EXTRA[group].join(',')})`);
   else if (group === 'unconfirmed') where.push("first_confirmed_at IS NULL AND status_code NOT IN (0,17,6,7)");
   else if (group === 'limited') where.push(`(history_limited=1 OR NOT ${hasRawJsonOf('raw_pos_orders')})`);
   else if (Object.hasOwn(STATUS_GROUPS, group)) where.push(`status_code IN (${STATUS_GROUPS[group as GroupKey].join(',')})`);
-  if (sellerId) { where.push('seller_id=?'); binds.push(sellerId); }
+  if (so) { where.push(...so.where); binds.push(...so.binds); }
+  else if (sellerId) { where.push('seller_id=?'); binds.push(sellerId); }
+  if (mkt) {
+    where.push(`${marketerValue('raw_pos_orders')} IS NOT NULL AND marketer_id IN ${MKT_STAFF}`);
+    const marketerId = (params.get('marketerId') ?? '').trim().slice(0, 100);
+    if (marketerId) { where.push(`${marketerValue('raw_pos_orders')}=?`); binds.push(marketerId); }
+    // DT New là đơn Sale chốt. Tài khoản chỉ xem CSKH bị đổi team về CSKH: không đơn nào vừa trong phạm vi vừa thuộc số này, trả rỗng thay vì đơn CSKH.
+    if (group === 'closed' && parseTeam(params.get('team')) === 'cskh') where.push('1=0');
+  }
   // Giờ (VN) trên cột cơ sở thời gian: cột theo giờ của Điều hành trong ca mở đúng các đơn trong giờ đó.
   const hour = params.get('hour') ?? '';
   if (/^\d{1,2}$/.test(hour) && Number(hour) < 24) { where.push(`CAST(strftime('%H', datetime(${basis}, '+7 hours')) AS INTEGER)=?`); binds.push(Number(hour)); }
-  { const tf = teamFilter('seller_id', parseTeam(params.get('team'))); if (tf) where.push(tf.slice(5)); }
+  if (!so) { const tf = teamFilter('seller_id', parseTeam(params.get('team'))); if (tf) where.push(tf.slice(5)); }
   if (q) {
     const keys = orderKeys(q, posIds);
     if (phones.length) { where.push(`phone IN (${phones.map(() => '?').join(',')})`); binds.push(...phones); }
@@ -71,8 +85,13 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
     ? `COALESCE(json_extract(${rjExpr},'$.partner.partner_name'), json_extract(${rjExpr},'$.partner_name'), json_extract(${rjExpr},'$.partner.name')) AS carrier_name,
       json_extract(${rjExpr},'$.partner.extend_code') AS tracking_code`
     : 'NULL AS carrier_name, NULL AS tracking_code';
-  const orderCol = basisParam === 'sent' ? 'first_sent_at' : 'created_at';
-  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,net_total,first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
+  const orderCol = so ? so.cot : basisParam === 'sent' ? 'first_sent_at' : 'created_at';
+  // Dòng tổng ở đầu danh sách trong app (only=total): đếm trên đúng câu lọc của danh sách, để người xem đối chiếu ngay với con số vừa bấm.
+  if (so && params.get('only') === 'total') {
+    const t = await env.DB.prepare(`SELECT COUNT(*) AS orders, ${so.demSdt} AS phones, COALESCE(SUM(${NET}),0) AS net FROM ${source} WHERE ${whereSql}`).bind(...binds).first<{ orders: number; phones: number; net: number }>();
+    return { marketers: [], page, size, hasMore: false, orders: [], note: '', total: { orders: Number(t?.orders ?? 0), phones: Number(t?.phones ?? 0), net: Number(t?.net ?? 0) } };
+  }
+  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,${so ? `${NET} AS net_total` : 'net_total'},first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
       ${carrierSelect}
     FROM ${source} WHERE ${whereSql} ORDER BY ${orderCol} DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
   const names = await env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
