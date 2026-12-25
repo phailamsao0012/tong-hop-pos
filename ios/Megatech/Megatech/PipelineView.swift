@@ -212,7 +212,7 @@ struct PipelineView: View {
                 ForEach(Array(stages.enumerated()), id: \.element.id) { i, st in
                     let val = values[i]
                     let barHeight = max(6, 76 * CGFloat(val / maxV))
-                    NavigationLink(value: Route.orders(st.ma.map { theoMa($0, st.label) } ?? q(st.group, st.label, basis: st.group == "new" ? "created" : nil))) {
+                    DonLink(value: Route.orders(st.ma.map { theoMa($0, st.label) } ?? q(st.group, st.label, basis: st.group == "new" ? "created" : nil))) {
                         VStack(spacing: 6) {
                             Text(Fmt.int(val))
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -295,7 +295,7 @@ struct PipelineView: View {
                 .padding(.top, 2)
 
             // Bản 27: đơn chờ gọi xác nhận là mã 17: số = total["pending"], danh sách loc 17 theo ngày tạo.
-            NavigationLink(value: Route.orders(q("", "Đơn chờ xác nhận", basis: "created").hanhTrinh(["17"]))) {
+            DonLink(value: Route.orders(q("", "Đơn chờ xác nhận", basis: "created").hanhTrinh(["17"]))) {
                 MTDrilldownRow(
                     icon: "clock.badge.exclamationmark",
                     title: "Đơn mới chờ xác nhận ngay",
@@ -306,7 +306,7 @@ struct PipelineView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(donChotVanHanh)) {
+            DonLink(value: Route.orders(donChotVanHanh)) {
                 MTDrilldownRow(
                     icon: "checkmark.seal.fill",
                     title: "Đơn đã chốt & Người xác nhận",
@@ -317,7 +317,7 @@ struct PipelineView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(theoMa(["2"], "Đơn đang giao vận"))) {
+            DonLink(value: Route.orders(theoMa(["2"], "Đơn đang giao vận"))) {
                 MTDrilldownRow(
                     icon: "truck.box.fill",
                     title: "Đơn đang giao vận",
@@ -328,7 +328,7 @@ struct PipelineView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(q("returned", "Đơn hoàn / huỷ cần đối soát", basis: activeBasis))) {
+            DonLink(value: Route.orders(q("returned", "Đơn hoàn / huỷ cần đối soát", basis: activeBasis))) {
                 MTDrilldownRow(
                     icon: "arrow.uturn.backward.circle.fill",
                     title: "Đơn hoàn / huỷ cần đối soát",
@@ -377,7 +377,7 @@ struct PipelineView: View {
                                 .font(.system(size: 12.5, weight: .bold))
                                 .foregroundStyle(Palette.ink)
                             Spacer()
-                            NavigationLink(value: Route.orders(searchQuery(t))) {
+                            DonLink(value: Route.orders(searchQuery(t))) {
                                 Text("Xem tất cả kết quả ›")
                                     .font(.system(size: 12.5, weight: .semibold))
                                     .foregroundStyle(Palette.accent)
@@ -395,7 +395,7 @@ struct PipelineView: View {
                         }
 
                         if found.rows.count > 8 || found.hasMore {
-                            NavigationLink(value: Route.orders(searchQuery(t))) {
+                            DonLink(value: Route.orders(searchQuery(t))) {
                                 HStack(spacing: 4) {
                                     Text("Xem tất cả kết quả ›")
                                         .font(.system(size: 13, weight: .bold))
@@ -414,7 +414,7 @@ struct PipelineView: View {
                         HStack(spacing: 6) {
                             Ico("person.text.rectangle").font(.system(size: 12, weight: .semibold))
                             Text("Tìm trong Hồ sơ khách").font(.system(size: 12, weight: .semibold))
-                            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                            MuiTen().font(.system(size: 9, weight: .bold))
                         }
                         .foregroundStyle(Palette.accent)
                         .padding(.vertical, 4)
@@ -536,7 +536,7 @@ struct AttentionRow: View {
     let icon: String; let tone: Tone; let title: String; let n: Double; let route: Route
     var body: some View {
         NavigationLink(value: route) {
-            HStack(spacing: 8) { MetricIcon(icon, size: 12).foregroundStyle(tone.color).frame(width: 22); Text(title).font(.system(size: 12)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text("\(Fmt.int(n)) đơn").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect)
+            HStack(spacing: 8) { MetricIcon(icon, size: 12).foregroundStyle(tone.color).frame(width: 22); Text(title).font(.system(size: 12)).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text("\(Fmt.int(n)) đơn").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink); MuiTen().font(.system(size: 9, weight: .bold)).foregroundStyle(Color.inkSoft) }.padding(.vertical, 6).contentShape(.rect)
         }.buttonStyle(.bam)
     }
 }

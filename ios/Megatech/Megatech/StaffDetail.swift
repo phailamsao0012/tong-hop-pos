@@ -110,10 +110,10 @@ struct StaffDetailView: View {
                 if missing {
                     Panel {
                         Text(StaffDetailTerms.missing).mtFont(.body).foregroundStyle(Palette.muted)
-                        NavigationLink(value: Route.orders(query.closedOrders)) {
+                        DonLink(value: Route.orders(query.closedOrders)) {
                             HStack(spacing: 4) {
                                 Text(StaffDetailTerms.fallback)
-                                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                                MuiTen().font(.system(size: 11, weight: .bold))
                             }
                             .mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.accent)
                         }
@@ -321,7 +321,7 @@ struct StaffDetailView: View {
                     Text("Đơn #\(o.orderId) · \(o.statusName)").mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink).lineLimit(1)
                     Spacer(minLength: 6)
                     Text(hideMoney ? "••• tr ₫" : Fmt.shortVnd(o.net)).mtFont(.body).fontWeight(.bold).foregroundStyle(Palette.ink)
-                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
+                    MuiTen().font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
                 }
                 Text(line2).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(2)
                 if !o.tags.isEmpty { Text(StaffDetailTerms.tags + o.tags.joined(separator: ", ")).mtFont(.caption).foregroundStyle(Palette.muted) }
@@ -360,8 +360,8 @@ struct StaffDetailView: View {
                         .mtFont(.caption).foregroundStyle(.white.opacity(0.86)).multilineTextAlignment(.trailing)
                 }
             }
-            NavigationLink(value: Route.orders(query.closedOrders)) {
-                HStack(spacing: 4) { Text("Xem đơn chốt (\(number(s?.closedOrders)))"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+            DonLink(value: Route.orders(query.closedOrders)) {
+                HStack(spacing: 4) { Text("Xem đơn chốt (\(number(s?.closedOrders)))"); MuiTen().font(.system(size: 11, weight: .bold)) }
                     .mtFont(.body).fontWeight(.bold).foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .background(Palette.mtBrandPrimary, in: .rect(cornerRadius: MT.rCell))
@@ -370,11 +370,11 @@ struct StaffDetailView: View {
                 if s?.assignedHidden == true {
                     BoardCell(label: StaffDetailTerms.assigned, value: "—", note: StaffDetailTerms.hidden)
                 } else {
-                    NavigationLink(value: Route.orders(query.orders("assigned", title: StaffDetailTerms.assignedOrders))) {
+                    DonLink(value: Route.orders(query.orders("assigned", title: StaffDetailTerms.assignedOrders))) {
                         BoardCell(label: StaffDetailTerms.assigned, value: number(s?.assignedOrders), note: StaffDetailTerms.phones(s?.assignedPhones))
                     }.buttonStyle(.bam)
                 }
-                NavigationLink(value: Route.orders(query.orders("created", title: StaffDetailTerms.created))) {
+                DonLink(value: Route.orders(query.orders("created", title: StaffDetailTerms.created))) {
                     BoardCell(label: StaffDetailTerms.created, value: number(s?.orders), note: StaffDetailTerms.phones(s?.createdPhones))
                 }.buttonStyle(.bam)
             }

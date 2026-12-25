@@ -479,7 +479,7 @@ struct TheXanhChanSo: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { i, st in
                 if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
                 if let r = st.route {
-                    NavigationLink(value: r) { o(st) }.buttonStyle(.bam)
+                    DonLink(value: r) { o(st) }.buttonStyle(.bam)
                 } else { o(st) }
             }
         }

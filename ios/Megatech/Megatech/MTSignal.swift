@@ -448,6 +448,7 @@ struct MTSectorCard: View {
 // MARK: - Hàng Đề Mục Đi Sâu Chuẩn Ngân Hàng / Revolut (Progressive Disclosure Row)
 
 struct MTDrilldownRow: View {
+    @Environment(\.anMuiTen) private var anMuiTen
     let icon: String
     var tint: Color = Palette.mtBrandPrimary
     let title: String
@@ -493,9 +494,11 @@ struct MTDrilldownRow: View {
                     .background(Palette.wash, in: Capsule())
             }
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Palette.muted)
+            if !anMuiTen {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.muted)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

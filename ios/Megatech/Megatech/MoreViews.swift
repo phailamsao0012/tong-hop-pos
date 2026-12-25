@@ -53,7 +53,7 @@ struct RawOrdersView: View {
                     ForEach(rows) { o in
                         NavigationLink(value: Route.order(o.id)) {
                             Panel(padding: 12) {
-                                HStack { Text("#\(o.orderId)").mtFont(.body).foregroundStyle(Color.ink); Tag(text: o.statusName, tone: tone(o.statusCode)); Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft) }
+                                HStack { Text("#\(o.orderId)").mtFont(.body).foregroundStyle(Color.ink); Tag(text: o.statusName, tone: tone(o.statusCode)); Spacer(); MuiTen().mtFont(.caption).foregroundStyle(Color.inkSoft) }
                                 Text(Fmt.dateTime(o.createdAt)).mtFont(.caption).foregroundStyle(Color.inkSoft)
                                 HStack(spacing: 14) {
                                     HStack(spacing: 4) { Ico("person").mtFont(.caption); Text(o.customer ?? (o.phone.map { Fmt.maskedPhone($0) }) ?? "Khách lẻ").lineLimit(1) }
@@ -185,7 +185,7 @@ struct MonthlyView: View {
                         .background(Color.card, in: .rect(cornerRadius: MT.rCell))
                         .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
                     }
-                    Button { offset = max(0, offset - 1) } label: { Image(systemName: "chevron.right").mtFont(.body).foregroundStyle(offset == 0 ? Color.inkSoft : Color.ink).frame(width: 44, height: 44).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.disabled(offset == 0)
+                    Button { offset = max(0, offset - 1) } label: { MuiTen().mtFont(.body).foregroundStyle(offset == 0 ? Color.inkSoft : Color.ink).frame(width: 44, height: 44).background(Color.card, in: .rect(cornerRadius: MT.rCell)).overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder)) }.disabled(offset == 0)
                 }
                 // S10.4: Thêm bộ chọn POS dùng chung toàn app ngay đầu Báo cáo tháng (không còn chỉ khoá cứng "Mọi POS").
                 HStack {
@@ -199,7 +199,7 @@ struct MonthlyView: View {
                         let o = OrderQuery(start: month.0, end: month.1, posIds: posIds, group: g, basis: b, title: ti)
                         return Route.orders(g == "closed" ? o.theoTongQuan() : o) // Bản 26 phần 4: đơn chốt theo ngày tạo
                     }
-                    NavigationLink(value: q("closed", "created", "Đơn chốt")) {
+                    DonLink(value: q("closed", "created", "Đơn chốt")) {
                         MTMetricHeroCard(label: "Tổng doanh thu", value: hideMoney ? "•••" : Fmt.shortMoney(t.closedNet),
                             scope: "\(month.2) · \(posScopeLabel) · Mọi team",
                             comparison: Fmt.delta(t.closedNet, p?.closedNet))
@@ -216,14 +216,14 @@ struct MonthlyView: View {
                         o.locStatus = ["0", "17", "1", "11", "20", "12", "13", "8", "9", "2"]; return .orders(o)
                     }()
                     let pcts = Self.exactPercentages100([dl, pr, rt, cn])
-                    NavigationLink(value: q("", "created", "Đơn tạo")) {
+                    DonLink(value: q("", "created", "Đơn tạo")) {
                         MTStatCell(label: "Tổng đơn hàng", value: Fmt.int(shownTotalOrders > 0 ? shownTotalOrders : t.orders), note: Fmt.delta(t.orders, p?.orders).map { "\($0) so với tháng trước" })
                     }.buttonStyle(MTPressStyle())
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MT.cellGap) {
-                        NavigationLink(value: q("delivered", "created", "Đơn đã giao")) { SmallStat(icon: "truck.box.fill", tint: .good, label: "Đơn đã giao", value: Fmt.int(dl), pct: pcts?[0]) }
-                        NavigationLink(value: dangXuLy) { SmallStat(icon: "clock.fill", tint: .warn, label: "Đơn đang xử lý", value: Fmt.int(pr), pct: pcts?[1]) }
-                        NavigationLink(value: q("returned", "created", "Đơn hoàn")) { SmallStat(icon: "arrow.uturn.backward.circle.fill", tint: Palette.mtRolePurpleInk, label: "Đơn hoàn", value: Fmt.int(rt), pct: pcts?[2]) }
-                        NavigationLink(value: q("cancelled", "created", "Đơn hủy")) { SmallStat(icon: "ic_m_cancelled", tint: .bad, label: "Đơn hủy", value: Fmt.int(cn), pct: pcts?[3]) }
+                        DonLink(value: q("delivered", "created", "Đơn đã giao")) { SmallStat(icon: "truck.box.fill", tint: .good, label: "Đơn đã giao", value: Fmt.int(dl), pct: pcts?[0]) }
+                        DonLink(value: dangXuLy) { SmallStat(icon: "clock.fill", tint: .warn, label: "Đơn đang xử lý", value: Fmt.int(pr), pct: pcts?[1]) }
+                        DonLink(value: q("returned", "created", "Đơn hoàn")) { SmallStat(icon: "arrow.uturn.backward.circle.fill", tint: Palette.mtRolePurpleInk, label: "Đơn hoàn", value: Fmt.int(rt), pct: pcts?[2]) }
+                        DonLink(value: q("cancelled", "created", "Đơn hủy")) { SmallStat(icon: "ic_m_cancelled", tint: .bad, label: "Đơn hủy", value: Fmt.int(cn), pct: pcts?[3]) }
                     }.buttonStyle(.bam)
                     Panel {
                         HStack { Text("Xu hướng doanh thu").mtFont(.cardHeader); Spacer(); HStack(spacing: 10) { HStack(spacing: 3) { Circle().fill(Color.good.opacity(0.35)).frame(width: 7, height: 7); Text(month.3) }; HStack(spacing: 3) { Circle().fill(Color.good).frame(width: 7, height: 7); Text(month.2) } }.mtFont(.caption).foregroundStyle(Color.inkSoft) }
@@ -899,7 +899,7 @@ struct SaleKpiReadView: View {
                         .overlay(RoundedRectangle(cornerRadius: MT.rCell).stroke(Color.mtCardBorder))
                     }
                     Button { if month < maxYM { month = VNDate.shiftMonth(month, 1) } } label: {
-                        Image(systemName: "chevron.right").mtFont(.body)
+                        MuiTen().mtFont(.body)
                             .foregroundStyle(month >= maxYM ? Color.inkSoft : Color.ink)
                             .frame(width: 44, height: 44)
                             .background(Color.card, in: .rect(cornerRadius: MT.rCell))
@@ -916,7 +916,7 @@ struct SaleKpiReadView: View {
                         Text("Chỉ tiêu không phải số thực đạt. Chia và sửa KPI trên web.").mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
                     }
                     if let overview {
-                        NavigationLink(value: orderRoute()) {
+                        DonLink(value: orderRoute()) {
                             MTMetricHeroCard(label: "Doanh thu Sale", value: hideMoney ? "•••" : Fmt.shortMoney(overview.current.total.closedNet),
                                 scope: "Tháng " + Fmt.monthLabel(month) + " · Mọi POS · Sale")
                         }.buttonStyle(MTPressStyle())

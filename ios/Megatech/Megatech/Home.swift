@@ -313,7 +313,7 @@ struct OverviewView: View {
                                     Spacer()
                                     Text(Fmt.int(t.groups[k]?.orders ?? 0)).font(.callout.weight(.bold)).monospacedDigit().foregroundStyle(c)
                                 }
-                                if canList { NavigationLink(value: Route.orders(q(k, "created", title))) { cell }.buttonStyle(.bam) } else { cell }
+                                if canList { DonLink(value: Route.orders(q(k, "created", title))) { cell }.buttonStyle(.bam) } else { cell }
                             }
                         }.padding(.top, 4)
                     }
@@ -494,7 +494,7 @@ struct CenterBlocks: View {
 
             // Xu hướng 30 ngày
             Panel {
-                HStack { Text("Xu hướng 30 ngày").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.overview) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
+                HStack { Text("Xu hướng 30 ngày").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.overview) { HStack(spacing: 2) { Text("Xem chi tiết"); MuiTen().font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                 Text("Doanh thu đơn chốt từng ngày (triệu ₫) · 30 ngày gần nhất, không theo kỳ đã chọn\(filterSuffix)").font(.footnote).foregroundStyle(Color.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 if let s = trend?.current.series, !s.isEmpty {
@@ -520,7 +520,7 @@ struct CenterBlocks: View {
                         }
                         VStack(alignment: .leading, spacing: 5) {
                             ForEach(StatusStrip.items, id: \.0) { k, title, c in
-                                NavigationLink(value: q(k, "created", title)) {
+                                DonLink(value: q(k, "created", title)) {
                                     HStack(spacing: 6) { Circle().fill(c).frame(width: 8, height: 8); Text(title).font(.footnote).foregroundStyle(Color.ink).lineLimit(1); Spacer(); Text(Fmt.int(t.groups[k]?.orders ?? 0)).font(.footnote.weight(.bold)).monospacedDigit(); Text(Fmt.pct0(t.orders > 0 ? (t.groups[k]?.orders ?? 0) / t.orders * 100 : nil)).font(.footnote).foregroundStyle(Color.inkSoft).frame(width: 34, alignment: .trailing) }
                                 }.buttonStyle(.bam)
                             }
@@ -532,12 +532,12 @@ struct CenterBlocks: View {
             if let d = pipeline {
                 let T = d.total, closed = T["closed"]?.orders ?? 0, shipped = T["shipped"]?.orders ?? 0, dl = T["delivered"]?.orders ?? 0
                 Panel {
-                    HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
+                    HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); MuiTen().font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Vận đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Vào Chờ xác nhận → xuất đi → đã nhận · theo giờ vào Chờ xác nhận trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
-                    NavigationLink(value: vd(OrderQuery.maDaChot, "Đơn vào Chờ xác nhận")) { FunnelLine(label: "Đơn vào Chờ xác nhận", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
-                    NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.bam)
-                    NavigationLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.bam)
+                    DonLink(value: vd(OrderQuery.maDaChot, "Đơn vào Chờ xác nhận")) { FunnelLine(label: "Đơn vào Chờ xác nhận", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
+                    DonLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.bam)
+                    DonLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.bam)
                     ViewThatFits(in: .horizontal) {
                         HStack { pipelinePills(T) }
                         VStack(alignment: .leading, spacing: 8) { pipelinePills(T) }
@@ -551,7 +551,7 @@ struct CenterBlocks: View {
                 let top = staff.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) }.prefix(5)
                 let low = staff.sorted { ($0.shownRate ?? 999) < ($1.shownRate ?? 999) }.prefix(5)
                 Panel {
-                    HStack { Text("Nhân viên").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.compare(team: "all")) { HStack(spacing: 2) { Text("So sánh nhân viên"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
+                    HStack { Text("Nhân viên").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.compare(team: "all")) { HStack(spacing: 2) { Text("So sánh nhân viên"); MuiTen().font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     Text("Tỷ lệ chốt (\(MetricPrefs.shared.rateShort)) · từ 10 đơn chia · Sale và CSKH").font(.footnote).foregroundStyle(Color.inkSoft)
                     Segmented(selection: $staffGroup, options: [("top", "TOP 5"), ("low", "Cần hỗ trợ")])
                     EmpRows(rows: staffGroup == "top" ? Array(top) : Array(low), tone: Palette.accent, filters: filters, period: period, hrTeam: applied?.id)
@@ -586,7 +586,7 @@ struct CenterBlocks: View {
             // Khách hàng
             if let c = customers, let g = c.groups, let seg = c.segments {
                 Panel {
-                    HStack { Text("Khách hàng").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("customers")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
+                    HStack { Text("Khách hàng").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("customers")) { HStack(spacing: 2) { Text("Xem chi tiết"); MuiTen().font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Khách hàng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Toàn bộ lịch sử · bấm một ô để mở trang tương ứng").font(.footnote).foregroundStyle(Color.inkSoft)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
@@ -599,7 +599,7 @@ struct CenterBlocks: View {
                     }.buttonStyle(.bam)
                 }
                 Panel {
-                    HStack { Text("Khách lâu chưa mua").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("dormant")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
+                    HStack { Text("Khách lâu chưa mua").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("dormant")) { HStack(spacing: 2) { Text("Xem chi tiết"); MuiTen().font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Khách hàng chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Theo số ngày từ lần mua thành công gần nhất tới hôm nay").font(.footnote).foregroundStyle(Color.inkSoft)
                     let buckets = [("30-45", "30–45 ngày"), ("46-60", "46–60 ngày"), ("61-90", "61–90 ngày"), ("90+", "Trên 90 ngày")]
@@ -645,14 +645,14 @@ struct CenterBlocks: View {
                 }
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MT.cellGap), GridItem(.flexible(), spacing: MT.cellGap)], spacing: MT.cellGap) {
-                NavigationLink(value: q("", "created", "Đơn tạo mới")) {
+                DonLink(value: q("", "created", "Đơn tạo mới")) {
                     BoardCell(label: "Đơn tạo mới (khách)", value: "\(Fmt.int(t.orders)) đơn", note: "\(Fmt.int(t.customers ?? 0)) khách")
                 }
-                NavigationLink(value: q("closed", "created", "Đơn chốt")) {
+                DonLink(value: q("closed", "created", "Đơn chốt")) {
                     BoardCell(label: "Đơn chốt (Tỷ lệ chốt)", value: "\(Fmt.int(t.closedOrders)) đơn", note: "Tỷ lệ chốt \(Fmt.pct(t.shownRate)) · \(t.rateFrac)")
                 }
                 BoardCell(label: "Giá trị TB đơn (AOV)", value: money(t.averageOrder ?? 0), note: "GTTB đơn chốt")
-                NavigationLink(value: q("delivered", "created", "Giao thành công")) {
+                DonLink(value: q("delivered", "created", "Giao thành công")) {
                     BoardCell(label: "Giao thành công", value: money(delivered?.net ?? 0), note: "\(Fmt.int(delivered?.orders ?? 0)) đơn đã giao · theo ngày tạo")
                 }
             }.buttonStyle(.bam)
@@ -679,7 +679,7 @@ struct CenterBlocks: View {
                 HStack {
                     Text("Mục tiêu tháng · POS").mtFont(.cardHeader).foregroundStyle(Palette.ink)
                     Spacer(minLength: 6)
-                    HStack(spacing: 2) { Text("Theo POS"); Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)) }
+                    HStack(spacing: 2) { Text("Theo POS"); MuiTen().font(.system(size: 9, weight: .bold)) }
                         .mtFont(.caption).fontWeight(.semibold).foregroundStyle(Palette.accent)
                 }
                 VStack(alignment: .leading, spacing: 6) {
@@ -723,10 +723,10 @@ struct CenterBlocks: View {
         .heroSurface()
     }
     @ViewBuilder private func pipelinePills(_ total: [String: API.Bucket]) -> some View {
-        NavigationLink(value: vd(["2"], "Đang giao")) { StatusPill(name: "Đang giao \(Fmt.int(total["shipping"]?.orders ?? 0))", code: 2) }
-        NavigationLink(value: q("returned", "confirmed", "Hoàn")) { StatusPill(name: "Hoàn \(Fmt.int(total["returned"]?.orders ?? 0))", code: 4) }
-        NavigationLink(value: vd(["6"], "Hủy")) { StatusPill(name: "Hủy \(Fmt.int(total["cancelled"]?.orders ?? 0))", code: 6) }
-        NavigationLink(value: vd(OrderQuery.maChuaXuat, "Chưa xuất kho")) { StatusPill(name: "Chưa xuất \(Fmt.int(total["processing"]?.orders ?? 0))", code: 0) }
+        DonLink(value: vd(["2"], "Đang giao")) { StatusPill(name: "Đang giao \(Fmt.int(total["shipping"]?.orders ?? 0))", code: 2) }
+        DonLink(value: q("returned", "confirmed", "Hoàn")) { StatusPill(name: "Hoàn \(Fmt.int(total["returned"]?.orders ?? 0))", code: 4) }
+        DonLink(value: vd(["6"], "Hủy")) { StatusPill(name: "Hủy \(Fmt.int(total["cancelled"]?.orders ?? 0))", code: 6) }
+        DonLink(value: vd(OrderQuery.maChuaXuat, "Chưa xuất kho")) { StatusPill(name: "Chưa xuất \(Fmt.int(total["processing"]?.orders ?? 0))", code: 0) }
     }
     private func byDay(_ s: [API.SeriesRow]) -> [(String, Double)] { var m: [String: Double] = [:]; for x in s { m[x.bucket, default: 0] += x.closedNet }; return m.keys.sorted().map { ($0, m[$0]!) } }
     /// Điểm biểu đồ trong kỳ: nhãn "01/11" thay "2026-11-01" (khung 03, 04); khoá không phải ngày thì giữ nguyên.
@@ -865,7 +865,7 @@ struct TodayOverviewMergedSection: View {
             NavigationLink(value: Route.overviewRef) {
                 HStack(spacing: 4) {
                     Text("Đối chiếu số Pancake theo POS")
-                    Image(systemName: "chevron.right").font(.system(size: 10.5, weight: .bold))
+                    MuiTen().font(.system(size: 10.5, weight: .bold))
                 }
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Palette.mtKpiGreen)
@@ -896,7 +896,7 @@ struct TodayOverviewMergedSection: View {
                 Text(orders.map { "\(Fmt.int($0)) đơn chốt hôm nay" } ?? "Đang tải số")
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                if dept.canOpen(auth.me) { Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)) }
+                if dept.canOpen(auth.me) { MuiTen().font(.system(size: 10, weight: .bold)) }
             }
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(Color.white.opacity(0.92))

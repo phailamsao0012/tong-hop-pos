@@ -130,7 +130,7 @@ struct CskhOverviewView: View {
 
                 #if DEBUG
                 if isTableTour, auth.me?.canView("cskh-overview") == true {
-                    StaffTableBlock(team: "cskh", by: "care", period: period, pos: pos, product: product, hrTeam: applied)
+                    StaffTableBlock(team: "cskh", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
                 }
                 #endif
             } else if error == nil {
@@ -155,7 +155,7 @@ struct CskhOverviewView: View {
         )
         VStack(alignment: .leading, spacing: 6) {
             if showKpi {
-                NavigationLink(value: Route.page("cskh-kpi")) {
+                NavigationLink(value: Route.page("cskh-kpi-team")) {
                     banner
                 }
                 .buttonStyle(MTPressStyle())
@@ -184,7 +184,7 @@ struct CskhOverviewView: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text("Xem cả đội (\(staff.count))")
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        MuiTen().font(.system(size: 10, weight: .bold))
                     }
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(Palette.accent).chuTrenNen()
@@ -206,7 +206,7 @@ struct CskhOverviewView: View {
                         product: product
                     )
                     // S14 + S9.5: Bỏ cột số thứ tự Medal(1, 2, 3), Mã NV đứng đầu + tên đầy đủ không bao giờ cắt "…".
-                    NavigationLink(value: Route.orders(empOrders)) {
+                    DonLink(value: Route.orders(empOrders)) {
                         HStack(alignment: .center, spacing: 10) {
                             MTPersonNameCell(
                                 rawName: r.name ?? "Nhân viên CSKH",
@@ -225,7 +225,7 @@ struct CskhOverviewView: View {
                                 MTSignalPill(tier: tier, text: Fmt.pct(rate), showTierName: false)
                             }
 
-                            Image(systemName: "chevron.right")
+                            MuiTen()
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(Palette.muted)
                         }
@@ -272,7 +272,7 @@ struct CskhOverviewView: View {
                         tint: Palette.cskh,
                         title: "Nhật ký & Hiệu suất Cuộc gọi",
                         subtitle: "Theo dõi số cuộc gọi, độ phủ ghi chú chăm sóc của từng nhân viên",
-                        badgeText: badge.map { "\(Fmt.int($0.callsToday)) cuộc" }
+                        badgeText: badge.map { "\(Fmt.int($0.callsToday)) cuộc hôm nay" }
                     )
                 }
                 .buttonStyle(MTPressStyle())
@@ -280,12 +280,12 @@ struct CskhOverviewView: View {
             }
 
             if me?.canView("care") != false {
-                NavigationLink(value: Route.page("care")) {
+                NavigationLink(value: Route.page("care-20")) {   // Bản 27: mở sẵn ô Cần chăm sóc (minDays 20), khớp huy hiệu
                     MTDrilldownRow(
                         icon: "person.crop.circle.badge.exclamationmark",
                         tint: Palette.mtWarningInk,
                         title: "Khách theo nhân viên & Quá hạn chăm",
-                        subtitle: "Danh sách khách cần gọi hôm nay và \(badge.map { Fmt.int($0.over20) } ?? "các") khách quá 20 ngày",
+                        subtitle: "Danh sách khách cần gọi hôm nay và \(badge.map { Fmt.int($0.over20) } ?? "các") khách chưa ghi chú hoặc quá 20 ngày",
                         badgeText: over20 > 0 ? "\(Fmt.int(over20)) quá hạn" : nil,
                         tier: overTier
                     )
@@ -318,7 +318,7 @@ struct CskhOverviewView: View {
             }
             .buttonStyle(MTPressStyle())
 
-            NavigationLink(value: Route.orders(closed)) {
+            DonLink(value: Route.orders(closed)) {
                 MTDrilldownRow(
                     icon: "doc.text.magnifyingglass",
                     tint: Palette.info,
@@ -364,7 +364,7 @@ struct CskhOverviewView: View {
                     .buttonStyle(MTPressStyle())
 
                     if auth.me?.canView("cskh-overview") == true {
-                        StaffTableBlock(team: "cskh", by: "care", period: period, pos: pos, product: product, hrTeam: applied)
+                        StaffTableBlock(team: "cskh", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
                     }
                 }
                 .padding(MT.gutter)
@@ -454,7 +454,7 @@ struct CskhKpiProgress: View {
                         Ico("target").mtFont(.cardHeader).foregroundStyle(Color.good)
                         Text("KPI CSKH tháng \(Int(ym.suffix(2)) ?? 0)/\(ym.prefix(4))").mtFont(.cardHeader).foregroundStyle(Color.ink)
                         Spacer()
-                        HStack(spacing: 2) { Text("Từng người"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.body).foregroundStyle(Color.brand)
+                        HStack(spacing: 2) { Text("Từng người"); MuiTen().mtFont(.caption) }.mtFont(.body).foregroundStyle(Color.brand)
                     }
                     if let s = summary { content(s) }
                     else if failText != nil || sharedFailed { Text("Chưa tính được tiến độ KPI tháng này.").mtFont(.body).foregroundStyle(Color.inkSoft) }

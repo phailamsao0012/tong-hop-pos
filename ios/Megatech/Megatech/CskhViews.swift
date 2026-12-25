@@ -238,9 +238,9 @@ struct CallsView: View {
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     KpiCard(icon: "ic_m_calls", tint: .good, label: "Cuộc gọi (ghi chú)", value: Fmt.int(notes), note: "\(activePeople) nhân viên có gọi · \(Int(days)) ngày")
-                    KpiCard(icon: "ic_m_customers", tint: .good, label: "Số khách đã gọi", value: Fmt.int(cust), note: "TB \(Fmt.int(cust / totalPeople / days)) khách/người/ngày")
+                    KpiCard(icon: "ic_m_customers", tint: .good, label: period.range.0 == period.range.1 ? "Số khách đã gọi" : "Lượt khách đã gọi", value: Fmt.int(cust), note: "TB \(Fmt.int(cust / totalPeople / days)) khách/người/ngày")
                     KpiCard(icon: "ic_m_calls", tint: Palette.info, label: "Cuộc gọi / người / ngày", value: Fmt.int(notes / totalPeople / days), note: "Trung bình toàn nhóm (\(activePeople)/\(rows.count) người)")
-                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "created", dem: "cuoc-goi", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
+                    DonLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "created", dem: "cuoc-goi", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
                         let netNote = hideMoney ? "••• tr ₫ · AOV •••" : "\(Fmt.shortMoney(net)) · AOV \(Fmt.shortMoney(orders > 0 ? net / orders : 0))"
                         KpiCard(icon: "ic_m_closed", tint: .bad, label: "Đơn chốt (theo người bán)", value: Fmt.int(orders), note: netNote)
                     }.buttonStyle(.bam)
@@ -276,7 +276,7 @@ struct CallsView: View {
                                 end: period.range.1,
                                 posIds: posIds,
                                 expectedCalls: Int(s.callCount),
-                                expectedCustomers: Int(s.customers)
+                                expectedCustomers: period.range.0 == period.range.1 ? Int(s.customers) : nil   // Bản 27: kỳ dài là lượt khách
                             ))
                             let orderRoute = Route.orders(OrderQuery(
                                 start: period.range.0,
@@ -310,7 +310,7 @@ struct CallsView: View {
                                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                                                 .monospacedDigit()
                                             Spacer(minLength: 2)
-                                            Image(systemName: "chevron.right")
+                                            MuiTen()
                                                 .font(.system(size: 10, weight: .bold))
                                         }
                                         .foregroundStyle(Palette.mtKpiGreen)
@@ -326,9 +326,7 @@ struct CallsView: View {
                                     }
                                     .buttonStyle(.bam)
 
-                                    Button {
-                                        nav?.push(orderRoute)
-                                    } label: {
+                                    DonLink(value: orderRoute) {
                                         HStack(spacing: 6) {
                                             Ico("bag.fill")
                                                 .font(.system(size: 11.5, weight: .bold))
@@ -336,7 +334,7 @@ struct CallsView: View {
                                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                                                 .monospacedDigit()
                                             Spacer(minLength: 2)
-                                            Image(systemName: "chevron.right")
+                                            MuiTen()
                                                 .font(.system(size: 10, weight: .bold))
                                         }
                                         .foregroundStyle(s.orders > 0 ? Color(hex: 0x0369A1) : Palette.muted)
@@ -363,8 +361,10 @@ struct CallsView: View {
                 } else if let careError {
                     StateView(error: careError, compact: true) { await load() }
                 } else if let c = care {
-                    SectionHead(title: filter == "todo" ? "Khách chưa liên hệ" : "Khách vừa liên hệ", action: "\(Fmt.int(c.total)) khách")
-                    CustomerCallList(rows: c.rows, done: filter == "done")
+                    // Bản 27: "Chưa liên hệ" là khách chưa ghi chú lần nào (minDays -1); "Đã liên hệ" bỏ khách chưa ghi chú.
+                    SectionHead(title: filter == "todo" ? "Khách chưa liên hệ" : "Khách vừa liên hệ",
+                                action: "\(Fmt.int(filter == "todo" ? c.total : max(0, c.summary.total - c.summary.neverNoted))) khách")
+                    CustomerCallList(rows: filter == "done" ? c.rows.filter { $0.lastNoteAt != nil } : c.rows, done: filter == "done")
                 } else if careLoading {
                     StateView(loading: "Đang tải danh sách khách…", compact: true)
                 }
@@ -382,7 +382,8 @@ struct CallsView: View {
         defer { if wantCare { careLoading = false } }
         let trace = LoadTrace("cuoc-goi", requests: wantCare ? 3 : 2)
         async let pReq = attempt(true, trace) { try await API.calls(start: pre.0, end: pre.1, team: tm, posIds: ids) }
-        async let cReq = attempt(wantCare, trace) { try await API.care(assigned: pickId, sort: order, minDays: 0, q: "", page: 1, posIds: ids) }
+        let tu = filter == "todo" ? -1 : 0
+        async let cReq = attempt(wantCare, trace) { try await API.care(assigned: pickId, sort: order, minDays: tu, q: "", page: 1, posIds: ids) }
         var ok = false
         do {
             data = try await trace.run { try await API.calls(start: cur.0, end: cur.1, team: tm, posIds: ids) }
@@ -515,7 +516,7 @@ struct CareView: View {
                             }
                         }
                         Spacer()
-                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); Image(systemName: "chevron.right").mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }.buttonStyle(.bam)
+                        NavigationLink(value: Route.calls(team: "cskh")) { HStack(spacing: 3) { Text("Xem chi tiết"); MuiTen().mtFont(.caption) }.mtFont(.caption).foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 7).overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line)) }.buttonStyle(.bam)
                     }
                 }
                 Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
@@ -594,7 +595,7 @@ struct CareView: View {
                                         }
                                     }
                                     else { Text("chưa note").mtFont(.caption).foregroundStyle(Color.warn) }
-                                    Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 2)
+                                    MuiTen().mtFont(.caption).foregroundStyle(Color.inkSoft).padding(.top, 2)
                                 }
                             }
                             .padding(12)
@@ -947,6 +948,8 @@ struct DormantView: View {
 struct KpiView: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
+    /// Bản 27: mở từ banner KPI tháng của đội thì mở sẵn chế độ "team" (banner là số cả đội).
+    init(embedded: Bool = false, mode: String = "person") { self.embedded = embedded; _mode = State(initialValue: mode) }
     @Environment(AuthModel.self) private var auth
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPos = NavMemory.pos
@@ -1396,7 +1399,7 @@ struct CompareView: View {
                 } label: {
                     HStack(spacing: 3) {
                         Text("Xem cả đội (\(baseStaff.count))")
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                        MuiTen().font(.system(size: 10, weight: .bold))
                     }
                     .font(.system(size: 12.5, weight: .bold))
                     .foregroundStyle(Palette.accent).chuTrenNen()
@@ -1430,7 +1433,7 @@ struct CompareView: View {
                                 MTRateBadge(rate: e.shownRate, kind: .saleClose)
                             }
 
-                            Image(systemName: "chevron.right")
+                            MuiTen()
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(Palette.muted)
                         }
@@ -1508,7 +1511,7 @@ struct CompareView: View {
                 .buttonStyle(MTPressStyle())
             }
 
-            NavigationLink(value: Route.orders(OrderQuery.donChot(filters, title: closedTitle))) {
+            DonLink(value: Route.orders(OrderQuery.donChot(filters, title: closedTitle))) {
                 MTDrilldownRow(
                     icon: "doc.text.magnifyingglass",
                     tint: Palette.info,
@@ -1589,7 +1592,7 @@ struct CompareView: View {
                         if effTeam == "sale", auth.me?.canView("sale-overview") == true {
                             StaffTableBlock(team: "sale", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
                         } else if effTeam == "cskh", auth.me?.canView("cskh-overview") == true {
-                            StaffTableBlock(team: "cskh", by: "care", period: period, pos: pos, product: product, hrTeam: applied)
+                            StaffTableBlock(team: "cskh", by: "seller", period: period, pos: pos, product: product, hrTeam: applied)
                         }
 
                         if list.count >= 2 {
@@ -2077,13 +2080,13 @@ struct BatchesView: View {
                         let monthStart = max(m + "-01", period.range.0), monthEnd = min(VNDate.monthEnd(m), period.range.1)
                         let batchQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: posIds, basis: "assigned", dem: "data-cap", title: "Đơn chia trong tháng \(m.suffix(2))/\(m.prefix(4))", team: effTeam)
                         Panel(padding: 12) {
-                            NavigationLink(value: Route.orders(batchQuery)) {
+                            DonLink(value: Route.orders(batchQuery)) {
                                 VStack(alignment: .leading, spacing: 0) {
                                     HStack {
                                         Text("#BT\(m.replacingOccurrences(of: "-", with: ""))").mtFont(.body).fontWeight(.semibold).foregroundStyle(Color.ink)
                                         Spacer()
                                         Tag(text: m == thisMonth ? "Đang triển khai" : "Đã hoàn thành", tone: m == thisMonth ? .green : .blue)
-                                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
+                                        MuiTen().font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
                                     }
                                     HStack(spacing: MT.cardGap) {
                                         HStack(spacing: 5) { Ico("iphone").mtFont(.caption); VStack(alignment: .leading, spacing: 0) { Text(Fmt.int(r)).mtFont(.body); Text("điện thoại").mtFont(.caption) } }
@@ -2104,7 +2107,7 @@ struct BatchesView: View {
                                 let rowPosIds = (row.posId.isEmpty ? PosInfo.id(forName: row.posName) : row.posId).map { [$0] } ?? posIds
                                 // Bản 27: dòng "Chưa gán" gửi sellerId=__none (bảng A), không mở đơn của mọi người.
                                 let rowQuery = OrderQuery(start: monthStart, end: monthEnd, posIds: rowPosIds, sellerId: row.sellerId.isEmpty ? "__none" : row.sellerId, basis: "assigned", dem: "data-cap", title: row.sellerName, team: effTeam)
-                                NavigationLink(value: Route.orders(rowQuery)) {
+                                DonLink(value: Route.orders(rowQuery)) {
                                     HStack(alignment: .center, spacing: MT.cellGap) {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(row.sellerName).mtFont(.body).fontWeight(.medium).foregroundStyle(Palette.ink)
@@ -2116,7 +2119,7 @@ struct BatchesView: View {
                                             Text(Fmt.pct(row.buyRate)).mtFont(.body).fontWeight(.semibold).foregroundStyle(Palette.ink)
                                             Text(hideMoney ? "••• tr ₫" : Fmt.shortMoney(row.net)).mtFont(.caption).foregroundStyle(Palette.muted)
                                         }
-                                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
+                                        MuiTen().font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.muted)
                                     }
                                     .frame(minHeight: 44).padding(MT.cellGap).tileSurface()
                                     .contentShape(.rect)

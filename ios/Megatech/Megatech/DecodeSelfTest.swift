@@ -1482,6 +1482,18 @@ enum DecodeSelfTest {
                     && rb.dem == "trong-ca" && rb.shift == "ca-1" && rb.locStatus == nil
                     && rc.dem == "trong-ca" && rc.shift == "ca-1" && rc.locStatus == OrderQuery.maDaChot && rc.start == "2026-12-10")
             }
+            do {
+                let v = OrderQuery(start: "2026-12-01", end: "2026-12-25", group: "closed").vaoChoXn(OrderQuery.maChuaXuat).queryString
+                let c = OrderQuery.choXacNhan(start: "2026-12-01", end: "2026-12-25", posIds: []).queryString
+                let d = OrderQuery.chuyenDi(start: "2026-12-01", end: "2026-12-25", posIds: ["p1"], title: "x", vdDept: "khac").queryString
+                let h = OrderQuery.vanDon("returned", start: "2026-12-01", end: "2026-12-25", posIds: [], title: "x").queryString
+                let loc17 = API.encodeParam(#"[{"f":"status","m":"in","v":["17"]}]"#)
+                r.check("B27_BANG_A", v.contains("basis=confirmed") && v.contains("dem=vao-cho-xn") && !v.contains("group=") && v.contains(API.encodeParam(#""v":["17","1","8""#))
+                    && c.contains("loc=\(loc17)") && !c.contains("group=") && c.contains("basis=created")
+                    && d.contains("basis=sent") && d.contains("dem=chuyen-di") && d.contains("vdDept=khac") && !d.contains("group=")
+                    && h.contains("group=returned") && h.contains("dem=chuyen-di")
+                    && NhomKhach.theo("90+")?.group == "90+" && NhomKhach.theo("loyal")?.segment == "loyal")
+            }
             r.check("B26_P4_ONLY_TOTAL", (tot?.total?.orders ?? 0) > 0 && tot?.total?.phones != nil && cuTot != nil && cuTot?.total == nil)
         }
 

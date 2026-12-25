@@ -144,7 +144,7 @@ struct PersonKpiTableCard: View {
             } else {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { idx, item in
                     if let q = item.orderQuery {
-                        NavigationLink(value: Route.orders(q)) {
+                        DonLink(value: Route.orders(q)) {
                             kpiRow(item: item, index: idx)
                         }
                         .buttonStyle(.bam)

@@ -545,7 +545,7 @@ struct VanDonTabView: View {
         return VStack(alignment: .leading, spacing: 6) {
             TheXanhNhan(text: title)
             Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
-            NavigationLink(value: Route.orders(OrderQuery.chuyenDi(start: range.0, end: range.1, posIds: posIds, title: title))) {
+            DonLink(value: Route.orders(OrderQuery.chuyenDi(start: range.0, end: range.1, posIds: posIds, title: title))) {
                 TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40).loadingPlaceholder(loading)
             }.buttonStyle(.theBam).accessibilityLabel("\(title), \(Fmt.int(val)) đơn, mở danh sách đơn")
             TheXanhChanSo(items: [
@@ -648,9 +648,9 @@ struct VanDonTabView: View {
     }
 
     /// Một ô của bảng Theo dự án: posScope nil (dòng không rõ cửa hàng) thì chỉ hiện số.
-    @ViewBuilder private func oDuAn<C: View>(_ posScope: [String]?, _ start: String, _ end: String, _ title: String, vd: String? = nil, team: String = "all", a11y: String, @ViewBuilder _ content: () -> C) -> some View {
+    @ViewBuilder private func oDuAn<C: View>(_ posScope: [String]?, _ start: String, _ end: String, _ title: String, vd: String? = nil, team: String = "all", a11y: String, @ViewBuilder _ content: @escaping () -> C) -> some View {
         if let posScope {
-            NavigationLink(value: Route.orders(OrderQuery.chuyenDi(start: start, end: end, posIds: posScope, title: title, vdDept: vd, team: team))) { content() }
+            DonLink(value: Route.orders(OrderQuery.chuyenDi(start: start, end: end, posIds: posScope, title: title, vdDept: vd, team: team))) { content() }
                 .buttonStyle(.bam).accessibilityLabel(a11y)
         } else {
             content().accessibilityLabel(a11y)
@@ -751,19 +751,19 @@ struct VanDonTabView: View {
                         .buttonStyle(.bam)
                         .accessibilityLabel("\(sc.fullName), mở trang hãng")
 
-                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
+                        DonLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.orders)).frame(width: 72, alignment: .trailing)
                         }
                         .accessibilityLabel("Chuyển đi \(Fmt.int(row.orders)) đơn")
                         .buttonStyle(.bam)
 
-                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "delivered", basis: "sent", dem: "chuyen-di", title: "Đã nhận · \(sc.fullName)", carrier: row.carrier))) {
+                        DonLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "delivered", basis: "sent", dem: "chuyen-di", title: "Đã nhận · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.delivered)).frame(width: 56, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
                         .accessibilityLabel("Đã nhận \(Fmt.int(row.delivered)) đơn")
 
-                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", dem: "chuyen-di", title: "Đơn hoàn · \(sc.fullName)", carrier: row.carrier))) {
+                        DonLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "returned", basis: "sent", dem: "chuyen-di", title: "Đơn hoàn · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.returned))
                                 .foregroundStyle(NguongVanDon.hoanDo(retPct) ? Palette.bad : Palette.ink)
                                 .fontWeight(NguongVanDon.hoanDo(retPct) ? .bold : .regular)
@@ -772,7 +772,7 @@ struct VanDonTabView: View {
                         .buttonStyle(.bam)
                         .accessibilityLabel("Hoàn \(Fmt.int(row.returned)) đơn")
 
-                        NavigationLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "cancelled", basis: "sent", dem: "chuyen-di", title: "Đơn hủy · \(sc.fullName)", carrier: row.carrier))) {
+                        DonLink(value: Route.orders(OrderQuery(start: d.monthStart, end: d.today, posIds: posIds, group: "cancelled", basis: "sent", dem: "chuyen-di", title: "Đơn hủy · \(sc.fullName)", carrier: row.carrier))) {
                             Text(Fmt.int(row.cancelled)).frame(width: 40, alignment: .trailing)
                         }
                         .buttonStyle(.bam)
@@ -834,7 +834,7 @@ struct VanDonTabView: View {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
                     let sc = ShippingCarrier.from(row.carrier)
                     let share = row.orders / totalOrders * 100
-                    NavigationLink(value: Route.orders(OrderQuery(start: r.0, end: r.1, posIds: posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
+                    DonLink(value: Route.orders(OrderQuery(start: r.0, end: r.1, posIds: posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn chuyển đi · \(sc.fullName)", carrier: row.carrier))) {
                         HStack(spacing: 4) {
                             HStack(spacing: 6) {
                                 CarrierBadge(sc, compact: true)
@@ -927,7 +927,7 @@ struct VanDonTabView: View {
         let rangeEnd = isTotal ? (period == .month ? (bundle?.today ?? row.day) : period.range.1) : row.day
 
         return HStack(spacing: 3) {
-            NavigationLink(value: Route.orders(OrderQuery(
+            DonLink(value: Route.orders(OrderQuery(
                 start: rangeStart, end: rangeEnd, posIds: posIds,
                 group: "shipped", basis: "sent", dem: "chuyen-di", title: "Đơn chuyển đi · \(dayLabel)"
             ))) {
@@ -940,7 +940,7 @@ struct VanDonTabView: View {
 
             ForEach(activeCarriers, id: \.id) { sc in
                 let cnt = row.count(for: sc)
-                NavigationLink(value: Route.orders(OrderQuery(
+                DonLink(value: Route.orders(OrderQuery(
                     start: rangeStart, end: rangeEnd, posIds: posIds,
                     group: "shipped", basis: "sent", dem: "chuyen-di", title: "\(sc.fullName) · \(dayLabel)", carrier: sc.rawValue
                 ))) {
@@ -951,7 +951,7 @@ struct VanDonTabView: View {
                 .buttonStyle(.bam)
             }
 
-            NavigationLink(value: Route.orders(OrderQuery(
+            DonLink(value: Route.orders(OrderQuery(
                 start: rangeStart, end: rangeEnd, posIds: posIds,
                 group: "shipped", basis: "sent", dem: "chuyen-di", title: "Tổng đơn chuyển đi · \(dayLabel)"
             ))) {
@@ -1021,7 +1021,7 @@ struct VanDonTabView: View {
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3.5)
                                 .background(Palette.mtRowStripe, in: Capsule())
-                            Image(systemName: "chevron.right")
+                            MuiTen()
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Palette.muted)
                         }
@@ -1116,7 +1116,7 @@ struct VanDonTabView: View {
             }
             .buttonStyle(.bam)
 
-            NavigationLink(value: Route.orders(OrderQuery.choXacNhan(start: r.0, end: r.1, posIds: posIds))) {
+            DonLink(value: Route.orders(OrderQuery.choXacNhan(start: r.0, end: r.1, posIds: posIds))) {
                 MTDrilldownRow(
                     icon: "clock.badge.exclamationmark.fill",
                     tint: Palette.warn,
@@ -1221,7 +1221,7 @@ struct CarrierDetailView: View {
                     .foregroundStyle(Palette.muted)
             }
             Spacer()
-            NavigationLink(value: Route.orders(allOrdersQuery)) {
+            DonLink(value: Route.orders(allOrdersQuery)) {
                 Text("Danh sách đơn")
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Color.white)
@@ -1299,7 +1299,7 @@ struct CarrierDetailView: View {
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
                     let retPct = r.orders > 0 ? (r.returned / r.orders * 100) : 0
-                    NavigationLink(value: Route.orders(OrderQuery(start: query.start, end: query.end, posIds: [r.posId], group: "shipped", basis: "sent", dem: "chuyen-di", title: "\(carrier.fullName) · \(PosInfo.ten(r.posId, mayChu: r.posName))", carrier: query.carrier))) {
+                    DonLink(value: Route.orders(OrderQuery(start: query.start, end: query.end, posIds: [r.posId], group: "shipped", basis: "sent", dem: "chuyen-di", title: "\(carrier.fullName) · \(PosInfo.ten(r.posId, mayChu: r.posName))", carrier: query.carrier))) {
                         HStack(spacing: 4) {
                             Text(PosInfo.ten(r.posId, mayChu: r.posName)).fontWeight(.medium).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                             Text(Fmt.int(r.orders)).frame(width: 78, alignment: .trailing)
@@ -1356,7 +1356,7 @@ struct CarrierDetailView: View {
                 Text("Chưa có dữ liệu theo ngày trong kỳ.").mtFont(.body).foregroundStyle(Palette.muted).padding(14)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, r in
-                    NavigationLink(value: Route.orders(OrderQuery(start: r.day, end: r.day, posIds: query.posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "\(carrier.fullName) · \(Fmt.day(r.day))", carrier: query.carrier))) {
+                    DonLink(value: Route.orders(OrderQuery(start: r.day, end: r.day, posIds: query.posIds, group: "shipped", basis: "sent", dem: "chuyen-di", title: "\(carrier.fullName) · \(Fmt.day(r.day))", carrier: query.carrier))) {
                         HStack(spacing: 4) {
                             Text(Fmt.day(r.day)).fontWeight(.medium).frame(maxWidth: .infinity, alignment: .leading)
                             Text(Fmt.int(r.orders)).frame(width: 78, alignment: .trailing)
@@ -1385,7 +1385,7 @@ struct CarrierDetailView: View {
                     .coChu(15, .bold)
                     .foregroundStyle(Palette.ink)
                 Spacer()
-                NavigationLink(value: Route.orders(allOrdersQuery)) {
+                DonLink(value: Route.orders(allOrdersQuery)) {
                     Text("Xem tất cả ›")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.mtKpiGreen)

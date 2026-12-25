@@ -86,14 +86,14 @@ struct ShiftView: View {
                 }
                 // 4 số của ca
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    NavigationLink(value: Route.orders(trongCa(closed: false, title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
-                    NavigationLink(value: Route.orders(trongCa(closed: true, title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
+                    DonLink(value: Route.orders(trongCa(closed: false, title: "Số đã nhận"))) { KpiCard(icon: "phone.arrow.down.left.fill", tint: Palette.info, label: "Số đã nhận", value: Fmt.int(d.total.received), delta: Fmt.delta(d.total.received, d.yesterday.received)) }
+                    DonLink(value: Route.orders(trongCa(closed: true, title: "Số đã chốt"))) { KpiCard(icon: "ic_m_closed", tint: .good, label: "Số đã chốt", value: Fmt.int(d.total.closed), delta: Fmt.delta(d.total.closed, d.yesterday.closed)) }
                     VStack(alignment: .leading, spacing: MT.cellGap) {
                         Text("Tỷ lệ chốt nóng").mtFont(.caption).foregroundStyle(Palette.muted)
                         MTRateBadge(rate: d.total.rate, kind: .saleClose)
                         Text("hôm qua \(Fmt.pct(d.yesterday.rate))").mtFont(.caption).foregroundStyle(Palette.muted)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(MT.cardPad).tileSurface()
-                    NavigationLink(value: Route.orders(trongCa(closed: true, title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
+                    DonLink(value: Route.orders(trongCa(closed: true, title: "Đơn chốt"))) { KpiCard(icon: "ic_m_revenue", tint: Palette.teal, label: "Giá trị đơn chốt", value: hideMoney ? "•••" : Fmt.shortMoney(d.staff.reduce(0) { $0 + $1.hotValue }), note: "so cùng ca hôm qua") }
                 }.buttonStyle(.bam)
                 // Hiệu suất nhân viên
                 SectionHead(title: "Hiệu suất nhân viên", action: showAll ? "Thu gọn" : "Xem tất cả")
@@ -102,7 +102,7 @@ struct ShiftView: View {
                 VStack(spacing: 0) {
                     let maxR = max(1, d.staff.map(\.received).max() ?? 1)
                     ForEach(Array((showAll ? d.staff : Array(d.staff.prefix(5))).enumerated()), id: \.element.id) { i, s in
-                        NavigationLink(value: Route.orders(staffQuery(s, closed: true))) {
+                        DonLink(value: Route.orders(staffQuery(s, closed: true))) {
                             HStack(spacing: 10) {
                                 Avatar(name: s.name, size: 38)
                                 VStack(alignment: .leading, spacing: 3) {
@@ -117,7 +117,7 @@ struct ShiftView: View {
                                         MTRateBadge(rate: s.assignedHidden == true ? nil : s.rate, kind: .saleClose)
                                     }
                                 }
-                                Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(Color.inkSoft)
+                                MuiTen().mtFont(.caption).foregroundStyle(Color.inkSoft)
                             }.padding(12).contentShape(.rect)
                         }.buttonStyle(.bam)
                         if i < min(d.staff.count, showAll ? d.staff.count : 5) - 1 { Divider().padding(.leading, 60) }
@@ -129,7 +129,7 @@ struct ShiftView: View {
                         HStack(spacing: 12) {
                             Ico("exclamationmark.triangle.fill").mtFont(.cardHeader).foregroundStyle(.white).frame(width: 34, height: 34).background(a.level == "high" ? Color.bad : Color.warn, in: .circle)
                             VStack(alignment: .leading, spacing: 2) { Text(a.title).mtFont(.body).foregroundStyle(a.level == "high" ? Color.bad : Color.warn); Text(a.detail).mtFont(.caption).foregroundStyle(Color.inkSoft) }
-                            Spacer(); Image(systemName: "chevron.right").mtFont(.caption).foregroundStyle(a.level == "high" ? Color.bad : Color.warn)
+                            Spacer(); MuiTen().mtFont(.caption).foregroundStyle(a.level == "high" ? Color.bad : Color.warn)
                         }.padding(12).background((a.level == "high" ? Color.bad : Color.warn).opacity(0.08), in: .rect(cornerRadius: MT.rCard)).overlay(RoundedRectangle(cornerRadius: MT.rCard).stroke((a.level == "high" ? Color.bad : Color.warn).opacity(0.25)))
                     }.buttonStyle(.bam)
                 }
@@ -139,7 +139,7 @@ struct ShiftView: View {
                     let maxV = max(1, d.hourly.map(\.received).max() ?? 1)
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(d.hourly, id: \.hour) { h in
-                            NavigationLink(value: Route.orders({ var o = trongCa(closed: false, title: "Trong ca lúc \(Int(h.hour.prefix(2)) ?? 0)h"); o.hour = Int(h.hour.prefix(2)); return o }())) {   // Bản 27: bảng A, giữ giờ
+                            DonLink(value: Route.orders({ var o = trongCa(closed: false, title: "Trong ca lúc \(Int(h.hour.prefix(2)) ?? 0)h"); o.hour = Int(h.hour.prefix(2)); return o }())) {   // Bản 27: bảng A, giữ giờ
                                 VStack(spacing: 3) {
                                     ZStack(alignment: .bottom) {
                                         GrowBar(height: max(3, 80 * h.received / maxV), color: Color.good.opacity(0.3))

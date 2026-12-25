@@ -363,29 +363,10 @@ struct CskhHubHome: View {
                 note: c.note
             )
         }
-        let noteCallbacks: [API.CskhCallbackItem] = (careData?.rows ?? []).filter { r in
-            guard nav.pos.isEmpty || r.posId == nav.pos else { return false }
-            let masked = Fmt.maskedPhone(r.phone)
-            if isCompletedCallback(ref: "care:\(r.posId):\(r.id)", posId: r.posId, maskedPhone: masked) {
-                return false
-            }
-            guard let msg = r.notes.first?.message?.lowercased() else { return false }
-            return msg.contains("gọi lại") || msg.contains("hẹn")
-        }.prefix(4).map { r in
-            API.CskhCallbackItem(
-                id: "care:\(r.id)",
-                customerRef: "care:\(r.posId):\(r.id)",
-                posId: r.posId,
-                posName: r.posName.isEmpty ? r.posId.uppercased() : r.posName,
-                customerName: r.name ?? "Khách hàng",
-                maskedPhone: Fmt.maskedPhone(r.phone),
-                callbackAt: r.lastNoteAt.map { Fmt.time($0) } ?? "Hôm nay",
-                note: r.notes.first?.message
-            )
-        }
+        // Bản 27: bỏ dò chữ "gọi lại" trong ghi chú cũ (ghi chú tháng trước vẫn lên "hẹn hôm nay"); chỉ lịch hẹn thật.
         var seen = Set<String>()
         var deduped: [API.CskhCallbackItem] = []
-        for item in (localCallbacks + serverCallbacks + (serverCallbacks.isEmpty ? noteCallbacks : [])) {
+        for item in (localCallbacks + serverCallbacks) {
             let key = "\(item.posId)|\(Fmt.maskedPhone(item.maskedPhone))"
             if seen.insert(key).inserted {
                 deduped.append(item)
@@ -797,7 +778,8 @@ struct CskhHubHome: View {
             if !tableRows.isEmpty {
                 HStack(spacing: 4) {
                     Text("Nhân sự CSKH").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Khách").frame(width: 46, alignment: .trailing)
+                    // Bản 27: kỳ dài hơn 1 ngày, số này cộng khách từng ngày (một khách gọi 2 ngày tính 2): ghi "Lượt khách".
+                    Text(pRange.0 == pRange.1 ? "Khách" : "Lượt KH").frame(width: 46, alignment: .trailing)
                     Text("Cuộc gọi").frame(width: 62, alignment: .trailing)
                     Text("Đơn chốt").frame(width: 58, alignment: .trailing)
                 }
@@ -817,7 +799,7 @@ struct CskhHubHome: View {
                             end: pRange.1,
                             posIds: posIds,
                             expectedCalls: row.calls,
-                            expectedCustomers: Int(row.customers)
+                            expectedCustomers: pRange.0 == pRange.1 ? Int(row.customers) : nil
                         ))
                         let orderRoute = Route.orders(OrderQuery(
                             start: pRange.0,
@@ -854,9 +836,7 @@ struct CskhHubHome: View {
                                     .frame(width: 58, alignment: .trailing)
                                     .frame(minHeight: 42)
                             } else {
-                                Button {
-                                    nav.push(orderRoute)
-                                } label: {
+                                DonLink(value: orderRoute) {
                                     Text(Fmt.int(row.orders))
                                         .fontWeight(.semibold)
                                         .foregroundStyle(row.orders > 0 ? Palette.mtKpiGreen : Palette.muted)
@@ -953,9 +933,9 @@ struct CskhHubHome: View {
         .sorted { ($0.days ?? 999) > ($1.days ?? 999) }
         let rows = Array(allRowsWithEffectiveDays.prefix(10))
         let total = careData?.summary.total ?? Double(rows.count)
-        let over20 = !allRowsWithEffectiveDays.isEmpty
-            ? Double(allRowsWithEffectiveDays.filter { ($0.days ?? 0) >= 20 }.count)
-            : (careData?.summary.over20 ?? 0)
+        // Bản 27: số của máy chủ (dòng tải về chỉ 50 khách đầu): chưa ghi chú + quá 20 ngày, đúng danh sách minDays 20.
+        let over20 = careData.map { $0.summary.over20 + $0.summary.neverNoted }
+            ?? Double(allRowsWithEffectiveDays.filter { ($0.days ?? 0) >= 20 }.count)
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -963,9 +943,14 @@ struct CskhHubHome: View {
                     Text("Khách đang cầm (\(Fmt.int(total)))")
                         .coChu(15, .bold)
                         .foregroundStyle(Palette.ink)
-                    Text(over20 > 0 ? "Ưu tiên lâu chưa chăm lên đầu · \(Fmt.int(over20)) khách quá 20 ngày" : "Xếp theo lâu chưa chăm lên đầu")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(over20 > 0 ? Palette.bad : Palette.muted)
+                    if over20 > 0 {
+                        NavigationLink(value: Route.page("care-20")) {
+                            Text("Ưu tiên lâu chưa chăm lên đầu · \(Fmt.int(over20)) khách chưa ghi chú hoặc quá 20 ngày ›")
+                                .font(.system(size: 11.5)).foregroundStyle(Palette.bad).multilineTextAlignment(.leading)
+                        }.buttonStyle(.bam)
+                    } else {
+                        Text("Xếp theo lâu chưa chăm lên đầu").font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+                    }
                 }
                 Spacer()
                 NavigationLink(value: Route.page("care")) {
@@ -1059,7 +1044,7 @@ struct CskhHubHome: View {
                                         .foregroundStyle(Palette.bad)
                                 }
                             }
-                            Image(systemName: "chevron.right")
+                            MuiTen()
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Palette.muted)
                         }
@@ -1256,7 +1241,7 @@ struct CskhHubHome: View {
             } else {
                 ForEach(Array(ranked.prefix(10).enumerated()), id: \.element.id) { idx, e in
                     // S14 + S9.5: Bỏ hoàn toàn cột số thứ tự (1, 2, 3…), Mã NV đứng đầu và tên đầy đủ không bao giờ cắt "…".
-                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", sellerId: e.sellerId, basis: "created", dem: "tong-quan", title: e.name ?? "NV", team: "cskh"))) {
+                    DonLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", sellerId: e.sellerId, basis: "created", dem: "tong-quan", title: e.name ?? "NV", team: "cskh"))) {
                         HStack(alignment: .center, spacing: 6) {
                             MTPersonNameCell(
                                 rawName: e.name ?? "NV",

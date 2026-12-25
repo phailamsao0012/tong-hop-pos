@@ -151,6 +151,27 @@ extension OrderQuery {
 
 // MARK: Danh sách đơn có lọc
 
+/// Bản 27: ô bấm mở danh sách đơn chỉ bấm được khi tài khoản được xem Đơn nguồn (`raw-orders`), như Home.swift. Không có quyền
+/// thì chỉ hiện số, không mũi tên (các khối có mũi tên đọc `anMuiTen`). Route khác đi như NavigationLink thường.
+struct DonLink<Label: View>: View {
+    let value: Route
+    @ViewBuilder let label: () -> Label
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    init(value: Route, @ViewBuilder label: @escaping () -> Label) { self.value = value; self.label = label }
+    private var khoa: Bool {
+        if case .orders = value { return !(auth?.me?.canView("raw-orders") ?? false) }
+        return false
+    }
+    var body: some View {
+        if khoa { label().environment(\.anMuiTen, true) } else { NavigationLink(value: value, label: label) }
+    }
+}
+private struct AnMuiTenKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Bản 27: ô không bấm được (không có quyền xem danh sách đơn): khối ẩn mũi tên.
+    var anMuiTen: Bool { get { self[AnMuiTenKey.self] } set { self[AnMuiTenKey.self] = newValue } }
+}
+
 /// Bản 26 phần 4 (B5): bấm "Doanh thu công ty" mở trang số theo POS đúng kỳ đang xem (trước đây luôn mở Hôm nay).
 struct OverviewTheoKy: View {
     @Environment(AppNav.self) private var nav: AppNav?
@@ -2087,4 +2108,10 @@ struct MucDau: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).chuTrenNen() }
+}
+
+/// Bản 27: mũi tên "›" của ô bấm; ẩn khi ô nằm trong DonLink bị khoá (không có quyền xem danh sách đơn).
+struct MuiTen: View {
+    @Environment(\.anMuiTen) private var an
+    var body: some View { if !an { Image(systemName: "chevron.right") } }
 }

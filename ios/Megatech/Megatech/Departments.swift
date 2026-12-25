@@ -385,7 +385,7 @@ struct DeptBoard<Tiles: View>: View {
             else { pillView }
             if let definition { InfoButton(InfoText(title: dept.title, body: definition)) }
             if linked {
-                Image(systemName: "chevron.right")
+                MuiTen()
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 3)
@@ -1232,7 +1232,7 @@ struct VanDonView: View {
             }
             .buttonStyle(.bam)
 
-            NavigationLink(value: Route.orders(vdOrdersQuery)) {
+            DonLink(value: Route.orders(vdOrdersQuery)) {
                 MTDrilldownRow(
                     icon: "doc.text.magnifyingglass",
                     tint: Palette.info,

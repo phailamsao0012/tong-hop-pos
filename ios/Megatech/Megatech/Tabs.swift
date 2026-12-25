@@ -1114,6 +1114,7 @@ struct PageDestination: View {
             case "monthly": MonthlyView()
             case "custom": CustomReportView()
             case "cskh-kpi": KpiView()
+            case "cskh-kpi-team": KpiView(mode: "team")
             case "sale-kpi": SaleKpiReadView()
             case "audit": AuditView()
             case "security": SecurityView()

@@ -136,7 +136,7 @@ enum StaffTerms {
     static let total = "Tổng"
     static let packedHint = "Đơn chốt kho đã chuyển sang Đang đóng hàng (hoặc đã đi tiếp)"
     static let saleSubtitle = "Đơn chốt trong kỳ của từng người bán · Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%) · bấm số để xem từng đơn"
-    static let cskhSubtitle = "Đơn chốt trong kỳ của từng người (NV chăm sóc trên đơn, trống thì người bán) · so cùng kỳ chọn ngay dưới · bấm số để xem từng đơn"
+    static let cskhSubtitle = "Đơn chốt trong kỳ của từng người (người bán trên đơn) · so cùng kỳ chọn ngay dưới · bấm số để xem từng đơn"
     static let subtitleSuffix = " · Tỷ lệ chốt ở bảng này không theo Cách tính"
     static let createdInPeriod = "Số chia (đơn lên trong kỳ)"
     static let createdClosed = "Trong đó đã chốt"
