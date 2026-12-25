@@ -53,7 +53,9 @@ extension API {
         let other: Double
         let total: Double
         let net: Double
-        var id: String { name }
+        /// Bản 26 F2: máy chủ mới gửi mã cửa hàng ở từng dòng; có thì mở danh sách đơn theo mã, không dò theo tên.
+        var posId: String? = nil
+        var id: String { posId ?? name }
     }
 
     struct ShipOtherPerson: Decodable, Hashable {
@@ -98,6 +100,32 @@ extension API {
         let net: Double
         var id: String { day }
 
+        init(day: String, vtp: Double, spx: Double, jnt: Double, ghn: Double, ghtk: Double, other: Double, total: Double, net: Double) {
+            self.day = day; self.vtp = vtp; self.spx = spx; self.jnt = jnt; self.ghn = ghn; self.ghtk = ghtk
+            self.other = other; self.total = total; self.net = net
+        }
+        private enum CodingKeys: String, CodingKey { case day, vtp, spx, jnt, jt, ghn, ghtk, other, khac, total, net }
+        /// Bản 26 F2: máy chủ đang chạy đặt cột J&T tên `jt`, bản mới tên `jnt`; thiếu cột nào thì 0, thiếu `total` thì cộng các cột.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            func so(_ k: CodingKeys) -> Double? {
+                if let d = try? c.decodeIfPresent(Double.self, forKey: k) { return d }
+                if let t = try? c.decodeIfPresent(String.self, forKey: k) { return Double(t.trimmingCharacters(in: .whitespaces)) }
+                return nil
+            }
+            day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? ""
+            vtp = so(.vtp) ?? 0; spx = so(.spx) ?? 0; jnt = so(.jnt) ?? so(.jt) ?? 0
+            ghn = so(.ghn) ?? 0; ghtk = so(.ghtk) ?? 0; other = so(.other) ?? so(.khac) ?? 0
+            total = so(.total) ?? (vtp + spx + jnt + ghn + ghtk + other)
+            net = so(.net) ?? 0
+        }
+        static func cong(_ rows: [ShipDayMatrixRow], day: String = "Tổng") -> ShipDayMatrixRow {
+            ShipDayMatrixRow(day: day, vtp: rows.reduce(0) { $0 + $1.vtp }, spx: rows.reduce(0) { $0 + $1.spx },
+                             jnt: rows.reduce(0) { $0 + $1.jnt }, ghn: rows.reduce(0) { $0 + $1.ghn },
+                             ghtk: rows.reduce(0) { $0 + $1.ghtk }, other: rows.reduce(0) { $0 + $1.other },
+                             total: rows.reduce(0) { $0 + $1.total }, net: rows.reduce(0) { $0 + $1.net })
+        }
+
         func count(for carrier: ShippingCarrier) -> Double {
             switch carrier {
             case .vtp: return vtp
@@ -113,6 +141,27 @@ extension API {
     struct ShipByDayMatrix: Decodable {
         let rows: [ShipDayMatrixRow]
         let total: ShipDayMatrixRow
+
+        init(rows: [ShipDayMatrixRow], total: ShipDayMatrixRow) { self.rows = rows; self.total = total }
+        private enum CodingKeys: String, CodingKey { case rows, total }
+        /// Bản 26 F2: nhận cả hai dạng máy chủ: MẢNG dòng ngày (máy chủ đang chạy, app tự cộng dòng tổng)
+        /// và đối tượng `{rows, total}` (bản mới). Dòng có day "Tổng" lẫn trong mảng thì làm dòng tổng.
+        init(from decoder: Decoder) throws {
+            var all: [ShipDayMatrixRow]
+            var tong: ShipDayMatrixRow? = nil
+            if let arr = try? decoder.singleValueContainer().decode([ShipDayMatrixRow].self) {
+                all = arr
+            } else {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                all = (try? c.decodeIfPresent([ShipDayMatrixRow].self, forKey: .rows)) ?? []
+                tong = (try? c.decodeIfPresent(ShipDayMatrixRow.self, forKey: .total))
+            }
+            let laTong: (ShipDayMatrixRow) -> Bool = { $0.day.trimmingCharacters(in: .whitespaces).lowercased() == "tổng" }
+            if tong == nil { tong = all.first(where: laTong) }
+            all.removeAll(where: laTong)
+            rows = all
+            total = tong ?? ShipDayMatrixRow.cong(all)
+        }
     }
 
     struct VanDonS3Bundle: Decodable {
@@ -281,17 +330,7 @@ extension API {
                 }
             }
             dRows.sort { $0.day > $1.day }
-            let tot = ShipDayMatrixRow(
-                day: "Tổng",
-                vtp: dRows.reduce(0) { $0 + $1.vtp },
-                spx: dRows.reduce(0) { $0 + $1.spx },
-                jnt: dRows.reduce(0) { $0 + $1.jnt },
-                ghn: dRows.reduce(0) { $0 + $1.ghn },
-                ghtk: dRows.reduce(0) { $0 + $1.ghtk },
-                other: dRows.reduce(0) { $0 + $1.other },
-                total: dRows.reduce(0) { $0 + $1.total },
-                net: dRows.reduce(0) { $0 + $1.net }
-            )
+            let tot = ShipDayMatrixRow.cong(dRows)
             return ShipByDayMatrix(rows: dRows, total: tot)
         }
 
@@ -562,7 +601,7 @@ struct VanDonTabView: View {
                     .padding(14)
             } else {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { idx, row in
-                    let rowPosIds = PosInfo.id(forName: row.name).map { [$0] } ?? posIds
+                    let rowPosIds = (row.posId.flatMap { $0.isEmpty ? nil : $0 } ?? PosInfo.id(forName: row.name)).map { [$0] } ?? posIds
                     projectLine(row: row, posScope: rowPosIds, start: d.monthStart, end: d.today, hasOther: hasOther, isTotal: false)
                         .mtGreenRow(index: idx, showTop: false, showBottom: true)
                 }

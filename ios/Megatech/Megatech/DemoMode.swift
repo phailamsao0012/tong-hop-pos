@@ -3307,14 +3307,15 @@ enum DemoMode {
         ]
     }
 
-    private static func buildDayCarrierMatrix(_ shipped: [OrderSpec]) -> [String: Any] {
+    /// Bản 26 F2: đúng dạng máy chủ đang chạy: monthByDay, periodByDay là MẢNG dòng ngày, cột J&T tên `jt`, không có dòng tổng.
+    private static func buildDayCarrierMatrix(_ shipped: [OrderSpec]) -> [[String: Any]] {
         let days = Array(Set(shipped.map(\.day))).sorted(by: >)
         func row(day: String, sub: [OrderSpec]) -> [String: Any] {
             [
                 "day": day,
                 "vtp": Double(sub.filter { $0.carrierKey == "VTP" }.count),
                 "spx": Double(sub.filter { $0.carrierKey == "SPX" }.count),
-                "jnt": Double(sub.filter { $0.carrierKey == "J&T" }.count),
+                "jt": Double(sub.filter { $0.carrierKey == "J&T" }.count),
                 "ghn": Double(sub.filter { $0.carrierKey == "GHN" }.count),
                 "ghtk": Double(sub.filter { $0.carrierKey == "GHTK" }.count),
                 "other": Double(sub.filter { ($0.carrierKey ?? "Khác") == "Khác" }.count),
@@ -3322,10 +3323,7 @@ enum DemoMode {
                 "net": sub.reduce(0.0) { $0 + $1.net }
             ]
         }
-        return [
-            "rows": days.map { d in row(day: d, sub: shipped.filter { $0.day == d }) },
-            "total": row(day: "Tổng", sub: shipped)
-        ]
+        return days.map { d in row(day: d, sub: shipped.filter { $0.day == d }) }
     }
 
     private static func makeOtherPartners(_ otherOrders: [OrderSpec]) -> [[String: Any]] {

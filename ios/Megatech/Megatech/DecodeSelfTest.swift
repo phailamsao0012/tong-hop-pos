@@ -880,6 +880,37 @@ enum DecodeSelfTest {
             let moiB = try? JSONDecoder().decode(API.VanDonS3Bundle.self, from: moi.data)
             r.check("L2_VD_LUC_MOI", (GioSo.ngay(moiB?.luc).map { abs($0.timeIntervalSinceNow) < 60 }) == true)
             r.check("L2_VD_LUC_CU", GioSo.cu(ISO8601DateFormatter().string(from: Date.now.addingTimeInterval(-900))) && !GioSo.cu("2026-12-23T06:00:00.123Z", now: GioSo.ngay("2026-12-23T06:05:00Z")!))
+            // Bản 26 F2: gói số ảo theo dạng máy chủ đang chạy (mảng, cột jt); dạng mới {rows, total} cột jnt, dòng có posId.
+            if let obj = (try? JSONSerialization.jsonObject(with: reply.data)) as? [String: Any] {
+                let mang = obj["monthByDay"] as? [[String: Any]]
+                r.check("B26_F2_DEMO_DANG_MANG", mang?.isEmpty == false && mang?.first?["jt"] != nil && mang?.first?["jnt"] == nil)
+                let cu = co?.monthByDay
+                let tongTay = (mang ?? []).reduce(0.0) { $0 + (($1["total"] as? Double) ?? 0) }
+                r.check("B26_F2_MANG_TU_CONG", cu != nil && cu?.rows.count == mang?.count && cu?.total.total == tongTay && cu?.total.day == "Tổng")
+                let jtTay = (mang ?? []).reduce(0.0) { $0 + (($1["jt"] as? Double) ?? 0) }
+                r.check("B26_F2_COT_JT", cu?.total.jnt == jtTay)
+                // Dạng mới: {rows, total}, cột jnt, dòng tổng day "Tổng", posId ở monthByPos.rows.
+                var moiObj = obj
+                func doi(_ rows: [[String: Any]]) -> [String: Any] {
+                    let r2 = rows.map { d -> [String: Any] in var x = d; x["jnt"] = x.removeValue(forKey: "jt"); return x }
+                    var t: [String: Any] = ["day": "Tổng"]
+                    for k in ["vtp", "spx", "jnt", "ghn", "ghtk", "other", "total", "net"] { t[k] = r2.reduce(0.0) { $0 + (($1[k] as? Double) ?? 0) } }
+                    return ["rows": r2, "total": t]
+                }
+                moiObj["monthByDay"] = doi(mang ?? [])
+                moiObj["periodByDay"] = doi((obj["periodByDay"] as? [[String: Any]]) ?? [])
+                if var mp = obj["monthByPos"] as? [String: Any], let rows = mp["rows"] as? [[String: Any]] {
+                    mp["rows"] = rows.map { d -> [String: Any] in var x = d; x["posId"] = PosInfo.id(forName: (d["name"] as? String) ?? "") ?? "pos-la"; x["name"] = "Tên mới lạ"; return x }
+                    moiObj["monthByPos"] = mp
+                }
+                let moiDang = (try? JSONSerialization.data(withJSONObject: moiObj)).flatMap { try? JSONDecoder().decode(API.VanDonS3Bundle.self, from: $0) }
+                r.check("B26_F2_DANG_MOI", moiDang?.monthByDay?.total.total == tongTay && moiDang?.monthByDay?.total.jnt == jtTay
+                        && moiDang?.monthByDay?.rows.count == mang?.count)
+                r.check("B26_F2_POS_ID", moiDang?.monthByPos.rows.allSatisfy { $0.posId?.isEmpty == false } == true)
+                // Dòng thiếu cột: 0, thiếu total thì cộng các cột.
+                let thieu = try? JSONDecoder().decode(API.ShipByDayMatrix.self, from: Data("[{\"day\":\"2026-12-01\",\"vtp\":2,\"jt\":1}]".utf8))
+                r.check("B26_F2_THIEU_COT", thieu?.rows.first?.ghn == 0 && thieu?.rows.first?.total == 3 && thieu?.total.jnt == 1)
+            } else { r.check("B26_F2_DEMO_DANG_MANG", false) }
         }
         if let vd = demoGet(&r, "L2_VD_S3", "/api/app/van-don-s3?start=\(monthStart)&end=\(today)&posIds=", as: API.VanDonS3Bundle.self) {
             r.check("L2_VD_MATRIX", (vd.periodByDay?.rows.isEmpty == false) && (vd.monthByDay?.rows.isEmpty == false))
