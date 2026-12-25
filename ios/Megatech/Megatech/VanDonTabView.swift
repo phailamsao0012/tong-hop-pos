@@ -262,7 +262,7 @@ extension API {
                     group.addTask {
                         guard let res = try? await API.vanDonCarriers(start: dStr, end: dStr, posIds: posIds),
                               res.total.orders > 0 else { return nil }
-                        let map = Dictionary(uniqueKeysWithValues: res.rows.map { ($0.carrier, $0.orders) })
+                        let map = Dictionary(res.rows.map { ($0.carrier, $0.orders) }, uniquingKeysWith: { a, _ in a })
                         return ShipDayMatrixRow(
                             day: dStr,
                             vtp: map["VTP"] ?? 0,
@@ -947,7 +947,7 @@ struct VanDonTabView: View {
     private func carrierCardsSection(_ d: API.VanDonS3Bundle) -> some View {
         let source = period == .month ? d.monthCarriers : d.periodCarriers
         let totalOrders = max(1, source.total.orders)
-        let byKey = Dictionary(uniqueKeysWithValues: source.rows.map { ($0.carrier, $0) })
+        let byKey = Dictionary(source.rows.map { ($0.carrier, $0) }, uniquingKeysWith: { a, _ in a })
         let r = period == .month ? (d.monthStart, d.today) : period.range
 
         let cards: [(ShippingCarrier, API.CarrierStatRow)] = ShippingCarrier.allCases.compactMap { sc in

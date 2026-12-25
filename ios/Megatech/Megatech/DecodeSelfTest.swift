@@ -1354,6 +1354,26 @@ enum DecodeSelfTest {
             } catch { r.check("B26_GIAIMA_MO_TA", false) }
         }
 
+        // Bản 26 F1: bảng tra khách CSKH không văng khi hai khách trùng số che, hai khách không số; KPI trùng mã giữ dòng đầu.
+        do {
+            func dong(_ id: String, _ pos: String, _ phone: String?, _ ref: String?) -> String {
+                let p = phone.map { "\"\($0)\"" } ?? "null"; let f = ref.map { "\"\($0)\"" } ?? "null"
+                return "{\"id\":\"\(id)\",\"posId\":\"\(pos)\",\"posName\":\"P\",\"name\":\"A\",\"phone\":\(p),\"phoneRef\":\(f),\"assignedName\":null,\"orderCount\":1,\"succeedOrders\":1,\"purchased\":1,\"lastOrderAt\":null,\"lastOrderId\":null,\"lastOrderNet\":null,\"noteCount\":0,\"lastNoteAt\":null,\"daysSinceNote\":null,\"notes\":[]}"
+            }
+            let j = "[" + [dong("1", "p1", "090•••1101", "r1"), dong("2", "p1", "090•••1101", "r2"),
+                           dong("3", "p1", nil, nil), dong("4", "p1", nil, nil),
+                           dong("5", "p1", "0901231101", nil), dong("6", "p1", "0901231101", nil)].joined(separator: ",") + "]"
+            let rows = (try? JSONDecoder().decode([API.CareRow].self, from: Data(j.utf8))) ?? []
+            let b = CareKhoa.bang(rows)
+            r.check("B26_F1_CARE_DECODE", rows.count == 6)
+            r.check("B26_F1_CARE_CHE_TRUNG", CareKhoa.tim(b, customerRef: "r2", posId: "p1", phone: "090•••1101")?.id == "2"
+                    && CareKhoa.tim(b, customerRef: "", posId: "p1", phone: "090•••1101") == nil)
+            r.check("B26_F1_CARE_KHONG_SO", CareKhoa.tim(b, customerRef: "care:p1:4", posId: "p1", phone: nil)?.id == "4")
+            r.check("B26_F1_CARE_SO_DU", CareKhoa.tim(b, customerRef: "", posId: "p1", phone: "0901 231 101")?.id == "5")
+            let kpi = Dictionary([("nv1", 10.0), ("nv1", 20.0), ("nv2", 5.0)], uniquingKeysWith: { a, _ in a })
+            r.check("B26_F1_KPI_TRUNG_MA", kpi["nv1"] == 10 && kpi.count == 2)
+        }
+
         // Build 21 T10: tab đã lưu của bản cũ (kể cả giá trị lạ) mở lên không lỗi; Sale / MKT lưu được.
         do {
             let saved = UserDefaults.standard.string(forKey: NavMemory.tabKey)

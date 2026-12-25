@@ -195,7 +195,7 @@ struct MarketingView: View {
                 )
 
                 if !monthSource.people.isEmpty {
-                    let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
+                    let goalMap = Dictionary((targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a })
                     // KPI từng marketer theo DT New (newNet) cho khớp thẻ xanh; đơn mở ra chỉ gồm đơn New (người bán thuộc Sale).
                     // Máy chủ thiếu newNet: ghi Doanh thu MKT (cả khách cũ), không tính phần trăm KPI.
                     let coNew = monthSource.people.allSatisfy { $0.m.newNet != nil }

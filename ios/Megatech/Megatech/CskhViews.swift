@@ -999,10 +999,10 @@ struct KpiView: View {
             }
             if let t = targets, let actual, !staff.isEmpty {
                 if let failText { StateView(error: failText, compact: true) { await load() } }
-                let goals = Dictionary(uniqueKeysWithValues: t.items.filter { $0.scope == "employee" }.map { ($0.refId, $0) })
+                let goals = Dictionary(t.items.filter { $0.scope == "employee" }.map { ($0.refId, $0) }, uniquingKeysWith: { a, _ in a })
                 let ids = mode == "person" ? [pick] : list.map(\.id)
                 let goalRev = ids.reduce(0.0) { $0 + (goals[$1]?.revenue ?? 0) }, goalOrders = ids.reduce(0.0) { $0 + (goals[$1]?.closedOrders ?? 0) }
-                let by = Dictionary(uniqueKeysWithValues: (actual.current.byEmployee ?? []).map { ($0.sellerId, $0) })
+                let by = Dictionary((actual.current.byEmployee ?? []).map { ($0.sellerId, $0) }, uniquingKeysWith: { a, _ in a })
                 let actRev = ids.reduce(0.0) { $0 + (by[$1]?.closedNet ?? 0) }, actOrders = ids.reduce(0.0) { $0 + (by[$1]?.closedOrders ?? 0) }
                 let cs = mode == "person" ? care?.staff.first { $0.id == pick } : nil
                 let assigned = cs?.assigned ?? care?.summary.total ?? 0, noted = assigned - (cs?.neverNoted ?? care?.summary.neverNoted ?? 0)
@@ -1228,7 +1228,7 @@ struct CompareView: View {
             && (q.isEmpty || ($0.name ?? "").lowercased().contains(q.lowercased()))
         }
     }
-    private var prevBy: [String: API.EmployeeRow] { Dictionary(uniqueKeysWithValues: (data?.compare?.byEmployee ?? []).map { ($0.sellerId, $0) }) }
+    private var prevBy: [String: API.EmployeeRow] { Dictionary((data?.compare?.byEmployee ?? []).map { ($0.sellerId, $0) }, uniquingKeysWith: { a, _ in a }) }
     private var rows: [API.EmployeeRow] { sort == "closedOrders" ? all.sorted { $0.closedOrders > $1.closedOrders } : sort == "rate" ? all.sorted { ($0.shownRate ?? -1) > ($1.shownRate ?? -1) } : all.sorted { $0.closedNet > $1.closedNet } }
     private func rankedStaff(high: Bool) -> [API.EmployeeRow] {
         let qualified = baseStaff.filter { $0.assignedOrders >= 10 }
@@ -1329,7 +1329,7 @@ struct CompareView: View {
 
             if !leaders.isEmpty {
                 let ym = String(period.range.1.prefix(7))
-                let goalMap = Dictionary(uniqueKeysWithValues: (targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) })
+                let goalMap = Dictionary((targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a })
                 let kpiItems = leaders.map { e in
                     PersonKpiItem(
                         id: e.sellerId,

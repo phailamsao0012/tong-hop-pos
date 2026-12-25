@@ -98,6 +98,29 @@ extension API {
 }
 
 /// Bản ghi cuộc gọi lưu bền xuống ổ máy (P1: tắt app mở lại không mất; tích hợp hoàn tác 90 giây; chờ nhánh B1–B6 mở đường đồng bộ lên web).
+/// Bản 26 F1: bảng tra dòng khách CSKH. Khoá: mã dòng "care:pos:id", "pos|phoneRef", "pos|số đủ"; dòng trùng khoá giữ dòng đầu, không văng.
+enum CareKhoa {
+    static func chuSo(_ s: String?) -> String? {
+        guard let s, !s.contains(where: { $0 == "•" || $0 == "*" || $0 == "x" || $0 == "X" }) else { return nil }
+        let d = s.filter(\.isNumber)
+        return d.count >= 8 ? d : nil
+    }
+    static func khoa(_ r: API.CareRow) -> [String] {
+        var k = ["care:\(r.posId):\(r.id)"]
+        if let ref = r.phoneRef?.trimmingCharacters(in: .whitespaces), !ref.isEmpty { k.append("\(r.posId)|ref:\(ref)") }
+        if let so = chuSo(r.phone) { k.append("\(r.posId)|so:\(so)") }
+        return k
+    }
+    static func bang(_ rows: [API.CareRow]) -> [String: API.CareRow] {
+        Dictionary(rows.flatMap { r in khoa(r).map { ($0, r) } }, uniquingKeysWith: { a, _ in a })
+    }
+    static func tim(_ bang: [String: API.CareRow], customerRef: String, posId: String, phone: String?) -> API.CareRow? {
+        if !customerRef.isEmpty, let r = bang[customerRef] ?? bang["\(posId)|ref:\(customerRef)"] { return r }
+        if let so = chuSo(phone) { return bang["\(posId)|so:\(so)"] }
+        return nil
+    }
+}
+
 struct LocalLoggedCall: Codable, Identifiable, Hashable {
     let id: String
     let customerRef: String
@@ -368,13 +391,12 @@ struct CskhHubHome: View {
     private var recentQuickPickCustomers: [API.CustomerSearchHit] {
         var out: [API.CustomerSearchHit] = []
         var seen = Set<String>()
-        let careLookup: [String: API.CareRow] = Dictionary(
-            uniqueKeysWithValues: (careData?.rows ?? []).map { ("\($0.posId)|\(Fmt.maskedPhone($0.phone))", $0) }
-        )
+        // Bản 26 F1: khoá theo mã khách (phoneRef) hoặc số đủ chữ số, không theo số đã che (hai khách có thể trùng số che).
+        let careLookup = CareKhoa.bang(careData?.rows ?? [])
         for c in localCalls where nav.pos.isEmpty || c.posId == nav.pos {
             let key = "\(c.posId)|\(Fmt.maskedPhone(c.maskedPhone))"
-            guard seen.insert(key).inserted else { continue }
-            let matchedCare = careLookup[key]
+            guard seen.insert(c.customerRef.isEmpty ? key : c.customerRef).inserted else { continue }
+            let matchedCare = CareKhoa.tim(careLookup, customerRef: c.customerRef, posId: c.posId, phone: c.maskedPhone)
             out.append(API.CustomerSearchHit(
                 ref: c.customerRef.isEmpty ? key : c.customerRef,
                 posId: c.posId,
@@ -1061,9 +1083,9 @@ struct CskhHubHome: View {
 
         let cskhIds: Set<String> = Set((cskhStaffPool ?? []).map(\.id))
         let empGoals: [String: Double] = Dictionary(
-            uniqueKeysWithValues: (targets?.items ?? [])
+            (targets?.items ?? [])
                 .filter { $0.scope == "employee" && $0.revenue > 0 && (cskhIds.isEmpty || cskhIds.contains($0.refId)) }
-                .map { ($0.refId, $0.revenue) }
+                .map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a }
         )
 
         // S11.3: Dùng chung đúng hàm DeptKpi của Tổng quan để KPI tháng CSKH khớp 100% giữa hai màn.
