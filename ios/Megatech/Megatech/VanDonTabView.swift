@@ -60,6 +60,8 @@ extension API {
         var maCuaHang: String? { posId.flatMap { $0.isEmpty ? nil : $0 } ?? PosInfo.id(forName: name) }
         /// Tên hiện theo bảng chung; mã lạ thì tên máy chủ gửi.
         var tenHien: String { PosInfo.ten(maCuaHang, mayChu: name) }
+        /// Tên ngắn cho cột Dự án (máy 375 không cắt tên); VoiceOver vẫn đọc tên đầy đủ.
+        var tenNgan: String { PosInfo.ten(maCuaHang, mayChu: name, ngan: true) }
     }
 
     struct ShipOtherPerson: Decodable, Hashable {
@@ -638,7 +640,7 @@ struct VanDonTabView: View {
         let weight: Font.Weight = isTotal ? .bold : .regular
         return HStack(spacing: 4) {
             NavigationLink(value: Route.orders(OrderQuery(start: start, end: end, posIds: posScope, group: "shipped", basis: "sent", title: "Đơn chuyển đi · \(row.tenHien)"))) {
-                Text(row.tenHien)
+                Text(row.tenNgan)
                     .font(.system(size: 13.5, weight: isTotal ? .bold : .medium))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)

@@ -136,6 +136,27 @@ private struct Khoi<C: View>: View {
     }
 }
 
+/// Chữ trên ô cấp cha: tên trái, "gộp N …" phải; không đủ chỗ (chữ lớn, máy hẹp) thì "gộp" xuống dòng dưới, không cắt.
+private struct ChuCha: View {
+    let ten: String; let phu: String; let on: Bool
+    var body: some View {
+        let phuView = Text(phu).coChu(12.5, .medium).foregroundStyle(on ? Color.white.opacity(0.82) : Palette.muted)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                Text(ten).coChu(15, .semibold).lineLimit(1)
+                Spacer(minLength: 4)
+                phuView.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(ten).coChu(15, .semibold).fixedSize(horizontal: false, vertical: true)
+                phuView.fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 4).frame(minHeight: 46)
+    }
+}
+
 /// Chữ khoảng ngày trên ô kỳ: "25/12", "19 đến 25/12" (gọn, cùng tháng), "01/11 đến 30/11".
 enum KhoangNgay {
     static func chu(_ r: (String, String), gon: Bool) -> String {
@@ -169,11 +190,15 @@ struct ScopeFilterSheet: View {
     // MARK: Phạm vi
 
     /// Cửa hàng tài khoản được xem (không phải chủ hệ thống thì theo me.posIds).
-    private var cuaHang: [String] {
-        guard let me = auth?.me, me.role != "owner", let ids = me.posIds, !ids.isEmpty else { return PosInfo.order }
+    private var cuaHang: [String] { Self.cuaHangDuocXem(role: auth?.me?.role, posIds: auth?.me?.posIds) }
+    /// Chủ hệ thống, hay tài khoản không ghi cửa hàng: cả 7. Còn lại: các cửa hàng được cấp, theo thứ tự bảng chung.
+    static func cuaHangDuocXem(role: String?, posIds: [String]?) -> [String] {
+        guard let role, role != "owner", let ids = posIds, !ids.isEmpty else { return PosInfo.order }
         let c = PosInfo.order.filter { ids.contains($0) }
         return c.isEmpty ? PosInfo.order : c
     }
+    /// Khối POS chỉ hiện khi có hơn một cửa hàng để chọn.
+    static func hienKhoiPos(role: String?, posIds: [String]?) -> Bool { cuaHangDuocXem(role: role, posIds: posIds).count > 1 }
     private var posHienTai: String { pos?.wrappedValue ?? fixedPos ?? "" }
     private var kyMacDinh: Period { periodOptions.contains(.today) ? .today : (periodOptions.first ?? .today) }
     private var khacMacDinh: Bool {
@@ -246,13 +271,7 @@ struct ScopeFilterSheet: View {
             DauKhoi(icon: "storefront", title: "POS")
             LuoiO {
                 o(b.wrappedValue.isEmpty, cha: true, cot: 2, a11y: "Mọi POS, gộp \(cuaHang.count) cửa hàng", tap: { b.wrappedValue = "" }) {
-                    HStack(spacing: 6) {
-                        Text("Mọi POS").coChu(15, .semibold).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text("gộp \(cuaHang.count) cửa hàng").coChu(12.5, .medium).lineLimit(1).minimumScaleFactor(0.8)
-                            .foregroundStyle(b.wrappedValue.isEmpty ? Color.white.opacity(0.82) : Palette.muted)
-                    }
-                    .padding(.horizontal, 10).frame(minHeight: 46)
+                    ChuCha(ten: "Mọi POS", phu: "gộp \(cuaHang.count) cửa hàng", on: b.wrappedValue.isEmpty)
                 }
                 ForEach(cuaHang, id: \.self) { id in
                     let on = b.wrappedValue == id
@@ -302,13 +321,7 @@ struct ScopeFilterSheet: View {
             DauKhoi(icon: "shippingbox", title: "Nhóm đơn")
             LuoiO {
                 o(b.wrappedValue == NhomDon.tatCa, cha: true, cot: it ? 3 : 2, a11y: "Tất cả sản phẩm, gộp \(ds.count) nhóm", tap: { b.wrappedValue = NhomDon.tatCa }) {
-                    HStack(spacing: 6) {
-                        Text("Tất cả sản phẩm").coChu(15, .semibold).lineLimit(1).minimumScaleFactor(0.8)
-                        Spacer(minLength: 4)
-                        Text("gộp \(ds.count) nhóm").coChu(12.5, .medium).lineLimit(1)
-                            .foregroundStyle(b.wrappedValue == NhomDon.tatCa ? Color.white.opacity(0.82) : Palette.muted)
-                    }
-                    .padding(.horizontal, 10).frame(minHeight: 46)
+                    ChuCha(ten: "Tất cả sản phẩm", phu: "gộp \(ds.count) nhóm", on: b.wrappedValue == NhomDon.tatCa)
                 }
                 if !it { ForEach(ds, id: \.self) { oNhom(b, $0) } }
             }

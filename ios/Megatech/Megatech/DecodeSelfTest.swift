@@ -1441,6 +1441,15 @@ enum DecodeSelfTest {
             if let cu { kho.set(cu, forKey: NavMemory.productKey) } else { kho.removeObject(forKey: NavMemory.productKey) }
         }
 
+        // Bản 26 phần 3 (E1): tấm Bộ lọc: cửa hàng theo quyền, một cửa hàng thì ẩn khối POS; khoảng ngày trên ô kỳ.
+        r.check("B26_E1_CUA_HANG", ScopeFilterSheet.cuaHangDuocXem(role: "owner", posIds: ["oxytetra"]) == PosInfo.order
+                && ScopeFilterSheet.cuaHangDuocXem(role: "staff", posIds: ["mgt-apex", "sieu-vo-gao"]) == ["sieu-vo-gao", "mgt-apex"]
+                && ScopeFilterSheet.cuaHangDuocXem(role: "staff", posIds: nil) == PosInfo.order)
+        r.check("B26_E1_MOT_CUA_HANG", !ScopeFilterSheet.hienKhoiPos(role: "staff", posIds: ["thuy-san"]) && ScopeFilterSheet.hienKhoiPos(role: "staff", posIds: ["thuy-san", "megaroot"]))
+        r.check("B26_E1_KHOANG", KhoangNgay.chu(("2026-12-19", "2026-12-25"), gon: true) == "19 đến 25/12"
+                && KhoangNgay.chu(("2026-12-19", "2026-12-25"), gon: false) == "19/12 đến 25/12"
+                && KhoangNgay.chu(("2026-11-28", "2026-12-02"), gon: true) == "28/11 đến 02/12" && KhoangNgay.chu(("2026-12-25", "2026-12-25"), gon: true) == "25/12")
+
         // Bản 26 F3: kỳ dài máy chủ đang tính: 202 + x-thp-long, 202 + longJob, 409 "Kỳ dài đang tính"; mã khác thì không.
         do {
             let longJob = Data("{\"longJob\":{\"id\":\"j1\"}}".utf8), rong = Data("{}".utf8)
