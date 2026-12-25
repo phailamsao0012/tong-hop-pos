@@ -334,6 +334,9 @@ struct RootTabs: View {
             case "khac": nav.main = .more
             case "thong-bao": nav.main = .overview; nav.overviewPath = [.alerts]
             case "don": nav.main = .overview; nav.overviewPath = [.orders(OrderQuery(start: Period.month.range.0, end: Period.month.range.1))]
+            case "pipeline": nav.main = .overview; nav.overviewPath = [.page("pipeline")]
+            case "care-20": nav.main = .overview; nav.overviewPath = [.page("care-20")]
+            case "khach-90": nav.main = .overview; nav.overviewPath = [.page("khach:90+")]
             default: break
             }
         }

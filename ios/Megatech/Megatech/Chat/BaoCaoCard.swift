@@ -476,7 +476,7 @@ struct BaoCaoDestination: View {
             }
         case "cskh":
             DeptDestination(dept: .cskh, period: p, pos: pos)
-        case "mkt", "marketing" where !(q["team"] ?? "").isEmpty || !(q["marketer"] ?? "").isEmpty || q["sp"] != nil:
+        case let h where (h == "mkt" || h == "marketing") && (!(q["team"] ?? "").isEmpty || !(q["marketer"] ?? "").isEmpty || q["sp"] != nil):
             // Bản 27: dòng team / marketer / sản phẩm của thẻ Marketing mở trang đặt sẵn đúng bộ lọc đó.
             DeptPage(title: "Marketing") {
                 MarketingView(period: p, pos: pos, marketerId: q["marketer"].flatMap { $0.isEmpty ? nil : $0 },
