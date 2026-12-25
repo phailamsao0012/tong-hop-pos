@@ -95,3 +95,15 @@ void test('bảng gộp: DT New đã nhận = phép chia trên DT chốt, kèm s
   assert.equal(g.newReceivedRate(row), null);
   assert.equal(g.newReceivedRate({ newNet: 0, newReceivedNet: 0 }), null, 'DT chốt 0: không chia');
 });
+
+void test('Kho XN / Số về: đơn kho xác nhận ÷ Số về, tối đa 100%, số lưu cũ hoặc không có Số về thì trống', async () => {
+  const g = await import('../lib/shared/mkt-rank-groups');
+  assert.equal(g.whRate({ newWhConfirmed: 30, createdNewPhones: 120 }), 25);
+  assert.equal(g.whRate({ newWhConfirmed: 9, createdNewPhones: 6 }), 100);
+  assert.equal(g.whRate({ createdNewPhones: 6 }), null);
+  assert.equal(g.whRate({ newWhConfirmed: 0, createdNewPhones: 0 }), null);
+  assert.equal(g.whConfirmedDetail(row, ctx), null);
+  const d = g.whConfirmedDetail({ ...row, newWhConfirmed: 30 }, ctx)!;
+  assert.deepEqual(d.parts.map((p) => p.value), [30, 118, 30 / 118 * 100]);
+  assert.equal(d.extra![1].value, 17, 'Đơn New còn lại không phải kho bấm');
+});

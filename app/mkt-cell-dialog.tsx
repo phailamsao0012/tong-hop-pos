@@ -12,10 +12,10 @@ import { saveXlsx } from '@/app/save-xlsx';
 import type { CellOrder, CellPhone, CellResult, MktCell } from '@/lib/reports/mkt-cell-orders';
 
 export const CELL_LABEL: Record<MktCell, string> = {
-  ve: 'Số về', chua: 'Chưa chốt', new: 'Đơn New', dt: 'DT chốt', dtNhan: 'DT New đã nhận', cskh: 'DT CSKH', di: 'Đơn đi', huy: 'Hủy', hoan: 'Hoàn', nhan: 'Đã nhận',
+  ve: 'Số về', chua: 'Chưa chốt', new: 'Đơn New', xnKho: 'Đã XN kho', dt: 'DT chốt', dtNhan: 'DT New đã nhận', cskh: 'DT CSKH', di: 'Đơn đi', huy: 'Hủy', hoan: 'Hoàn', nhan: 'Đã nhận',
 };
 const MONEY: MktCell[] = ['dt', 'dtNhan', 'cskh', 'huy', 'hoan'];
-const TABS: MktCell[] = ['new', 've', 'chua', 'dt', 'dtNhan', 'cskh', 'di', 'huy', 'hoan', 'nhan'];
+const TABS: MktCell[] = ['new', 'xnKho', 've', 'chua', 'dt', 'dtNhan', 'cskh', 'di', 'huy', 'hoan', 'nhan'];
 /** Số của dòng trên bảng cho từng ô (để ghi trên thẻ). */
 export type CellValues = Partial<Record<MktCell, number>>;
 export type CellPick = { row: string; name: string; cell: MktCell; values: CellValues };

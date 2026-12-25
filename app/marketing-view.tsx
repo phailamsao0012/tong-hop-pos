@@ -29,7 +29,7 @@ import { MktCellDialog, type CellPick, type CellValues } from './mkt-cell-dialog
 import type { MktCell } from '@/lib/reports/mkt-cell-orders';
 import { POS } from '@/lib/shared/report-model';
 import { mktCellDetail, type MktNumbers } from '@/lib/shared/num-detail';
-import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
+import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, whConfirmedDetail, whRate, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
 import { MktSheetBar, SheetLine } from './mkt-sheet-bar';
 import type { SheetCompare } from '@/lib/shared/mkt-sheet-compare';
 
@@ -47,13 +47,13 @@ type Summary = {
 };
 // Bảng xếp hạng tách New / CSKH (anh Vũ 14/11/2026, ý sếp: "số đơn không được gộp, doanh thu cũng phải tách new và cskh"):
 // Đơn New = đơn chốt do người bán Sale, Đơn CSKH = do người bán CSKH. TL chốt, tỉ lệ đi / hủy / hoàn chỉ tính đơn New (khớp Pancake lọc nhân viên SALE).
-type OutStats = { createdNewPhones: number; newConfirmed: number; cskhConfirmed: number; newPacked: number; newCancelled: number; newReturned: number; shipNet: number; shipAfterRefund: number;
+type OutStats = { createdNewPhones: number; newConfirmed: number; newWhConfirmed?: number; cskhConfirmed: number; newPacked: number; newCancelled: number; newReturned: number; shipNet: number; shipAfterRefund: number;
   /** Tiền đơn hủy / hoàn New (25/11/2026); số lưu cũ chưa có thì 0. */ newCancelledNet?: number; newReturnedNet?: number;
   /** DT đã nhận phần New (27/11/2026) và số đơn (01/12/2026). */ newReceivedNet?: number; newReceivedOrders?: number;
   newNet: number; newOrders: number; newAfterRefund: number; cskhNet: number; cskhOrders: number; cskhAfterRefund: number };
 const outRates = (x: OutStats) => ({ close: ratePctCapped(x.newConfirmed, x.createdNewPhones), go: ratePct(x.newPacked, x.newConfirmed), cancel: ratePct(x.newCancelled, x.newConfirmed), ret: ratePct(x.newReturned, x.newConfirmed) });
 const NEW_FIELDS = { createdNewPhones: 0, newConfirmed: 0, cskhConfirmed: 0, newPacked: 0, newCancelled: 0, newReturned: 0, newCancelledNet: 0, newReturnedNet: 0, shipNet: 0, shipAfterRefund: 0 };
-type Ranking = Omit<RankRow, 'rankName' | 'stageMetrics'> & { everConfirmed: number; everPacked: number; packedCancelled: number; packedReturned: number; createdNewPhones: number; newConfirmed: number; cskhConfirmed: number; newPacked: number; newCancelled: number; newReturned: number; newCancelledNet?: number; newReturnedNet?: number; shipNet: number; shipAfterRefund: number } & { stageMetrics: Record<RankStage, Partial<Summary> & { orders: number; net: number }> };
+type Ranking = Omit<RankRow, 'rankName' | 'stageMetrics'> & { everConfirmed: number; everPacked: number; packedCancelled: number; packedReturned: number; createdNewPhones: number; newConfirmed: number; newWhConfirmed?: number; cskhConfirmed: number; newPacked: number; newCancelled: number; newReturned: number; newCancelledNet?: number; newReturnedNet?: number; shipNet: number; shipAfterRefund: number } & { stageMetrics: Record<RankStage, Partial<Summary> & { orders: number; net: number }> };
 type Marketer = Summary & Ranking & { marketerId: string; marketerName: string; marketingTeamName: string };
 type MarketingTeamSummary = Summary & Ranking & { marketingTeamId: string; marketingTeamName: string; marketerCount: number };
 type Product = { productKey: string; productName: string; orders: number; phones: number; quantity: number; lineTotal: number };
@@ -66,7 +66,7 @@ type Report = {
   productOptions: { key: string; name: string; orders: number }[];
   definitions: Record<string, string>;
 };
-type SortKey = 'rank' | 'name' | 'team' | 'created' | 'phones' | 'confirmed' | 'rate' | 'atConfirmed' | 'atPacked' | 'goRate' | 'cancelRate' | 'returnRate' | 'cskhConfirmed' | 'orders' | 'net' | 'newNet' | 'newReceivedNet' | 'shipNet' | 'cskhNet' | 'refund' | 'afterRefund' | 'perPhone' | 'aov' | 'shipped' | 'delivered' | 'delivery' | 'returned' | 'newPhones' | 'cost' | 'roas';
+type SortKey = 'rank' | 'name' | 'team' | 'created' | 'phones' | 'confirmed' | 'rate' | 'whRate' | 'atConfirmed' | 'atPacked' | 'goRate' | 'cancelRate' | 'returnRate' | 'cskhConfirmed' | 'orders' | 'net' | 'newNet' | 'newReceivedNet' | 'shipNet' | 'cskhNet' | 'refund' | 'afterRefund' | 'perPhone' | 'aov' | 'shipped' | 'delivered' | 'delivery' | 'returned' | 'newPhones' | 'cost' | 'roas';
 // Số chi phí của bảng gộp, nhóm cột Chi phí: đúng số của /api/marketing/analytics (lib/reports/mkt-analytics.ts), ghép theo id.
 type CostRow = MktNumbers & { id: string };
 type CostData = { team?: string; current: MktNumbers; people: CostRow[]; teams: CostRow[]; unmatchedSheet?: { name: string; cost: number }[] };
@@ -80,7 +80,7 @@ const roasClass = (n: number | null | undefined) => n === null || n === undefine
 
 /** Số đang hiện ở từng ô bấm được: tổng của khung danh sách phải bằng đúng số này. */
 const cellValues = (x: Nums): CellValues => ({
-  ve: x.createdNewPhones, chua: x.createdNewPhones - (x.createdNewClosedPhones ?? 0), new: x.newConfirmed, dt: x.newNet, dtNhan: x.newReceivedNet ?? 0,
+  ve: x.createdNewPhones, chua: x.createdNewPhones - (x.createdNewClosedPhones ?? 0), new: x.newConfirmed, xnKho: x.newWhConfirmed, dt: x.newNet, dtNhan: x.newReceivedNet ?? 0,
   cskh: x.cskhNet, di: x.newPacked, huy: x.newCancelledNet ?? 0, hoan: x.newReturnedNet ?? 0, nhan: x.deliveredOrders,
 });
 
@@ -93,7 +93,7 @@ const STAGES: Record<Stage, string> = {
 };
 const SORTS: Record<SortKey, string> = {
   rank: 'Hạng theo mốc',
-  name: 'Tên marketer', team: 'Team Marketing', created: 'Đơn tạo', phones: 'Số điện thoại', confirmed: 'Đơn xác nhận', rate: 'TL chốt', atConfirmed: 'Đơn chốt New', cskhConfirmed: 'Đơn chốt CSKH', atPacked: 'Đơn đi (New)', goRate: 'Tỉ lệ đi', cancelRate: 'Tỉ lệ hủy', returnRate: 'Tỉ lệ hoàn', orders: 'Đơn theo mốc', net: 'Doanh thu', newNet: 'Doanh thu chốt', newReceivedNet: 'DT New đã nhận', shipNet: 'Doanh thu chuyển', cskhNet: 'Doanh thu CSKH', refund: 'Tiền hoàn / hủy', afterRefund: 'Doanh thu sau hoàn hủy', perPhone: 'Doanh thu / SĐT',
+  name: 'Tên marketer', team: 'Team Marketing', created: 'Đơn tạo', phones: 'Số điện thoại', confirmed: 'Đơn xác nhận', rate: 'TL chốt', whRate: 'Kho XN / Số về', atConfirmed: 'Đơn chốt New', cskhConfirmed: 'Đơn chốt CSKH', atPacked: 'Đơn đi (New)', goRate: 'Tỉ lệ đi', cancelRate: 'Tỉ lệ hủy', returnRate: 'Tỉ lệ hoàn', orders: 'Đơn theo mốc', net: 'Doanh thu', newNet: 'Doanh thu chốt', newReceivedNet: 'DT New đã nhận', shipNet: 'Doanh thu chuyển', cskhNet: 'Doanh thu CSKH', refund: 'Tiền hoàn / hủy', afterRefund: 'Doanh thu sau hoàn hủy', perPhone: 'Doanh thu / SĐT',
   aov: 'AOV', shipped: 'Đã cho ĐVVC', delivered: 'Đã nhận', delivery: 'Tỷ lệ giao thành công', returned: 'Hoàn / hủy',
   newPhones: 'Số về', cost: 'Chi phí', roas: 'ROAS',
 };
@@ -198,6 +198,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       case 'phones': return r.createdPhones;
       case 'confirmed': return r.confirmedOrders;
       case 'rate': return outRates(r).close;
+      case 'whRate': return whRate(r) ?? -1;
       case 'atConfirmed': return r.newConfirmed;
       case 'cskhConfirmed': return r.cskhConfirmed;
       case 'atPacked': return r.newPacked;
@@ -239,6 +240,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       case 'phones': return r.createdPhones;
       case 'confirmed': return r.confirmedOrders;
       case 'rate': return outRates(r).close;
+      case 'whRate': return whRate(r) ?? -1;
       case 'atConfirmed': return r.newConfirmed;
       case 'cskhConfirmed': return r.cskhConfirmed;
       case 'atPacked': return r.newPacked;
@@ -295,6 +297,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <SortTh k="newPhones" label="Số về" hint="SĐT khác nhau trên đơn tạo trong kỳ đã chia cho Sale, là mẫu số của TL chốt. Rê chuột: trong đó đã chốt, chưa chốt, đơn tạo." sort={sort} />
     <SortTh k="atConfirmed" label="Đơn New" hint="Đơn chốt do người bán Sale (New): xác nhận lần đầu trong kỳ, kể cả sau đó hủy / hoàn (đã chốt là chốt); trừ đơn xoá." sort={sort} />
     <SortTh k="rate" label="TL chốt" hint="Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (đơn chốt trong kỳ có thể gồm đơn tạo từ kỳ trước). Dưới 40% tô đỏ." sort={sort} />
+    <SortTh k="whRate" label="Kho XN / Số về" hint="Đơn New được kho hoặc vận đơn bấm sang Đã xác nhận (người bấm khác người bán, kể cả hủy / hoàn sau đó) ÷ Số về, tối đa 100%. Đơn Sale tự xác nhận hoặc chưa rõ ai bấm không tính. Dòng nhỏ: số đơn. Bấm để xem từng đơn." sort={sort} />
     <SortTh k="newNet" label="DT chốt" hint="Tiền mọi đơn New đã chốt trong kỳ, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt). Dòng nhỏ: sau hoàn hủy. Rê chuột: tiền hoàn hủy, DT / SĐT, AOV." sort={sort} />
     <SortTh k="newReceivedNet" label="DT New đã nhận" hint="Tiền các đơn New đã chốt mà khách đã nhận hàng / đã trả tiền (trạng thái Đã nhận, Đã thu tiền). Luôn ≤ DT chốt. Dòng nhỏ: % của DT chốt, số đơn." sort={sort} />
     {/* Đơn CSKH + DT CSKH gộp một cột hai dòng (01/12/2026) để thêm cột DT New đã nhận mà bảng không rộng hơn. Sắp theo số đơn CSKH: ô chọn sắp xếp. */}
@@ -332,6 +335,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       <td className="n font-semibold"><NumDetail spec={newPhonesDetail(x, ctx)} onOpen={open('ve')} more={split === undefined ? undefined : () => <ProductSplitHover url={productUrl} marketerId={split} field="phones"><span className="text-[11px] font-semibold text-primary">Tách theo sản phẩm ›</span></ProductSplitHover>}>{vi.format(x.createdNewPhones)}</NumDetail></td>
       <td className="n" title={`${vi.format(x.newConfirmed)} đơn New · trên ${vi.format(x.createdNewClosedPhones ?? 0)} số đã chốt`}><NumDetail spec={null} onOpen={open('new')}>{vi.format(x.newConfirmed)}</NumDetail></td>
       <td className={`n ${closeRateClass(r.close)}`} title={`${vi.format(x.newConfirmed)} đơn New / ${vi.format(x.createdNewPhones)} SĐT chia cho Sale`}>{r.close === null ? '—' : pct(r.close)}</td>
+      {x.newWhConfirmed === undefined ? <td className="n text-ink-3" title="Số lưu từ trước khi có cột này, tải lại để xem">—</td> : <td className="n font-semibold"><NumDetail spec={whConfirmedDetail(x, ctx)} onOpen={open('xnKho')}>{whRate(x) === null ? '—' : pct(whRate(x)!)}</NumDetail>{sub(`${vi.format(x.newWhConfirmed)} đơn`)}</td>}
       <td className="n"><NumDetail spec={newNetDetail(x, ctx)} onOpen={open('dt')}>{money(x.newNet)}</NumDetail>{sub(`sau hoàn hủy ${shortMoney(x.newAfterRefund)}`, `${vi.format(x.newOrders)} đơn · sau hoàn hủy ${money(x.newAfterRefund)}`)}</td>
       {x.newReceivedNet === undefined ? <td className="n text-ink-3" title="Số lưu từ trước khi có cột này, tải lại để xem">—</td> : <td className="n" title={`${money(x.newReceivedNet)} ÷ ${money(x.newNet)} DT chốt = ${pct(newReceivedRate(x), 1)}`}>
         <NumDetail spec={newReceivedDetail(x, ctx)} onOpen={open('dtNhan')} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{money(x.newReceivedNet)}</NumDetail>
@@ -374,9 +378,9 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const os = outside.reduce((a, r) => ({ created: a.created + r.createdOrders, phones: a.phones + r.createdPhones, everConfirmed: a.everConfirmed + r.everConfirmed, everPacked: a.everPacked + r.everPacked,
     packedCancelled: a.packedCancelled + r.packedCancelled, packedReturned: a.packedReturned + r.packedReturned, orders: a.orders + r.orders, net: a.net + r.net, newNet: a.newNet + r.newNet, newReceivedNet: a.newReceivedNet + (r.newReceivedNet ?? 0), newReceivedOrders: a.newReceivedOrders + (r.newReceivedOrders ?? 0), cskhNet: a.cskhNet + r.cskhNet,
     newOrders: a.newOrders + r.newOrders, cskhOrders: a.cskhOrders + r.cskhOrders, newAfterRefund: a.newAfterRefund + r.newAfterRefund, cskhAfterRefund: a.cskhAfterRefund + r.cskhAfterRefund,
-    createdNewPhones: a.createdNewPhones + r.createdNewPhones, createdNewClosedPhones: a.createdNewClosedPhones + (r.createdNewClosedPhones ?? 0), newConfirmed: a.newConfirmed + r.newConfirmed, cskhConfirmed: a.cskhConfirmed + r.cskhConfirmed, newPacked: a.newPacked + r.newPacked, newCancelled: a.newCancelled + r.newCancelled, newReturned: a.newReturned + r.newReturned, newCancelledNet: a.newCancelledNet + (r.newCancelledNet ?? 0), newReturnedNet: a.newReturnedNet + (r.newReturnedNet ?? 0), shipNet: a.shipNet + r.shipNet, shipAfterRefund: a.shipAfterRefund + r.shipAfterRefund,
+    createdNewPhones: a.createdNewPhones + r.createdNewPhones, createdNewClosedPhones: a.createdNewClosedPhones + (r.createdNewClosedPhones ?? 0), newConfirmed: a.newConfirmed + r.newConfirmed, newWhConfirmed: a.newWhConfirmed + (r.newWhConfirmed ?? 0), cskhConfirmed: a.cskhConfirmed + r.cskhConfirmed, newPacked: a.newPacked + r.newPacked, newCancelled: a.newCancelled + r.newCancelled, newReturned: a.newReturned + r.newReturned, newCancelledNet: a.newCancelledNet + (r.newCancelledNet ?? 0), newReturnedNet: a.newReturnedNet + (r.newReturnedNet ?? 0), shipNet: a.shipNet + r.shipNet, shipAfterRefund: a.shipAfterRefund + r.shipAfterRefund,
     refundNet: a.refundNet + r.refundNet, after: a.after + r.netAfterRefund, shipped: a.shipped + r.shippedOrders, delivered: a.delivered + r.deliveredOrders, returned: a.returned + r.returnedOrders, cancelled: a.cancelled + r.cancelledOrders }),
-    { created: 0, phones: 0, everConfirmed: 0, everPacked: 0, packedCancelled: 0, packedReturned: 0, orders: 0, net: 0, newNet: 0, newReceivedNet: 0, newReceivedOrders: 0, cskhNet: 0, newOrders: 0, cskhOrders: 0, newAfterRefund: 0, cskhAfterRefund: 0, ...NEW_FIELDS, createdNewClosedPhones: 0, refundNet: 0, after: 0, shipped: 0, delivered: 0, returned: 0, cancelled: 0 });
+    { created: 0, phones: 0, everConfirmed: 0, everPacked: 0, packedCancelled: 0, packedReturned: 0, orders: 0, net: 0, newNet: 0, newReceivedNet: 0, newReceivedOrders: 0, cskhNet: 0, newOrders: 0, cskhOrders: 0, newAfterRefund: 0, cskhAfterRefund: 0, ...NEW_FIELDS, newWhConfirmed: 0, createdNewClosedPhones: 0, refundNet: 0, after: 0, shipped: 0, delivered: 0, returned: 0, cancelled: 0 });
   const outsideNums: Nums = { ...os, createdOrders: os.created, shippedOrders: os.shipped, deliveredOrders: os.delivered, deliveryRate: os.shipped ? os.delivered / os.shipped * 100 : null,
     revenuePerPhone: os.phones ? os.net / os.phones : null, averageOrder: os.orders ? os.net / os.orders : null };
   const outsideRow = outside.length && (os.created || os.everConfirmed || os.net || os.newConfirmed || os.cskhConfirmed) ? <tr className="text-ink-2" title={`Đơn trên POS đang chọn của ${outside.map((r) => r.marketerName).join(', ')} (không có tài khoản trên POS này)`}>
@@ -387,17 +391,17 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   // Dòng tổng: số như dòng Tổng cũ (Đơn tạo, Đã cho ĐVVC, Đã nhận theo tổng trang; DT / SĐT, AOV theo mốc xếp hạng).
   const totalNums: Nums = { ...outTotal, createdOrders: s?.createdOrders ?? 0, createdNewClosedPhones: s?.createdNewClosedPhones ?? 0, shippedOrders: s?.shippedOrders ?? 0, deliveredOrders: s?.deliveredOrders ?? 0,
     deliveryRate: s?.deliveryRate ?? null, revenuePerPhone: rankingSummary.revenuePerPhone ?? null, averageOrder: rankingSummary.averageOrder ?? null };
-  const outXlsx = (x: OutStats) => { const r = outRates(x); const p = (v: number | null) => v === null ? '' : Math.round(v * 10) / 10; return [x.newConfirmed, x.cskhConfirmed, x.newNet, x.newReceivedNet ?? '', x.cskhNet, x.newPacked, x.shipNet, p(r.close), p(r.go), p(r.cancel), p(r.ret)]; };
+  const outXlsx = (x: OutStats) => { const r = outRates(x); const p = (v: number | null) => v === null ? '' : Math.round(v * 10) / 10; return [x.newConfirmed, x.newWhConfirmed ?? '', x.cskhConfirmed, x.newNet, x.newReceivedNet ?? '', x.cskhNet, x.newPacked, x.shipNet, p(r.close), p(whRate(x)), p(r.go), p(r.cancel), p(r.ret)]; };
   const exportExcel = async () => {
     if (!data) return;
     const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ['Marketer', 'Team Marketing', 'Đơn tạo', 'SĐT trên đơn', 'Đơn New', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
+      ['Marketer', 'Team Marketing', 'Đơn tạo', 'SĐT trên đơn', 'Đơn New', 'Đơn New kho XN', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Kho XN / Số về %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
       ...rows.map((r) => [r.marketerName, r.marketingTeamName, r.createdOrders, r.createdPhones, ...outXlsx(r), r.refundNet, r.netAfterRefund, Math.round(r.revenuePerPhone ?? 0), Math.round(r.averageOrder ?? 0), r.shippedOrders, r.deliveredOrders, r.deliveryRate ?? '', r.returnedOrders, r.cancelledOrders]),
     ]), 'Hiệu suất marketer');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ['Team Marketing', 'Marketer có dữ liệu', 'Đơn tạo', 'SĐT duy nhất trong team', 'Đơn New', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
+      ['Team Marketing', 'Marketer có dữ liệu', 'Đơn tạo', 'SĐT duy nhất trong team', 'Đơn New', 'Đơn New kho XN', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Kho XN / Số về %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
       ...teamRows.map((r) => [r.marketingTeamName, r.marketerCount, r.createdOrders, r.createdPhones, ...outXlsx(r), r.refundNet, r.netAfterRefund, Math.round(r.revenuePerPhone ?? 0), Math.round(r.averageOrder ?? 0), r.shippedOrders, r.deliveredOrders, r.deliveryRate ?? '', r.returnedOrders, r.cancelledOrders]),
       ['TỔNG ĐƠN DUY NHẤT', '', s?.createdOrders ?? 0, s?.createdPhones ?? 0, ...outXlsx(outTotal), s?.refundNet ?? 0, s?.netAfterRefund ?? 0, Math.round(s?.revenuePerPhone ?? 0), Math.round(s?.averageOrder ?? 0), s?.shippedOrders ?? 0, s?.deliveredOrders ?? 0, s?.deliveryRate ?? '', s?.returnedOrders ?? 0, s?.cancelledOrders ?? 0],
     ]), 'Hiệu suất team MKT');

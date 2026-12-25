@@ -16,6 +16,7 @@ const shown = (l: Line, cell: MktCell, stage: string): number => {
     case 've': return x.createdNewPhones!;
     case 'chua': return x.createdNewPhones! - x.createdNewClosedPhones!;
     case 'new': return x.newConfirmed!;
+    case 'xnKho': return x.newWhConfirmed!;
     case 'dt': return st.newNet!;
     case 'dtNhan': return st.newReceivedNet!;
     case 'cskh': return st.cskhNet!;
@@ -39,6 +40,9 @@ void test('Bấm ô Xếp hạng marketer: dòng cộng khớp đúng số trên
     const total: Line = { ...rep.summary, ...rep.afterPackSummary, stageMetrics: rep.stageSummary };
     const lines: [string, Line][] = [['all', total], ...rep.byMarketer.slice(0, 3).map((m): [string, Line] => [`m:${m.marketerId}`, m]), ...rep.byTeam.filter((t) => t.createdOrders).slice(0, 2).map((t): [string, Line] => [`t:${t.marketingTeamId}`, t])];
     let nonZero = 0;
+    // Đã XN kho: có số thật để kiểm, không vượt Đơn New, đếm lại thẳng từ đơn gốc.
+    assert.ok(total.newWhConfirmed as number > 0, 'dữ liệu ảo có đơn kho xác nhận');
+    for (const [name, l] of lines) assert.ok((l.newWhConfirmed as number) <= (l.newConfirmed as number), name);
     for (const [row, line] of lines) for (const cell of MKT_CELLS) for (const stage of ['dt', 'dtNhan', 'cskh'].includes(cell) ? RANK_STAGES : ['confirmed'] as const) {
       const q = new URLSearchParams(params); q.set('cell', cell); q.set('row', row); q.set('cellStage', stage);
       const res = await DON(new Request(`http://local/api/reports/marketing/don?${q}`));
