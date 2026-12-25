@@ -191,8 +191,11 @@ struct MonthlyView: View {
                 if let error, data == nil { StateView(error: error) { await load() } }
                 if let t = data?.current.total {
                     let p = data?.compare?.total
-                    let q = { (g: String, b: String, ti: String) in Route.orders(OrderQuery(start: month.0, end: month.1, posIds: posIds, group: g, basis: b, title: ti)) }
-                    NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) {
+                    let q = { (g: String, b: String, ti: String) -> Route in
+                        let o = OrderQuery(start: month.0, end: month.1, posIds: posIds, group: g, basis: b, title: ti)
+                        return Route.orders(g == "closed" ? o.theoTongQuan() : o) // Bản 26 phần 4: đơn chốt theo ngày tạo
+                    }
+                    NavigationLink(value: q("closed", "created", "Đơn chốt")) {
                         MTMetricHeroCard(label: "Tổng doanh thu", value: hideMoney ? "•••" : Fmt.shortMoney(t.closedNet),
                             scope: "\(month.2) · \(posScopeLabel) · Mọi team",
                             comparison: Fmt.delta(t.closedNet, p?.closedNet))
@@ -485,14 +488,14 @@ struct CustomReportView: View {
     private func route(for label: String) -> Route? {
         if dim == "pos", let d = data {
             guard let row = d.current.byPos.first(where: { (PosBreakdown.short[$0.posId] ?? $0.posId) == label }) else { return nil }
-            return .orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: [row.posId], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: main == .orders || main == .delivered ? "created" : "confirmed", title: "\(main.rawValue) · \(label)"))
+            return .orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: [row.posId], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: "created", dem: main == .orders || main == .delivered ? nil : "tong-quan", title: "\(main.rawValue) · \(label)"))
         }
         guard dim == "time", let d = data else { return nil }
         var m: [String: Double] = [:]; for r in d.current.series ?? [] { m[r.bucket, default: 0] += 1 }
         guard let b = m.keys.sorted().first(where: { (groupBy == "month" ? "T" + String($0.suffix(2)) : String($0.suffix(5))) == label }) else { return nil }
         let start = groupBy == "month" ? b + "-01" : b
         let end = groupBy == "day" ? b : groupBy == "week" ? VNDate.string(VNDate.add(6, to: VNDate.date(b) ?? .now)) : VNDate.monthEnd(b)
-        return .orders(OrderQuery(start: start, end: end, posIds: pos.map { [$0] } ?? [], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: main == .orders || main == .delivered ? "created" : "confirmed", title: main.rawValue))
+        return .orders(OrderQuery(start: start, end: end, posIds: pos.map { [$0] } ?? [], group: main == .delivered ? "delivered" : main == .orders ? "" : "closed", basis: "created", dem: main == .orders || main == .delivered ? nil : "tong-quan", title: main.rawValue))
     }
     private func restore() {
         guard let s = UserDefaults.standard.dictionary(forKey: "thp_custom_report") else { return }
@@ -912,7 +915,7 @@ struct SaleKpiReadView: View {
                                     end: VNDate.monthEnd(month),
                                     group: "closed",
                                     sellerId: row.sellerId,
-                                    basis: "confirmed",
+                                    basis: "created", dem: "tong-quan",
                                     title: "Đơn chốt · \(row.name ?? resolveName(row.sellerId))",
                                     team: "sale"
                                 )
@@ -983,7 +986,7 @@ struct SaleKpiReadView: View {
     }
     private func orderRoute(_ seller: String = "") -> Route {
         .orders(OrderQuery(start: month + "-01", end: VNDate.monthEnd(month), group: "closed", sellerId: seller,
-            basis: "confirmed", title: "Đơn chốt Sale", team: "sale"))
+            basis: "created", dem: "tong-quan", title: "Đơn chốt Sale", team: "sale"))
     }
     @MainActor private func loadNameLookups() async {
         if teamNames.isEmpty, let list = try? await HrTeamCache.list() {

@@ -110,7 +110,7 @@ struct CskhOverviewView: View {
                     end: range.1,
                     posIds: pos.isEmpty ? [] : [pos],
                     group: "closed",
-                    basis: "confirmed",
+                    basis: "created", dem: "tong-quan",
                     title: "Đơn chốt CSKH",
                     team: "cskh",
                     product: product
@@ -200,7 +200,7 @@ struct CskhOverviewView: View {
                         posIds: pos.isEmpty ? [] : [pos],
                         group: "closed",
                         sellerId: r.sellerId,
-                        basis: "confirmed",
+                        basis: "created", dem: "tong-quan",
                         title: r.name ?? "Đơn chốt CSKH",
                         team: "cskh",
                         product: product

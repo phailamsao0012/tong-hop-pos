@@ -825,7 +825,7 @@ struct CskhHubHome: View {
                             posIds: posIds,
                             group: "closed",
                             sellerId: authorId,
-                            basis: "confirmed",
+                            basis: "created", dem: "tong-quan",
                             title: row.rawName,
                             team: "cskh"
                         ))
@@ -1198,7 +1198,7 @@ struct CskhHubHome: View {
                         posIds: posIds,
                         group: "closed",
                         sellerId: e.sellerId,
-                        basis: "confirmed",
+                        basis: "created", dem: "tong-quan",
                         title: "Đơn chốt CSKH · \(e.name ?? "NV")",
                         team: "cskh"
                     )
@@ -1256,7 +1256,7 @@ struct CskhHubHome: View {
             } else {
                 ForEach(Array(ranked.prefix(10).enumerated()), id: \.element.id) { idx, e in
                     // S14 + S9.5: Bỏ hoàn toàn cột số thứ tự (1, 2, 3…), Mã NV đứng đầu và tên đầy đủ không bao giờ cắt "…".
-                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", sellerId: e.sellerId, basis: "confirmed", title: e.name ?? "NV", team: "cskh"))) {
+                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", sellerId: e.sellerId, basis: "created", dem: "tong-quan", title: e.name ?? "NV", team: "cskh"))) {
                         HStack(alignment: .center, spacing: 6) {
                             MTPersonNameCell(
                                 rawName: e.name ?? "NV",

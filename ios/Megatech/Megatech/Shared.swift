@@ -13,6 +13,9 @@ struct OrderQuery: Hashable, Codable {
     var sellerId = ""
     /// created (ngày tạo) · confirmed (ngày chốt) · assigned (ngày chia)
     var basis = "created"
+    /// Bản 26 phần 4 (A): cách đếm của con số vừa bấm (tong-quan, cuoc-goi, don-tao, ...), gửi `dem=`. Web cũ bỏ qua.
+    /// NavMemory lưu OrderQuery nên mọi ô thêm mới phải là Optional.
+    var dem: String? = nil
     var q = ""
     var hour: Int? = nil
     var title = "Đơn hàng"
@@ -25,6 +28,8 @@ struct OrderQuery: Hashable, Codable {
     /// Lọc đơn có gắn Marketer cụ thể (hoặc mọi đơn từ MKT) khi mở từ bảng KPI Marketing.
     var marketerId = ""
     var mktOnly = false
+    /// Bản 26 phần 4 (B3): team con đang chọn ở bảng Nhân sự, gửi `hrTeam=`.
+    var hrTeam: String? = nil
 
     /// Không có ngày (tìm SĐT, mã đơn trong mọi đơn, kế hoạch 1.5): không gửi khoảng ngày và mốc ngày, máy chủ không lọc ngày.
     var hasDates: Bool { !start.isEmpty || !end.isEmpty }
@@ -32,6 +37,8 @@ struct OrderQuery: Hashable, Codable {
         var parts = ["posIds=\(posIds.joined(separator: ","))", "withCarrier=1"]
         if hasDates || hour != nil { parts += ["start=\(start)", "end=\(end)", "basis=\(basis)"] }
         if !group.isEmpty { parts.append("group=\(group)") }
+        if let dem, !dem.isEmpty { parts.append("dem=\(dem)") }
+        if let hrTeam, !hrTeam.isEmpty { parts.append("hrTeam=\(API.encodeParam(hrTeam))") }
         if !sellerId.isEmpty { parts.append("sellerId=\(sellerId)") }
         if !marketerId.isEmpty { parts.append("marketerId=\(marketerId)") }
         if mktOnly { parts.append("mkt=1") }
@@ -92,14 +99,44 @@ extension OrderQuery {
     }
     /// Đơn chốt của một nhân viên trong bảng xếp hạng (khối Nhân viên ở Tổng quan, So sánh nhân viên), giữ bộ lọc của trang.
     static func closedOrders(of e: API.EmployeeRow, in f: OrderFilters) -> OrderQuery {
-        from(f, group: "closed", basis: "confirmed", sellerId: e.sellerId, title: e.name ?? "Nhân viên")
+        donChot(f, sellerId: e.sellerId, title: e.name ?? "Nhân viên")
     }
-    /// Danh sách "Đơn chốt" lọc theo ngày xác nhận (raw/orders basis=confirmed), còn số Đơn chốt tính theo ngày vào Chờ xác nhận:
-    /// danh sách có thể ít đơn hơn số trên thẻ cho tới khi web lọc được theo ngày vào Chờ xác nhận (Q8, basis=closed).
-    var listsFewerThanClosedCount: Bool { group == "closed" && basis == "confirmed" }
+    /// Bản 26 phần 4: đơn chốt (và 6 nhóm trạng thái) ở Tổng quan, Trang chủ, Sale, CSKH, KPI, Báo cáo tháng, Chi tiết nhân viên:
+    /// số đếm theo NGÀY TẠO đơn nên danh sách cũng theo ngày tạo, `dem=tong-quan` (trang Cuộc gọi: `dem=cuoc-goi`).
+    static func donChot(_ f: OrderFilters, sellerId: String = "", title: String, dem: String = "tong-quan") -> OrderQuery {
+        var q = from(f, group: "closed", basis: "created", sellerId: sellerId, title: title)
+        q.dem = dem
+        return q
+    }
+    /// Một nhóm trạng thái của số tổng (đơn chốt, mới, đã xác nhận, đang giao, đã nhận, hoàn, hủy): theo ngày tạo, `dem=tong-quan`.
+    func theoTongQuan(_ dem: String = "tong-quan") -> OrderQuery {
+        var q = self; q.basis = "created"; q.dem = dem; return q
+    }
 }
 
 // MARK: Danh sách đơn có lọc
+
+/// Bản 26 phần 4 (B5): bấm "Doanh thu công ty" mở trang số theo POS đúng kỳ đang xem (trước đây luôn mở Hôm nay).
+struct OverviewTheoKy: View {
+    @Environment(AppNav.self) private var nav: AppNav?
+    var body: some View { OverviewView(refFirst: true, initialPeriod: nav?.period) }
+}
+
+/// Bản 26 phần 4 (B4): tài khoản không được xem danh sách đơn (`raw-orders`) thì không mở, không gọi máy chủ. Không tự nới quyền.
+struct DanhSachDonCoQuyen: View {
+    let query: OrderQuery
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    var body: some View {
+        if auth?.me?.canView("raw-orders") == true {
+            OrderListView(query: query)
+        } else {
+            ScrollView {
+                StateView(empty: "Tài khoản chưa được xem danh sách đơn.").padding(16)
+            }
+            .navigationTitle(query.title).navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
 
 struct OrderListView: View {
     @Environment(AppNav.self) private var nav: AppNav?
@@ -119,8 +156,15 @@ struct OrderListView: View {
     @State private var search: String
     /// Danh sách không lọc ngày mà chữ trong ô không phải SĐT hay mã đơn: không gửi (không lọc ngày là máy chủ đọc cả bảng đơn).
     @State private var searchNote: String?
-    /// Mở từ một số "Đơn chốt" (chưa đổi bộ lọc): ghi rõ danh sách lọc theo ngày xác nhận (QA app-chi-so điểm 6, kế hoạch 1.6).
-    private var confirmedNote: Bool { edited == nil && query.listsFewerThanClosedCount }
+    /// Bản 26 phần 4 (A): dòng tổng "N đơn · M số · tiền" khi trang đầu chưa phải là tất cả.
+    @State private var tong: API.OrderTotal.T?
+    @AppStorage("thp_hide_money") private var anTien = false
+    private func dongTong(_ n: Double, _ t: API.OrderTotal.T) -> String {
+        var s = "\(Fmt.int(n)) đơn"
+        if let p = t.phones { s += " · \(Fmt.int(p)) số" }
+        if let v = t.net { s += " · " + (anTien ? "••• tr ₫" : Fmt.shortMoney(v)) }
+        return s
+    }
 
     init(query: OrderQuery, filterable: Bool = false) {
         self.query = query
@@ -134,18 +178,14 @@ struct OrderListView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if nav?.hrUnit != nil {
-                        Text("Danh sách đơn chưa lọc theo team.")
-                            .font(.caption)
-                            .foregroundStyle(Palette.muted)
-                    }
                     Text(active.contextLine)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Palette.muted)
-                    if confirmedNote {
-                        Label("Số trên thẻ đếm theo ngày vào Chờ xác nhận; danh sách dưới lọc theo ngày xác nhận đơn.", so: "info.circle")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Palette.warn)
+                    if let tong, let n = tong.orders {
+                        Text(dongTong(n, tong))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Palette.ink)
+                            .accessibilityLabel("Cả danh sách: \(Fmt.int(n)) đơn")
                     }
                     if let searchNote {
                         Label(searchNote, so: "info.circle")
@@ -237,7 +277,7 @@ struct OrderListView: View {
         .refreshable { await load(next: false) }
         .task(id: active) { await load(next: false) }
         #if DEBUG
-        .onAppear { DebugTour.listOpened(query, note: confirmedNote) }
+        .onAppear { DebugTour.listOpened(query, note: false) }
         #endif
     }
 
@@ -258,6 +298,8 @@ struct OrderListView: View {
         searchNote = nil
         // SĐT chuẩn hóa về 0…, mã đơn bỏ "#", chữ khác bỏ "%" và "_".
         q.q = input.term?.value ?? SearchText.clean(search)
+        // Bản 26 phần 4 (B3): đang chọn team con ở bảng Nhân sự thì danh sách lọc theo team đó.
+        if q.hrTeam == nil, let u = HrUnit.applies(nav?.hrUnit, to: q.team) { q.hrTeam = u.id }
         loading = true; defer { loading = false }
         let p = next ? page + 1 : 1
         let trace: SearchTrace? = q.q.isEmpty ? nil : SearchTrace("danh-sach", kind: input.term?.kind)
@@ -265,6 +307,10 @@ struct OrderListView: View {
             let r = try await API.orders(q, page: p)
             rows = next ? rows + r.orders : r.orders
             page = r.page; hasMore = r.hasMore; error = nil
+            if !next {
+                tong = nil
+                if q.dem != nil && r.hasMore { tong = await API.orderTotal(q) }
+            }
             trace?.end(r.orders.isEmpty ? .empty : .found)
             Task { await hydrateMissingShipMeta(for: r.orders) }
         } catch {
@@ -452,13 +498,13 @@ extension View {
             case .customerRef(let ref, let posId, let maskedPhone, let fromChat, let initialTab):
                 CustomerDetailView(posId: posId, phone: maskedPhone, ref: ref, fromChat: fromChat, initialTab: initialTab)
             case .customerSearch(let term): CustomerSearchView(initial: term)
-            case .orders(let q): OrderListView(query: q)
+            case .orders(let q): DanhSachDonCoQuyen(query: q)
             case .staffOrders(let q): StaffOrdersView(query: q)
             case .staffDetail(let q): StaffDetailView(query: q)
             case .staffCalls(let q): StaffCallHistoryView(query: q)
             case .web(let p): PageDestination(p: p)
             case .overview: OverviewView().hrNotice(dept: "Tất cả")
-            case .overviewRef: OverviewView(refFirst: true).hrNotice(dept: "Tất cả")
+            case .overviewRef: OverviewTheoKy().hrNotice(dept: "Tất cả")
             case .overviewPos(let id): OverviewView(initialPos: id).hrNotice(dept: "Tất cả")
             case .alerts: AlertsPage().hrNotice(dept: "Tất cả")
             case .alertsSync: AlertsPage(focusSync: true).hrNotice(dept: "Tất cả")

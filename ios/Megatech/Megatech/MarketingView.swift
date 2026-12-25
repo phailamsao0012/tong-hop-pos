@@ -211,7 +211,7 @@ struct MarketingView: View {
                                 end: monthSource.period.end,
                                 posIds: pos.isEmpty ? [] : [pos],
                                 group: "closed",
-                                basis: "confirmed",
+                                basis: "created",
                                 title: coNew ? "Đơn DT New · \(p.name)" : "Đơn MKT · \(p.name)",
                                 team: coNew ? "sale" : "all",
                                 marketerId: p.id,

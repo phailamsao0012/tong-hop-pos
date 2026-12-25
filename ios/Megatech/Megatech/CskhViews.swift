@@ -240,7 +240,7 @@ struct CallsView: View {
                     KpiCard(icon: "ic_m_calls", tint: .good, label: "Cuộc gọi (ghi chú)", value: Fmt.int(notes), note: "\(activePeople) nhân viên có gọi · \(Int(days)) ngày")
                     KpiCard(icon: "ic_m_customers", tint: .good, label: "Số khách đã gọi", value: Fmt.int(cust), note: "TB \(Fmt.int(cust / totalPeople / days)) khách/người/ngày")
                     KpiCard(icon: "ic_m_calls", tint: Palette.info, label: "Cuộc gọi / người / ngày", value: Fmt.int(notes / totalPeople / days), note: "Trung bình toàn nhóm (\(activePeople)/\(rows.count) người)")
-                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "confirmed", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
+                    NavigationLink(value: Route.orders(OrderQuery(start: period.range.0, end: period.range.1, posIds: posIds, group: "closed", basis: "created", dem: "cuoc-goi", title: "Đơn chốt \(isCskh ? "CSKH" : "Sale")", team: drillTeam))) {
                         let netNote = hideMoney ? "••• tr ₫ · AOV •••" : "\(Fmt.shortMoney(net)) · AOV \(Fmt.shortMoney(orders > 0 ? net / orders : 0))"
                         KpiCard(icon: "ic_m_closed", tint: .bad, label: "Đơn chốt (theo người bán)", value: Fmt.int(orders), note: netNote)
                     }.buttonStyle(.bam)
@@ -284,7 +284,7 @@ struct CallsView: View {
                                 posIds: posIds,
                                 group: "closed",
                                 sellerId: s.authorId,
-                                basis: "confirmed",
+                                basis: "created", dem: "cuoc-goi",
                                 title: s.name,
                                 team: drillTeam
                             ))
@@ -368,7 +368,7 @@ struct CallsView: View {
                 } else if careLoading {
                     StateView(loading: "Đang tải danh sách khách…", compact: true)
                 }
-                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày xác nhận lần đầu.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
+                Text("Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake. Đơn chốt tính theo người bán trên đơn, ngày tạo đơn.").mtFont(.caption).foregroundStyle(Color.inkSoft).chuTrenNen()
             } else if error == nil { SkeletonGrid(tiles: 2); Skeleton(height: 200) }
         }
         .task(id: "\(period.khoa)|\(filter)|\(staffPick)|\(posIds.joined())") { await load() }
@@ -1019,7 +1019,7 @@ struct KpiView: View {
                                 posIds: posIds,
                                 group: "closed",
                                 sellerId: e.id,
-                                basis: "confirmed",
+                                basis: "created", dem: "tong-quan",
                                 title: "Đơn chốt CSKH · \(e.name)",
                                 team: "cskh"
                             )
@@ -1475,7 +1475,7 @@ struct CompareView: View {
                 .buttonStyle(MTPressStyle())
             }
 
-            NavigationLink(value: Route.orders(OrderQuery.from(filters, group: "closed", basis: "confirmed", title: closedTitle))) {
+            NavigationLink(value: Route.orders(OrderQuery.donChot(filters, title: closedTitle))) {
                 MTDrilldownRow(
                     icon: "doc.text.magnifyingglass",
                     tint: Palette.info,
@@ -1506,7 +1506,7 @@ struct CompareView: View {
                 portfolioHero(d)
             }
             compactTable(rows)
-            Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày xác nhận lần đầu; tỷ lệ chốt = \(MetricPrefs.shared.rateShort).")
+            Text("Cách tính: đơn chia = đơn có người bán được gán trong kỳ; đơn chốt theo ngày tạo đơn; tỷ lệ chốt = \(MetricPrefs.shared.rateShort).")
                 .mtFont(.caption)
                 .foregroundStyle(Color.inkSoft).chuTrenNen()
         } else if error == nil {

@@ -1713,6 +1713,16 @@ enum DemoMode {
                 }
                 return true
             }
+            // Bản 26 phần 4 (A): `only=total` trả tổng cả danh sách; có `dem` thì chia trang 50 đơn như máy chủ để thử dòng tổng.
+            if q["only"] == "total" {
+                let phones = Set(filtered.map(\.customerRef)).count
+                return (["total": ["orders": filtered.count, "phones": phones, "net": filtered.reduce(0) { $0 + $1.net }]], 200)
+            }
+            if let dem = q["dem"], !dem.isEmpty {
+                let pg = max(1, Int(q["page"] ?? "1") ?? 1), size = 50
+                let lat = Array(filtered.dropFirst((pg - 1) * size).prefix(size))
+                return (["page": pg, "hasMore": filtered.count > pg * size, "orders": lat.map(orderRowJSON)], 200)
+            }
             return (["page": 1, "hasMore": false, "orders": filtered.map(orderRowJSON)], 200)
 
         case "/api/app/don-chi-tiet", "/api/raw/orders/detail":

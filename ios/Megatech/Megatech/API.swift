@@ -831,6 +831,23 @@ enum API {
     static func orders(_ q: OrderQuery, page: Int) async throws -> OrderPage {
         try await request("/api/raw/orders?" + q.queryString + "&page=\(page)&size=50")
     }
+    /// Bản 26 phần 4 (A): tổng của cả danh sách (`only=total`): `{total:{orders,phones,net}}`. Web cũ không có ô `total` thì nil.
+    struct OrderTotal: Decodable {
+        struct T: Decodable {
+            let orders: Double?; let phones: Double?; let net: Double?
+            private enum K: String, CodingKey { case orders, phones, net }
+            init(from d: Decoder) throws {
+                let c = try d.container(keyedBy: K.self)
+                orders = FlexDecode.double(c, .orders); phones = FlexDecode.double(c, .phones); net = FlexDecode.double(c, .net)
+            }
+        }
+        let total: T?
+    }
+    static func orderTotal(_ q: OrderQuery) async -> OrderTotal.T? {
+        let r: OrderTotal? = try? await request("/api/raw/orders?" + q.queryString + "&only=total", hasFallback: true)
+        guard let t = r?.total, t.orders != nil else { return nil }
+        return t
+    }
     struct OrderItem: Decodable {
         let name: String?; let quantity: Double?; let price: Double?; let discount: Double?; let total: Double?; let returned: Double?; let bonus: Bool?
         private enum CodingKeys: String, CodingKey { case name, quantity, price, discount, total, returned, bonus }

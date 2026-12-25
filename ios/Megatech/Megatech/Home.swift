@@ -248,7 +248,10 @@ struct OverviewView: View {
         return "\(dates) · \(posName)"
     }
     private var hourlyPoints: [(String, Double)] { hourly.map { ("\($0.hour.prefix(2))h", $0.value) } }
-    private func q(_ group: String, _ basis: String, _ title: String) -> OrderQuery { OrderQuery(start: range.0, end: range.1, posIds: posIds, group: group, basis: basis, title: title) }
+    private func q(_ group: String, _ basis: String, _ title: String) -> OrderQuery {
+        let o = OrderQuery(start: range.0, end: range.1, posIds: posIds, group: group, basis: basis, title: title)
+        return group == "closed" ? o.theoTongQuan() : o // Bản 26 phần 4: đơn chốt theo ngày tạo
+    }
     /// Danh sách đơn nguồn (/api/raw/orders) chỉ mở cho người được xem Đơn nguồn Pancake.
     private var canList: Bool { auth.me?.canView("raw-orders") ?? false }
 
@@ -434,7 +437,10 @@ struct CenterBlocks: View {
     /// Lượt tự xem MEGATECH_TOUR=chamso "chạm" dòng nhân viên (máy ảo không chạm được).
     @Environment(AppNav.self) private var tourNav: AppNav?
     #endif
-    private func q(_ group: String, _ basis: String, _ title: String, posIds: [String]? = nil) -> Route { .orders(OrderQuery(start: r.0, end: r.1, posIds: posIds ?? self.posIds, group: group, basis: basis, title: title, team: team, product: product)) }
+    private func q(_ group: String, _ basis: String, _ title: String, posIds: [String]? = nil) -> Route {
+        let o = OrderQuery(start: r.0, end: r.1, posIds: posIds ?? self.posIds, group: group, basis: basis, title: title, team: team, product: product)
+        return .orders(group == "closed" ? o.theoTongQuan() : o) // Bản 26 phần 4: đơn chốt theo ngày tạo
+    }
     @State private var staffGroup = "top"
     @AppStorage("thp_hide_money") private var hideMoney = false
 
@@ -521,7 +527,7 @@ struct CenterBlocks: View {
                     HStack { Text("Vận đơn").font(.title3.weight(.bold)); Spacer(); NavigationLink(value: Route.page("pipeline")) { HStack(spacing: 2) { Text("Xem chi tiết"); Image(systemName: "chevron.right").font(.caption.weight(.bold)) }.font(.footnote.weight(.semibold)).foregroundStyle(Color.brand) }.buttonStyle(.bam) }
                     if applied != nil { Text("Vận đơn chưa lọc theo team.").font(.caption).foregroundStyle(Color.inkSoft) }
                     Text("Chốt → xuất đi → đã nhận · theo giờ chốt trong kỳ").font(.footnote).foregroundStyle(Color.inkSoft)
-                    NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
+                    NavigationLink(value: q("closed", "created", "Đơn chốt")) { FunnelLine(label: "Đơn chốt", n: closed, of: closed, tint: .good) }.buttonStyle(.bam)
                     NavigationLink(value: q("shipped", "confirmed", "Đã xuất đi")) { FunnelLine(label: "Đã xuất đi", n: shipped, of: closed, tint: Palette.info) }.buttonStyle(.bam)
                     NavigationLink(value: q("delivered", "confirmed", "Đã nhận")) { FunnelLine(label: "Đã nhận", n: dl, of: closed, tint: .good) }.buttonStyle(.bam)
                     ViewThatFits(in: .horizontal) {
@@ -634,7 +640,7 @@ struct CenterBlocks: View {
                 NavigationLink(value: q("", "created", "Đơn tạo mới")) {
                     BoardCell(label: "Đơn tạo mới (khách)", value: "\(Fmt.int(t.orders)) đơn", note: "\(Fmt.int(t.customers ?? 0)) khách")
                 }
-                NavigationLink(value: q("closed", "confirmed", "Đơn chốt")) {
+                NavigationLink(value: q("closed", "created", "Đơn chốt")) {
                     BoardCell(label: "Đơn chốt (Tỷ lệ chốt)", value: "\(Fmt.int(t.closedOrders)) đơn", note: "Tỷ lệ chốt \(Fmt.pct(t.shownRate)) · \(t.rateFrac)")
                 }
                 BoardCell(label: "Giá trị TB đơn (AOV)", value: money(t.averageOrder ?? 0), note: "GTTB đơn chốt")

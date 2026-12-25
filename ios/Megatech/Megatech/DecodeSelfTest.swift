@@ -1450,6 +1450,25 @@ enum DecodeSelfTest {
                 && KhoangNgay.chu(("2026-12-19", "2026-12-25"), gon: false) == "19/12 đến 25/12"
                 && KhoangNgay.chu(("2026-11-28", "2026-12-02"), gon: true) == "28/11 đến 02/12" && KhoangNgay.chu(("2026-12-25", "2026-12-25"), gon: true) == "25/12")
 
+        // Bản 26 phần 4: đơn chốt theo ngày tạo, dem=tong-quan / cuoc-goi; hrTeam; ô mới Optional (NavMemory cũ vẫn đọc được).
+        do {
+            let f = OrderFilters(range: ("2026-12-01", "2026-12-25"), pos: "oxytetra", team: "cskh")
+            var dc = OrderQuery.donChot(f, sellerId: "s1", title: "x")
+            dc.hrTeam = "t 1"
+            let qs = dc.queryString
+            r.check("B26_P4_DON_CHOT", qs.contains("group=closed") && qs.contains("basis=created") && qs.contains("dem=tong-quan") && qs.contains("hrTeam=t%201") && qs.contains("sellerId=s1") && !qs.contains("basis=confirmed"))
+            let cg = OrderQuery.donChot(f, title: "x", dem: "cuoc-goi").queryString
+            r.check("B26_P4_CUOC_GOI", cg.contains("dem=cuoc-goi") && cg.contains("basis=created"))
+            let cu = try? JSONDecoder().decode(OrderQuery.self, from: Data(#"{"start":"2026-12-01","end":"2026-12-02","posIds":[],"group":"closed","sellerId":"","basis":"confirmed","q":"","title":"Đơn chốt","team":"all","product":"all","carrier":"","marketerId":"","mktOnly":false}"#.utf8))
+            r.check("B26_P4_NAVMEMORY_CU", cu != nil && cu?.dem == nil && cu?.hrTeam == nil && cu?.queryString.contains("dem=") == false)
+            let tq = OrderQuery(start: "2026-12-01", end: "2026-12-02", group: "shipping", basis: "confirmed").theoTongQuan().queryString
+            r.check("B26_P4_THEO_TONG_QUAN", tq.contains("basis=created") && tq.contains("dem=tong-quan") && tq.contains("group=shipping"))
+            let cP = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: "/api/raw/orders?posIds=&start=2026-11-01&end=2026-12-25&basis=created&group=closed&dem=tong-quan&only=total", relativeTo: URL(string: "https://posmegatech.com")!)!))
+            let tot = try? JSONDecoder().decode(API.OrderTotal.self, from: cP.data)
+            let cuTot = try? JSONDecoder().decode(API.OrderTotal.self, from: Data(#"{"page":1,"hasMore":false,"orders":[]}"#.utf8))
+            r.check("B26_P4_ONLY_TOTAL", (tot?.total?.orders ?? 0) > 0 && tot?.total?.phones != nil && cuTot != nil && cuTot?.total == nil)
+        }
+
         // Bản 26 F7: thẻ rút gọn 403 đọc được thành AppOrderCard (trạng thái thật).
         do {
             let b = Data(#"{"authorized":false,"id":"oxytetra:MT1","orderId":"MT1","posId":"oxytetra","posName":"Oxytetra","statusCode":2,"statusName":"Đang giao"}"#.utf8)

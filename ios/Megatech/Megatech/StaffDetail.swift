@@ -16,7 +16,11 @@ struct StaffDetailQuery: Hashable {
     func orders(_ basis: String, title: String, group: String = "") -> OrderQuery {
         .from(filters, group: group, basis: basis, sellerId: sellerId, title: title)
     }
-    var closedOrders: OrderQuery { orders("confirmed", title: name, group: "closed") }
+    var closedOrders: OrderQuery {
+        var q = OrderQuery.donChot(filters, sellerId: sellerId, title: name)
+        q.hrTeam = hrTeam
+        return q
+    }
 }
 
 extension API {
