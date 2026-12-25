@@ -691,6 +691,20 @@ struct KhoiTuDen: View {
 struct OrderFilterSheet: View {
     @State var query: OrderQuery
     let apply: (OrderQuery) -> Void
+    /// Query lúc mở tấm, để biết người dùng đổi gì.
+    private let goc: OrderQuery
+    init(query: OrderQuery, apply: @escaping (OrderQuery) -> Void) {
+        _query = State(initialValue: query); self.apply = apply; goc = query
+    }
+    /// Bỏ phần "con số vừa bấm" không còn đúng sau khi lọc lại:
+    /// đổi Tính theo thì bỏ dem, shift, locStatus (máy chủ lấy cột ngày theo dem); đổi Trạng thái thì bỏ locStatus.
+    /// Chỉ đổi ngày hay POS thì giữ dem (dem trong-ca giữ cả shift). hrTeam, POS, ngày, sellerId luôn giữ.
+    static func sauLoc(goc: OrderQuery, moi: OrderQuery) -> OrderQuery {
+        var q = moi
+        if q.basis != goc.basis { q.dem = nil; q.shift = nil; q.locStatus = nil }
+        if q.group != goc.group, q.locStatus != nil { q.locStatus = nil }
+        return q
+    }
     @Environment(AuthModel.self) private var auth: AuthModel?
     @State private var start = Date.now
     @State private var end = Date.now
@@ -710,7 +724,7 @@ struct OrderFilterSheet: View {
     }
     var body: some View {
         TamLoc(title: "Lọc đơn", tomTat: tomTat, nutCuoi: "Áp dụng", xong: {
-            var q = query; q.start = VNDate.string(min(start, end)); q.end = VNDate.string(max(start, end)); apply(q)
+            var q = query; q.start = VNDate.string(min(start, end)); q.end = VNDate.string(max(start, end)); apply(Self.sauLoc(goc: goc, moi: q))
         }) {
             if cuaHang.count > 1 { KhoiPOS(sel: posSel, cuaHang: cuaHang, rong: rong) }
             KhoiTuDen(start: $start, end: $end)

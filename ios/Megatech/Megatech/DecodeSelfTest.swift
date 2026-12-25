@@ -1473,6 +1473,15 @@ enum DecodeSelfTest {
             let cP = DemoMode.offlineSeedReply(for: URLRequest(url: URL(string: "/api/raw/orders?posIds=&start=2026-11-01&end=2026-12-25&basis=created&group=closed&dem=tong-quan&only=total", relativeTo: URL(string: "https://posmegatech.com")!)!))
             let tot = try? JSONDecoder().decode(API.OrderTotal.self, from: cP.data)
             let cuTot = try? JSONDecoder().decode(API.OrderTotal.self, from: Data(#"{"page":1,"hasMore":false,"orders":[]}"#.utf8))
+            do {
+                var g = OrderQuery(start: "2026-12-01", end: "2026-12-25"); g.basis = "created"; g.dem = "trong-ca"; g.shift = "ca-1"; g.locStatus = OrderQuery.maDaChot; g.hrTeam = "t1"; g.posIds = ["p1"]
+                var a = g; a.basis = "confirmed"; let ra = OrderFilterSheet.sauLoc(goc: g, moi: a)
+                var b = g; b.group = "cancelled"; let rb = OrderFilterSheet.sauLoc(goc: g, moi: b)
+                var c = g; c.start = "2026-12-10"; c.posIds = ["p2"]; let rc = OrderFilterSheet.sauLoc(goc: g, moi: c)
+                r.check("B26_LOC_DON_BO_DEM", ra.dem == nil && ra.shift == nil && ra.locStatus == nil && ra.hrTeam == "t1" && ra.posIds == ["p1"] && ra.start == g.start
+                    && rb.dem == "trong-ca" && rb.shift == "ca-1" && rb.locStatus == nil
+                    && rc.dem == "trong-ca" && rc.shift == "ca-1" && rc.locStatus == OrderQuery.maDaChot && rc.start == "2026-12-10")
+            }
             r.check("B26_P4_ONLY_TOTAL", (tot?.total?.orders ?? 0) > 0 && tot?.total?.phones != nil && cuTot != nil && cuTot?.total == nil)
         }
 
