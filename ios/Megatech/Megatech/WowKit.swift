@@ -85,18 +85,14 @@ struct SoChay: View {
 struct VaoTheoTang: ViewModifier {
     let i: Int
     let khi: Bool
-    /// Khối chỉ ẩn chờ khi trang được dựng lúc `khi` còn false (đang khoá, trang nằm dưới màn khoá).
-    /// Dựng lúc `khi` đã true (không bật khoá, số ảo) thì khối có mặt ngay như bản 28: không có lúc nào trang trống.
-    @State private var hien: Bool
+    /// Lúc chờ vào, khối KHÔNG vô hình: mờ còn 30% và thấp hơn 14 pt. Nếu máy bận ngay lúc mới dựng trang
+    /// (lần chạy thử đêm 27/12: khối vô hình đứng chờ gần 4 giây, trang trống) thì người xem vẫn thấy khung trang.
+    /// Lúc đang khoá, cả trang đã nằm dưới màn khoá nên độ mờ này không lộ ra.
+    @State private var hien = false
     @Environment(\.accessibilityReduceMotion) private var reduce
-    init(i: Int, khi: Bool) {
-        self.i = i
-        self.khi = khi
-        _hien = State(initialValue: khi)
-    }
     func body(content: Content) -> some View {
         content
-            .opacity(hien || reduce ? 1 : 0)
+            .opacity(hien || reduce ? 1 : 0.3)
             .offset(y: hien || reduce ? 0 : 14)
             .onChange(of: khi, initial: true) { _, on in
                 if !on {
