@@ -282,6 +282,7 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                 }
             }.frame(height: max(44, height * 0.78) + height * CGFloat(rows.count + (total == nil ? 0 : 1)))
         }.foregroundStyle(Palette.ink)
+            .dongTruot(rows.map(\.id))
     }
 }
 private struct MTTableOffset: PreferenceKey {

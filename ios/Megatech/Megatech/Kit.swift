@@ -468,7 +468,7 @@ struct RankRow<Trailing: View>: View {
                         .font(.subheadline.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 6)
-                    Text(valueText).font(.subheadline.weight(.bold)).monospacedDigit()
+                    Text(valueText).font(.subheadline.weight(.bold)).monospacedDigit().soLan(valueText)
                     trailing
                 }
                 if let sub { Text(sub).font(.caption).foregroundStyle(Palette.muted) }
@@ -822,7 +822,7 @@ struct FunnelLine: View {
     let label: String; let n: Double; let of: Double; var tint: Color = .good
     var body: some View {
         VStack(spacing: 6) {
-            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(Fmt.int(n)).font(.footnote.weight(.bold)).monospacedDigit() }
+            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(Fmt.int(n)).font(.footnote.weight(.bold)).monospacedDigit().soLan(Fmt.int(n)) }
             Bar(value: of > 0 ? n / of : 0, tint: tint, height: 7)
         }.foregroundStyle(Palette.ink).accessibilityElement(children: .combine)
     }

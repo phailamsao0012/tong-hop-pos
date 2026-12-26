@@ -10,6 +10,8 @@ struct Bar: View {
     var height: CGFloat = 6
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduce
+    /// Bản 29: dòng thứ mấy của bảng xếp hạng thì mọc trễ thêm (\.treDong, BieuDoSong.swift); mặc định 0.
+    @Environment(\.treDong) private var tre
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
@@ -18,7 +20,7 @@ struct Bar: View {
             }
         }
         .frame(height: height)
-        .onAppear { if reduce { shown = true } else { withAnimation(.spring(duration: 0.7, bounce: 0.15).delay(0.05)) { shown = true } } }
+        .onAppear { if reduce { shown = true } else { withAnimation(.spring(duration: 0.7, bounce: 0.15).delay(0.05 + tre)) { shown = true } } }
         .animation(reduce ? nil : .spring(duration: 0.6, bounce: 0.1), value: value)
     }
 }
