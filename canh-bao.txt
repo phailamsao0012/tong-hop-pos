@@ -1,0 +1,2 @@
+ios/Megatech/Megatech/DemoMode.swift:2480:118: warning: left side of nil coalescing operator '??' has non-optional type 'Any', so the right side is never used
+ios/Megatech/Megatech/DemoMode.swift:2480:80: warning: expression implicitly coerced from 'Double?' to 'Any'
