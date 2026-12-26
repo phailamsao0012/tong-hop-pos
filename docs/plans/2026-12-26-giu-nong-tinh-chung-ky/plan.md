@@ -125,4 +125,7 @@ Kèm theo:
   - dữ liệu đổi phiên bản xong, một lượt làm nóng tính lại 9 báo cáo trong 0,1 tới 0,2 giây (dữ liệu ảo nhỏ), mở lại hai trang
     thì mọi báo cáo lấy từ bản giữ sẵn;
   - trang 35 phút không mở lại, dữ liệu lại đổi phiên bản: vẫn lấy đủ 6/6 báo cáo từ bản giữ sẵn.
-- Chưa lên web thật. Số đo trên máy thật (thời gian mở trang, mức bận của máy) ghi tiếp vào đây sau khi lên.
+- Lên web thật 00:20 ngày 27/12/2026 (anh Vũ bấm thẻ 00:08), bản 6aee8ba8, cùng bản sửa ghi chú. Web ngắt khoảng 6 giây.
+  Sau khi đổi: trang đăng nhập 200 ở máy và ở tên miền, bốn đường API không có phiên đều 401, máy chủ chat 200,
+  ba lượt đồng bộ kế tiếp chạy đủ, không dòng lỗi mới. Quay lại được về 9952d41e.
+- Số đo trên máy thật (thời gian mở trang, mức bận của máy) ghi tiếp vào đây: 9h05 và 16h30 ngày 27/12, 16h30 ngày 28/12.

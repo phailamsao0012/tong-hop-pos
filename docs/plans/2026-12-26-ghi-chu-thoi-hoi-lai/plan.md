@@ -75,5 +75,5 @@ Pancake trả ít hơn số đã báo. Sau sáng đầu tiên chạy bản này,
 - Bộ kiểm trên bản cuối: 1.886 bài, 1.885 đạt. Bài còn lại là bài đo thời gian có sẵn, lúc đạt lúc trượt, không thuộc phần sửa
   (xem mục 8 của plan tốc độ).
 - Thử khói gói đạt. Mở 10 trang trên máy chủ số ảo: không đổi chữ nào so với bản đang chạy.
-- Chưa lên web thật. Sau khi lên: sáng đầu tiên web hỏi cả tập khách thiếu một lần cuối và ghi dấu, từ sáng kế tiếp mới bớt lượt
+- Lên web thật 00:20 ngày 27/12/2026 trong bản 6aee8ba8 (xem mục 8 của plan tốc độ). Sáng đầu tiên web hỏi cả tập khách thiếu một lần cuối và ghi dấu, từ sáng kế tiếp mới bớt lượt
   gọi. PC chép dòng log lý do và số lượt chạm trần gọi, ghi tiếp vào đây (chỉ con số kỹ thuật).
