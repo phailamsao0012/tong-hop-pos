@@ -34,6 +34,16 @@ struct HomeView: View {
     private var allowed: Bool { auth.me?.canView("overview") ?? false }
     /// Đang xem một số POS (chọn POS hoặc tài khoản giới hạn POS): chi phí quảng cáo là của mọi POS nên không chia được.
     private var posLimited: Bool { !pos.isEmpty || !dataPos.isEmpty || (auth.me?.role != "owner" && !(auth.me?.posIds ?? []).isEmpty) }
+    @Environment(AppLock.self) private var lock: AppLock?
+    /// Bản 29 (A7): đã qua màn khoá thì các khối vào theo tầng (một lần cho mỗi lần dựng Tổng quan, vaoTheoTang tự nhớ).
+    /// Không có AppLock thì coi như đã mở. Số ảo (bản Debug) không hiện màn khoá dù `locked` còn true sau khi app vào nền
+    /// (MegatechApp: demoBypass), nên cũng coi như đã mở: không khối nào vô hình.
+    private var daMoKhoa: Bool {
+        #if DEBUG
+        if DemoMode.isActive { return true }
+        #endif
+        return !(lock?.locked ?? false)
+    }
 
     var body: some View {
         @Bindable var nav = nav
@@ -54,13 +64,19 @@ struct HomeView: View {
                         // Bản 23 (D1): thẻ xanh Doanh thu công ty, kỳ, bộ lọc, tám ô hay dùng, bốn bộ phận, cần chú ý, rồi các khối cũ.
                         VStack(alignment: .leading, spacing: 14) {
                             if nav.hrUnit != nil { TeamNotFilteredBanner(text: "Bảng bộ phận chưa lọc theo team") }
+                            // Bản 29 (A7): mở khoá xong các khối vào theo tầng 0...6. Khối 4 và 6 bọc trong một VStack cùng khoảng cách 14
+                            // (bố cục không đổi) để lúc số về, lúc lỗi rồi hết lỗi hay lúc đổi phần "Chi tiết" khối không vào lại lần nữa.
                             TheDoanhThuCongTy(period: period, pos: pos, sections: dataKey == key ? sections : nil, lamMoi: lamMoi)
+                                .vaoTheoTang(0, khi: daMoKhoa)
                             ThanhKy(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true)
+                                .vaoTheoTang(1, khi: daMoKhoa)
                             VStack(alignment: .leading, spacing: 6) {
                                 ScopeFilterPill(period: $nav.period, pos: $nav.pos, product: $nav.product, team: true, hidePeriod: true)
                                 CapNhatLuc(syncedAt: sections?.syncedAt, dangTai: loading)
                             }
-                            if let me = auth.me { LuoiChucNang(me: me, pos: pos, period: period) }
+                            .vaoTheoTang(2, khi: daMoKhoa)
+                            if let me = auth.me { LuoiChucNang(me: me, pos: pos, period: period).vaoTheoTang(3, khi: daMoKhoa) }
+                            VStack(alignment: .leading, spacing: 14) {
                             if let error, sections == nil {
                                 StateView(error: error) { await load(force: true) }
                             } else {
@@ -68,7 +84,11 @@ struct HomeView: View {
                                 BonTheBoPhan(data: dataKey == key ? sections : nil, mkt: dataKey == key ? mkt?.current : nil, period: period, pos: pos, product: product, me: auth.me)
                                     .id("bo-phan")
                             }
+                            }
+                            .vaoTheoTang(4, khi: daMoKhoa)
                             CanChuY()
+                                .vaoTheoTang(5, khi: daMoKhoa)
+                            VStack(alignment: .leading, spacing: 14) {
                             TenMuc(title: "Chi tiết")
                             MTSegmentedControl(selection: $overviewSegment, options: [("departments", "Bốn bộ phận"), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
                             if overviewSegment == "departments" {
@@ -83,6 +103,8 @@ struct HomeView: View {
                             } else {
                                 CenterBlocks(period: period, team: "all", pos: pos, product: product, overviewSegment: overviewSegment)
                             }
+                            }
+                            .vaoTheoTang(6, khi: daMoKhoa)
                         }
                         .onChange(of: nav.overviewScroll, initial: true) { _, id in
                             guard let id else { return }

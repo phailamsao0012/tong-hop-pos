@@ -53,22 +53,39 @@ struct TheXanhNen: ViewModifier {
     var pad: CGFloat = 17
     /// Trong List (ô bị cắt mép) thì bỏ bóng, tránh vệt sáng hình chữ nhật.
     var bong = true
+    /// Bản 29 (A4, A5): nhịp "số vừa về" của thẻ sống; nil = thẻ tĩnh, nền y như bản 28. Mỗi lần nhịp đổi: một vệt sáng quét qua
+    /// nền (bị cắt theo góc bo, không cắt bóng) và nền (iOS 18 trở lên) chuyển nhẹ khoảng 6 giây rồi đứng yên. Không lặp.
+    var nhip: Int? = nil
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// Dáng nghỉ của lưới màu (A5): mỗi lần nhịp đổi thì trôi sang dáng kia rồi nằm lại đó.
+    @State private var lech = false
     func body(content: Content) -> some View {
         content
             .padding(pad)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(.white)
             .environment(\.colorScheme, .dark)
-            .background { nen }
+            .background { if let nhip { nen.vetSangMotLuot(nhip) } else { nen } }
             .clipShape(.rect(cornerRadius: MT.rHero, style: .continuous))
             .shadow(color: Color(hex: 0x186932).opacity(scheme == .dark || !bong ? 0.0 : 0.30), radius: 14, y: 9)
+            .onChange(of: nhip) { _, _ in
+                // Giảm chuyển động: nền không bao giờ chuyển.
+                guard !reduce else { return }
+                withAnimation(.easeInOut(duration: 6)) { lech.toggle() }
+            }
     }
     private var nen: some View {
         GeometryReader { g in
             ZStack(alignment: .topTrailing) {
+                // Bản 29 (A5): thẻ sống trên iOS 18 trở lên dùng lưới màu dựng từ đúng dải dưới đây (lúc nghỉ gần trùng dải này).
+                // iOS 17 và thẻ tĩnh giữ nguyên dải của bản 28.
+                if #available(iOS 18.0, *), nhip != nil {
+                    NenLuoiXanh(t: lech ? 1 : 0, tyLe: g.size.width > 0 ? Double(g.size.height / g.size.width) : 0.5)
+                } else {
                 LinearGradient(stops: [.init(color: Color(hex: 0x0D4D27), location: 0), .init(color: Color(hex: 0x186932), location: 0.48), .init(color: Color(hex: 0x26803B), location: 1)],
                                startPoint: UnitPoint(x: 0, y: 0.68), endPoint: UnitPoint(x: 1, y: 0.32))
+                }
                 RadialGradient(colors: [Color(hex: 0x96D642).opacity(scheme == .dark ? 0.25 : 0.55), .clear], center: .topTrailing, startRadius: 0, endRadius: g.size.width * 0.62)
                 // Bản 26: hoạ tiết chỉ nằm ở nền trang, ô xanh chỉ còn dải xanh và vệt sáng góc.
             }
@@ -159,7 +176,8 @@ extension View {
 }
 extension View {
     /// Nền thẻ xanh (bo 24, lề 17). Chân thẻ dùng TheXanhChan đặt cuối cùng trong VStack với lề âm.
-    func theXanh(pad: CGFloat = 17, bong: Bool = true) -> some View { modifier(TheXanhNen(pad: pad, bong: bong)) }
+    /// Bản 29: truyền `nhip` (tăng mỗi lần thẻ nhận số mới) thì thẻ thành thẻ sống, xem TheXanhNen.nhip. Không truyền: y như bản 28.
+    func theXanh(pad: CGFloat = 17, bong: Bool = true, nhip: Int? = nil) -> some View { modifier(TheXanhNen(pad: pad, bong: bong, nhip: nhip)) }
 }
 
 /// Nhãn 14 kèm con mắt (che số tiền bằng khoá thp_hide_money).
@@ -186,13 +204,32 @@ struct TheXanhSo: View {
     let value: String
     var money = true
     var size: CGFloat = 46
+    /// Bản 29 (A1): số gốc, khoá bộ lọc và hàm Fmt tạo chuỗi. Có đủ `so` và `dang` thì số chạy lên (từ 0 lần đầu và khi đổi `khoa`,
+    /// từ số cũ khi cùng `khoa`); thiếu thì vẽ `value` như cũ. `value` vẫn là chuỗi cuối (VoiceOver đọc chuỗi này).
+    var so: Double? = nil
+    var khoa: String = ""
+    var dang: ((Double) -> String)? = nil
     @AppStorage("thp_hide_money") private var hide = false
     @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.redactionReasons) private var redaction
     var body: some View {
-        Text(money && hide ? "•••••" : value)
+        let an = money && hide
+        // Đang ẩn tiền thì số chạy cũng chỉ là chấm: đổi hàm tạo chuỗi chứ không dựng lại, nên mở mắt ra số không chạy lại từ 0.
+        let cham: (Double) -> String = { _ in "•••••" }
+        Group {
+            if let so, let dang {
+                SoChayThe(so: so, khoa: khoa, dang: an ? cham : dang)
+                    .accessibilityLabel(an ? "•••••" : value)
+            } else {
+                Text(an ? "•••••" : value)
+            }
+        }
             .font(.system(size: size * min(scale, 1.3), weight: .bold, design: .rounded)).monospacedDigit()
             .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
             .contentTransition(.numericText())
+            // Bản 29 (A6): bấm nút mắt thì số nhoè thành chấm trong 0,2 giây, không nhảy. Đang là khung xám thì như cũ.
+            .animation(reduce || redaction.contains(.placeholder) ? nil : .easeOut(duration: 0.2), value: an)
     }
 }
 
@@ -212,6 +249,7 @@ struct TheXanhSoSanh: View {
             }
             .padding(.horizontal, 10).frame(height: 25)
             .background(.white.opacity(0.18), in: .capsule)
+            .lanSo(hide ? "•••" : delta)
             if let note { Text(note).coChu(13.5).foregroundStyle(.white.opacity(0.86)).lineLimit(1).minimumScaleFactor(0.8) }
         }
         .accessibilityElement(children: .ignore)
@@ -245,7 +283,8 @@ struct TheXanhChan: View {
     var pad: CGFloat = 17
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { i, o in
+            // Bản 29 (A2): ô theo vị trí (id của TheXanhO là UUID mới mỗi lượt vẽ, ô bị dựng lại nên chữ không lăn được).
+            ForEach(Array(items.enumerated()), id: \.offset) { i, o in
                 if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 22) }
                 o_(o)
             }
@@ -258,7 +297,7 @@ struct TheXanhChan: View {
         let nhan = HStack(spacing: 8) {
             Ico(o.icon, kieu: .net).coChu(17)
             Text(o.text).coChu(15, .semibold).lineLimit(1).minimumScaleFactor(0.75)
-        }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 47).contentShape(.rect)
+        }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 47).contentShape(.rect).lanSo(o.text)
         if let r = o.route {
             NavigationLink(value: r) { nhan }.buttonStyle(.bam).accessibilityLabel(o.label ?? o.text)
         } else if let a = o.action {
@@ -288,27 +327,59 @@ struct TheXanhCumHinh: View {
 struct TheXanhDuong: View {
     let nay: [Double]
     var qua: [Double] = []
+    /// Bản 29 (A3): tiến độ vẽ 0...1. Lần đầu có số thì nét chạy từ trái sang phải trong 0,7 giây, chấm cuối hiện sau cùng.
+    /// Quay lại từ trang con (onAppear gọi lại) không vẽ lại. Giảm chuyển động: vẽ đủ ngay.
+    @State private var tien: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         let all = nay + qua
         if nay.count >= 2, let hi = all.max(), hi > 0 {
-            Canvas { ctx, size in
-                func path(_ v: [Double], n: Int) -> Path {
-                    var p = Path()
-                    for (i, x) in v.enumerated() {
-                        let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(i) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(x / hi)))
-                        if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-                    }
-                    return p
+            TheXanhDuongVe(nay: nay, qua: qua, hi: hi, tien: reduce ? 1 : tien)
+                .accessibilityHidden(true)
+                .onAppear {
+                    guard tien < 1 else { return }
+                    if reduce { tien = 1 } else { withAnimation(.easeInOut(duration: 0.7)) { tien = 1 } }
                 }
-                let n = max(nay.count, qua.count)
+        }
+    }
+}
+/// Phần vẽ của TheXanhDuong. `tien` 0...1: 85% đầu hai nét chạy từ trái sang phải, 15% cuối chấm cuối hiện ra.
+/// tien = 1 vẽ đúng như bản 28.
+private struct TheXanhDuongVe: View, Animatable {
+    let nay: [Double]
+    let qua: [Double]
+    let hi: Double
+    var tien: Double
+    var animatableData: Double {
+        get { tien }
+        set { tien = newValue }
+    }
+    var body: some View {
+        let net = CGFloat(min(1, max(0, tien / 0.85)))
+        let cham = min(1, max(0, (tien - 0.85) / 0.15))
+        Canvas { ctx, size in
+            func path(_ v: [Double], n: Int) -> Path {
+                var p = Path()
+                for (i, x) in v.enumerated() {
+                    let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(i) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(x / hi)))
+                    if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                }
+                return net < 1 ? p.trimmedPath(from: 0, to: net) : p
+            }
+            let n = max(nay.count, qua.count)
+            if net > 0 {
                 if qua.count >= 2 { ctx.stroke(path(qua, n: n), with: .color(.white.opacity(0.45)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4])) }
                 ctx.stroke(path(nay, n: n), with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                if let last = nay.last {
-                    let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(nay.count - 1) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(last / hi)))
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(Color(hex: 0xC8F08F)))
-                    ctx.stroke(Path(ellipseIn: CGRect(x: pt.x - 5, y: pt.y - 5, width: 10, height: 10)), with: .color(.white), lineWidth: 2)
-                }
-            }.accessibilityHidden(true)
+            }
+            if cham > 0, let last = nay.last {
+                let pt = CGPoint(x: 7 + (size.width - 14) * CGFloat(nay.count - 1) / CGFloat(max(1, n - 1)), y: 7 + (size.height - 14) * (1 - CGFloat(last / hi)))
+                // Chấm lớn dần từ 40% lên đủ cỡ (bán kính 5) và rõ dần.
+                let r = 5 * CGFloat(0.4 + 0.6 * cham)
+                let o = CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)
+                ctx.opacity = cham
+                ctx.fill(Path(ellipseIn: o), with: .color(Color(hex: 0xC8F08F)))
+                ctx.stroke(Path(ellipseIn: o), with: .color(.white), lineWidth: 2)
+            }
         }
     }
 }
@@ -379,7 +450,9 @@ struct TheBoPhan: View {
             Text(title).coChu(14, .medium).foregroundStyle(Palette.muted).lineLimit(1)
             Text(money && hide ? "•••••" : value).coChu(25, .bold, design: .rounded).monospacedDigit()
                 .foregroundStyle(bao ? Palette.baoA : Palette.ink).lineLimit(1).minimumScaleFactor(0.6)
-            if let phu { Text(phuMoney && hide ? "•••" : phu).coChu(13.5, .medium).monospacedDigit().foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
+                .lanSo(money && hide ? "•••••" : value)
+            if let phu { Text(phuMoney && hide ? "•••" : phu).coChu(13.5, .medium).monospacedDigit().foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+                .lanSo(phuMoney && hide ? "•••" : phu) }
             if let delta, !(money && hide) {
                 Text(delta).coChu(13.5, .bold).monospacedDigit()
                     .foregroundStyle(phang ? Palette.muted : (deltaGood ?? !down) ? Palette.accent : Palette.baoA)
@@ -476,7 +549,8 @@ struct TheXanhChanSo: View {
     @Environment(\.thinking) private var thinking
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { i, st in
+            // Bản 29 (A2): ô theo vị trí (id của ChiSoChan là UUID mới mỗi lượt vẽ, ô bị dựng lại nên số không lăn được).
+            ForEach(Array(items.enumerated()), id: \.offset) { i, st in
                 if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
                 if let r = st.route {
                     DonLink(value: r) { o(st) }.buttonStyle(.bam)
@@ -513,8 +587,9 @@ struct TheXanhChanSo: View {
             Text(v).foregroundStyle(Palette.baoA).padding(.horizontal, 7).padding(.vertical, 1)
                 .background(Palette.oBao, in: .capsule).environment(\.colorScheme, .light)
                 .accessibilityLabel("\(v), vượt ngưỡng")
+                .lanSo(v)
         } else {
-            Text(v).foregroundStyle(.white)
+            Text(v).foregroundStyle(.white).lanSo(v)
         }
     }
 }
@@ -531,5 +606,142 @@ struct TheXanhCho: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .theXanh()
         .accessibilityLabel("Đang tải số")
+    }
+}
+
+// MARK: Bản 29: thẻ xanh sống (plan docs/plans/2026-12-27-app-wow, nhánh A)
+
+/// A2, A6. Số đổi thì lăn (`.rolling`); bấm nút mắt (thp_hide_money) thì số nhoè thành chấm trong 0,2 giây.
+/// Đang là khung xám thì đứng yên. Lúc khung xám đổi thành số thật cũng không lăn (đổi `id`), để chữ giữ chỗ "000 tr" không lăn ra mặt.
+private struct LanSo: ViewModifier {
+    let key: String
+    @AppStorage("thp_hide_money") private var hide = false
+    @Environment(\.redactionReasons) private var redaction
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        let khung = redaction.contains(.placeholder)
+        return content
+            // Nhịp nút mắt đặt sát chữ nên thắng nhịp lăn 0,45 giây khi cả hai cùng đổi trong một lượt vẽ.
+            .animation(reduce || khung ? nil : .easeOut(duration: 0.2), value: hide)
+            .rolling(khung ? "" : key)
+            .id(khung)
+    }
+}
+private extension View {
+    func lanSo(_ key: String) -> some View { modifier(LanSo(key: key)) }
+}
+
+/// Chữ số đổi dần theo từng khung hình trong lúc số chạy (như SoDangChay của WowKit, vốn là private ở tệp đó).
+private struct SoTheDangChay: View, Animatable {
+    var x: Double
+    let dang: (Double) -> String
+    var animatableData: Double {
+        get { x }
+        set { x = newValue }
+    }
+    var body: some View { Text(dang(x)) }
+}
+
+/// A1. Số lớn của thẻ xanh chạy lên. Cùng cách với `SoChay` (WowKit): lần đầu chạy từ 0, đổi `khoa` chạy lại từ 0,
+/// cùng khoá thì chạy từ số đang hiện sang số mới; Giảm chuyển động thì hiện thẳng số cuối.
+/// Khác `SoChay` một chỗ: `onAppear` chỉ chạy số lần đầu. `SoChay` chạy lại từ 0 ở mọi lượt `onAppear`, mà lùi từ trang con về
+/// trang gốc là `onAppear` gọi lại, nên thẻ xanh (cửa vào nhiều trang) sẽ chạy số mỗi lần lùi về.
+private struct SoChayThe: View {
+    let so: Double
+    var khoa: String = ""
+    let dang: (Double) -> String
+    @State private var hien: Double = 0
+    @State private var daChay = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        SoTheDangChay(x: reduce ? so : hien, dang: dang)
+            .onAppear { if !daChay { chay(tuDau: true) } }
+            .onChange(of: so) { _, _ in chay(tuDau: false) }
+            .onChange(of: khoa) { _, _ in chay(tuDau: true) }
+    }
+    private func chay(tuDau: Bool) {
+        daChay = true
+        guard !reduce else { hien = so; return }
+        if tuDau {
+            hien = 0
+            withAnimation(Nhip.soLanDau) { hien = so }
+        } else {
+            withAnimation(Nhip.so) { hien = so }
+        }
+    }
+}
+
+/// A5. Dải màu của thẻ xanh bản 28 (xem TheXanhNen.nen) tính bằng số, để lưới màu iOS 18 dựng đúng dải đó:
+/// ba mốc 0x0D4D27 (tại 0), 0x186932 (tại 0,48), 0x26803B (tại 1); dải chạy từ (0; 0,68) tới (1; 0,32) của khung thẻ.
+/// Đổi dải ở TheXanhNen.nen thì đổi cả ở đây.
+private enum DaiXanh {
+    static let mocGiua = 0.48
+    static let yDau = 0.68
+    static let yCuoi = 0.32
+    /// Vị trí trên dải (0 = mốc đầu, 1 = mốc cuối, chưa chặn) của điểm (u, v) trong khung thẻ; r2 = (cao / rộng)².
+    static func viTri(_ u: Double, _ v: Double, r2: Double) -> Double {
+        let dy = yCuoi - yDau
+        return (u + (v - yDau) * dy * r2) / (1 + dy * dy * r2)
+    }
+    /// Hoành độ (phần của bề rộng) của mốc giữa trên hàng v. Lúc nghỉ, cột giữa của lưới nằm trên đường này.
+    static func xGiua(_ v: Double, r2: Double) -> Double {
+        let dy = yCuoi - yDau
+        return min(0.8, max(0.2, mocGiua * (1 + dy * dy * r2) - (v - yDau) * dy * r2))
+    }
+    /// Màu của dải tại vị trí t: nội suy thẳng giữa ba mốc, như LinearGradient.
+    static func mau(_ t: Double) -> Color {
+        let x = min(1, max(0, t))
+        let nuaDau = x <= mocGiua
+        let a: UInt32 = nuaDau ? 0x0D4D27 : 0x186932
+        let b: UInt32 = nuaDau ? 0x186932 : 0x26803B
+        let k = nuaDau ? x / mocGiua : (x - mocGiua) / (1 - mocGiua)
+        func kenh(_ dich: UInt32) -> Double {
+            let ka = Double((a >> dich) & 0xFF), kb = Double((b >> dich) & 0xFF)
+            return (ka + (kb - ka) * k) / 255
+        }
+        return Color(red: kenh(16), green: kenh(8), blue: kenh(0))
+    }
+    /// Lưới 3×3 (theo hàng, từ trên xuống): 9 điểm và 9 màu. `lech` = 0 là dáng nghỉ, gần trùng dải bản 28.
+    /// `lech` khác 0: ba điểm cột giữa và hai điểm giữa mép trái, phải trượt đi; bốn góc đứng yên, màu giữ nguyên.
+    static func luoi(tyLe: Double, lech: Double) -> (diem: [SIMD2<Float>], mau: [Color]) {
+        let r2 = tyLe * tyLe
+        let hang: [Double] = [0, 0.5, 1]
+        // Độ lệch của từng điểm khi lech = 1, tính theo phần của bề rộng (x) và bề cao (y) thẻ.
+        let xCotGiua: [Double] = [0.14, -0.16, 0.12]
+        let yCotGiua: [Double] = [0, 0.10, 0]
+        let yMep: [Double] = [0, 0.08, 0]
+        var diem: [SIMD2<Float>] = []
+        var mauLuoi: [Color] = []
+        for i in 0..<3 {
+            let v = hang[i]
+            let xg = xGiua(v, r2: r2)
+            diem.append(SIMD2<Float>(0, Float(v + yMep[i] * lech)))
+            diem.append(SIMD2<Float>(Float(xg + xCotGiua[i] * lech), Float(v + yCotGiua[i] * lech)))
+            diem.append(SIMD2<Float>(1, Float(v - yMep[i] * lech)))
+            mauLuoi.append(mau(viTri(0, v, r2: r2)))
+            mauLuoi.append(mau(viTri(xg, v, r2: r2)))
+            mauLuoi.append(mau(viTri(1, v, r2: r2)))
+        }
+        return (diem, mauLuoi)
+    }
+}
+
+/// A5. Nền thẻ xanh sống trên iOS 18 trở lên: lưới màu 3×3 dựng từ dải bản 28 (DaiXanh).
+/// `t` chạy 0 → 1 (lần sau 1 → 0) trong khoảng 6 giây mỗi lần thẻ nhận số mới: giữa đường các điểm giữa trôi xa nhất,
+/// tới nơi chỉ còn lệch nhẹ so với dáng đầu, nên ảnh thẻ lúc đứng yên ở cả hai dáng đều gần trùng bản 28.
+/// Mỗi lần một lượt, không lặp, không TimelineView.
+@available(iOS 18.0, *)
+private struct NenLuoiXanh: View, Animatable {
+    var t: Double
+    /// Cao chia rộng của thẻ.
+    let tyLe: Double
+    var animatableData: Double {
+        get { t }
+        set { t = newValue }
+    }
+    var body: some View {
+        // Hệ số lệch: 0 ở dáng đầu, lớn nhất khoảng 1,13 (lúc t gần 0,53), 0,25 ở dáng thứ hai.
+        let l = DaiXanh.luoi(tyLe: tyLe, lech: 0.25 * t + sin(.pi * t))
+        MeshGradient(width: 3, height: 3, points: l.diem, colors: l.mau, background: Color(hex: 0x186932))
     }
 }
