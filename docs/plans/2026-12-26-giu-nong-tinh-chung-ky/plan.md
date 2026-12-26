@@ -3,12 +3,13 @@
 ## 1. Mục tiêu
 Anh Vũ 26/12: muốn bấm vào là ra số, và hỏi tốc độ web giờ cao điểm ra sao. Sau bản sửa khối thẻ Tổng quan Sale (`9952d41e`), chỗ chờ
 lâu còn lại là lượt mở sau một quãng không ai xem trang đó.
-Mục tiêu: trong giờ làm, trang đã có người xem trong 3 giờ gần nhất (kỳ không quá 31 ngày) thì mở lại là có số ngay; máy tính ít
-hơn cho cùng một kết quả.
+Mục tiêu: trong giờ làm, trang đã có người xem trong 3 giờ gần nhất (kỳ không quá 31 ngày) thì mở lại phần lớn là có số ngay; máy
+tính ít hơn cho cùng một kết quả.
 
 ## 2. Không được đổi
 - Mọi con số, cách tính, tên gọi, quyền xem, phạm vi POS / team / người bán.
-- Độ mới của số: bản lưu vẫn theo phiên bản dữ liệu và vẫn tối đa 15 phút như hiện nay.
+- Độ mới của số: bản lưu vẫn theo phiên bản dữ liệu và vẫn tối đa 15 phút như hiện nay. Lúc mở trang web vẫn không trả bản của lượt
+  đồng bộ trước.
 - Không bảng mới, không migration, không đổi `wrangler*`, không đổi workflow.
 - Không thêm lượt gọi Pancake: `/api/reports/pancake-ref` không được làm nóng.
 
@@ -20,6 +21,9 @@ hơn cho cùng một kết quả.
 - Vì sao có lượt chờ lâu: bản lưu báo cáo sống 15 phút và chỉ được tính lại sẵn cho URL có người xem trong 30 phút gần nhất
   (`WARM_RECENT_MS`). Ai quay lại sau khoảng 45 phút là gặp lượt tính từ đầu. Web ít người dùng cùng lúc nên quãng nghỉ dài hơn
   30 phút xảy ra thường xuyên.
+- Lúc mở trang web không dùng bản của lượt đồng bộ trước: trang ghi sổ lượt xem ngay lúc mở, mà người vừa ghi gì đó thì trong 15 giây
+  sau luôn được tính thẳng (`worker.ts`, cookie `thp_w`). Nên trang chỉ ra ngay khi đã có sẵn bản của đúng phiên bản dữ liệu hiện tại.
+  Phiên bản dữ liệu đổi sau mỗi lượt đồng bộ có ghi thật (đồng bộ 5 phút một lượt).
 - Tính lặp: cùng một kỳ của cùng một bộ phận bị tính nhiều lần vì các khối trên trang gọi `overview` bằng URL viết khác nhau.
   - Tổng quan CSKH: 2 lượt (một có so sánh và dự báo, một không so sánh cho tiến độ KPI). Kỳ này tính 2 lần.
   - Sale theo team, CSKH theo team: 3 lượt. Kỳ này tính 3 lần, kỳ trước 1 lần.
@@ -27,20 +31,23 @@ hơn cho cùng một kết quả.
     nên có URL không kịp làm nóng).
 
 ## 4. Thiết kế
-### A. Giữ sẵn 3 giờ, hai mức
-Nhớ URL vừa xem 3 giờ thay cho 30 phút (`WARM_RECENT_MS`). Nếu cứ dữ liệu đổi là tính lại hết như cũ thì trong giờ làm PC tính nền gần
-như liên tục (đồng bộ đổi dữ liệu gần như mỗi phút). Nên chia hai mức, ở `lib/reports/report-warm.ts` (`warmDue`, `warmRound`):
-- **Vừa xem (30 phút, đúng mức cũ):** dữ liệu đổi là tính lại, như hiện nay. Thêm: bản đang giữ cũ 10 phút thì cũng tính lại, kể cả
-  khi dữ liệu không đổi (trước đây lúc vắng đồng bộ, bản lưu hết hạn 15 phút là nguội).
-- **Xem đã lâu (30 phút đến 3 giờ):** không chạy theo từng lần dữ liệu đổi. Chỉ tính lại khi bản đang giữ đã cũ 10 phút
-  (`WARM_REFRESH_MS`). Bản gần nhất được trả tới 15 phút, nên trang vẫn mở ra ngay; chính lượt mở đó tính bản mới ở nền và đưa trang
-  về mức "vừa xem".
-- **Chặn tải:**
-  - Mỗi lượt vẫn tối đa 24 URL trong 40 giây. Mục xem đã lâu chỉ được làm trong 15 giây đầu của lượt (`WARM_OLD_BUDGET_MS`), mục vừa
-    xem được ưu tiên trước.
-  - Mục xem đã lâu chỉ giữ sẵn khi kỳ không quá 31 ngày (`warmOldOk`). Kỳ dài tính nặng, quá 62 ngày còn chạy thành việc nền riêng,
-    nên không tính lại định kỳ.
-  - Mục không lưu được (đang tính nền, lỗi, quá lớn) được ghi dấu lần thử: mỗi phiên bản dữ liệu thử một lần, sau đó 10 phút mới thử lại.
+### A. Giữ sẵn 3 giờ: một luật, hai ngân sách
+Nhớ URL vừa xem 3 giờ thay cho 30 phút (`WARM_RECENT_MS`). Luật chọn mục cần tính ở `lib/reports/report-warm.ts` (`warmDue`,
+`warmRound`), áp cho mọi mục còn trong danh sách:
+- chưa có bản của phiên bản dữ liệu hiện tại thì tính, mỗi phiên bản thử một lần (như hiện nay);
+- bản đang giữ đã cũ 10 phút (`WARM_REFRESH_MS`) thì tính lại, kể cả khi dữ liệu không đổi. Trước đây lúc vắng đồng bộ, bản lưu hết
+  hạn 15 phút là nguội.
+
+Hai mức chỉ khác nhau ở phần chặn tải:
+- **Vừa xem (30 phút, đúng mức cũ):** làm trước, mỗi lượt tối đa 24 URL trong 40 giây, kỳ nào cũng làm.
+- **Xem đã lâu (30 phút đến 3 giờ):** chỉ được làm trong 15 giây đầu của mỗi lượt (`WARM_OLD_BUDGET_MS`), tức phần thêm không chiếm
+  quá một phần tư thời gian của một luồng. Chưa kịp thì lượt phút sau làm tiếp, mục mới xem hơn được trước.
+- Mục xem đã lâu chỉ giữ khi kỳ không quá 31 ngày (`warmOldOk`). Kỳ dài tính nặng, quá 62 ngày còn chạy thành việc nền riêng. Mục
+  qua 30 phút mà kỳ dài thì bỏ hẳn khỏi danh sách cùng cookie phiên đang nhớ (`warmExpired`).
+- Mục không lưu được (đang tính nền, lỗi, quá lớn) được ghi dấu lần thử: mỗi phiên bản dữ liệu thử một lần, sau đó 10 phút mới thử lại.
+- Mỗi lúc chỉ một lượt làm nóng: lượt trước chưa xong (máy đang đứng) thì nhịp phút này bỏ qua, không chồng việc.
+
+Kèm theo:
 - `worker.ts`, `warmByRoute`: trước khi tính, kiểm phiên dùng để tính còn đúng vai trò và phạm vi của mục đang nhớ. Khác thì bỏ mục
   đó, không lưu.
 - `lib/shared/warm-run.ts` (mới) và `lib/auth/auth.ts`: lượt làm nóng chạy bằng phiên của người vừa xem không được ghi thành "Lần
@@ -53,8 +60,9 @@ như liên tục (đồng bộ đổi dữ liệu gần như mỗi phút). Nên 
     một việc nền.
   - Request nào được worker gắn phiên bản dữ liệu (`withPeriodVersion`) thì kết quả được giữ theo đúng phiên bản đó, tối đa 5 phút,
     tối đa 24 mục, hết hạn là dọn. Không có phiên bản (gọi thẳng hàm, cron, test) thì chỉ gộp lượt đang chạy, không giữ lại gì.
-  - Người vừa ghi gì đó (15 giây gần nhất) thì tự tính hẳn (`withoutPeriodShare`): không dùng số đang giữ, không chờ chung lượt
-    đang tính dở.
+  - Người vừa ghi gì đó vẫn dùng chung: worker đọc lại phiên bản dữ liệu cho lượt đó, mà lượt đang tính và số đang giữ đều khoá theo
+    đúng phiên bản, nên thứ dùng chung chỉ có thể được tính sau lượt ghi. (Lượt mở trang nào cũng mang dấu "vừa ghi"; loại các lượt
+    đó ra thì phần tính chung mất tác dụng.)
   - Mỗi nơi gọi nhận một bản sao riêng, vì các bước sau còn ghi thêm vào kết quả (mẫu số tỷ lệ chốt, che số theo vai trò).
   - Khoá gồm mọi tham số của `periodReport` và `khoaPhamVi()` (phạm vi Mentor / Leader, bộ phận đang soi, nguồn team).
   - Lượt tính lỗi không được giữ.
@@ -62,10 +70,15 @@ như liên tục (đồng bộ đổi dữ liệu gần như mỗi phút). Nên 
 - `worker.ts`: `cachedReport` và lượt làm nóng bọc lượt tính trong `withPeriodVersion(version, ...)`. Phiên bản là đúng chuỗi đang làm
   khoá bản lưu báo cáo, nên số được giữ không cũ hơn bản lưu hiện nay.
 
+### C. Chưa làm trong bản này
+- Cho trang hiện ngay số gần nhất rồi tự cập nhật sau vài giây. Việc này đổi độ mới của con số đầu tiên trên màn hình, nên phải có
+  hình mẫu và anh Vũ chọn trước.
+
 ## 5. Các bước
 1. Viết `period-share.ts` và test riêng.
 2. Nối vào `periodReport`, `cachedReport`, lượt làm nóng; test so số có và không có phần tính chung.
-3. Hai mức làm nóng (`warmDue`, `warmRound`, `warmOldOk`), bước kiểm phiên ở `warmByRoute`, dấu lượt làm nóng; test từng phần.
+3. Luật làm nóng (`warmDue`, `warmRound`, `warmOldOk`, `warmExpired`), bước kiểm phiên ở `warmByRoute`, dấu lượt làm nóng; test
+   từng phần.
 4. Chạy đủ `typecheck`, `test`, `lint`, `build`; thử khói; mở trang thật trên máy chủ số ảo, so chữ trang trước và sau; cho lượt làm
    nóng chạy thật trên máy chủ số ảo.
 5. Xin anh Vũ cho lên, PC đổi ngoài giờ gửi báo cáo, đo lại bằng sổ lượt xem.
@@ -76,10 +89,11 @@ như liên tục (đồng bộ đổi dữ liệu gần như mỗi phút). Nên 
 - Tính lặp: 3 lượt của trang Theo team gọi cùng lúc chỉ chạy câu SQL của kỳ này một lần.
 - Tách bạch: hai lượt cùng khoá, một lượt bị che số theo vai trò, lượt kia không bị ảnh hưởng. Khác phạm vi Mentor / Leader, khác
   bộ phận đang soi thì không dùng chung.
-- Phiên bản dữ liệu đổi thì tính lại. Lượt lỗi không được giữ. Người vừa ghi thì tự tính.
+- Phiên bản dữ liệu đổi thì tính lại; lượt của phiên bản mới không chờ chung lượt đang tính dở của phiên bản cũ. Lượt lỗi không
+  được giữ.
 - Làm nóng, bằng đồng hồ giả:
-  - mục vừa xem: dữ liệu đổi là tới lượt; có bản rồi thì thôi; bản cũ 10 phút thì tới lượt;
-  - mục xem đã lâu: dữ liệu đổi chưa tới lượt, bản cũ 10 phút mới tới lượt; quá 3 giờ thì bỏ; kỳ quá 31 ngày không tới lượt;
+  - mục vừa xem và mục xem đã lâu: dữ liệu đổi là tới lượt; có bản của phiên bản này rồi thì thôi; bản cũ 10 phút thì tới lượt;
+  - quá 3 giờ thì bỏ; qua 30 phút mà kỳ quá 31 ngày thì bỏ;
   - ngân sách: mục xem đã lâu dừng sau 15 giây, mục vừa xem chạy tới 40 giây;
   - mục thử hỏng không bị thử lại mỗi phút; phiên đã đổi vai trò hoặc phạm vi thì không lưu.
 - Phiên: lượt làm nóng không đổi "Lần cuối dùng"; lượt của người dùng ngay sau đó vẫn ghi.
@@ -87,8 +101,9 @@ như liên tục (đồng bộ đổi dữ liệu gần như mỗi phút). Nên 
 ## 7. Rủi ro
 - Giữ số sai phạm vi: khoá có đủ tham số và `khoaPhamVi()`; có test tách bạch.
 - Số cũ: số kỳ chỉ giữ theo phiên bản dữ liệu, tối đa 5 phút. Bản lưu báo cáo vẫn tối đa 15 phút như hiện nay.
-- Tốn thêm việc nền: phần thêm là mục xem đã lâu, mỗi URL 10 phút một lần, mỗi lượt không quá 15 giây, kỳ dài không tính. Phần tính
-  chung làm mỗi lượt nhẹ đi. Web chạy trên PC nên không tăng đọc ghi D1 trên Cloudflare, không tốn tiền.
+- Tốn thêm việc nền: phần thêm là mục xem đã lâu, tính lại sau mỗi lượt đồng bộ có đổi dữ liệu, mỗi phút không quá 15 giây, kỳ dài
+  không tính. Phần tính chung làm mỗi lượt nhẹ đi. Web chạy trên PC nên không tăng đọc ghi D1 trên Cloudflare, không tốn tiền.
+  Sau khi lên, PC đo lại thời gian mở trang và mức bận của máy; nặng hơn thì quay lại.
 - Tốn bộ nhớ: tối đa 24 kết quả kỳ (đo thử một kết quả lớn 1,2 MB: 24 bản khoảng 22 MB), tự dọn sau 5 phút.
 - Danh sách thiết bị: không còn bị lượt làm nóng đẩy giờ "Lần cuối dùng" trễ đi.
 - Quay lại: đổi về bản `9952d41e`.
