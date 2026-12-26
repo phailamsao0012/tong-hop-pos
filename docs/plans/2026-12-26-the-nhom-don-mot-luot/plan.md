@@ -1,0 +1,56 @@
+# Tổng quan Sale: thẻ nhóm đơn trong một lượt gọi (26/12/2026)
+
+## 1. Mục tiêu
+Anh Vũ 26/12 17h28: "ô phần tổng quan của web tổng đâu". Lúc đó trang Tổng quan Sale đang mở, các ô số hiện trễ khoảng 8 đến 10 giây.
+Mục tiêu: mở trang là có số, không phải chờ.
+
+## 2. Không được đổi
+- Số trên từng thẻ, bảng theo nhân viên, dòng "Khác gồm", khung chi tiết thẻ: giữ nguyên cách tính.
+- Quyền xem, phạm vi POS / team / người bán, bộ lọc trạng thái, bộ lọc Bao gồm / Loại trừ: như lượt gọi overview hiện nay.
+- Không bảng mới, không migration, không đổi `wrangler*`, không đổi workflow. Lượt gọi `?productSegment=<thẻ>` cũ vẫn chạy như cũ
+  (app và khung chi tiết còn dùng).
+
+## 3. Hiện trạng (đo trên web thật, chỉ đọc log, 26/12 17h28)
+- Khối thẻ nhóm đơn (`app/sale-segment-block.tsx`) gọi riêng một lượt `/api/reports/overview?...&productSegment=<thẻ>` cho mỗi thẻ.
+  Chọn mọi POS là 7 thẻ, tức 7 lượt cùng một giây.
+- Mỗi lượt là bản overview đủ bộ (`lib/reports/overview-report.ts`): kỳ này và kỳ so sánh của thẻ, thêm kỳ này và kỳ so sánh của
+  "mọi sản phẩm" để làm mẫu số tỷ lệ chốt (giống hệt nhau ở cả 7 lượt), thêm tóm tắt 7 thẻ, theo POS, theo ngày, nhân viên × POS, số khách.
+  Khối thẻ chỉ dùng: doanh thu chốt, đơn chốt, giá trị một đơn, theo nhân viên, món bán ra của thẻ Khác, tổng của kỳ so sánh.
+- Lượt có `productSegment` chạy trên 2 luồng đọc nặng của PC (đúng thiết kế 09/12, để không chiếm luồng của ô nhẹ). 7 lượt xếp hàng
+  trên 2 luồng: mỗi lượt xong sau 7,5 đến 8,2 giây, cả trang báo mở xong sau 10,3 giây. Không lỗi, máy không thiếu RAM lúc đó.
+- Có bộ nhớ báo cáo 15 phút và làm nóng lại các trang vừa có người xem trong 30 phút. Ai mở sau hơn 30 phút không ai xem thì gặp đúng
+  đường chậm này. Lượt làm nóng cũng phải tính lại cả 7 lượt mỗi lần dữ liệu đổi.
+
+## 4. Thiết kế
+- `lib/reports/overview-report.ts`
+  - `periodReport` nhận thêm `only` (phần cần tính). Không truyền thì y như cũ. Có truyền thì tổng luôn tính; theo nhân viên, theo sản phẩm
+    chỉ tính khi xin; các câu còn lại thay bằng câu rỗng. Câu được tính là đúng câu của bản đủ.
+  - `segmentCardsReport(options)`: với mỗi thẻ của POS đang chọn, tính kỳ này (tổng + theo nhân viên; thẻ Khác thêm theo sản phẩm) và
+    kỳ so sánh (chỉ tổng). Tên nhân viên, ẩn người đã nghỉ, tên sản phẩm làm như bản đủ (tách hàm dùng chung).
+- `lib/reports/segment-cards.ts`: dạng dữ liệu gọn của một thẻ (`slimSegmentCard`).
+- `lib/reports/overview-api.ts`: `lensSegmentCards` cho lúc có bộ lọc team MKT hoặc Bao gồm / Loại trừ. Đường này vẫn tính từng thẻ bằng
+  `lensOrders` như trước rồi rút gọn (bảng tính sẵn không có các trường đó).
+- `app/api/reports/overview/route.ts`: thêm nhánh `?segmentCards=1`, đặt sau mọi bước kiểm quyền và phạm vi sẵn có. Vẫn đi luồng nặng
+  (`lib/shared/heavy-route.ts`) vì kỳ so sánh cắt giờ và thẻ Khác còn đọc đơn gốc.
+- Giao diện
+  - `app/sale-segment-block.tsx`: một lượt gọi `?compare=previous&segmentCards=1` thay cho 7 lượt.
+  - `app/segment-detail.tsx`: khung chi tiết tự tải bản đủ của thẻ lúc mở. Trong lúc chờ, các ô số và bảng nhân viên hiện bằng số gọn;
+    biểu đồ theo ngày và bảng món hiện "Đang tải…" khoảng một giây.
+- Chi phí D1: giảm đọc. Không ghi thêm dòng nào.
+
+## 5. Các bước
+Một bước, nhánh `claude/the-nhom-don-mot-luot-2612` (từ bản đang chạy `61a4d1e9`).
+- Tiêu chí xong: một lượt `segmentCards` ra đúng số của từng lượt cũ; trang Tổng quan Sale chỉ còn một lượt gọi cho khối thẻ.
+- Cách kiểm: mục 6.
+
+## 6. Kiểm thử
+- `tests/the-nhom-don-mot-luot.test.ts`: đối chiếu từng thẻ với bản đủ ở 9 tình huống (hôm nay có kỳ so sánh cắt giờ, 7 ngày, kỳ đã qua,
+  một POS, POS chỉ có một thẻ, một người bán, lọc trạng thái, mọi bộ phận, bộ lọc Loại trừ), chạy hai lần: đọc đơn gốc và đọc bảng tính sẵn.
+  Đếm câu SQL của trang mọi POS, hôm nay: 7 lượt cũ 371 câu (168 câu đọc đơn gốc); 1 lượt mới 39 câu (8 câu đọc đơn gốc).
+- Quyền: chưa đăng nhập 401, kỳ sai và POS lạ 400.
+- Đo trên bộ số ảo 30 ngày: tổng thời gian tính của khối thẻ giảm khoảng 11 đến 14 lần.
+- Sau khi lên: PC đọc sổ lượt xem, so thời gian mở trang Tổng quan Sale trước và sau trên máy thật.
+
+## 7. Rủi ro
+- Khung chi tiết thẻ giờ tải bản đủ lúc mở, nên biểu đồ và bảng món hiện sau khoảng một giây thay vì hiện ngay.
+- Lùi lại: chạy tệp quay lại của bản trước (`61a4d1e9`). Không có dữ liệu nào phải hoàn.
