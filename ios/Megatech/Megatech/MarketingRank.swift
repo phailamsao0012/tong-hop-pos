@@ -154,12 +154,10 @@ struct MarketingRank: View {
                             Button { selected = row } label: { rankRow(row, index: i, maxVal: maxVal) }
                                 .buttonStyle(.bam)
                                 .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
-                                .dongThu(i)
                         }
                     }
                     .clipShape(.rect(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.mtRowDivider, lineWidth: 0.8))
-                    .dongTruot(rows.prefix(showAll ? rows.count : 12).map(\.id))
                 }
                 if rows.count > 12 { Button(showAll ? "Thu gọn" : "Xem tất cả \(Fmt.int(Double(rows.count))) dòng") { showAll.toggle() } }
                 if effectiveSort != .name && effectiveSort != .team {
@@ -229,12 +227,11 @@ struct MarketingRank: View {
                     .font(.system(size: 14.5, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Palette.ink)
-                    .soLan(display(effectiveSort, row))
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.mtKpiTrack).frame(height: 5.5)
-                    MocKhiHien { t in Capsule().fill(Palette.mtKpiGreen).frame(width: max(6, geo.size.width * ratio) * t, height: 5.5) }
+                    Capsule().fill(Palette.mtKpiGreen).frame(width: max(6, geo.size.width * ratio), height: 5.5)
                 }
             }
             .frame(height: 5.5)
