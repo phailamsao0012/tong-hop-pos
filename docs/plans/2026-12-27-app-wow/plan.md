@@ -167,6 +167,17 @@ Xong khi: bản Debug với số ảo bật công tắc thì đảo hiện đún
 - Không hiệu ứng nào chạy khi app ở nền hoặc tab không chọn.
 - Mỗi điểm nhấn một video 4 tới 8 giây bằng số ảo, đổi thành ảnh động rộng 390, dưới 3 MB, gửi Đầu não làm trang "Có gì mới" cho anh.
 
+### Biên dịch và chạy thử trên máy macOS của GitHub (thêm 1h10 ngày 27/12)
+
+Mac đêm nay rất nặng (chỉ build được từng bản một), nên thêm một đường kiểm chạy song song, không tốn tiền vì kho công khai:
+
+- Workflow `iOS` sẵn có (`.github/workflows/ios.yml`) được chạy tay trên nhánh `claude/ios-29-*`. Không sửa tệp này.
+- Nhánh thử `claude/ios-29-ci*` có thêm đúng một tệp `.github/workflows/ios-thu-29.yml`. Nhánh này chỉ để thử: KHÔNG gộp vào nhánh app, không vào `main`. Việc của tệp: build Debug cho máy ảo, đẩy dòng lỗi lên nhánh `claude/ios-29-kq-*`; build được thì chạy app bằng số ảo có sẵn trong app (`MEGATECH_DEMO=1`, không gọi web nào), tự kiểm chuỗi số và giải mã, chụp ảnh, quay video ngắn.
+- Không chạy `iOS preview`: workflow đó dùng web demo trên Cloudflare, đang cấm.
+- Xong việc thì xoá các nhánh `claude/ios-29-ci*` và `claude/ios-29-kq-*`.
+
+Chia việc từ 0h58: Đầu não viết mã cả 6 nhánh trên máy chủ, tự soát và gộp thành `claude/ios-29-gop`; Mac chỉ biên dịch, chạy, quay hình, đóng gói. Mốc mới: 2h00 bản gộp tới Mac; 3h00 build sạch; 4h00 khoá tính năng; 4h30 bản Release; 4h40 thẻ TestFlight; 5h00 dừng.
+
 ## 7. Rủi ro
 
 | Rủi ro | Cách chặn |
