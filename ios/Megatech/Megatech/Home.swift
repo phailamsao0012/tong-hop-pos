@@ -850,9 +850,11 @@ struct EmpRows: View {
                 }
                 .buttonStyle(.bam)
                 .mtGreenRow(index: i, showTop: i == 0, showBottom: true)
+                .dongThu(i)
             }
             if rows.isEmpty { Text("Chưa đủ dữ liệu (từ 10 đơn chia).").font(.footnote).foregroundStyle(Color.inkSoft) }
         }
+        .dongTruot(rows.map(\.id))
     }
 }
 

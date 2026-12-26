@@ -236,7 +236,7 @@ private struct MoneyNumber: View {
             } else if showFull, let m = money {
                 Text(Fmt.money(m)).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.48)
             } else {
-                Text(pair?.value ?? value).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).rolling(pair?.value ?? value)
+                Text(pair?.value ?? value).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).soLan(pair?.value ?? value)
                 if let u = pair?.unit ?? unit { Text(u).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
             }
         }
@@ -468,7 +468,7 @@ struct RankRow<Trailing: View>: View {
                         .font(.subheadline.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 6)
-                    Text(valueText).font(.subheadline.weight(.bold)).monospacedDigit()
+                    Text(valueText).font(.subheadline.weight(.bold)).monospacedDigit().soLan(valueText)
                     trailing
                 }
                 if let sub { Text(sub).font(.caption).foregroundStyle(Palette.muted) }
@@ -723,7 +723,7 @@ struct KpiCard: View {
                 Text(label).mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             MoneyNumber(value: value, unit: unit, money: money).loadingPlaceholder(thinking)
-            if let delta { DeltaPill(delta, good: deltaGood).loadingPlaceholder(thinking) }
+            if let delta { DeltaPill(delta, good: deltaGood).soLan(delta).loadingPlaceholder(thinking) }
             if let note { Text(note).font(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).loadingPlaceholder(thinking) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).tileSurface()
@@ -739,7 +739,7 @@ struct StatCard: View {
                 MetricIcon(icon, size: 13).foregroundStyle(tint).frame(width: 28, height: 28).background(tint.opacity(0.13), in: .rect(cornerRadius: 14))
                 Text(label).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
             }
-            Text(value).mtFont(.heroNumber).foregroundStyle(Color.ink).minimumScaleFactor(0.6).lineLimit(1).rolling(value)
+            Text(value).mtFont(.heroNumber).foregroundStyle(Color.ink).minimumScaleFactor(0.6).lineLimit(1).soLan(value)
             if let sub { Text(sub).font(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -822,7 +822,7 @@ struct FunnelLine: View {
     let label: String; let n: Double; let of: Double; var tint: Color = .good
     var body: some View {
         VStack(spacing: 6) {
-            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(Fmt.int(n)).font(.footnote.weight(.bold)).monospacedDigit() }
+            HStack { Text(label).font(.footnote.weight(.semibold)); Spacer(); Text(Fmt.int(n)).font(.footnote.weight(.bold)).monospacedDigit().soLan(Fmt.int(n)) }
             Bar(value: of > 0 ? n / of : 0, tint: tint, height: 7)
         }.foregroundStyle(Palette.ink).accessibilityElement(children: .combine)
     }
@@ -883,7 +883,7 @@ struct LineChart: View {
                 RuleMark(x: .value("Mốc", chon)).foregroundStyle(Palette.muted).lineStyle(StrokeStyle(lineWidth: 1))
                 PointMark(x: .value("Mốc", chon), y: .value("Số", points[chon].1)).foregroundStyle(tint).symbolSize(50)
                     .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 14))
+                        OSoChon(nhan: points[chon].0, so: value(points[chon].1))
                     }
             }
         }
@@ -897,6 +897,8 @@ struct LineChart: View {
         .chartPlotStyle { $0.shadow(color: tint.opacity(0.5), radius: 6) }
         .chartYAxis(.hidden).chartXSelection(value: $chon)
         .sensoryFeedback(.selection, trigger: chon).frame(height: height)
+        // Bản 29 (D1): đường chạy từ trái sang phải một lần cho mỗi bộ số.
+        .veTuTrai(khoa: KhoaVe.cua("duong", nhan: points.map(\.0), so: points.map(\.1)))
         .accessibilityLabel(points.map { "\($0.0): \(value($0.1))" }.joined(separator: ", "))
     }
 }

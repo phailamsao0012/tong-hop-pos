@@ -181,6 +181,7 @@ struct PersonKpiTableCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: MT.rCard, style: .continuous))
         .cardSurface(radius: MT.rCard)
+        .dongTruot(shown.map(\.id))
     }
 
     private func kpiRow(item: PersonKpiItem, index: Int) -> some View {
@@ -205,6 +206,7 @@ struct PersonKpiTableCard: View {
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Palette.ink)
+                        .soLan(hideMoney ? "•••" : Fmt.short(item.achieved))
                     if let extra = item.extraTrailingNote, !extra.isEmpty {
                         Text(extra)
                             .font(.system(size: 11, weight: .medium))
@@ -223,9 +225,11 @@ struct PersonKpiTableCard: View {
                             .frame(height: 6)
 
                         if hasGoal && ratio > 0 {
-                            Capsule()
-                                .fill(Palette.mtKpiGreen)
-                                .frame(width: max(6, w * ratio), height: 6)
+                            MocKhiHien { t in
+                                Capsule()
+                                    .fill(Palette.mtKpiGreen)
+                                    .frame(width: max(6, w * ratio) * t, height: 6)
+                            }
                         }
 
                         if hasGoal && proRata > 0 && proRata < 1 {
@@ -268,5 +272,6 @@ struct PersonKpiTableCard: View {
         .padding(.vertical, 11)
         .contentShape(.rect)
         .mtGreenRow(index: index, showTop: false, showBottom: true)
+        .dongThu(index)
     }
 }
