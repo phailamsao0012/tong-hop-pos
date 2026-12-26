@@ -252,8 +252,6 @@ struct MTSparkline: View {
                 }
             }
         }
-        // Bản 29 (D1): đường chạy từ trái sang phải một lần cho mỗi bộ số.
-        .veTuTrai(khoa: KhoaVe.cua("tia", so: vals))
         .accessibilityHidden(true)
     }
 }

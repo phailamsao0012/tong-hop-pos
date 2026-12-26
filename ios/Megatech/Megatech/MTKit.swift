@@ -70,7 +70,7 @@ struct MTStatCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).mtFont(.caption).foregroundStyle(Palette.mtTextSecondary)
-            Text(value).mtFont(.cardMetric).foregroundStyle(tone ?? Palette.mtTextPrimary).lineLimit(1).minimumScaleFactor(0.6).soLan(value)
+            Text(value).mtFont(.cardMetric).foregroundStyle(tone ?? Palette.mtTextPrimary).lineLimit(1).minimumScaleFactor(0.6).rolling(value)
             if let note { Text(note).mtFont(.caption).foregroundStyle(Palette.mtTextSecondary) }
         }.frame(maxWidth: .infinity, alignment: .leading).tileSurface()
             .accessibilityElement(children: .combine)
@@ -282,7 +282,6 @@ struct MTStickyColumnTable<Row: Identifiable, Column: Identifiable, Name: View, 
                 }
             }.frame(height: max(44, height * 0.78) + height * CGFloat(rows.count + (total == nil ? 0 : 1)))
         }.foregroundStyle(Palette.ink)
-            .dongTruot(rows.map(\.id))
     }
 }
 private struct MTTableOffset: PreferenceKey {

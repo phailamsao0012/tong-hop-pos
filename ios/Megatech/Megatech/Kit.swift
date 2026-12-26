@@ -897,8 +897,6 @@ struct LineChart: View {
         .chartPlotStyle { $0.shadow(color: tint.opacity(0.5), radius: 6) }
         .chartYAxis(.hidden).chartXSelection(value: $chon)
         .sensoryFeedback(.selection, trigger: chon).frame(height: height)
-        // Bản 29 (D1): đường chạy từ trái sang phải một lần cho mỗi bộ số.
-        .veTuTrai(khoa: KhoaVe.cua("duong", nhan: points.map(\.0), so: points.map(\.1)))
         .accessibilityLabel(points.map { "\($0.0): \(value($0.1))" }.joined(separator: ", "))
     }
 }

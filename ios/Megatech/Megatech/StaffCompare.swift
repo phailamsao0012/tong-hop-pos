@@ -435,11 +435,6 @@ struct CompareChart: View {
     private var effectiveKind: CmpKind { (kind == .cum && metric == .closeRate) ? .wave : kind }
     private var data: CompareChartData { CompareChartData(chart: chart, kind: effectiveKind, metric: metric) }
     private var maskedMoney: Bool { hideMoney && data.metric == .closedNet }
-    /// Bản 29 (D1): khoá của bộ số đang vẽ; đổi kiểu, chỉ số, người hoặc kỳ là khoá khác nên biểu đồ tự vẽ lại một lần.
-    private var khoaVe: String {
-        let diem = data.points
-        return KhoaVe.cua("so-ky|\(effectiveKind.rawValue)|\(metric.rawValue)", so: diem.map { $0.current ?? -1 } + diem.map { $0.previous ?? -1 })
-    }
     private var ticks: [Int] {
         let n = max(0, chart.len)
         guard n > 0 else { return [] }
@@ -474,7 +469,6 @@ struct CompareChart: View {
                         }
                     }
                 }
-                .veTuTrai(khoa: khoaVe)
                 .overlay(alignment: .topTrailing) {
                     if let point = data.selected(selection) {
                         tooltip(point)
@@ -489,8 +483,6 @@ struct CompareChart: View {
         }
         .onChange(of: kind) { _, _ in selection = nil }
         .onChange(of: metric) { _, _ in selection = nil }
-        // Bản 29 (D2): sang điểm mới rung một lần.
-        .sensoryFeedback(.selection, trigger: data.selected(selection)?.id)
         #if DEBUG
         .onAppear { logChart() }
         .onChange(of: kind) { _, _ in logChart() }
