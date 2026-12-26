@@ -1,0 +1,60 @@
+
+Copy /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.swiftmodule/arm64-apple-ios.swiftmodule /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.swiftmodule (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.swiftmodule /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.swiftmodule/arm64-apple-ios.swiftmodule
+
+Copy /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.swiftsourceinfo (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.swiftsourceinfo /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo
+
+Ld /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech normal (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0 -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -Os -L/Users/runner/work/_temp/sym/EagerLinkingTBDs/Release-iphoneos -L/Users/runner/work/_temp/sym/Release-iphoneos -F/Users/runner/work/_temp/sym/EagerLinkingTBDs/Release-iphoneos -F/Users/runner/work/_temp/sym/Release-iphoneos -filelist /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech_lto.o -Xlinker -dependency_info -Xlinker /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.swiftmodule @/Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech-linker-args.resp -o /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech
+
+Copy /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns/MegatechWidget.appex /Users/runner/work/_temp/sym/Release-iphoneos/MegatechWidget.appex (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks -remove-static-executable /Users/runner/work/_temp/sym/Release-iphoneos/MegatechWidget.appex /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns
+
+ProcessInfoPlistFile /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Info.plist ios/Megatech/Info.plist (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-infoPlistUtility ios/Megatech/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PkgInfo -expandbuildsettings -format binary -platform iphoneos -additionalcontentfile /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/assetcatalog_generated_info.plist -scanforprivacyfile /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns/MegatechWidget.appex -requiredArchitecture arm64 -o /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Info.plist
+
+CopySwiftLibs /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech --scan-folder /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Frameworks --scan-folder /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns --scan-folder /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/SystemExtensions --scan-folder /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Extensions --platform iphoneos --toolchain /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Megatech --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 17.0 --bundle-identifier vn.megatech.tonghoppos --output /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app --target-triple arm64-apple-ios17.0 --binary-file /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech --dependency-file /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech_dependency_info.dat --stringsdata-file /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.SwiftFileList --metadata-file-list /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Megatech.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Megatech.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Objects-normal/arm64/Megatech.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-26 20:46:48.192 appintentsmetadataprocessor[30941:78431] Starting appintentsmetadataprocessor export
+2026-12-26 20:46:48.783 appintentsmetadataprocessor[30941:78431] Extracted no relevant App Intents symbols, skipping writing output
+
+ValidateEmbeddedBinary /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns/MegatechWidget.appex (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/PlugIns/MegatechWidget.appex -info-plist-path /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Info.plist
+
+GenerateDSYMFile /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app.dSYM /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Megatech -o /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app.dSYM
+
+AppIntentsSSUTraining (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Info.plist --temp-dir-path /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/ssu --bundle-id vn.megatech.tonghoppos --product-path /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app --extracted-metadata-path /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app/Metadata.appintents --metadata-file-list /Users/runner/work/_temp/sym/Megatech.build/Release-iphoneos/Megatech.build/Megatech.DependencyMetadataFileList --archive-ssu-assets
+2026-12-26 20:46:49.076 appintentsnltrainingprocessor[30954:78500] Parsing options for appintentsnltrainingprocessor
+2026-12-26 20:46:49.082 appintentsnltrainingprocessor[30954:78500] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app
+
+Validate /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    builtin-validationUtility /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    /usr/bin/touch -c /Users/runner/work/_temp/sym/Release-iphoneos/Megatech.app
+
+** BUILD SUCCEEDED **
+
