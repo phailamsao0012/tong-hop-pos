@@ -4,7 +4,7 @@
 // theo món, theo nhân viên); riêng combo thực tế gọi thêm ?combos=1 cùng bộ lọc (lib/reports/segment-combos.ts).
 // Từ 26/12/2026 khối thẻ chỉ tải bản gọn của mọi thẻ trong một lượt, nên bản đủ của một thẻ được tải ở đây, lúc mở khung. Trong lúc chờ,
 // các ô số và bảng nhân viên hiện ngay bằng số của bản gọn (`card`, cùng cách tính).
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -30,6 +30,9 @@ export function SegmentDetail({ seg, label, color, card, allNet, allOrders = 0, 
   // Bản đủ của thẻ đang mở. keep: false + so đúng khoá thẻ: không hiện số của thẻ vừa xem trước dưới tên thẻ mới.
   const full = useApi<OverviewReport>(seg ? `/api/reports/overview?${q}&groupBy=day&compare=previous&productSegment=${seg}` : null, { keep: false }).data;
   const report = seg && full?.filters?.productSegment === seg ? full : null;
+  // Tiêu điểm lúc mở đặt ở đầu khung. Để mặc định thì nó rơi vào ô bấm được đầu tiên: biểu đồ (hiện sẵn ô chú thích) hoặc,
+  // khi biểu đồ chưa tải xong, tên nhân viên đầu bảng (dòng đó bị tô sáng như đang chọn).
+  const top = useRef<HTMLDivElement>(null);
   const cur = report?.current.total ?? card?.current.total, prev = report ? report.compare?.total : card?.compare?.total;
   // Lấy mảng ra ngoài useMemo để phụ thuộc đúng thứ đang dùng (react-compiler PreserveManualMemo).
   const series = report?.current.series, byProduct = report?.current.byProduct;
@@ -57,8 +60,8 @@ export function SegmentDetail({ seg, label, color, card, allNet, allOrders = 0, 
   ] : [];
   return (
     <Sheet open={!!seg} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent className="overflow-y-auto sm:max-w-[1100px]">
-        <SheetHeader className="pr-12">
+      <SheetContent initialFocus={top} className="overflow-y-auto sm:max-w-[1100px]">
+        <SheetHeader ref={top} tabIndex={-1} className="pr-12 outline-none">
           <SheetTitle><span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: color }} aria-hidden="true" />{label}</SheetTitle>
           <SheetDescription>Đơn chốt theo ngày tạo đơn, cùng kỳ, POS và bộ lọc đang xem · so với kỳ liền trước</SheetDescription>
         </SheetHeader>
