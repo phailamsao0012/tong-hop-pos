@@ -982,11 +982,12 @@ struct TabPage<Content: View>: View {
                         }
                     }
                     // Bản 29: dải số ghim nổi ngay dưới đầu màn. Là lớp phủ của đầu màn nên không đổi lề trang, trang không giật.
+                    // Dải cao đúng 46 pt (DaiSoGhim): đặt đáy dải trùng đáy đầu màn rồi dời xuống 46 + 4 pt.
                     .overlay(alignment: .bottom) {
                         if let s = ghim {
                             DaiSoGhim(s: s) { withAnimation { proxy.scrollTo("tab-dau", anchor: .top) } }
                                 .padding(.horizontal, 16)
-                                .alignmentGuide(.bottom) { d in d[.top] - 4 }
+                                .offset(y: 50)
                                 .transition(.opacity.combined(with: .offset(y: -10)))
                         }
                     }

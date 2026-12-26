@@ -546,7 +546,8 @@ struct VanDonTabView: View {
             TheXanhNhan(text: title)
             Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
             DonLink(value: Route.orders(OrderQuery.chuyenDi(start: range.0, end: range.1, posIds: posIds, title: title))) {
-                TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40).loadingPlaceholder(loading)
+                TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40,
+                          so: val, khoa: "\(period.khoa)|\(pos)", dang: { "\(Fmt.int($0)) đơn" }).loadingPlaceholder(loading)
             }.buttonStyle(.theBam).accessibilityLabel("\(title), \(Fmt.int(val)) đơn, mở danh sách đơn")
             TheXanhChanSo(items: [
                 ChiSoChan(label: isMonth ? "Doanh số chuyển đi" : "DS chuyển đi", value: hideMoney ? "•••" : Fmt.short(ds),

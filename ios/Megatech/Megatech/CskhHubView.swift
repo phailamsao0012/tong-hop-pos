@@ -445,7 +445,8 @@ struct CskhHubHome: View {
             TheXanhNhan(text: "Doanh thu CSKH")
             Text("\(period.title) · \(posText)").coChu(13).foregroundStyle(.white.opacity(0.86))
             NavigationLink(value: Route.dept(.cskh, period: period, pos: nav.pos, product: nav.product)) {
-                TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? (loi ? "—" : "000 tr"), size: 40)
+                TheXanhSo(value: c.map { Fmt.shortMoney($0.net) } ?? (loi ? "—" : "000 tr"), size: 40,
+                          so: c?.net, khoa: loadKey, dang: { Fmt.shortMoney($0) })
                     .redacted(reason: c == nil && !loi ? .placeholder : [])
             }.buttonStyle(.theBam).disabled(c == nil)
                 .accessibilityLabel("Doanh thu CSKH \(c.map { Fmt.shortMoney($0.net) } ?? (loi ? "chưa tải được" : "đang tải")), mở trang CSKH")
