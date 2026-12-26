@@ -61,6 +61,11 @@ struct TheDoanhThuCongTy: View {
     /// Bản 25: lượt tải lại tự động khi mở lại app / số bộ phận vừa về: chỉ một lượt gọi.
     @State private var motLuot = false
     @Environment(\.scenePhase) private var phase
+    /// Bản 29 (A4, A5): tăng mỗi lần thẻ nhận số mới sau một lượt tải ép (kéo tải lại, thử lại, tự tải lại) lúc thẻ đang được xem:
+    /// vệt sáng quét một lượt, nền chuyển nhẹ rồi đứng yên. Mở lại tab lấy số đã nhớ thì không tăng.
+    @State private var nhip = 0
+    /// Mục thanh dưới chứa thẻ này (nil: ngoài thanh dưới).
+    @Environment(\.mainTab) private var tab
     /// Bản 25: khoá có cả ngày của kỳ: app nằm nền qua đêm, mở lại là khoá đổi, ô tự tải lại, số hôm qua không khớp khoá mới.
     private var key: String { "\(period.khoa)|\(period.range.0)|\(period.range.1)|\(pos)" }
     private var hom: Bool { period == .today }
@@ -69,6 +74,10 @@ struct TheDoanhThuCongTy: View {
         let so = ref.cua(key).map(DoanhThuCongTy.tinh)
         let loi = so == nil && loiKhoa == key
         let d = duong.cua(key)
+        // Bản 29 (A8): số ghim lên đầu màn khi thẻ cuộn khuất: đúng chuỗi đang hiện trên thẻ, kèm kỳ và POS đang lọc.
+        // Đang tải hoặc lỗi (so == nil) thì không ghim.
+        let phamVi = "\(period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[pos] ?? pos))"
+        let ghim = so.map { SoGhim(nhan: "Doanh thu công ty", so: Fmt.shortMoney($0.0), phamVi: phamVi) }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -82,7 +91,7 @@ struct TheDoanhThuCongTy: View {
                         }.buttonStyle(.bam).accessibilityLabel("Chưa tải được Doanh thu công ty, bấm để thử lại")
                     } else {
                         NavigationLink(value: Route.overviewRef) {
-                            TheXanhSo(value: so.map { Fmt.shortMoney($0.0) } ?? "000 tr")
+                            TheXanhSo(value: so.map { Fmt.shortMoney($0.0) } ?? "000 tr", so: so?.0, khoa: key, dang: { Fmt.shortMoney($0) })
                                 .redacted(reason: so == nil ? .placeholder : [])
                         }.buttonStyle(.theBam).disabled(so == nil)
                             .accessibilityLabel("Doanh thu công ty, \(so.map { Fmt.shortMoney($0.0) } ?? "đang tải"), mở số theo POS")
@@ -101,7 +110,8 @@ struct TheDoanhThuCongTy: View {
             }
             TheXanhChan(items: chan).padding(.top, 6)
         }
-        .theXanh()
+        .theXanh(nhip: nhip)
+        .ghimKhiCuon(ghim)
         .task(id: "\(key)|\(lamMoi)|\(thuLai)") {
             let ep = lamMoi != daLamMoi || thuLai != daThuLai
             daLamMoi = lamMoi; daThuLai = thuLai
@@ -149,6 +159,9 @@ struct TheDoanhThuCongTy: View {
                 guard !Task.isCancelled else { return }
                 ref = SoKhoa(khoa: k, so: v); loiKhoa = nil; cu = nil
                 BoNhoTheXanh.ref[k] = (.now, v)
+                // Bản 29 (A4, A5): số mới về sau một lượt tải ép thì báo cho thẻ. Chỉ báo khi thẻ đang được xem (app đang mở,
+                // đúng mục thanh dưới): không hiệu ứng nào bắt đầu lúc tab bị che hay app ở nền.
+                if force, UIApplication.shared.applicationState == .active, tab == nil || nav == nil || nav?.main == tab { nhip += 1 }
                 #if DEBUG
                 // Lượt chụp ảnh: số đã nhớ lùi 40 phút rồi tải lại (MEGATECH_DEMO_REF_CU=1, đi cùng REF_LOI=tu2).
                 if ProcessInfo.processInfo.environment["MEGATECH_DEMO_REF_CU"] == "1", thuLai == 0 {
