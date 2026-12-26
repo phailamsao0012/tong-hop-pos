@@ -10,7 +10,8 @@ import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, type HrUnit, type Team } f
 
 import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
 import { khachKyCounts } from '@/lib/reports/khach-ky';
-import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
+import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters, type SegmentKey } from '@/lib/pancake/order-segments';
+import { slimSegmentCard, type SegmentCards } from '@/lib/reports/segment-cards';
 
 type Row = Record<string, number | string | null>;
 const sumColumns = STAT_COLUMNS.map((c) => `SUM(${c}) AS ${c}`).join(',');
@@ -53,9 +54,13 @@ const bucketOf = (groupBy: 'day' | 'week' | 'month') =>
     : groupBy === 'week' ? "date(day,'-' || ((strftime('%w',day)+6)%7) || ' days')"
     : 'day';
 
+/** Chỉ tính vài phần của một kỳ (thẻ nhóm đơn trong một lượt, segmentCardsReport): tổng luôn có; phần không xin thì không chạy câu SQL,
+ *  trả mảng rỗng. Phần được tính dùng đúng câu SQL của bản đủ nên số không đổi. */
+type PeriodParts = { byEmployee?: boolean; byProduct?: boolean };
+
 async function periodReport(
   posIds: string[], start: string, end: string, groupBy: 'day' | 'week' | 'month', employeeIds: string[], team: Team = 'all', filters: OrderFilters = EMPTY_ORDER_FILTERS,
-  cutoffUtc: string | null = null, unit: HrUnit | null = null, noCustomers = false,
+  cutoffUtc: string | null = null, unit: HrUnit | null = null, noCustomers = false, only: PeriodParts | null = null,
 ) {
   const db = env.DB;
   const posPlaceholders = posIds.map(() => '?').join(',');
@@ -91,32 +96,34 @@ async function periodReport(
   // Có lọc người / chi nhánh / nhóm hàng / trạng thái, kỳ khác, hoặc tập chưa dùng được thì đếm đơn gốc như trước.
   const plain = !cutoffUtc && !employeeIds.length && !unit && rawFilter.sql === '' && filters.status.isDefault;
   // noCustomers (Xu hướng 30 ngày ở Điều hành, 07/12/2026): không đếm SĐT, số khách để trống (null), các số khác giữ nguyên.
-  const fastCustomers = noCustomers ? new Map<string, { all: number; closed: number }>() : plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
+  const fastCustomers = noCustomers || only ? new Map<string, { all: number; closed: number }>() : plain ? await khachKyCounts(db, { posIds, start, end, team, plain }) : null;
   const none = db.prepare('SELECT NULL AS pos_id WHERE 0');
+  // only: câu của phần không xin thay bằng câu rỗng (giữ đủ 9 vị trí của batch).
+  const part = (wanted: boolean | undefined, statement: () => D1PreparedStatement) => only && !wanted ? none : statement();
   const [total, byPos, series, byEmployee, byEmployeePos, byProduct, customers, closedCustomers, employeeSeries] = await db.batch([
     stats(`SELECT ${sumColumns} FROM stats_daily WHERE ${where}`).bind(...binds),
-    stats(`SELECT pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id`).bind(...binds),
-    stats(`SELECT ${bucketOf(groupBy)} AS bucket, pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY bucket, pos_id ORDER BY bucket`).bind(...binds),
-    stats(`SELECT seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY seller_id ORDER BY closed_net DESC LIMIT 150`).bind(...binds),
+    part(false, () => stats(`SELECT pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id`).bind(...binds)),
+    part(false, () => stats(`SELECT ${bucketOf(groupBy)} AS bucket, pos_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY bucket, pos_id ORDER BY bucket`).bind(...binds)),
+    part(only?.byEmployee, () => stats(`SELECT seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY seller_id ORDER BY closed_net DESC LIMIT 150`).bind(...binds)),
     // Nhân viên × POS: mỗi POS chỉ có số của nhân viên POS đó (yêu cầu 19/09/2026).
-    stats(`SELECT pos_id, seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id, seller_id ORDER BY closed_net DESC LIMIT 600`).bind(...binds),
+    part(false, () => stats(`SELECT pos_id, seller_id, ${sumColumns} FROM stats_daily WHERE ${where} GROUP BY pos_id, seller_id ORDER BY closed_net DESC LIMIT 600`).bind(...binds)),
     // Sản phẩm chỉ tính đơn của người được tính doanh số (cùng tổng phía trên): bảng tính sẵn theo người bán khi đã điền đủ lịch sử,
     // chưa đủ thì đọc đơn gốc (bảng stats_daily_product không có người bán).
-    lastDayProducts
+    part(only?.byProduct, () => lastDayProducts
       ? db.prepare(lastDayProducts.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM (
           SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_seller_product WHERE ${fullDays}
           UNION ALL SELECT pos_id, product_id, name, ${PRODUCT_COLUMNS.join(',')} FROM stats_daily_product) GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`)
         .bind(...lastDayProducts.binds, ...posIds, start, end, ...employeeIds)
       : !filtered && sellerProductReady
       ? db.prepare(`SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_seller_product WHERE ${where} GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...binds)
-      : db.prepare(virtual.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_product WHERE pos_id IN (${posPlaceholders}) AND day>=? AND day<=? GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...virtual.binds, ...posIds, start, end),
+      : db.prepare(virtual.sql + `SELECT pos_id, product_id, MAX(name) AS name, ${sumProductColumns} FROM stats_daily_product WHERE pos_id IN (${posPlaceholders}) AND day>=? AND day<=? GROUP BY pos_id, product_id ORDER BY closed_total DESC LIMIT 200`).bind(...virtual.binds, ...posIds, start, end)),
     // Số khách: đếm SĐT khác nhau trong kỳ (đọc bảng đơn theo index pos_id+created_at).
     fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS all_customers FROM raw_pos_orders WHERE ${customerWhere} AND created_at>=? AND created_at<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
     fastCustomers ? none : db.prepare(`SELECT pos_id, COUNT(DISTINCT phone) AS closed_customers FROM raw_pos_orders WHERE ${customerWhere} AND ${closedWhere(filters)} AND ${closedDate(filters)}>=? AND ${closedDate(filters)}<? GROUP BY pos_id`)
       .bind(...customerBinds, startUtc, endUtc),
     // Chuỗi theo nhân viên × ngày (cho sparkline so sánh nhân viên).
-    stats(`SELECT seller_id, day, SUM(closed_orders) AS closed_orders, SUM(assigned_orders) AS assigned_orders, SUM(closed_net) AS closed_net FROM stats_daily WHERE ${where} GROUP BY seller_id, day`).bind(...binds),
+    part(false, () => stats(`SELECT seller_id, day, SUM(closed_orders) AS closed_orders, SUM(assigned_orders) AS assigned_orders, SUM(closed_net) AS closed_net FROM stats_daily WHERE ${where} GROUP BY seller_id, day`).bind(...binds)),
   ]);
   const closedMap = new Map((closedCustomers.results as Row[]).map((r) => [String(r.pos_id), Number(r.closed_customers)]));
   const customerMap = new Map<string, { all: number; closed: number }>();
@@ -170,15 +177,24 @@ export type OverviewOptions = {
   noCustomers?: boolean;
 };
 
+/** Kỳ so sánh của một báo cáo (cắt giờ khi kỳ đang xem có hôm nay); dùng chung cho bản đủ và bản thẻ nhóm đơn. */
+function compareWindowOf(options: OverviewOptions) {
+  const compare = options.compare ?? 'none';
+  const compareRange = compare === 'none' ? null : typeof compare === 'string' ? comparePeriod(options.start, options.end, compare) : compare;
+  return compareRange ? compareWindow(options.end, compareRange) : null;
+}
+const employeeName = (names: Map<string, string>, sellerId: string) => sellerId ? names.get(sellerId) ?? `NV ${sellerId.slice(0, 8)}` : 'Chưa gán người bán';
+const productName = (names: Map<string, string>, r: { posId: string; productId: string; itemName: string }) => names.get(`${r.posId}:${r.productId}`) || r.itemName || 'Sản phẩm không tên';
+const NAMES_SQL = 'SELECT user_id,name,department,sale_group FROM pos_users WHERE name<>\'\'';
+const productNamesSql = (posIds: string[]) => `SELECT pos_id,product_id,MAX(product_name) AS name FROM pos_products WHERE pos_id IN (${posIds.map(() => '?').join(',')}) GROUP BY pos_id,product_id`;
+
 export async function overviewReport(options: OverviewOptions) {
   await ensureStatsSchema(env.DB);
   const posIds = options.posIds.length ? options.posIds : POS.map((p) => p.id);
   const { start, end } = options;
   const groupBy = options.groupBy ?? 'day';
   const employeeIds = options.employeeIds ?? [];
-  const compare = options.compare ?? 'none';
-  const compareRange = compare === 'none' ? null : typeof compare === 'string' ? comparePeriod(start, end, compare) : compare;
-  const cmpWindow = compareRange ? compareWindow(end, compareRange) : null;
+  const cmpWindow = compareWindowOf(options);
   const comparePeriodRange = cmpWindow ? { start: cmpWindow.start, end: cmpWindow.end, cutoff: cmpWindow.cutoff } : null;
   // Đang lọc nhóm đơn: tính thêm bản "mọi sản phẩm" cùng phạm vi để làm mẫu số tỷ lệ chốt (xem withRateBase).
   const grouped = !!options.filters && options.filters.productSegment !== 'all';
@@ -195,9 +211,8 @@ export async function overviewReport(options: OverviewOptions) {
     grouped ? before(allProducts) : null,
     env.DB.prepare(`SELECT id,shop_id,status,last_sync_at,history_start,cursor,enabled,last_error FROM pos_shops WHERE id IN (${posIds.map(() => '?').join(',')})`)
       .bind(...posIds).all<{ id: string; shop_id: string | null; status: string; last_sync_at: string | null; history_start: string | null; cursor: string | null; enabled: number; last_error: string | null }>(),
-    env.DB.prepare('SELECT user_id,name,department,sale_group FROM pos_users WHERE name<>\'\'').all<{ user_id: string; name: string; department: string | null; sale_group: string | null }>(),
-    env.DB.prepare(`SELECT pos_id,product_id,MAX(product_name) AS name FROM pos_products WHERE pos_id IN (${posIds.map(() => '?').join(',')}) GROUP BY pos_id,product_id`)
-      .bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>(),
+    env.DB.prepare(NAMES_SQL).all<{ user_id: string; name: string; department: string | null; sale_group: string | null }>(),
+    env.DB.prepare(productNamesSql(posIds)).bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>(),
     env.DB.prepare(HIDDEN_STAFF_SQL).all<{ user_id: string }>(),
     // Đối chiếu với đơn gốc: đọc kết quả lần chạy đêm gần nhất (sổ đêm 06/12/2026), không đếm lại đơn gốc mỗi lần mở trang.
     readDoiChieuDem(env.DB),
@@ -226,16 +241,14 @@ export async function overviewReport(options: OverviewOptions) {
   const withNames = (report: Awaited<ReturnType<typeof periodReport>>) => ({
     ...report,
     byEmployee: report.byEmployee.filter((r) => !gone.has(r.sellerId)).map((r) => ({
-      ...r, name: r.sellerId ? nameMap.get(r.sellerId) ?? `NV ${r.sellerId.slice(0, 8)}` : 'Chưa gán người bán',
+      ...r, name: employeeName(nameMap, r.sellerId),
       department: deptMap.get(r.sellerId) ?? null, saleGroup: groupMap.get(r.sellerId) ?? null,
     })),
     byEmployeePos: report.byEmployeePos.filter((r) => !gone.has(r.sellerId)).map((r) => ({
-      ...r, name: r.sellerId ? nameMap.get(r.sellerId) ?? `NV ${r.sellerId.slice(0, 8)}` : 'Chưa gán người bán',
+      ...r, name: employeeName(nameMap, r.sellerId),
       department: deptMap.get(r.sellerId) ?? null, saleGroup: groupMap.get(r.sellerId) ?? null,
     })),
-    byProduct: report.byProduct.map((r) => ({
-      ...r, name: productMap.get(`${r.posId}:${r.productId}`) || r.itemName || 'Sản phẩm không tên',
-    })),
+    byProduct: report.byProduct.map((r) => ({ ...r, name: productName(productMap, r) })),
   });
   return {
 
@@ -279,3 +292,42 @@ export async function overviewReport(options: OverviewOptions) {
   };
 }
 export type OverviewReport = Awaited<ReturnType<typeof overviewReport>>;
+
+/** Các thẻ nhóm đơn của Tổng quan Sale trong MỘT lượt (26/12/2026; dạng trả về ở lib/reports/segment-cards.ts).
+ *  Mỗi thẻ chỉ chạy đúng phần khối thẻ hiện: tổng + theo nhân viên của kỳ đang xem (thẻ Khác thêm món bán ra) và tổng của kỳ so sánh.
+ *  Bỏ hẳn phần bản đủ tính mà khối thẻ không dùng: bản "mọi sản phẩm" làm mẫu số tỷ lệ chốt (giống nhau ở cả 7 thẻ), theo POS, theo ngày,
+ *  nhân viên × POS, số khách, tóm tắt 7 thẻ. Cùng hàm periodReport, cùng câu SQL với overviewReport nên số từng thẻ không đổi
+ *  (tests/the-nhom-don-mot-luot.test.ts đối chiếu từng thẻ với bản đủ). */
+export async function segmentCardsReport(options: OverviewOptions): Promise<SegmentCards> {
+  await ensureStatsSchema(env.DB);
+  const posIds = options.posIds.length ? options.posIds : POS.map((p) => p.id);
+  const { start, end } = options;
+  const employeeIds = options.employeeIds ?? [];
+  const team = options.team ?? 'all', unit = options.unit ?? null;
+  const filters = options.filters ?? EMPTY_ORDER_FILTERS;
+  const cmpWindow = compareWindowOf(options);
+  const segs = segmentsFor(posIds);
+  const of = (productSegment: SegmentKey) => ({ ...filters, productSegment });
+  const now = (seg: SegmentKey) => periodReport(posIds, start, end, 'day', employeeIds, team, of(seg), null, unit, true, { byEmployee: true, byProduct: seg === 'khac' });
+  const before = async (seg: SegmentKey) => cmpWindow
+    ? periodReport(posIds, cmpWindow.start, cmpWindow.end, 'day', employeeIds, team, of(seg), cmpWindow.cutoff ? cmpWindow.endUtc : null, unit, true, {}) : null;
+  const [names, products, left, current, previous] = await Promise.all([
+    env.DB.prepare(NAMES_SQL).all<{ user_id: string; name: string }>(),
+    segs.includes('khac') ? env.DB.prepare(productNamesSql(posIds)).bind(...posIds).all<{ pos_id: string; product_id: string; name: string }>() : null,
+    env.DB.prepare(HIDDEN_STAFF_SQL).all<{ user_id: string }>(),
+    Promise.all(segs.map(now)),
+    Promise.all(segs.map(before)),
+  ]);
+  // Người đã nghỉ / đã bị xoá khỏi mọi POS không hiện trong bảng theo nhân viên, như bản đủ.
+  const gone = new Set(left.results.map((r) => r.user_id));
+  const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));
+  const productMap = new Map((products?.results ?? []).map((r) => [`${r.pos_id}:${r.product_id}`, r.name]));
+  return {
+    generatedAt: new Date().toISOString(),
+    cards: segs.map((key, i) => slimSegmentCard(key, {
+      total: current[i].total,
+      byEmployee: current[i].byEmployee.filter((r) => !gone.has(r.sellerId)).map((r) => ({ ...r, name: employeeName(nameMap, r.sellerId) })),
+      byProduct: current[i].byProduct.map((r) => ({ ...r, name: productName(productMap, r) })),
+    }, previous[i])),
+  };
+}

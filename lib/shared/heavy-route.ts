@@ -23,6 +23,7 @@ function overviewHeavy(params: URLSearchParams) {
   const seg = params.get('productSegment');
   if (seg && seg !== 'all') return true;
   if (params.get('loc')) return true; // bộ lọc Bao gồm / Loại trừ: tính từ đơn gốc (việc 3, 09/12/2026)
+  if (params.get('segmentCards') === '1') return true; // mọi thẻ nhóm đơn trong một lượt (26/12/2026): kỳ so sánh và thẻ Khác đọc đơn gốc
   const start = params.get('start') ?? '', end = params.get('end') ?? '';
   if (!DAY.test(start) || !DAY.test(end)) return false;
   return (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000 + 1 > OVERVIEW_LIGHT_DAYS;

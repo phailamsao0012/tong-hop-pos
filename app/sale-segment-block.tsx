@@ -9,7 +9,7 @@
 import { ProfileLink } from './staff-profile-link';
 import { Pill } from 'lucide-react';
 import { PRODUCT_SEGMENTS, SEGMENT_KEYS, segmentsFor } from '@/lib/pancake/order-segments';
-import type { OverviewReport } from './overview-view';
+import type { SegmentCard, SegmentCards } from '@/lib/reports/segment-cards';
 import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, delta, pct, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { useState } from 'react';
@@ -22,13 +22,14 @@ type Seg = typeof SEGMENT_KEYS[number];
 const LABEL = PRODUCT_SEGMENTS as Record<Seg, string>;
 const COLOR: Record<Seg, string> = { gentadox: 'var(--primary)', oxy: 'var(--t-purple, #6d4bc3)', 'ho-hap': 'var(--t-pink, #c2477a)', 'sat-trung': 'var(--t-blue)', 'flo-doxy': 'var(--t-amber, #b7791f)', doxytylo: 'var(--t-teal, #0f8b8d)', khac: 'var(--t-orange)' };
 type SortKey = 'name' | Seg | `${Seg}N` | 'total';
-const url = (q: string, seg: Seg, segs: Seg[]) => segs.includes(seg) ? `/api/reports/overview?${q}&groupBy=day&compare=previous&productSegment=${seg}` : null;
+/** Một lượt gọi cho mọi thẻ (26/12/2026): trước đây mỗi thẻ một lượt overview đủ bộ, 7 lượt cùng lúc làm ô số hiện trễ ~8 giây. */
+const cardsUrl = (q: string) => `/api/reports/overview?${q}&compare=previous&segmentCards=1`;
 /** Sản phẩm theo người bán × POS của một thẻ (rê chuột ô, 10/12/2026): tải khi rê lần đầu. */
 const productsUrl = (q: string, seg: Seg) => `/api/reports/overview?${q}&productSegment=${seg}&sellerProducts=1`;
 const KHAC_WHY = 'Vào Khác: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX).';
 
 /** Sản phẩm trong đơn nhóm Khác, gộp các POS theo tên, xếp theo tiền chốt. */
-function otherProducts(r: OverviewReport | null) {
+function otherProducts(r: SegmentCard | null) {
   const m = new Map<string, number>();
   for (const p of r?.current.byProduct ?? []) if (p.closedQuantity > 0) m.set(p.name, (m.get(p.name) ?? 0) + p.closedTotal);
   return [...m].sort((a, b) => b[1] - a[1]);
@@ -39,16 +40,9 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
   // POS Oxytetra chỉ bán Combo Oxytetra + Bổ đậm đặc (anh Vũ 04/11/2026): chỉ hiện nhóm có trong các POS đang chọn.
   const posList = (new URLSearchParams(q).get('posIds') ?? '').split(',').filter(Boolean);
   const segs = segmentsFor(posList);
-  // Mỗi thẻ một lượt gọi overview (thẻ không có ở POS đang chọn thì không gọi). SEGMENT_KEYS cố định nên số hook không đổi.
-  const reports: Record<Seg, OverviewReport | null> = {
-    gentadox: useApi<OverviewReport>(url(q, 'gentadox', segs)).data,
-    oxy: useApi<OverviewReport>(url(q, 'oxy', segs)).data,
-    'ho-hap': useApi<OverviewReport>(url(q, 'ho-hap', segs)).data,
-    'sat-trung': useApi<OverviewReport>(url(q, 'sat-trung', segs)).data,
-    'flo-doxy': useApi<OverviewReport>(url(q, 'flo-doxy', segs)).data,
-    doxytylo: useApi<OverviewReport>(url(q, 'doxytylo', segs)).data,
-    khac: useApi<OverviewReport>(url(q, 'khac', segs)).data,
-  };
+  // Một lượt gọi trả số của mọi thẻ đang hiện (máy chủ tự chọn thẻ theo POS đang chọn, cùng luật segmentsFor).
+  const cards = useApi<SegmentCards>(segs.length ? cardsUrl(q) : null).data;
+  const reports = Object.fromEntries(SEGMENT_KEYS.map((k) => [k, cards?.cards.find((c) => c.key === k) ?? null])) as Record<Seg, SegmentCard | null>;
   const sort = useSort<SortKey>('total');
   // Bấm một thẻ: mở khung chi tiết thẻ đó (27/11/2026).
   const [open, setOpen] = useState<Seg | null>(null);
@@ -128,7 +122,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
           </TableWrap>
         )}
       </div>
-      <SegmentDetail seg={open} label={open ? LABEL[open] : ''} color={open ? COLOR[open] : 'var(--primary)'} report={open ? reports[open] : null} allNet={allNet} allOrders={allOrders} q={q} onClose={() => setOpen(null)} />
+      <SegmentDetail seg={open} label={open ? LABEL[open] : ''} color={open ? COLOR[open] : 'var(--primary)'} card={open ? reports[open] : null} allNet={allNet} allOrders={allOrders} q={q} onClose={() => setOpen(null)} />
     </ChartCard>
   );
 }

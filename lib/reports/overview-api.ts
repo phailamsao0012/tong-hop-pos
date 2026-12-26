@@ -4,6 +4,11 @@ import type { overviewReport } from '@/lib/reports/overview-report';
 import { isOwner, type Role } from '@/lib/auth/access';
 import { listTargets } from '@/lib/kpi/targets';
 import { teamFilter, teamSubquery, type HrUnit, type parseTeam, type Team } from '@/lib/teams/team';
+import { lensOrders } from '@/lib/reports/lens-orders';
+import { segmentsFor, type OrderFilters } from '@/lib/pancake/order-segments';
+import { slimSegmentCard, type SegmentCards } from '@/lib/reports/segment-cards';
+import { POS } from '@/lib/shared/report-model';
+import type { MktLens } from '@/lib/shared/scope-filter';
 
 const isCskh = (d: string | null | undefined) => /cskh|chăm sóc/i.test(d ?? '');
 type Maskable = { assignedOrders: number; assignedCloseRate: number | null; assignedHidden: boolean };
@@ -36,4 +41,13 @@ export async function overviewForecastTarget(team: Team, unit: HrUnit | null, em
   const teamGoal = unit && !employeeIds.length ? targets.find((t) => t.scope === 'team' && t.refId === unit.id)?.revenue : null;
   const employeeGoal = targets.filter((t) => t.scope === 'employee' && ids.has(t.refId)).reduce((sum, t) => sum + t.revenue, 0);
   return teamGoal || employeeGoal || null;
+}
+
+/** ?segmentCards=1 khi đang có bộ lọc team MKT hoặc Bao gồm / Loại trừ: bảng tính sẵn không có các trường này, nên mỗi thẻ vẫn tính bằng
+ *  đúng đường "lọc đơn gốc" như lượt gọi từng thẻ trước đây (lensOrders, cùng tuỳ chọn nên dùng chung bản nhớ 5 phút với khung chi tiết thẻ),
+ *  rồi rút gọn về dạng thẻ. Số như bản đủ. */
+export async function lensSegmentCards(db: D1Database, options: Parameters<typeof lensOrders>[1] & { filters: OrderFilters }, lens: MktLens): Promise<SegmentCards> {
+  const segs = segmentsFor(options.posIds.length ? options.posIds : POS.map((p) => p.id));
+  const reports = await Promise.all(segs.map((productSegment) => lensOrders(db, { ...options, filters: { ...options.filters, productSegment } }, lens)));
+  return { generatedAt: new Date().toISOString(), cards: segs.map((key, i) => slimSegmentCard(key, reports[i].current, reports[i].compare)) };
 }

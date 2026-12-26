@@ -86,6 +86,7 @@ void test('route nặng: danh sách theo log PC, chỉ GET, mỗi đường dẫ
   assert.equal(ov('start=2026-12-01&end=2026-12-09&productSegment=all'), true, 'tháng này');
   assert.equal(ov('start=2026-12-09&end=2026-12-09&productSegment=all'), false);
   assert.equal(ov('start=2026-12-09&end=2026-12-09&productSegment=ga'), true, 'thẻ nhóm sản phẩm');
+  assert.equal(ov('start=2026-12-09&end=2026-12-09&compare=previous&segmentCards=1'), true, 'mọi thẻ nhóm đơn trong một lượt');
   assert.equal(ov('branches=1'), false);
 });
 

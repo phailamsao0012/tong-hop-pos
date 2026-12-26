@@ -1,12 +1,15 @@
 'use client';
 // Khung chi tiết một thẻ nhóm đơn (anh Vũ 27/11/2026: "nếu chọn sk hay oxy hay bất kì sản phẩm gì thì sẽ ra thông tin chi tiết của thẻ đó";
-// plan docs/plans/2026-11-27-the-san-pham-moi, bước 2). Dùng lại số /api/reports/overview?productSegment=<thẻ> mà khối thẻ đã tải
-// (tổng, so kỳ trước, theo ngày, theo món, theo nhân viên); riêng combo thực tế gọi thêm ?combos=1 cùng bộ lọc (lib/reports/segment-combos.ts).
+// plan docs/plans/2026-11-27-the-san-pham-moi, bước 2). Số lấy từ /api/reports/overview?productSegment=<thẻ> (tổng, so kỳ trước, theo ngày,
+// theo món, theo nhân viên); riêng combo thực tế gọi thêm ?combos=1 cùng bộ lọc (lib/reports/segment-combos.ts).
+// Từ 26/12/2026 khối thẻ chỉ tải bản gọn của mọi thẻ trong một lượt, nên bản đủ của một thẻ được tải ở đây, lúc mở khung. Trong lúc chờ,
+// các ô số và bảng nhân viên hiện ngay bằng số của bản gọn (`card`, cùng cách tính).
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { SegmentCombo } from '@/lib/reports/segment-combos';
+import type { SegmentCard } from '@/lib/reports/segment-cards';
 import type { OverviewReport } from './overview-view';
 import { ProfileLink } from './staff-profile-link';
 import { DeltaPill, TableWrap, delta, money, pct, shortMoney, vi } from './ui-kit';
@@ -14,16 +17,20 @@ import { useApi } from './use-api';
 
 type Props = {
   /** Khoá thẻ đang mở; null = đóng. */ seg: string | null;
-  label: string; color: string; report: OverviewReport | null;
+  label: string; color: string;
+  /** Số gọn của thẻ từ khối thẻ: hiện trước trong lúc bản đủ đang tải. */ card: SegmentCard | null;
   /** Tổng doanh thu chốt mọi thẻ trong phạm vi đang xem (để tính phần trăm). */ allNet: number;
   /** Tổng đơn chốt mọi thẻ trong phạm vi đang xem. */ allOrders?: number;
   /** Bộ lọc kỳ / POS / team như khối thẻ (không kèm groupBy, compare). */ q: string;
   onClose: () => void;
 };
 
-export function SegmentDetail({ seg, label, color, report, allNet, allOrders = 0, q, onClose }: Props) {
+export function SegmentDetail({ seg, label, color, card, allNet, allOrders = 0, q, onClose }: Props) {
   const combos = useApi<{ combos: SegmentCombo[] }>(seg ? `/api/reports/overview?${q}&productSegment=${seg}&combos=1` : null);
-  const cur = report?.current.total, prev = report?.compare?.total;
+  // Bản đủ của thẻ đang mở. keep: false + so đúng khoá thẻ: không hiện số của thẻ vừa xem trước dưới tên thẻ mới.
+  const full = useApi<OverviewReport>(seg ? `/api/reports/overview?${q}&groupBy=day&compare=previous&productSegment=${seg}` : null, { keep: false }).data;
+  const report = seg && full?.filters?.productSegment === seg ? full : null;
+  const cur = report?.current.total ?? card?.current.total, prev = report ? report.compare?.total : card?.compare?.total;
   // Lấy mảng ra ngoài useMemo để phụ thuộc đúng thứ đang dùng (react-compiler PreserveManualMemo).
   const series = report?.current.series, byProduct = report?.current.byProduct;
   const days = useMemo(() => {
@@ -41,7 +48,7 @@ export function SegmentDetail({ seg, label, color, report, allNet, allOrders = 0
     }
     return [...m.values()].sort((a, b) => b.total - a.total);
   }, [byProduct]);
-  const staff = (report?.current.byEmployee ?? []).filter((r) => r.sellerId && r.closedOrders).sort((a, b) => b.closedNet - a.closedNet);
+  const staff = (report?.current.byEmployee ?? card?.current.byEmployee ?? []).filter((r) => r.sellerId && r.closedOrders).sort((a, b) => b.closedNet - a.closedNet);
   const tiles = cur ? [
     { label: 'Doanh thu chốt', value: shortMoney(cur.closedNet), d: prev ? delta(cur.closedNet, prev.closedNet) : null },
     { label: 'Đơn chốt', value: vi.format(cur.closedOrders), d: prev ? delta(cur.closedOrders, prev.closedOrders) : null },
