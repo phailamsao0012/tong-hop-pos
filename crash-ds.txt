@@ -1,0 +1,6 @@
+total 144
+drwxrwx---   5 runner  _analyticsusers    160 Dec 26 21:34 .
+drwx------+ 13 runner  staff              416 Dec 26 21:22 ..
+-rw-------@  1 runner  _analyticsusers  35038 Dec 26 21:34 Megatech-2026-12-26-213414.ips
+-rw-------@  1 runner  _analyticsusers  35716 Dec 26 21:34 Megatech-2026-12-26-213416.ips
+drwxrwx---   2 runner  _analyticsusers     64 Dec 15 03:57 Retired
