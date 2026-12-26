@@ -1239,13 +1239,20 @@ struct RefreshHost: ViewModifier {
     var outer: RefreshAction?
     var action: (() async -> Void)?
     @State private var relay = RefreshRelay()
+    /// Bản 29 (E2): tăng 1 mỗi lần người dùng kéo để làm mới và việc tải chạy xong, để rung nhẹ một nhịp.
+    @State private var keoXong = 0
+    @Environment(AppNav.self) private var nav: AppNav?
+    @Environment(\.mainTab) private var tab
     #if DEBUG
     @State private var visible = false
     #endif
     func body(content: Content) -> some View {
         content
             .environment(\.refreshRelay, relay)
-            .refreshable { await pull() }
+            .refreshable { await keo() }
+            // Bản 29 (E2): các việc tải lại không trả kết quả, ở đây không biết được hay lỗi,
+            // nên chỉ rung nhẹ một nhịp lúc xong, không rung kiểu "thành công".
+            .sensoryFeedback(.impact(weight: .light), trigger: keoXong)
             #if DEBUG
             // Lượt chụp giao diện: màn đang hiện báo lỗi tải thì "kéo để làm mới" một lần (chỉ trang đang hiện).
             .onAppear { visible = true }
@@ -1254,6 +1261,12 @@ struct RefreshHost: ViewModifier {
                 if visible { Task { await pull() } }
             }
             #endif
+    }
+    /// Người dùng kéo để làm mới: chạy xong thì rung nhẹ, trừ khi lúc đó đã sang mục khác của thanh dưới.
+    @MainActor private func keo() async {
+        await pull()
+        if let nav, let tab, nav.main != tab { return }
+        keoXong += 1
     }
     @MainActor private func pull() async {
         var jobs = relay.jobs
@@ -1271,15 +1284,23 @@ struct PullToReload: ViewModifier {
     @Environment(\.refreshRelay) private var relay
     @State private var box = ReloadBox()
     @State private var id = UUID()
+    /// Bản 29 (E2): như RefreshHost, tăng 1 khi kéo chính khối này để làm mới và việc tải chạy xong.
+    @State private var keoXong = 0
+    @Environment(AppNav.self) private var nav: AppNav?
+    @Environment(\.mainTab) private var tab
     func body(content: Content) -> some View {
         box.action = action
         return content
             .refreshable { await reloadNow() }
+            .sensoryFeedback(.impact(weight: .light), trigger: keoXong)
             .onAppear { relay?.set(id, box) }
             .onDisappear { relay?.set(id, nil) }
     }
     @MainActor private func reloadNow() async {
         if let a = box.action { await a() }
+        // Chỉ chạy khi kéo chính khối này (kéo cả trang thì RefreshHost gọi thẳng `box.action` và tự rung).
+        if let nav, let tab, nav.main != tab { return }
+        keoXong += 1
     }
 }
 

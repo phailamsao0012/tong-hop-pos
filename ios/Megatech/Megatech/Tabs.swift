@@ -140,6 +140,42 @@ enum MainTab: Hashable { case home, overview, sale, cskh, mkt, ops, chat, more }
     }
 }
 
+/// Bản 29 (E1): trang của mục vừa chọn rõ dần 0,16 giây và trồi lên 6 pt. Trang cũ tắt ngay, không có hai trang mờ chồng nhau.
+/// Chỉ đổi opacity và offset của lớp bọc, trang bên trong không dựng lại. Mục mở lúc vào app (`dau`) hiện thẳng.
+/// Giảm chuyển động: đổi ngay như bản 28.
+private struct TabVao: ViewModifier {
+    let on: Bool
+    /// Đã rõ hẳn (hoặc đang rõ dần). Trang ẩn thì về `false` để lần chọn sau lại rõ dần.
+    @State private var hien: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    init(on: Bool, dau: Bool) {
+        self.on = on
+        _hien = State(initialValue: dau)
+    }
+
+    func body(content: Content) -> some View {
+        let ro = on && (hien || reduce)
+        return content
+            .opacity(ro ? 1 : 0)
+            // Trang đang ẩn đứng ở 0. Chỉ lệch 6 pt ở nhịp đầu, lúc vừa được chọn.
+            .offset(y: on && !ro ? 6 : 0)
+            // Lúc đổi mục: tắt và về chỗ ngay, kể cả khi thanh dưới ẩn hay hiện cùng lượt (hiệu ứng `shown` của RootTabs).
+            .animation(nil, value: on)
+            .onChange(of: on, initial: true) { _, moi in
+                if !moi {
+                    hien = false
+                } else if !hien {
+                    if reduce {
+                        hien = true
+                    } else {
+                        withAnimation(.easeOut(duration: 0.16)) { hien = true }
+                    }
+                }
+            }
+    }
+}
+
 struct RootTabs: View {
     @Environment(\.scenePhase) private var phase
     @Environment(SatelliteCenter.self) private var satellites
@@ -223,7 +259,7 @@ struct RootTabs: View {
                     if on || visited.contains(item.tab) {
                         tabContent(item.tab, rev: rev)
                             .environment(\.mainTab, item.tab)
-                            .opacity(on ? 1 : 0)
+                            .modifier(TabVao(on: on, dau: visited.isEmpty))
                             .allowsHitTesting(on)
                             .accessibilityHidden(!on)
                             .zIndex(on ? 1 : 0)
