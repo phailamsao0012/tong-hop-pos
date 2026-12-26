@@ -4,7 +4,45 @@ import Foundation
 // Bản 24: API voucher giả cho chế độ số ảo (web đang làm). Mã đều là mã ảo "AO-QT-…", không phải voucher thật.
 // MEGATECH_VOUCHER_KHONG_QUYEN=1: trả 403 như tài khoản không được tick trang "voucher".
 enum VoucherDemo {
-    static func handles(_ path: String) -> Bool { path == "/api/voucher/kiem" || path == "/api/voucher/phat" }
+    static func handles(_ path: String) -> Bool { path == "/api/voucher/kiem" || path == "/api/voucher/phat" || path == "/api/voucher/bo" }
+
+    /// Bản 28: hạn dùng 2 loại quà mẫu, đổi trong bộ nhớ. MEGATECH_VOUCHER_HAN=khac (khác hạn) | het (đã hết hạn) | khong-sua (không phải chủ hệ thống) | tat.
+    nonisolated(unsafe) private static var han: [Int: String] = [:]
+    static let homNayAo = "2026-12-26"
+    private static func khoiHan() {
+        guard han.isEmpty else { return }
+        switch ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_HAN"] {
+        case "khac": han = [1: "2027-03-31", 2: "2027-01-15"]
+        case "het": han = [1: "2026-11-30", 2: "2026-11-30"]
+        default: han = [1: "2027-03-31", 2: "2027-03-31"]
+        }
+    }
+    private static func conNgay(_ h: String) -> Int {
+        guard let a = VoucherHan.tuChu(homNayAo), let b = VoucherHan.tuChu(h) else { return 0 }
+        return VoucherHan.lich.dateComponents([.day], from: a, to: b).day ?? 0
+    }
+    private static func boReply(method: String, body: [String: Any]) -> (Any, Int) {
+        let env = ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_HAN"]
+        if env == "tat" { return (["bat": false], 200) }
+        khoiHan()
+        let sua = env != "khong-sua"
+        if method == "POST" {
+            guard sua else { return (["ok": false, "error": "Chỉ chủ hệ thống được đổi hạn dùng."], 403) }
+            guard body["action"] as? String == "doi_han", let h = body["han"] as? String, VoucherHan.ngayHopLe(h) else {
+                return (["ok": false, "error": "Ngày không hợp lệ."], 400)
+            }
+            if let id = body["bo"] as? Int {
+                guard han[id] != nil else { return (["ok": false, "error": "Không thấy loại quà này."], 404) }
+                han[id] = h
+                return (["ok": true, "han": h, "soBo": 1], 200)
+            }
+            for k in han.keys { han[k] = h }
+            return (["ok": true, "han": h, "soBo": han.count], 200)
+        }
+        let ten = [1: "Bộ quà mẫu A", 2: "Bộ quà mẫu B"]
+        let bo: [[String: Any]] = han.keys.sorted().map { ["id": $0, "ten": ten[$0] ?? "Bộ quà mẫu", "han": han[$0]!, "conNgay": conNgay(han[$0]!)] }
+        return (["bat": true, "homNay": homNayAo, "sua": sua, "bo": bo], 200)
+    }
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var daPhat: Set<String> = []
@@ -21,6 +59,7 @@ enum VoucherDemo {
         }
         // MEGATECH_VOUCHER_MANG=1: máy chủ bận (503) như mạng chập chờn.
         if ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_MANG"] == "1" { return (["error": "Service Unavailable"], 503) }
+        if path == "/api/voucher/bo" { return boReply(method: method, body: body) }
         switch (method, path) {
         case ("GET", "/api/voucher/kiem"):
             let raw = (q["q"] ?? "").trimmingCharacters(in: .whitespaces)

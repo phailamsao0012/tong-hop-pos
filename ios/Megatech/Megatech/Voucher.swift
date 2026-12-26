@@ -273,6 +273,8 @@ struct VoucherView: View {
                             .buttonStyle(NutChinhStyle()).disabled(!VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo))
                     }
                     oGoTay
+                    // Bản 28: hạn dùng theo loại quà; chủ hệ thống đổi được hạn.
+                    VoucherHanThe()
                 }
             }
             .padding(MT.gutter)

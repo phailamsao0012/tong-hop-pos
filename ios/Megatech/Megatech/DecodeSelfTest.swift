@@ -710,6 +710,33 @@ enum DecodeSelfTest {
             r.check("V_QR_KY_TU_LA", !VoucherMa.laQrVoucher("TOT-01") && !VoucherMa.laQrVoucher("TÔT001") && !VoucherMa.laQrVoucher("AO-QT-TOT 01"))
             // Bản 28: camera đọc cả khung hình; nhiều tờ cạnh nhau thì nhận tờ ở giữa, tờ ngoài vùng giữa chỉ nhắc đưa vào.
             func m(_ c: String, _ x: CGFloat, _ y: CGFloat) -> VoucherNgam.Ma { .init(chu: c, x: x, y: y) }
+            do {
+                func b(_ js: String) -> VoucherBoDs? { try? JSONDecoder().decode(VoucherBoDs.self, from: Data(js.utf8)) }
+                let du = b(#"{"bat":true,"homNay":"2026-12-26","sua":true,"bo":[{"id":1,"ten":"Bộ quà mẫu A","han":"2027-03-31","conNgay":95},{"id":2,"ten":"Bộ quà mẫu B","han":"2027-03-31","conNgay":95}]}"#)
+                r.check("V28_HAN_GET", du?.hien == true && du?.sua == true && du?.bo.count == 2 && VoucherHan.cungHan(du?.bo ?? []))
+                let tat = b(#"{"bat":false}"#)
+                r.check("V28_HAN_TAT", tat != nil && tat?.hien == false && tat?.sua == false)
+                let sai = b(#"{"bat":true,"sua":"co","bo":[{"id":"3","han":"2027-01-15","conNgay":"x"},{"id":4,"ten":"B","han":"31/03/2027","conNgay":2},{"ten":"C","han":"2027-02-01"},7]}"#)
+                r.check("V28_HAN_SAI_KIEU", sai?.sua == false && sai?.bo.map(\.id) == [3] && sai?.bo.first?.ten == "Loại quà 3" && sai?.bo.first?.conNgay == 0 && b(#"{"bo":null}"#)?.hien == false)
+                r.check("V28_HAN_CHU", VoucherHan.dong(VoucherBo(id: 1, ten: "A", han: "2027-03-31", conNgay: 95)) == "Đến hết 31/03/2027 · còn 95 ngày"
+                    && VoucherHan.conLai(-3) == "đã hết hạn" && VoucherHan.conLai(0) == "hôm nay là ngày cuối"
+                    && !VoucherHan.cungHan([VoucherBo(id: 1, ten: "A", han: "2027-03-31", conNgay: 1), VoucherBo(id: 2, ten: "B", han: "2027-01-15", conNgay: 1)]))
+                let t1 = VoucherHan.than(han: "2027-03-31", bo: nil), t2 = VoucherHan.than(han: "2027-03-31", bo: 2)
+                r.check("V28_HAN_THAN", t1.count == 2 && t1["action"] as? String == "doi_han" && t1["han"] as? String == "2027-03-31" && t1["bo"] == nil && t2["bo"] as? Int == 2)
+                // 00:30 ngày 31/03 giờ VN = 17:30 ngày 30/03 giờ UTC: vẫn gửi 2027-03-31.
+                var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+                let d = utc.date(from: DateComponents(year: 2027, month: 3, day: 30, hour: 17, minute: 30))!
+                var la = Calendar(identifier: .gregorian); la.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+                let d2 = la.date(from: DateComponents(year: 2027, month: 3, day: 31, hour: 20))!
+                r.check("V28_HAN_MUI_GIO", VoucherHan.chu(d) == "2027-03-31" && VoucherHan.chu(d2) == "2027-04-01" && VoucherHan.chu(VoucherHan.tuChu("2027-03-31")!) == "2027-03-31"
+                    && VoucherHan.tuChu("2027-02-30") == nil && VoucherHan.hien("2027-03-31") == "31/03/2027")
+                let (j, st) = VoucherDemo.reply(path: "/api/voucher/bo", method: "GET", q: [:], body: [:])
+                let ao = (try? JSONSerialization.data(withJSONObject: j)).flatMap { try? JSONDecoder().decode(VoucherBoDs.self, from: $0) }
+                r.check("V28_HAN_DEMO", st == 200 && ao?.hien == true && ao?.bo.count == 2)
+                r.check("V28_HAN_CANH_BAO", VoucherHan.canhBao(moi: "2026-12-01", homNay: "2026-12-26", dangDung: ["2027-03-31"]) == [.daQua, .somHon]
+                    && VoucherHan.canhBao(moi: "2027-04-30", homNay: "2026-12-26", dangDung: ["2027-03-31"]).isEmpty
+                    && VoucherHan.canhBao(moi: "2027-02-01", homNay: "2026-12-26", dangDung: ["2027-01-15"]).isEmpty)
+            }
             r.check("V28_GIUA", VoucherNgam.xet([m("AO-QT-TOT001", 0.5, 0.5)]) == .voucher("AO-QT-TOT001"))
             r.check("V28_GAN_TAM", VoucherNgam.xet([m("AO-QT-TOT001", 0.7, 0.6), m("AO-QT-CHU004", 0.45, 0.52)]) == .voucher("AO-QT-CHU004"))
             r.check("V28_MEP_VUNG", VoucherNgam.xet([m("AO-QT-TOT001", 0.8, 0.2)]) == .voucher("AO-QT-TOT001") && VoucherNgam.xet([m("AO-QT-TOT001", 0.85, 0.5)]) == .ngoai)
