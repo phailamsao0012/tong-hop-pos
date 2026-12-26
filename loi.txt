@@ -1,0 +1,5 @@
+ios/Megatech/Megatech/Chat/ChatRoom.swift:1217:53: error: ambiguous use of operator '/'
+                        .opacity(min(1, abs(offset) / 42))
+                                                    ^
+Swift.Double./:2:20: note: found this candidate in module 'Swift'
+public static func / (lhs: Double, rhs: Double) -> Double}
