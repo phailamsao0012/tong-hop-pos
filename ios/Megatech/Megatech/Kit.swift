@@ -883,7 +883,7 @@ struct LineChart: View {
                 RuleMark(x: .value("Mốc", chon)).foregroundStyle(Palette.muted).lineStyle(StrokeStyle(lineWidth: 1))
                 PointMark(x: .value("Mốc", chon), y: .value("Số", points[chon].1)).foregroundStyle(tint).symbolSize(50)
                     .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        Text("\(points[chon].0) · \(value(points[chon].1))").font(.caption.weight(.bold)).monospacedDigit().foregroundStyle(Palette.ink).padding(8).background(Palette.card, in: .rect(cornerRadius: 14))
+                        OSoChon(nhan: points[chon].0, so: value(points[chon].1))
                     }
             }
         }
@@ -897,6 +897,8 @@ struct LineChart: View {
         .chartPlotStyle { $0.shadow(color: tint.opacity(0.5), radius: 6) }
         .chartYAxis(.hidden).chartXSelection(value: $chon)
         .sensoryFeedback(.selection, trigger: chon).frame(height: height)
+        // Bản 29 (D1): đường chạy từ trái sang phải một lần cho mỗi bộ số.
+        .veTuTrai(khoa: KhoaVe.cua("duong", nhan: points.map(\.0), so: points.map(\.1)))
         .accessibilityLabel(points.map { "\($0.0): \(value($0.1))" }.joined(separator: ", "))
     }
 }

@@ -210,10 +210,19 @@ enum VanhChon {
         }
         return cuoi
     }
-    /// Phần đang chọn sau một lần chạm vào phần `i`: chạm lại chính phần đó thì về tổng (nil).
+    /// Phần đang chọn sau một lần chạm vào phần `i`: chạm lại chính phần đó, hoặc chạm ra ngoài mọi phần (nil), thì về tổng (nil).
     static func sauCham(_ chon: Int?, _ i: Int?) -> Int? {
-        guard let i else { return chon }
+        guard let i else { return nil }
         return chon == i ? nil : i
+    }
+    /// Độ dời của phần thứ `i` khi nhô ra `nho` pt theo hướng chính giữa phần đó (vành bắt đầu từ 12 giờ, theo chiều kim đồng hồ).
+    /// Chỉ là hình: không đổi số nào của vành.
+    static func doi(_ i: Int, trong giaTri: [Double]) -> CGSize {
+        let duong = giaTri.map { $0.isFinite ? max(0, $0) : 0 }
+        let tong = duong.reduce(0, +)
+        guard tong > 0, duong.indices.contains(i) else { return .zero }
+        let giua = (duong.prefix(i).reduce(0, +) + duong[i] / 2) / tong * 2 * Double.pi
+        return CGSize(width: nho * CGFloat(sin(giua)), height: -nho * CGFloat(cos(giua)))
     }
     /// Phần chứa điểm chạm `diem` trong khung vuông cạnh `canh` của vành vẽ tay (bắt đầu từ 12 giờ, theo chiều kim đồng hồ).
     /// `giaTri` là số của từng phần theo đúng thứ tự vẽ. Chạm vào lỗ giữa hoặc ngoài vành: nil.

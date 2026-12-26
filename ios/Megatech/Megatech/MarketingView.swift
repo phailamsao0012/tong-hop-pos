@@ -1006,6 +1006,8 @@ private struct MktChart: View {
             let closedScale: Double = (maxClosed > 0 && maxPhones > maxClosed * 1.8) ? (maxPhones * 0.78 / maxClosed) : 1.0
             let totalPhones = list.reduce(0) { $0 + $1.phones }
             let totalClosed = list.reduce(0) { $0 + $1.closed }
+            // Bản 29 (D1): đỉnh cao nhất đang vẽ (cột số về, đường đơn chốt đã đổi tỷ lệ), để giữ thang trục dọc lúc cột mọc.
+            let dinh = max(list.map(\.phones).max() ?? 0, maxClosed * closedScale)
             Panel {
                 HStack {
                     Text("Số về và đơn chốt theo \(word)").mtFont(.cardHeader).foregroundStyle(Color.ink)
@@ -1026,13 +1028,15 @@ private struct MktChart: View {
                 } else {
                     Text("Chạm hoặc kéo trên biểu đồ để xem chi tiết từng \(word).").mtFont(.caption).foregroundStyle(Color.inkSoft)
                 }
+                // Bản 29 (D1): cột và đường mọc từ 0 một lần cho mỗi bộ số. `t` chỉ nhân vào hình lúc đang chạy; đứng yên là 1.
+                TuVe(khoa: KhoaVe.cua("mkt-so-ve", nhan: list.map(\.id), so: list.map(\.phones) + list.map(\.closed))) { t in
                 Chart {
                     ForEach(list) { r in
-                        BarMark(x: .value("Ngày", r.date, unit: unit), y: .value("Số về", r.phones))
+                        BarMark(x: .value("Ngày", r.date, unit: unit), y: .value("Số về", r.phones * t))
                             .foregroundStyle(Palette.cskh.opacity(0.75)).cornerRadius(3)
                     }
                     ForEach(list) { r in
-                        let scaledClosed = r.closed * closedScale
+                        let scaledClosed = r.closed * closedScale * t
                         LineMark(x: .value("Ngày", r.date, unit: unit), y: .value("Đơn chốt", scaledClosed))
                             .foregroundStyle(Color.good).lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round))
                             .interpolationMethod(.monotone)
@@ -1042,6 +1046,8 @@ private struct MktChart: View {
                     if let s = selected {
                         RuleMark(x: .value("Ngày", s.date, unit: unit)).foregroundStyle(Color.ink.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     }
+                    // Vạch vô hình ở đỉnh: thang trục dọc đứng yên trong lúc cột mọc.
+                    RuleMark(y: .value("Đỉnh", dinh)).foregroundStyle(.clear).accessibilityHidden(true)
                 }
                 .chartXSelection(value: $picked)
                 .chartXAxis {
@@ -1066,6 +1072,9 @@ private struct MktChart: View {
                     }
                 }
                 .frame(height: 195)
+                }
+                // Bản 29 (D2): sang điểm mới rung một lần.
+                .sensoryFeedback(.selection, trigger: selected?.id)
             }
         }
     }
