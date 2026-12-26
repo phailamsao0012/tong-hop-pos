@@ -1,0 +1,175 @@
+# CHỈ CÓ TRÊN NHÁNH THỬ claude/ios-29-ci* (plan docs/plans/2026-12-27-app-wow, mục 6). KHÔNG gộp vào nhánh app, không vào main.
+# Biên dịch app trên máy macOS của GitHub rồi đẩy dòng lỗi lên nhánh kết quả claude/ios-29-kq-…, để máy không có Xcode đọc được.
+# Máy arm: build Debug cho máy ảo; build được thì chạy app trong máy ảo bằng số ảo có sẵn trong app (MEGATECH_DEMO=1:
+# không gọi web nào, không dùng Cloudflare), tự kiểm chuỗi số và giải mã, chụp ảnh, quay video ngắn.
+# Máy intel: chỉ biên dịch (bản cho máy thật, chưa ký), phòng khi máy arm phải xếp hàng lâu.
+name: iOS thử bản 29
+
+on:
+  push:
+    branches: ['claude/ios-29-ci*']
+
+jobs:
+  thu:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - may: macos-latest
+            ten: arm
+            chay: co
+          - may: macos-15-intel
+            ten: intel
+            chay: khong
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    concurrency:
+      group: ios-thu-29-${{ github.ref }}-${{ matrix.ten }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUNDLE: vn.megatech.tonghoppos
+      OUT: ${{ github.workspace }}/kq
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chọn Xcode mới nhất
+        run: |
+          XCODE="$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1 || true)"
+          [ -n "$XCODE" ] || XCODE="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          echo "Dùng $XCODE"
+          sudo xcode-select -s "$XCODE"
+          mkdir -p "$OUT"
+          {
+            echo "may=${{ matrix.may }} $(uname -m)"
+            echo "commit=$GITHUB_SHA"
+            echo "nhanh=$GITHUB_REF_NAME"
+            xcodebuild -version
+            ls -d /Applications/Xcode*.app
+            xcrun simctl list runtimes || true
+          } > "$OUT/may.txt" 2>&1
+          cat "$OUT/may.txt"
+
+      - name: Biên dịch
+        id: build
+        working-directory: ios/Megatech
+        run: |
+          LOG="$RUNNER_TEMP/build.log"
+          set +e
+          if [ "${{ matrix.chay }}" = "co" ]; then
+            xcodebuild -project Megatech.xcodeproj -target Megatech -sdk iphonesimulator -configuration Debug \
+              SYMROOT="$RUNNER_TEMP/sym" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
+              CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+              build > "$LOG" 2>&1
+          else
+            xcodebuild -project Megatech.xcodeproj -target Megatech -sdk iphoneos -configuration Debug \
+              SYMROOT="$RUNNER_TEMP/sym" COMPILER_INDEX_STORE_ENABLE=NO \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$LOG" 2>&1
+          fi
+          STATUS=$?
+          set -e
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "build_status=$STATUS" >> "$OUT/may.txt"
+          # Dòng lỗi kèm 4 dòng sau (dòng mã và dấu chỉ chỗ của trình biên dịch); bỏ tiền tố thư mục của máy chạy.
+          { grep -E -A4 ': error: ' "$LOG" || true; } | sed "s#$GITHUB_WORKSPACE/##g" > "$OUT/loi.txt"
+          { grep -E ': error: ' "$LOG" || true; } | sed "s#$GITHUB_WORKSPACE/##g" | sort -u > "$OUT/loi-gon.txt"
+          { grep -E ': warning: ' "$LOG" || true; } | sed "s#$GITHUB_WORKSPACE/##g" | sort -u | head -500 > "$OUT/canh-bao.txt"
+          tail -60 "$LOG" | sed "s#$GITHUB_WORKSPACE/##g" > "$OUT/duoi.txt"
+          echo "Mã thoát $STATUS, số dòng lỗi: $(wc -l < "$OUT/loi-gon.txt")"
+          head -40 "$OUT/loi-gon.txt" || true
+
+      - name: Mở máy ảo và cài app
+        if: matrix.chay == 'co' && steps.build.outputs.status == '0'
+        run: |
+          UDID="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          rows = [(k, x) for k, v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          ver = lambda k: tuple(int(n) for n in re.findall(r"\d+", k.split("iOS")[-1]))
+          best = [r for r in rows if r[1]["name"].endswith(" Pro Max")] or [r for r in rows if r[1]["name"].endswith(" Pro")] or rows
+          best.sort(key=lambda r: (ver(r[0]), r[1]["name"]))
+          print(best[-1][1]["udid"])
+          ')"
+          xcrun simctl list devices available | grep "$UDID" | tee -a "$OUT/may.txt"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/sym/Debug-iphonesimulator/Megatech.app"
+          # Làm ấm: lần mở đầu tiên sau khi bật máy ảo rất chậm.
+          xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null || true
+          sleep 20
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+
+      - name: Tự kiểm chuỗi số và giải mã
+        if: matrix.chay == 'co' && steps.build.outputs.status == '0'
+        run: |
+          command -v timeout > /dev/null || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          out="$(SIMCTL_CHILD_MEGATECH_FORMAT_TEST=1 timeout 150 xcrun simctl launch --console-pty "$UDID" "$BUNDLE" 2>&1 || true)"
+          { echo "$out" | grep "FORMAT_TEST" | tail -15 || echo "FORMAT_TEST: app không in gì"; } >> "$OUT/tu-kiem.txt"
+          xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
+          out="$(SIMCTL_CHILD_MEGATECH_DECODE_TEST=1 timeout 150 xcrun simctl launch --console-pty "$UDID" "$BUNDLE" 2>&1 || true)"
+          { echo "$out" | grep "DECODE_TEST" | tail -15 || echo "DECODE_TEST: app không in gì"; } >> "$OUT/tu-kiem.txt"
+          xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
+          cat "$OUT/tu-kiem.txt"
+
+      - name: Chạy app bằng số ảo, chụp ảnh và quay video
+        if: matrix.chay == 'co' && steps.build.outputs.status == '0'
+        run: |
+          command -v ffmpeg > /dev/null || brew install ffmpeg > /dev/null 2>&1 || true
+          # mo <tên cảnh> <số giây> [TÊN=giá trị ...]: tắt app, bắt đầu quay, mở app với số ảo, chờ, chụp một ảnh, dừng quay.
+          mo() {
+            local ten="$1" giay="$2"; shift 2
+            xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
+            sleep 1
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/$ten.mp4" > /dev/null 2>&1 &
+            local rec=$!
+            sleep 3
+            env SIMCTL_CHILD_MEGATECH_DEMO=1 SIMCTL_CHILD_MEGATECH_NO_INTRO=1 "$@" xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null || true
+            sleep "$giay"
+            xcrun simctl io "$UDID" screenshot "$OUT/$ten.png" > /dev/null 2>&1 || true
+            kill -INT "$rec" 2> /dev/null || true
+            wait "$rec" 2> /dev/null || true
+            sleep 1
+          }
+          mo tong-quan 10
+          mo sale 9 SIMCTL_CHILD_MEGATECH_DBG_MO=sale
+          mo mkt 9 SIMCTL_CHILD_MEGATECH_DBG_MO=mkt
+          mo van-don 9 SIMCTL_CHILD_MEGATECH_DBG_MO=van-don
+          mo khac 7 SIMCTL_CHILD_MEGATECH_DBG_MO=khac
+          mo tour 60 SIMCTL_CHILD_MEGATECH_TOUR=1
+          xcrun simctl shutdown "$UDID" || true
+          if command -v ffmpeg > /dev/null; then
+            for f in "$RUNNER_TEMP"/*.mp4; do
+              n="$(basename "$f" .mp4)"
+              ffmpeg -v error -y -i "$f" -vf "scale=400:-2" -r 30 -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -movflags +faststart -an "$OUT/$n.mp4" || true
+              # Bảng khung hình để xem diễn tiến chuyển động ở nơi không phát được video.
+              if [ "$n" = "tour" ]; then
+                ffmpeg -v error -y -i "$f" -vf "fps=1,scale=150:-2,tile=12x5" -frames:v 1 "$OUT/$n-khung.png" || true
+              else
+                ffmpeg -v error -y -ss 3 -i "$f" -vf "fps=8,scale=170:-2,tile=10x4" -frames:v 1 "$OUT/$n-khung.png" || true
+              fi
+            done
+          else
+            echo "Không có ffmpeg" >> "$OUT/may.txt"
+          fi
+          ls -la "$OUT"
+
+      - name: Đẩy kết quả lên nhánh kết quả
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$OUT"; cd "$OUT"
+          SUF="${GITHUB_REF_NAME#claude/ios-29-ci}"
+          KQ="claude/ios-29-kq${SUF}-${{ matrix.ten }}"
+          git init -q && git checkout -q -b kq
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Kết quả thử bản 29 từ commit $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "kq:refs/heads/$KQ"
+          echo "Đã đẩy $KQ"
