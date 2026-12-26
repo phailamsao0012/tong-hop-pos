@@ -60,3 +60,11 @@ Một bước, nhánh `claude/the-nhom-don-mot-luot-2612` (từ bản đang ch�
 ## 7. Rủi ro
 - Khung chi tiết thẻ giờ tải bản đủ lúc mở, nên biểu đồ và bảng món hiện sau khoảng một giây thay vì hiện ngay.
 - Lùi lại: chạy tệp quay lại của bản trước (`61a4d1e9`). Không có dữ liệu nào phải hoàn.
+
+## 8. Kết quả
+- Bản `9952d41e` (nhánh `claude/the-nhom-don-mot-luot-2612`): đủ 1.874 bài kiểm đạt, thử khói gói đạt.
+- Anh Vũ bấm thẻ "PC lên 9952d41e tối nay" lúc 19h45 ngày 26/12. Đã lên web thật lúc 19h49 ngày 26/12, web ngắt 19 giây.
+  Sau khi đổi: trang đăng nhập 200, các đường API khi chưa đăng nhập trả 401, ba lượt đồng bộ kế tiếp sạch, không lỗi mới,
+  không báo cáo nào gửi lặp. Lùi lại khi cần: tệp quay lại của bản `61a4d1e9`.
+- Số đo trên máy thật: 60 phút đầu sau khi đổi chưa ai mở trang Tổng quan Sale nên chưa có số. Đo lại sáng 27/12 từ sổ lượt xem,
+  ghi tiếp vào đây.
