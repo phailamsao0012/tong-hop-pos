@@ -236,7 +236,7 @@ private struct MoneyNumber: View {
             } else if showFull, let m = money {
                 Text(Fmt.money(m)).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.48)
             } else {
-                Text(pair?.value ?? value).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).rolling(pair?.value ?? value)
+                Text(pair?.value ?? value).mtFont(.cardMetric).lineLimit(1).minimumScaleFactor(0.6).soLan(pair?.value ?? value)
                 if let u = pair?.unit ?? unit { Text(u).mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
             }
         }
@@ -723,7 +723,7 @@ struct KpiCard: View {
                 Text(label).mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             MoneyNumber(value: value, unit: unit, money: money).loadingPlaceholder(thinking)
-            if let delta { DeltaPill(delta, good: deltaGood).loadingPlaceholder(thinking) }
+            if let delta { DeltaPill(delta, good: deltaGood).soLan(delta).loadingPlaceholder(thinking) }
             if let note { Text(note).font(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).loadingPlaceholder(thinking) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).tileSurface()
@@ -739,7 +739,7 @@ struct StatCard: View {
                 MetricIcon(icon, size: 13).foregroundStyle(tint).frame(width: 28, height: 28).background(tint.opacity(0.13), in: .rect(cornerRadius: 14))
                 Text(label).font(.footnote).foregroundStyle(Color.inkSoft).lineLimit(1)
             }
-            Text(value).mtFont(.heroNumber).foregroundStyle(Color.ink).minimumScaleFactor(0.6).lineLimit(1).rolling(value)
+            Text(value).mtFont(.heroNumber).foregroundStyle(Color.ink).minimumScaleFactor(0.6).lineLimit(1).soLan(value)
             if let sub { Text(sub).font(.caption).foregroundStyle(Color.inkSoft).lineLimit(1) }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
