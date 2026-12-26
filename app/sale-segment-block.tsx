@@ -42,7 +42,10 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
   const segs = segmentsFor(posList);
   // Một lượt gọi trả số của mọi thẻ đang hiện (máy chủ tự chọn thẻ theo POS đang chọn, cùng luật segmentsFor).
   const cards = useApi<SegmentCards>(segs.length ? cardsUrl(q) : null).data;
-  const reports = Object.fromEntries(SEGMENT_KEYS.map((k) => [k, cards?.cards.find((c) => c.key === k) ?? null])) as Record<Seg, SegmentCard | null>;
+  // Máy chủ bản cũ (lúc đang đổi bản hoặc vừa quay lại) không biết ?segmentCards=1 và trả bản overview thường, không có `cards`:
+  // coi như chưa có số (ô giữ dáng đang tải) thay vì lỗi trang.
+  const list = Array.isArray(cards?.cards) ? cards.cards : [];
+  const reports = Object.fromEntries(SEGMENT_KEYS.map((k) => [k, list.find((c) => c.key === k) ?? null])) as Record<Seg, SegmentCard | null>;
   const sort = useSort<SortKey>('total');
   // Bấm một thẻ: mở khung chi tiết thẻ đó (27/11/2026).
   const [open, setOpen] = useState<Seg | null>(null);
