@@ -16,19 +16,92 @@ export const WARM_BODY_PATHS = new Set(['/api/reports/trends', '/api/reports/cal
 export const WARM_ROUTE_PATHS = new Set(['/api/reports/overview', '/api/reports/exec', '/api/reports/marketing', '/api/reports/customers',
   '/api/reports/sections', '/api/reports/product-groups', '/api/reports/trend-cards', '/api/reports/cskh-badge']);
 export const WARM_PATHS = new Set([...WARM_BODY_PATHS, ...WARM_ROUTE_PATHS]);
-/** Chỉ làm nóng URL có người xem trong khoảng này. */
-export const WARM_RECENT_MS = 30 * 60000;
+/** Chỉ làm nóng URL có người xem trong khoảng này. Từ 26/12/2026 là 3 giờ (trước là 30 phút): web ít người dùng cùng lúc, ai quay lại
+ *  trang sau quãng nghỉ dài hơn 45 phút là gặp lượt tính từ đầu (sổ lượt xem 24–26/12: Tổng quan CSKH cứ 10 lượt mở có 1 lượt chờ hơn
+ *  13 giây). 3 giờ phủ được quãng nghỉ trưa; đêm không ai xem thì danh sách tự trống. Hai mức, xem warmDue. */
+export const WARM_RECENT_MS = 180 * 60000;
+/** Mức "vừa xem" (đúng mức trước 26/12/2026): trong khoảng này, dữ liệu đổi là tính lại ngay. */
+export const WARM_FRESH_MS = 30 * 60000;
+/** Bản đang giữ cũ chừng này thì tính lại, kể cả khi dữ liệu không đổi. Bản gần nhất được trả tới 15 phút (worker.ts STALE_MAX_MS), nên
+ *  trang còn trong danh sách luôn có bản để trả ngay. Mục xem đã lâu hơn WARM_FRESH_MS CHỈ tính lại theo nhịp này: không thì 3 giờ nhớ
+ *  nhân với mỗi phút một lần đồng bộ là PC tính nền gần như liên tục. */
+export const WARM_REFRESH_MS = 10 * 60000;
 /** Mỗi lượt tối đa chừng này URL, trong ngân sách thời gian (chạy trên luồng đọc nặng của PC). */
 export const WARM_MAX = 24;
 export const WARM_BUDGET_MS = 40000;
+/** Mục xem đã lâu chỉ được làm trong chừng này đầu mỗi lượt: phần thêm của 26/12/2026 không chiếm quá một phần tư thời gian của một luồng. */
+export const WARM_OLD_BUDGET_MS = 15000;
+/** Mục xem đã lâu chỉ giữ sẵn khi kỳ xem không quá chừng này ngày. Kỳ dài tính nặng, quá 62 ngày còn chạy thành việc nền riêng
+ *  (lib/ops/long-job.ts) mà ngân sách ở trên không đo được: không tính lại định kỳ. */
+export const WARM_OLD_MAX_DAYS = 31;
 
-/** key: vai trò + phạm vi người xem + URL (cùng thành phần với khoá cache). */
-export type RecentReport = { key: string; url: string; role: string; scope: string; at: number };
+/** key: vai trò + phạm vi người xem + URL (cùng thành phần với khoá cache). `tried` / `triedV`: lần thử làm nóng gần nhất và phiên bản
+ *  dữ liệu lúc đó (worker.ts ghi), để mục không lưu được (đang tính nền, lỗi, quá lớn) không bị thử lại mỗi phút. */
+export type RecentReport = { key: string; url: string; role: string; scope: string; at: number; tried?: number; triedV?: string };
 export const recentKey = (role: string, scope: string, url: string) => `${role}|${scope}|${url}`;
+
+/** Phiên dùng để làm nóng còn đúng vai trò và phạm vi của mục đang nhớ không. Bản lưu khoá theo hai thứ này lúc người đó xem; mục được
+ *  nhớ tới WARM_RECENT_MS nên lượt làm nóng kiểm lại trước khi tính, khác thì bỏ mục (không lưu gì dưới khoá cũ). */
+export const warmSessionOk = (now: { role: string; scope: string } | null, e: Pick<RecentReport, 'role' | 'scope'>) =>
+  !!now && now.role === e.role && now.scope === e.scope;
 
 /** URL cần làm nóng: vừa có người xem, không phải Mentor (Mentor thấy bản riêng), mới xem trước, tối đa WARM_MAX. */
 export function pickWarm(entries: RecentReport[], now: number, max = WARM_MAX, recent = WARM_RECENT_MS): RecentReport[] {
   return entries.filter((e) => e.role !== 'mentor' && now - e.at < recent).sort((a, b) => b.at - a.at).slice(0, max);
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Mục xem đã lâu có được tính lại định kỳ không: mọi kỳ ghi trong URL (kỳ xem, kỳ so sánh tự chọn) phải đọc được và không quá
+ *  WARM_OLD_MAX_DAYS; URL chọn kỳ bằng tên (preset) thì không. URL không có kỳ (huy hiệu, danh sách chăm sóc, tháng của Điều hành) thì được. */
+export function warmOldOk(url: string): boolean {
+  const p = new URL(url).searchParams;
+  if (p.has('preset') || p.has('period')) return false;
+  for (const [a, b] of [['start', 'end'], ['cstart', 'cend'], ['from', 'to']]) {
+    const s = p.get(a), e = p.get(b);
+    if (s === null && e === null) continue;
+    if (!DATE_RE.test(s ?? '') || !DATE_RE.test(e ?? '')) return false;
+    const days = (Date.parse(e!) - Date.parse(s!)) / 86400000 + 1;
+    if (!(days >= 1 && days <= WARM_OLD_MAX_DAYS)) return false;
+  }
+  return true;
+}
+
+/** Bản đang giữ của một mục: `current` = đã có bản của phiên bản dữ liệu hiện tại; `at` = giờ tính bản gần nhất (chưa có thì bỏ trống). */
+export type WarmCopy = { current: boolean; at?: number };
+
+/** Mục cần tính ở lượt này, mới xem trước, tối đa WARM_MAX.
+ *  - Vừa xem (WARM_FRESH_MS): chưa có bản của phiên bản dữ liệu này thì tính, mỗi phiên bản thử một lần (như trước 26/12/2026); bản đang
+ *    giữ hoặc lần thử gần nhất đã cũ WARM_REFRESH_MS thì cũng tính.
+ *  - Xem đã lâu (tới WARM_RECENT_MS), kỳ không dài (warmOldOk): chỉ tính khi bản đang giữ hoặc lần thử gần nhất đã cũ WARM_REFRESH_MS.
+ *    Người mở lại nhận ngay bản gần nhất; chính lượt mở đó tính bản mới ở nền và đưa mục về mức "vừa xem". */
+export function warmDue(entries: RecentReport[], now: number, version: string, copy: (e: RecentReport) => WarmCopy, max = WARM_MAX): RecentReport[] {
+  return pickWarm(entries, now, entries.length).filter((e) => {
+    const fresh = now - e.at < WARM_FRESH_MS;
+    if (!fresh && !warmOldOk(e.url)) return false;
+    const c = copy(e);
+    if (now - Math.max(c.at ?? 0, e.tried ?? 0) >= WARM_REFRESH_MS) return true;
+    return fresh && !c.current && e.triedV !== version;
+  }).slice(0, max);
+}
+
+/** Một lượt làm nóng: tính lần lượt các mục tới lượt (warmDue) và ghi lần thử vào từng mục. `compute` trả true khi đã lưu được bản mới;
+ *  `busy` = mục đang có người tính dở. Mục vừa xem được làm trong WARM_BUDGET_MS; mục xem đã lâu chỉ trong WARM_OLD_BUDGET_MS đầu của
+ *  lượt (danh sách xếp mới xem trước nên mục xem đã lâu nằm cuối). Trả số mục đã lưu. */
+export async function warmRound(entries: RecentReport[], version: string, deps: {
+  copy: (e: RecentReport) => WarmCopy; busy: (e: RecentReport) => boolean; compute: (e: RecentReport) => Promise<boolean>; now?: () => number;
+}): Promise<number> {
+  const now = deps.now ?? Date.now, started = now();
+  let done = 0;
+  for (const e of warmDue(entries, started, version, deps.copy)) {
+    if (now() - started > (started - e.at < WARM_FRESH_MS ? WARM_BUDGET_MS : WARM_OLD_BUDGET_MS)) break;
+    if (deps.busy(e)) continue;
+    e.tried = now();
+    e.triedV = version;
+    try {
+      if (await deps.compute(e)) done += 1;
+    } catch (error) { console.error('warm report failed', new URL(e.url).pathname, error); }
+  }
+  return done;
 }
 
 /** Thân JSON đúng như route trả cho URL này (null nếu bộ lọc sai hoặc không phải báo cáo làm nóng được). */

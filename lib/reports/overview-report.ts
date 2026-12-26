@@ -6,7 +6,8 @@ import { POS } from '@/lib/shared/report-model';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
 import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, ensureStatsSchema, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
-import { HIDDEN_STAFF_SQL, countedFilter, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
+import { HIDDEN_STAFF_SQL, countedFilter, khoaPhamVi, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
+import { sharedPeriod } from '@/lib/reports/period-share';
 
 import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
 import { khachKyCounts } from '@/lib/reports/khach-ky';
@@ -58,7 +59,7 @@ const bucketOf = (groupBy: 'day' | 'week' | 'month') =>
  *  trả mảng rỗng. Phần được tính dùng đúng câu SQL của bản đủ nên số không đổi. */
 type PeriodParts = { byEmployee?: boolean; byProduct?: boolean };
 
-async function periodReport(
+async function computePeriod(
   posIds: string[], start: string, end: string, groupBy: 'day' | 'week' | 'month', employeeIds: string[], team: Team = 'all', filters: OrderFilters = EMPTY_ORDER_FILTERS,
   cutoffUtc: string | null = null, unit: HrUnit | null = null, noCustomers = false, only: PeriodParts | null = null,
 ) {
@@ -149,6 +150,14 @@ async function periodReport(
   };
 }
 
+
+/** Một kỳ của một phạm vi. Đi qua sharedPeriod (lib/reports/period-share.ts): các lượt xin cùng kỳ bằng URL viết khác nhau, và lượt làm nóng,
+ *  dùng chung một lần tính. Khoá gồm đủ tham số và phạm vi người xem (khoaPhamVi); mỗi nơi gọi nhận bản sao riêng. */
+function periodReport(...args: Parameters<typeof computePeriod>) {
+  const [posIds, start, end, groupBy, employeeIds, team = 'all', filters = EMPTY_ORDER_FILTERS, cutoffUtc = null, unit = null, noCustomers = false, only = null] = args;
+  const key = JSON.stringify([posIds, start, end, groupBy, employeeIds, team, filters, cutoffUtc, unit, noCustomers, only, khoaPhamVi()]);
+  return sharedPeriod(env.DB, key, () => computePeriod(...args));
+}
 
 type PeriodReport = Awaited<ReturnType<typeof periodReport>>;
 /** Lọc nhóm đơn (Gentadox, SK + GK): tỷ lệ chốt = đơn lên trong kỳ đã chốt thuộc nhóm ÷ MỌI đơn lên cùng phạm vi (POS, NV, ngày),

@@ -4,6 +4,7 @@ import { parseAccess, pendingAccess, type Access, type Role } from '@/lib/auth/a
 import { mfaRequiredFor } from '@/lib/auth/mfa';
 import { ensureAuthSchema } from '@/lib/auth/auth-schema';
 import { WEB_TEAMS_KEY, parseWebTeams, teamScopeFor } from '@/lib/teams/web-teams';
+import { isWarmRun } from '@/lib/shared/warm-run';
 
 export type { Role } from '@/lib/auth/access';
 export { isOwner } from '@/lib/auth/access';
@@ -189,10 +190,16 @@ async function realUserFromCookie(cookieHeader: string | null): Promise<SessionU
   if (!token || !env.DB) return null;
   const key = await sha256(token);
   const hit = sessionMemo.get(key);
-  if (hit && hit.exp > Date.now()) return hit.user;
+  // "Lần cuối dùng" chỉ ghi lượt của chính người dùng, không ghi lượt làm nóng báo cáo chạy bằng phiên của họ (lib/shared/warm-run.ts,
+  // 26/12/2026). Lượt làm nóng cũng điền bộ nhớ phiên, nên lượt của người dùng trúng bộ nhớ vẫn ghi (touchSession tự giãn 5 phút một lần).
+  const real = !isWarmRun();
+  if (hit && hit.exp > Date.now()) {
+    if (hit.user && real) touchSession(key);
+    return hit.user;
+  }
   const generation = sessionGeneration;
   const user = await loadUser(key);
-  if (user) touchSession(key);
+  if (user && real) touchSession(key);
   if (sessionMemo.size > 500) sessionMemo.clear();
   // Lượt đọc bắt đầu trước thao tác thu hồi không được điền lại memo sau khi đã xoá.
   if (generation === sessionGeneration) sessionMemo.set(key, { user, exp: Date.now() + SESSION_MEMO_MS });

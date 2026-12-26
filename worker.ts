@@ -22,7 +22,9 @@ import { maybeNightlyBackup } from '@/lib/ops/backup';
 import { demoBlocked, installDemo, isDemo } from '@/lib/demo/mode';
 import { isReadOnly, readOnlyBlocked } from '@/lib/ops/read-only';
 import { checkScheduler } from '@/lib/bot/watch';
-import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
+import { WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, recentKey, warmBody, warmRound, warmSessionOk, type RecentReport } from '@/lib/reports/report-warm';
+import { withPeriodVersion, withoutPeriodShare } from '@/lib/reports/period-share';
+import { warmRun } from '@/lib/shared/warm-run';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
 import { choKyDaiChoApp, isLongPending } from '@/lib/ops/long-response';
@@ -181,6 +183,10 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
   const scope = cacheScopeFor(user, pathname);
   const { key, staleKey } = cacheKeys(user.role, version, request.url, scope);
   const { origin } = new URL(request.url);
+  // Tính chung một kỳ (lib/reports/period-share.ts, 26/12/2026): phần tính bên trong biết phiên bản dữ liệu của bản lưu này.
+  // Người vừa ghi gì đó (15 giây gần đây) thì tự tính hẳn: không dùng số kỳ đang giữ, không chờ chung lượt đang tính dở.
+  const tinh = run;
+  run = () => (wrote ? withoutPeriodShare(tinh) : withPeriodVersion(version, tinh));
   if (WARM_PATHS.has(pathname)) rememberRecent(request, user.role, scope, pathname);
   const hit = reportCache.get(key);
   if (hit && Date.now() - hit.at < REPORT_CACHE_TTL_MS) return replay(hit, 'hit');
@@ -255,40 +261,59 @@ function rememberRecent(request: Request, role: string, scope: string, pathname:
   if (WARM_ROUTE_PATHS.has(pathname) && cookie && !classifyApi('GET', pathname, new URL(url).searchParams)) recentCookies.set(key, cookie);
   else recentCookies.delete(key);
 }
-/** Tính lại một báo cáo bằng đúng route, với phiên người vừa xem, trên luồng đọc nặng của PC. Không phải 200 thì bỏ. */
+/** Tính lại một báo cáo bằng đúng route, với phiên người vừa xem, trên luồng đọc nặng của PC. Không phải 200 thì bỏ.
+ *  Gọi trong warmRun (lib/shared/warm-run.ts): lượt này không tính là một lần dùng của phiên. */
 async function warmByRoute(env: Cloudflare.Env, ctx: ExecutionContext, e: RecentReport): Promise<CachedResponse | null> {
   const cookie = recentCookies.get(e.key);
   if (!cookie) return null;
   const req = new Request(e.url, { method: 'GET', headers: { cookie, accept: 'application/json' } });
+  // Bản lưu khoá theo vai trò và phạm vi lúc người đó xem. Mục giờ được nhớ tới 3 giờ nên kiểm lại phiên trước khi tính: không còn đúng
+  // vai trò hoặc phạm vi đó thì bỏ mục, không lưu gì.
+  const user = await getSessionUserFromRequest(req).catch(() => null);
+  if (!warmSessionOk(user ? { role: user.role, scope: cacheScopeFor(user, new URL(e.url).pathname) } : null, e)) {
+    recentCookies.delete(e.key);
+    recentReports.delete(e.key);
+    return null;
+  }
   const res = await heavyQuery(() => withSegLens(new URL(e.url), () => handler.fetch(req, env, ctx)));
   if (res.status !== 200 || isLongPending(res)) { if (res.status === 401 || res.status === 403) recentCookies.delete(e.key); return null; }
   return capture(res);
 }
-let warmedVersion = '';
+// Mỗi lúc một lượt: lượt trước chưa xong (máy đang đứng, câu nặng chờ luồng) thì nhịp này bỏ qua, không chồng thêm việc. Lượt treo quá
+// WARM_STUCK_MS coi như hỏng, cho lượt mới chạy.
+const WARM_STUCK_MS = 5 * 60000;
+let warmingSince = 0;
 async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   if (!recentReports.size) return;
+  if (warmingSince && Date.now() - warmingSince < WARM_STUCK_MS) return;
+  const mine = (warmingSince = Date.now());
+  try {
+    await warmOnce(env, ctx);
+  } finally { if (warmingSince === mine) warmingSince = 0; }
+}
+async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
   const version = (await dataVersion(env, true)).v;
-  if (version === warmedVersion) return;
-  warmedVersion = version;
   const started = Date.now();
-  let done = 0;
   // Bỏ mục quá hạn (cùng cookie) trước khi chọn.
   for (const [k, e] of recentReports) if (started - e.at >= WARM_RECENT_MS) { recentReports.delete(k); recentCookies.delete(k); }
-  for (const e of pickWarm([...recentReports.values()], started)) {
-    if (Date.now() - started > WARM_BUDGET_MS) break;
-    const { key, staleKey } = cacheKeys(e.role, version, e.url, e.scope);
-    if (reportCache.has(key) || inflight.has(key)) continue;
-    try {
-      const body = await warmBody(new URL(e.url));
+  // Hai mức (lib/reports/report-warm.ts warmDue / warmRound, 26/12/2026): vừa xem thì dữ liệu đổi là tính lại; xem đã lâu thì chỉ tính
+  // lại khi bản đang giữ sắp hết hạn dùng, trong ngân sách riêng.
+  const keys = (e: RecentReport) => cacheKeys(e.role, version, e.url, e.scope);
+  const done = await warmRound([...recentReports.values()], version, {
+    copy: (e) => { const { key, staleKey } = keys(e); return { current: reportCache.has(key), at: staleCache.get(staleKey)?.at }; },
+    busy: (e) => inflight.has(keys(e).key),
+    compute: async (e) => {
+      const { key, staleKey } = keys(e);
+      const body = await withPeriodVersion(version, () => warmBody(new URL(e.url)));
       const entry: CachedResponse | null = body
         ? { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer }
-        : await warmByRoute(env, ctx, e);
-      if (!entry) continue;
+        : await withPeriodVersion(version, () => warmRun(() => warmByRoute(env, ctx, e)));
+      if (!entry) return false;
       remember(key, staleKey, entry);
       ctx.waitUntil(Promise.all([sharedPut(new URL(e.url).origin, key, entry), sharedPut(new URL(e.url).origin, staleKey, entry, STALE_MAX_MS / 1000)]).catch((error) => console.error('warm cache put failed', error)));
-      done += 1;
-    } catch (error) { console.error('warm report failed', new URL(e.url).pathname, error); }
-  }
+      return true;
+    },
+  });
   if (done) console.log(`warmed ${done} report(s) in ${Date.now() - started}ms`);
 }
 
@@ -476,7 +501,8 @@ export default {
     // Đẩy sổ lượt xem còn trong hàng chờ (trang không ai mở thêm thì hàng chờ không tự đẩy).
     ctx.waitUntil(flushViewLog(env.DB));
     // Làm nóng sau đồng bộ (A2, anh Vũ duyệt 09/12/2026 "ok plan nhanh như pancake"): chạy trên PC và bản chỉ xem. Trên Cloudflare
-    // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút chỉ đọc mốc phiên bản dữ liệu; chỉ tính khi đồng bộ vừa đổi dữ liệu.
+    // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút đọc mốc phiên bản dữ liệu; tính khi đồng bộ vừa đổi dữ liệu (trang vừa xem)
+    // hoặc khi bản đang giữ đã cũ 10 phút (lib/reports/report-warm.ts warmDue, 26/12/2026).
     if (isReadOnly() || onPc()) ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
     // Màn Vận đơn của app: đọc sẵn tên hãng, đủ rồi thì 3 phút tính sẵn một lần, để lần mở đầu sau khi web khởi động lại không phải chờ (23/12/2026).
     if (onPc()) ctx.waitUntil(import('@/lib/reports/app-s2-s3').then((m) => m.hamVanDonS3(env.DB)).catch((error) => console.error('warm carriers failed', error)));

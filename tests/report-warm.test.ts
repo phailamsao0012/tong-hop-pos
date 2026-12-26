@@ -1,7 +1,7 @@
 // Làm nóng cache báo cáo nặng (lib/reports/report-warm.ts): chọn URL, và hàm đọc bộ lọc dùng chung giữa route và lượt làm nóng.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WARM_BODY_PATHS, WARM_MAX, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey } from '../lib/reports/report-warm';
+import { WARM_BODY_PATHS, WARM_FRESH_MS, WARM_MAX, WARM_OLD_BUDGET_MS, WARM_BUDGET_MS, WARM_OLD_MAX_DAYS, WARM_PATHS, WARM_RECENT_MS, WARM_REFRESH_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmDue, warmOldOk, warmRound, warmSessionOk, type RecentReport, type WarmCopy } from '../lib/reports/report-warm';
 import { parseTrendsParams } from '../lib/reports/trends-report';
 import { parseCareParams } from '../lib/reports/care-report';
 import { parseCallsParams } from '../lib/reports/calls-report';
@@ -29,6 +29,126 @@ void test('chọn URL làm nóng: vừa có người xem, bỏ Mentor, mới xem
   assert.deepEqual(pickWarm(entries, now).map((e) => e.url), ['d', 'a']);
   const many = Array.from({ length: 30 }, (_, i) => ({ url: `u${i}`, role: 'owner', scope: '', key: `u${i}`, at: now - i * 1000 }));
   assert.equal(pickWarm(many, now).length, WARM_MAX);
+});
+
+void test('giữ nóng 3 giờ (26/12/2026): mục xem cách 2 giờ vẫn làm nóng, quá 3 giờ thì bỏ; phiên đổi vai trò hay phạm vi thì không lưu', () => {
+  assert.equal(WARM_RECENT_MS, 180 * 60000);
+  const now = 10 * 60 * 60000;
+  const entries = [
+    { url: 'vừa xem', at: now - 60000 },
+    { url: 'cách 2 giờ', at: now - 120 * 60000 },
+    { url: 'cách 3 giờ', at: now - 180 * 60000 },
+  ].map((e) => ({ ...e, role: 'owner', scope: '', key: e.url }));
+  assert.deepEqual(pickWarm(entries, now).map((e) => e.url), ['vừa xem', 'cách 2 giờ']);
+  const e = { role: 'lead', scope: 'v=a;p=*;t=cskh;s=' };
+  assert.equal(warmSessionOk({ role: 'lead', scope: 'v=a;p=*;t=cskh;s=' }, e), true);
+  assert.equal(warmSessionOk({ role: 'director', scope: 'v=a;p=*;t=cskh;s=' }, e), false, 'đổi vai trò');
+  assert.equal(warmSessionOk({ role: 'lead', scope: 'v=a,b;p=*;t=cskh;s=' }, e), false, 'đổi phạm vi');
+  assert.equal(warmSessionOk(null, e), false, 'phiên đã hết');
+});
+
+void test('hai mức làm nóng: vừa xem thì dữ liệu đổi là tính lại; xem đã lâu chỉ tính lại khi bản đang giữ cũ 10 phút', () => {
+  assert.equal(WARM_FRESH_MS, 30 * 60000, 'mức vừa xem giữ đúng 30 phút như trước');
+  // Bản gần nhất được trả tới 15 phút (worker.ts STALE_MAX_MS): nhịp tính lại phải ngắn hơn, chừa vài lượt cron.
+  assert.ok(WARM_REFRESH_MS <= 12 * 60000);
+  assert.ok(WARM_OLD_BUDGET_MS < WARM_BUDGET_MS, 'phần thêm có ngân sách riêng, nhỏ hơn');
+  const now = 12 * 60 * 60000, M = 60000;
+  const U = 'http://x/api/reports/overview?start=2026-12-20&end=2026-12-26&posIds=a';
+  const e = (name: string, agoMin: number, more: Partial<RecentReport> = {}): RecentReport => ({ url: `${U}&n=${name}`, role: 'owner', scope: '', key: name, at: now - agoMin * M, ...more });
+  const due = (list: RecentReport[], copies: Record<string, WarmCopy>, version = 'v2') =>
+    warmDue(list, now, version, (x) => copies[x.key] ?? { current: false }).map((x) => x.key);
+  const cur = (agoMin: number): WarmCopy => ({ current: true, at: now - agoMin * M }), old = (agoMin: number): WarmCopy => ({ current: false, at: now - agoMin * M });
+
+  // Vừa xem: chưa có bản của phiên bản này thì tính; có rồi thì thôi; bản cũ 10 phút thì tính lại dù dữ liệu không đổi.
+  assert.deepEqual(due([e('a', 5)], { a: old(1) }), ['a']);
+  assert.deepEqual(due([e('a', 5)], { a: cur(1) }), []);
+  assert.deepEqual(due([e('a', 25)], { a: cur(10) }), ['a']);
+  assert.deepEqual(due([e('a', 25)], { a: cur(9) }), []);
+  // Vừa xem mà lần thử trước không lưu được: mỗi phiên bản dữ liệu thử một lần, không thử lại mỗi phút.
+  assert.deepEqual(due([e('a', 5, { tried: now - M, triedV: 'v2' })], {}), []);
+  assert.deepEqual(due([e('a', 5, { tried: now - M, triedV: 'v1' })], {}), ['a'], 'dữ liệu đổi thì thử lại');
+  assert.deepEqual(due([e('a', 5, { tried: now - 10 * M, triedV: 'v2' })], {}), ['a'], 'thử lại sau 10 phút');
+  // Xem đã lâu: dữ liệu đổi cũng chưa tính, chờ bản đang giữ cũ 10 phút.
+  assert.deepEqual(due([e('b', 31)], { b: old(3) }), []);
+  assert.deepEqual(due([e('b', 31)], { b: old(10) }), ['b']);
+  assert.deepEqual(due([e('b', 170)], { b: cur(11) }), ['b']);
+  assert.deepEqual(due([e('b', 170)], {}), ['b'], 'chưa có bản nào thì tính');
+  assert.deepEqual(due([e('b', 170, { tried: now - 2 * M, triedV: 'v1' })], {}), [], 'mục không lưu được: 10 phút mới thử lại');
+  assert.deepEqual(due([e('b', 180)], {}), [], 'quá 3 giờ thì thôi');
+  assert.deepEqual(due([e('b', 60, { role: 'mentor' })], {}), [], 'Mentor không làm nóng');
+  // Mới xem trước, tối đa WARM_MAX: mục vừa xem luôn đứng trước mục xem đã lâu.
+  assert.deepEqual(due([e('b', 90), e('a', 2), e('c', 45)], {}), ['a', 'c', 'b']);
+  const many = Array.from({ length: 40 }, (_, i) => e(`m${i}`, 31 + i));
+  assert.equal(warmDue(many, now, 'v', () => ({ current: false })).length, WARM_MAX);
+});
+
+void test('một lượt làm nóng: mục vừa xem làm trong 40 giây, mục xem đã lâu chỉ trong 15 giây đầu; có thử là có ghi dấu', async () => {
+  const T0 = 12 * 60 * 60000, M = 60000;
+  const U = 'http://x/api/reports/overview?start=2026-12-20&end=2026-12-26&posIds=a';
+  const mk = (name: string, agoMin: number): RecentReport => ({ url: `${U}&n=${name}`, role: 'owner', scope: '', key: name, at: T0 - agoMin * M });
+  // Đồng hồ giả: mỗi lần tính một mục tốn `cost` mili giây.
+  const run = async (list: RecentReport[], cost: Record<string, number>, opts: { busy?: string[]; fail?: string[]; boom?: string[] } = {}) => {
+    let t = T0;
+    const ran: string[] = [];
+    const done = await warmRound(list, 'v9', {
+      now: () => t,
+      copy: () => ({ current: false }),
+      busy: (e) => !!opts.busy?.includes(e.key),
+      compute: async (e) => {
+        ran.push(e.key);
+        t += cost[e.key] ?? 1000;
+        if (opts.boom?.includes(e.key)) throw new Error('hỏng');
+        return !opts.fail?.includes(e.key);
+      },
+    });
+    return { ran, done };
+  };
+  const quiet = console.error;
+  console.error = () => undefined;
+  try {
+    // 2 mục vừa xem + 3 mục xem đã lâu, mỗi mục 6 giây: tới mục xem đã lâu thứ hai thì đã 18 giây, dừng.
+    let list = [mk('f1', 1), mk('f2', 2), mk('o1', 40), mk('o2', 50), mk('o3', 60)];
+    let r = await run(list, { f1: 6000, f2: 6000, o1: 6000, o2: 6000, o3: 6000 });
+    assert.deepEqual(r, { ran: ['f1', 'f2', 'o1'], done: 3 });
+    assert.deepEqual(list.map((e) => e.triedV), ['v9', 'v9', 'v9', undefined, undefined], 'chỉ mục đã thử mới có dấu');
+    assert.equal(list[2].tried, T0 + 12000, 'giờ thử là lúc bắt đầu tính mục đó');
+    // Mục vừa xem không bị ngân sách 15 giây chặn: chạy tới khi quá 40 giây.
+    list = Array.from({ length: 6 }, (_, i) => mk(`f${i}`, i + 1));
+    r = await run(list, Object.fromEntries(list.map((e) => [e.key, 9000])));
+    assert.deepEqual(r.ran, ['f0', 'f1', 'f2', 'f3', 'f4'], '5 mục × 9 giây = 45 giây, mục thứ sáu để lượt sau');
+    // Mục vừa xem ngốn hết 15 giây thì lượt này không đụng tới mục xem đã lâu.
+    list = [mk('f1', 1), mk('o1', 40)];
+    assert.deepEqual((await run(list, { f1: 16000 })).ran, ['f1']);
+    // Mục đang có người tính dở: bỏ qua, không ghi dấu. Mục không lưu được hoặc lỗi: vẫn ghi dấu để không thử lại mỗi phút.
+    list = [mk('a', 1), mk('b', 2), mk('c', 3), mk('d', 4)];
+    r = await run(list, {}, { busy: ['a'], fail: ['b'], boom: ['c'] });
+    assert.deepEqual(r, { ran: ['b', 'c', 'd'], done: 1 });
+    assert.deepEqual(list.map((e) => e.triedV), [undefined, 'v9', 'v9', 'v9']);
+    // Lượt kế tiếp cùng phiên bản dữ liệu: mục vừa thử hỏng không tới lượt nữa.
+    assert.deepEqual(warmDue(list, T0 + M, 'v9', () => ({ current: false })).map((e) => e.key), ['a']);
+  } finally { console.error = quiet; }
+});
+
+void test('mục xem đã lâu chỉ giữ sẵn khi kỳ không dài: kỳ quá 31 ngày, kỳ chọn bằng tên, ngày sai đều không tính lại định kỳ', () => {
+  assert.equal(WARM_OLD_MAX_DAYS, 31);
+  const u = (q: string) => `http://x/api/reports/overview?posIds=a&${q}`;
+  assert.equal(warmOldOk(u('start=2026-12-26&end=2026-12-26')), true);
+  assert.equal(warmOldOk(u('start=2026-12-01&end=2026-12-31')), true, 'trọn một tháng');
+  assert.equal(warmOldOk(u('start=2026-11-30&end=2026-12-31')), false, '32 ngày');
+  assert.equal(warmOldOk(u('start=2026-01-01&end=2026-12-31')), false, 'kỳ dài chạy thành việc nền riêng');
+  assert.equal(warmOldOk(u('start=2026-12-01&end=2026-12-07&compare=custom&cstart=2026-01-01&cend=2026-06-30')), false, 'kỳ so sánh tự chọn dài');
+  assert.equal(warmOldOk(u('start=2026-12-01&end=2026-12-07&compare=custom&cstart=2026-11-01&cend=2026-11-07')), true);
+  assert.equal(warmOldOk(u('start=2026-12-07&end=2026-12-01')), false, 'ngày ngược');
+  assert.equal(warmOldOk(u('start=2026-12-01')), false, 'thiếu ngày cuối');
+  assert.equal(warmOldOk(u('start=hom-nay&end=2026-12-01')), false);
+  assert.equal(warmOldOk(u('preset=90d')), false, 'kỳ chọn bằng tên: không biết dài bao nhiêu');
+  assert.equal(warmOldOk('http://x/api/reports/cskh-badge?posIds=a'), true, 'không có kỳ');
+  assert.equal(warmOldOk('http://x/api/reports/exec?month=2026-12&posIds=a'), true);
+  // Xem đã lâu + kỳ dài: không bao giờ tới lượt; vừa xem thì vẫn như trước.
+  const now = 12 * 60 * 60000;
+  const dai = { url: u('start=2026-01-01&end=2026-12-31'), role: 'owner', scope: '', key: 'd' };
+  assert.deepEqual(warmDue([{ ...dai, at: now - 60 * 60000 }], now, 'v', () => ({ current: false })), []);
+  assert.equal(warmDue([{ ...dai, at: now - 60000 }], now, 'v', () => ({ current: false })).length, 1);
 });
 
 void test('bộ lọc Xu hướng: POS mặc định là tất cả, nhóm hàng lạ về all, ngày sai báo lỗi', () => {
