@@ -219,7 +219,7 @@ struct TheXanhSo: View {
         let cham: (Double) -> String = { _ in "•••••" }
         Group {
             if let so, let dang {
-                SoChayThe(so: so, khoa: khoa, dang: an ? cham : dang)
+                SoChay(so: so, khoa: khoa, dang: an ? cham : dang)
                     .accessibilityLabel(an ? "•••••" : value)
             } else {
                 Text(an ? "•••••" : value)
@@ -629,46 +629,6 @@ private struct LanSo: ViewModifier {
 }
 private extension View {
     func lanSo(_ key: String) -> some View { modifier(LanSo(key: key)) }
-}
-
-/// Chữ số đổi dần theo từng khung hình trong lúc số chạy (như SoDangChay của WowKit, vốn là private ở tệp đó).
-private struct SoTheDangChay: View, Animatable {
-    var x: Double
-    let dang: (Double) -> String
-    var animatableData: Double {
-        get { x }
-        set { x = newValue }
-    }
-    var body: some View { Text(dang(x)) }
-}
-
-/// A1. Số lớn của thẻ xanh chạy lên. Cùng cách với `SoChay` (WowKit): lần đầu chạy từ 0, đổi `khoa` chạy lại từ 0,
-/// cùng khoá thì chạy từ số đang hiện sang số mới; Giảm chuyển động thì hiện thẳng số cuối.
-/// Khác `SoChay` một chỗ: `onAppear` chỉ chạy số lần đầu. `SoChay` chạy lại từ 0 ở mọi lượt `onAppear`, mà lùi từ trang con về
-/// trang gốc là `onAppear` gọi lại, nên thẻ xanh (cửa vào nhiều trang) sẽ chạy số mỗi lần lùi về.
-private struct SoChayThe: View {
-    let so: Double
-    var khoa: String = ""
-    let dang: (Double) -> String
-    @State private var hien: Double = 0
-    @State private var daChay = false
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    var body: some View {
-        SoTheDangChay(x: reduce ? so : hien, dang: dang)
-            .onAppear { if !daChay { chay(tuDau: true) } }
-            .onChange(of: so) { _, _ in chay(tuDau: false) }
-            .onChange(of: khoa) { _, _ in chay(tuDau: true) }
-    }
-    private func chay(tuDau: Bool) {
-        daChay = true
-        guard !reduce else { hien = so; return }
-        if tuDau {
-            hien = 0
-            withAnimation(Nhip.soLanDau) { hien = so }
-        } else {
-            withAnimation(Nhip.so) { hien = so }
-        }
-    }
 }
 
 /// A5. Dải màu của thẻ xanh bản 28 (xem TheXanhNen.nen) tính bằng số, để lưới màu iOS 18 dựng đúng dải đó:
