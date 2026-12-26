@@ -214,8 +214,9 @@ Hai chỗ sửa ngoài phạm vi các nhánh, giá trị không đổi: `Chat/Ch
 ### Đã kiểm
 
 - Soát cú pháp bằng tree-sitter so với `4258e215`: 0 nút lỗi mới ở mọi commit.
-- Biên dịch Release cho iPhone trên GitHub (macos-15-intel, Xcode 26.3): 0 lỗi.
+- Biên dịch Release cho iPhone trên GitHub (macos-15-intel, Xcode 26.3): 0 lỗi ở `a8a5244b` và ở bản đối chứng. Commit cuối `c1875c63` chỉ đổi thêm một hàm trong `WowKit.swift`, bản Debug của nó biên dịch 0 lỗi; lượt Release riêng cho nó không có máy nên chưa chạy.
 - Biên dịch Debug và chạy trong máy ảo iPhone 17 Pro Max (macos-15, Xcode 26.3) bằng số ảo, quay video từng tab. Hai bài tự kiểm chuỗi số và giải mã đạt đủ số ca như bản 28 (chạy trên `a8a5244b`).
+- Commit cuối chạy qua Tổng quan, MKT, CSKH, Vận đơn và một chuyến đi tự động (cuộn Tổng quan, mở trang Marketing, mở trang Vận đơn): không thoát app, không có báo cáo lỗi. Dải số ghim hiện đúng lúc thẻ xanh cuộn khuất và giữ nguyên khi quay lại trang.
 - Xem hình thì thấy hai lỗi:
   1. Trang Tổng quan trống gần 4 giây lúc mới mở: các khối ẩn hẳn để chờ hiệu ứng vào, máy ảo bận nên hiệu ứng chưa chạy. Đã sửa: lúc chờ, khối mờ còn 30% chứ không vô hình. Lượt chạy lại: khung trang hiện ngay sau màn logo, không còn lúc trống.
   2. Tab MKT làm app thoát lúc số về, chỉ trên máy thử. Nhật ký lỗi chỉ vào `async let` trong `MarketingView.load()` (mã có từ bản 28) cùng bộ chạy Swift của Xcode 26.3: "freed pointer was not the last allocation". Bản đối chứng dùng nguyên trang Marketing của bản 28 cũng thoát đúng dòng đó trên máy thử, nên lỗi không do bản 29. Nhánh app không đổi đoạn này; máy thử vá riêng thành tải lần lượt để chạy được trang Marketing.
@@ -227,7 +228,8 @@ Hai chỗ sửa ngoài phạm vi các nhánh, giá trị không đổi: `Chat/Ch
 
 ### Việc còn lại
 
-- Mac archive Release commit cuối, Tổ iOS đăng thẻ TestFlight, anh bấm mới tải lên.
-- Tổ iOS xác nhận trên Mac (Xcode mới hơn máy thử) tab MKT không thoát. Nếu Mac cũng gặp thì đổi `async let` ở `MarketingView.load()` thành tải lần lượt trong app.
-- Xoá các nhánh thử `claude/ios-29-ci*` và `claude/ios-29-kq*`.
+- Mac archive Release commit cuối, Tổ iOS đăng thẻ TestFlight, anh bấm mới tải lên. Lúc 4h33 phiên trên Mac ngoại tuyến, lệnh archive đang chờ Mac trở lại.
+- Trang gửi anh "App bản 29 có gì mới" (hình động quay trong máy ảo, số ảo): https://claude.ai/artifact/RYKTj9kwe4srv8VNBtT7DX
+- Tổ iOS xác nhận trên Mac tab MKT không thoát. Theo sổ của tổ, Mac cũng dùng Xcode 26.3 và bản 26 (Debug) đã mở trang MKT trong máy ảo của Mac mà không thoát; tổ đã nhờ Mac đọc lại số bản Xcode. Vì vậy chưa rõ vì sao chỉ máy thử của GitHub gặp. Nếu Mac cũng gặp thì đổi `async let` ở `MarketingView.load()` thành tải lần lượt trong app.
+- Xoá các nhánh thử `claude/ios-29-ci*` và `claude/ios-29-kq*`. Máy chủ của Đầu não không được phép xoá nhánh (lệnh xoá bị từ chối 4h47), nên các nhánh này còn nằm trên kho; phải xoá từ máy có quyền khi anh đồng ý. Giữ `claude/ios-29-gop` và `claude/ios-29-nen`.
 - Hỏi anh sau, mỗi ý kèm hình xem được: thẻ nở thành trang, khối lắng khi cuộn, tờ "Có gì mới", Dynamic Island, widget, bật Liquid Glass cả app, lưu số lần trước để mở ra có số ngay.
