@@ -36,6 +36,9 @@ Mục tiêu: mở trang là có số, không phải chờ.
   - `app/sale-segment-block.tsx`: một lượt gọi `?compare=previous&segmentCards=1` thay cho 7 lượt.
   - `app/segment-detail.tsx`: khung chi tiết tự tải bản đủ của thẻ lúc mở. Trong lúc chờ, các ô số và bảng nhân viên hiện bằng số gọn;
     biểu đồ theo ngày và bảng món hiện "Đang tải…" khoảng một giây.
+    Tiêu điểm lúc mở đặt ở đầu khung. Để mặc định thì nó rơi vào ô bấm được đầu tiên: trước đây là biểu đồ (biểu đồ tự hiện ô chú
+    thích của ngày đầu), nay biểu đồ chưa kịp có nên rơi vào tên nhân viên đầu bảng và dòng đó bị tô sáng như đang chọn.
+  - Giao diện mới gặp máy chủ bản cũ (lúc đổi bản hoặc quay lại) thì coi như chưa có số, không vỡ trang.
 - Chi phí D1: giảm đọc. Không ghi thêm dòng nào.
 
 ## 5. Các bước
@@ -49,6 +52,9 @@ Một bước, nhánh `claude/the-nhom-don-mot-luot-2612` (từ bản đang ch�
   Đếm câu SQL của trang mọi POS, hôm nay: 7 lượt cũ 371 câu (168 câu đọc đơn gốc); 1 lượt mới 39 câu (8 câu đọc đơn gốc).
 - Quyền: chưa đăng nhập 401, kỳ sai và POS lạ 400.
 - Đo trên bộ số ảo 30 ngày: tổng thời gian tính của khối thẻ giảm khoảng 11 đến 14 lần.
+- Mở trang thật trên máy chủ PC chạy bộ số ảo, bản đang chạy `61a4d1e9` và bản mới cạnh nhau, 4 kỳ (Tháng này, Hôm qua, 7 ngày qua,
+  Hôm nay): chữ và số của khối thẻ trùng từng ký tự; lượt gọi cho khối thẻ từ 7 còn 1; khung chi tiết của hai thẻ mở liên tiếp trùng
+  hết, trừ ô chú thích biểu đồ tự hiện lúc mở (đã bỏ có chủ ý, xem mục 4). Không lỗi console, không tràn ngang.
 - Sau khi lên: PC đọc sổ lượt xem, so thời gian mở trang Tổng quan Sale trước và sau trên máy thật.
 
 ## 7. Rủi ro
