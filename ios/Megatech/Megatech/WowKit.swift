@@ -85,15 +85,26 @@ struct SoChay: View {
 struct VaoTheoTang: ViewModifier {
     let i: Int
     let khi: Bool
-    @State private var hien = false
+    /// Khối chỉ ẩn chờ khi trang được dựng lúc `khi` còn false (đang khoá, trang nằm dưới màn khoá).
+    /// Dựng lúc `khi` đã true (không bật khoá, số ảo) thì khối có mặt ngay như bản 28: không có lúc nào trang trống.
+    @State private var hien: Bool
     @Environment(\.accessibilityReduceMotion) private var reduce
+    init(i: Int, khi: Bool) {
+        self.i = i
+        self.khi = khi
+        _hien = State(initialValue: khi)
+    }
     func body(content: Content) -> some View {
         content
             .opacity(hien || reduce ? 1 : 0)
             .offset(y: hien || reduce ? 0 : 14)
             .onChange(of: khi, initial: true) { _, on in
                 if !on {
-                    if hien { hien = false }
+                    if hien {
+                        var dung = Transaction()
+                        dung.disablesAnimations = true
+                        withTransaction(dung) { hien = false }
+                    }
                     return
                 }
                 guard !hien else { return }
