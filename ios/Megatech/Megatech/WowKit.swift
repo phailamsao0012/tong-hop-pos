@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Bản 29 (plan docs/plans/2026-12-27-app-wow). Khối dùng chung cho 5 nhánh việc.
+// Bản 29 (plan docs/plans/2026-12-27-app-wow). Khối dùng chung cho các nhánh việc A–F.
 // BẢN NHÁP CỦA ĐẦU NÃO: viết trên máy không có Xcode, CHƯA biên dịch. Tổ iOS chép vào ios/Megatech/Megatech/WowKit.swift,
 // biên dịch, sửa cho chạy trên nhánh nền rồi mới chia nhánh. Giữ nguyên tên hàm để 5 nhánh gọi giống nhau.
 // Không tạo formatter ở đây (chỉ nhận closure từ Fmt). Không đổi con số, cách tính, quyền xem.
@@ -38,8 +38,10 @@ private struct SoDangChay: View, Animatable {
 }
 
 /// Số chạy từ 0 lên `so` lần đầu hiện ra; lần sau `so` đổi thì chạy từ số đang hiện sang số mới.
-/// Đổi `khoa` (kỳ, POS...) thì chạy lại từ 0, vì đó là số của phạm vi khác.
-/// Giảm chuyển động: hiện thẳng số cuối. Chỗ gọi tự lo ẩn tiền (thp_hide_money) và nhãn VoiceOver (đọc số cuối).
+/// Đổi `khoa` (kỳ, POS...) thì chạy lại, vì đó là số của phạm vi khác.
+/// App đang khoá (AppLock.locked) thì giữ số 0 dưới màn che; vừa mở khoá mới chạy lên, lần mở khoá nào cũng vậy.
+/// Lùi từ trang con về thì KHÔNG chạy lại. Giảm chuyển động: hiện thẳng số cuối.
+/// Chỗ gọi tự lo ẩn tiền (thp_hide_money) và nhãn VoiceOver (đọc số cuối).
 struct SoChay: View {
     let so: Double
     var khoa: String = ""
@@ -47,14 +49,23 @@ struct SoChay: View {
     @State private var hien: Double = 0
     @State private var daChay = false
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(AppLock.self) private var khoaApp: AppLock?
+    private var dangKhoa: Bool { khoaApp?.locked == true }
     var body: some View {
         SoDangChay(x: reduce ? so : hien, dang: dang)
-            .onAppear { chay(tuDau: true) }
+            .onAppear {
+                if !daChay { chay(tuDau: true) } else if hien != so, !dangKhoa { hien = so }
+            }
             .onChange(of: so) { _, _ in chay(tuDau: false) }
             .onChange(of: khoa) { _, _ in chay(tuDau: true) }
+            .onChange(of: dangKhoa) { _, k in
+                if k { hien = 0; daChay = false } else { chay(tuDau: true) }
+            }
     }
     private func chay(tuDau: Bool) {
         guard !reduce else { hien = so; return }
+        // Đang khoá: để sẵn số 0 (không ai thấy, màn che ở trên), mở khoá xong mới chạy.
+        guard !dangKhoa else { hien = 0; daChay = false; return }
         if tuDau || !daChay {
             hien = 0
             withAnimation(Nhip.soLanDau) { hien = so }
@@ -67,9 +78,10 @@ struct SoChay: View {
 
 // MARK: Khối vào theo tầng
 
-/// Khối trồi 14 pt và rõ dần; khối thứ `i` trễ `i × Nhip.buoc` giây. Chạy đúng một lần, lúc `khi` thành true
-/// (ví dụ `!lock.locked`: vừa mở khoá). Giảm chuyển động: hiện ngay.
-/// Đừng gắn `khi` vào thứ có thể không bao giờ thành true: khối sẽ vô hình.
+/// Khối trồi 14 pt và rõ dần; khối thứ `i` trễ `i × Nhip.buoc` giây. Chạy mỗi lần `khi` từ false thành true
+/// (ví dụ `!lock.locked`: vừa mở khoá, lần nào mở khoá cũng vào lại). `khi` mặc định true: chạy đúng một lần lúc hiện ra.
+/// Lúc `khi` là false khối ẩn sẵn, nên CHỈ gắn `khi` vào trạng thái mà lúc false màn đã bị che (app đang khoá).
+/// Giảm chuyển động: luôn hiện, không chạy.
 struct VaoTheoTang: ViewModifier {
     let i: Int
     let khi: Bool
@@ -80,7 +92,11 @@ struct VaoTheoTang: ViewModifier {
             .opacity(hien || reduce ? 1 : 0)
             .offset(y: hien || reduce ? 0 : 14)
             .onChange(of: khi, initial: true) { _, on in
-                guard on, !hien else { return }
+                if !on {
+                    if hien { hien = false }
+                    return
+                }
+                guard !hien else { return }
                 if reduce { hien = true; return }
                 withAnimation(Nhip.vua.delay(Double(min(i, Nhip.toiDa)) * Nhip.buoc)) { hien = true }
             }
