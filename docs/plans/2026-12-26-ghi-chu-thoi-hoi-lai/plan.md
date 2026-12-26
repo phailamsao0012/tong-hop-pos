@@ -66,3 +66,14 @@ Pancake trả ít hơn số đã báo. Sau sáng đầu tiên chạy bản này,
 - Việc để sau, cần anh Vũ quyết: ghi chú của một khách có ở hai POS thì đếm cho POS nào. Hiện đếm cho POS nạp trước. Muốn đếm đủ ở
   từng POS phải đổi cách lưu (migration) và đụng số Cuộc gọi, nên làm plan riêng.
 - Quay lại: đổi về bản trước; khoá mới không ai đọc nữa.
+
+## 8. Kết quả
+- Code: nhánh `claude/giu-nong-tinh-chung-ky-2612`, commit `e71fecb4` (phần sửa) và `6aee8ba8` (ghi câu đếm lý do vào danh sách
+  ngoại lệ có lý do của bài kiểm "ghi chú đã xoá": câu này phải thấy cả dòng đã đánh dấu xoá và không tạo ra con số nào trên web).
+  Đi chung một gói với bản tốc độ ở plan `2026-12-26-giu-nong-tinh-chung-ky`.
+- Bài kiểm của hàng chờ (13 bài, có 2 bài mới của phần này) cùng bài kiểm "ghi chú đã xoá": 22/22 đạt. `typecheck`, `lint` sạch.
+- Bộ kiểm trên bản cuối: 1.886 bài, 1.885 đạt. Bài còn lại là bài đo thời gian có sẵn, lúc đạt lúc trượt, không thuộc phần sửa
+  (xem mục 8 của plan tốc độ).
+- Thử khói gói đạt. Mở 10 trang trên máy chủ số ảo: không đổi chữ nào so với bản đang chạy.
+- Chưa lên web thật. Sau khi lên: sáng đầu tiên web hỏi cả tập khách thiếu một lần cuối và ghi dấu, từ sáng kế tiếp mới bớt lượt
+  gọi. PC chép dòng log lý do và số lượt chạm trần gọi, ghi tiếp vào đây (chỉ con số kỹ thuật).

@@ -107,3 +107,22 @@ Kèm theo:
 - Tốn bộ nhớ: tối đa 24 kết quả kỳ (đo thử một kết quả lớn 1,2 MB: 24 bản khoảng 22 MB), tự dọn sau 5 phút.
 - Danh sách thiết bị: không còn bị lượt làm nóng đẩy giờ "Lần cuối dùng" trễ đi.
 - Quay lại: đổi về bản `9952d41e`.
+
+## 8. Kết quả
+- Code: nhánh `claude/giu-nong-tinh-chung-ky-2612`, bản cuối `6aee8ba8` (chồng lên `9952d41e`). Bản này gồm cả phần sửa ghi chú
+  ở plan `2026-12-26-ghi-chu-thoi-hoi-lai`, hai phần đi chung một gói.
+- Bộ kiểm trên bản cuối: 1.886 bài, 1.885 đạt. `typecheck` và `lint` sạch, build đạt.
+  - Bài còn lại là bài đo thời gian có sẵn của hàng chờ ghi chú ("hết hạn trong lúc Pancake treo hoặc trả 429", hạn 60 ms), lúc
+    đạt lúc trượt. Lý do: hẹn giờ ngủ tới đúng hạn đôi khi thức sớm 1 ms nên `pancakeGet` gọi thêm một lượt. Đo riêng bằng Node
+    thuần, không dùng code của web: hẹn giờ kiểu đó thức sớm 2 tới 8 lần trong 120 lần khi có việc chạy ngay trước đó.
+  - Đoạn code gọi lại và bài kiểm này không đổi giữa `9952d41e` và `6aee8ba8`. Chạy riêng bài này 30 lượt: bản mới trượt 2/18,
+    bản đang chạy 0/12. Ở lượt chạy đủ bộ của bản `4483c262` (chỉ phần tốc độ) bài này đạt, cả bộ 1.884/1.884.
+  - Việc để sau, cần plan riêng: trong `pancakeGet`, lượt nghỉ bị hạn cắt ngắn thì báo hết quỹ luôn, không gọi thêm.
+- Thử khói gói `dist-6aee8ba8.tgz` (932 tệp): đạt.
+- Mở 10 trang trên máy chủ số ảo ở bản đang chạy và bản mới, mỗi trang 2 lượt: chữ trên trang trùng nhau từng ký tự ở cả 20
+  lượt, không lỗi trang.
+- Cho lượt làm nóng chạy thật trên máy chủ số ảo (cron từng phút, đồng hồ giả nhảy 35 phút):
+  - dữ liệu đổi phiên bản xong, một lượt làm nóng tính lại 9 báo cáo trong 0,1 tới 0,2 giây (dữ liệu ảo nhỏ), mở lại hai trang
+    thì mọi báo cáo lấy từ bản giữ sẵn;
+  - trang 35 phút không mở lại, dữ liệu lại đổi phiên bản: vẫn lấy đủ 6/6 báo cáo từ bản giữ sẵn.
+- Chưa lên web thật. Số đo trên máy thật (thời gian mở trang, mức bận của máy) ghi tiếp vào đây sau khi lên.
