@@ -190,3 +190,38 @@ Cả bốn việc đã xong trong ngày 24/12: tên quà và hạn theo chữ in
 - Nạp mã bằng `scripts/pc/nap-ma-voucher.mjs`: 3 bộ, mỗi bộ 100 tờ; chạy lại lần hai không ghi gì thêm.
 - Trước khi nạp đã đếm: chưa đơn nào trong ngày có ghi sẵn mã, nên không có đơn nào bị đọc sót.
 - Lùi lại: đổi về bản trước, hoặc tắt riêng trang bằng cài đặt `voucher_v1` (mã đã nạp vẫn còn).
+
+## 13. Sửa 26/12/2026: web ưu tiên nhập mã, đổi được hạn dùng
+
+Anh nhắn 26/12/2026:
+- "phần trên web ưu tiên nhập mã voucher hơn quét, ít ai quét bằng máy tính cả";
+- "hỗ trợ giúp t có thể thay đổi hạn sử dụng trên app hoặc web, hạn của voucher ấy, còn trên file in cứ kệ".
+
+Nhánh `claude/voucher-nhap-ma-2612`, commit `61a4d1e9` (làm từ `3860b0a2`). App đi kèm: `docs/plans/2026-12-26-voucher-quet-doi-han/app-ban-28.md`.
+
+### Ô nhập mã lên làm chính (`app/voucher-view.tsx`, `app/quet-ma.tsx`)
+
+- Đầu trang Voucher: ô "Nhập 6 ký tự cuối của mã" và nút chính "Kiểm mã" thay cho nút lớn "Quét voucher". Quét bằng camera còn một nút nhỏ cạnh đó, vẫn một chạm trên điện thoại.
+- Gõ mã rồi Enter hoặc bấm "Kiểm mã": mở đúng hộp kết quả của lúc quét, nhưng không bật camera. Phát tờ cho đơn, các câu hỏi lại giữ nguyên.
+- Trong hộp: "Kiểm mã khác" để gõ tiếp, "Quét bằng camera" để chuyển sang quét. Đóng hộp trên máy có chuột thì con trỏ về ô nhập mã, súng quét gõ tiếp được ngay.
+- Không đổi: luật nhận mã (`duGo`, `laQrVoucher`), giới hạn dò mã, quyền xem, `GET /api/voucher/kiem`.
+
+### Đổi hạn dùng
+
+- Hạn dùng là cột `voucher_bo.han` (ngày theo giờ Việt Nam, tính đến hết ngày). Trạng thái của từng tờ được tính lúc đọc theo cột này, không có số tính sẵn, nên đổi hạn có hiệu lực ngay trên web và app. Chữ in trên tờ không đổi theo.
+- Web: nút "Đổi hạn" trên thẻ xanh của tab Quản lý, chỉ chủ hệ thống thấy. Chọn ngày, áp cho mọi loại quà. Đổi riêng một loại quà vẫn bằng cây bút ở ô của loại quà đó.
+- Ô chọn ngày hiện theo ngôn ngữ của trình duyệt (có máy là tháng/ngày/năm), nên ngay dưới ô luôn in lại "Hạn mới: đến hết ngày dd/mm/yyyy, còn N ngày". Chọn ngày đã qua hoặc sớm hơn hạn đang dùng thì có dòng nhắc trước khi lưu.
+- `POST /api/voucher/bo` thêm `action: "doi_han"`: `{ "action": "doi_han", "han": "YYYY-MM-DD" }` cho mọi loại quà, thêm `"bo": <id>` cho một loại. Trả `{ "ok": true, "han": "...", "soBo": N }`. Lỗi: 400 ngày sai, 403 không phải chủ hệ thống, 404 không thấy loại quà.
+- `GET /api/voucher/bo` (mới, app bản 28 dùng): `{ "bat": true, "homNay": "...", "sua": <chủ hệ thống>, "bo": [{ "id", "ten", "han", "conNgay" }] }`, hoặc `{ "bat": false }`. Không trả mã, không trả phần đầu mã. Quyền như các đường voucher khác.
+- Ai đổi, từ ngày nào sang ngày nào: ghi một dòng `voucher.bo` vào Nhật ký. Không thêm bảng.
+
+### Không đổi, chi phí, cách lùi
+
+- Không thêm bảng, cột, chỉ mục, migration. Không đổi đồng bộ, không thêm lượt gọi Pancake.
+- Mỗi lần đổi hạn ghi tối đa 3 dòng (số loại quà). `GET /api/voucher/bo` đọc 3 dòng mỗi lần app mở màn Quét voucher.
+- Lùi lại: đổi web về `3860b0a2`. Hạn đã đổi nằm trong cơ sở dữ liệu nên không tự về hạn cũ; muốn về thì đổi lại bằng cây bút (bản cũ có sẵn).
+
+### Kiểm thử
+
+- Bài mới ở `tests/voucher-trang.test.ts` (đổi hạn cho mọi loại hoặc một loại, quyền, ngày sai, tờ tính lại ngay theo hạn mới; dữ liệu hạn dùng cho app) và `tests/voucher-duong.test.ts` (quyền của `GET bo`, dòng Nhật ký). 104 bài riêng cho voucher, đủ bộ 1.872 bài đạt.
+- Chạy máy chủ thật với số ảo, máy tính và điện thoại: gõ mã ra kết quả mà không bật camera; đổi hạn rồi thẻ xanh, kết quả kiểm mã và cơ sở dữ liệu theo hạn mới; không tràn ngang.
