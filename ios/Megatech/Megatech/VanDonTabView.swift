@@ -564,7 +564,10 @@ struct VanDonTabView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .theXanh()
-    }
+        // Bản 29: thẻ cuộn khuất thì số chính ghim lên đầu màn, đúng chuỗi đang hiện trên thẻ, kèm kỳ và POS đang lọc.
+        .ghimKhiCuon(loading ? nil : SoGhim(nhan: title, so: "\(Fmt.int(val)) đơn",
+                                             phamVi: "\(isMonth ? firstLabel : period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[pos] ?? pos))",
+                                             tien: false))
 
 
     // MARK: 3. Bảng THEO DỰ ÁN · TỪ 01/MM (S3.3 — Dự án | Sale | CSKH | (Khác) | Tổng đơn | DS chuyển đi)

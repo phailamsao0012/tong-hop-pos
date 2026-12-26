@@ -948,6 +948,11 @@ struct TabPage<Content: View>: View {
     var chao: (String, String)? = nil
     @ViewBuilder let content: Content
     @Environment(\.refresh) private var outer
+    /// Bản 29: số chính của trang (thẻ xanh gắn `ghimKhiCuon`) lúc thẻ đã cuộn khuất dưới đầu màn; nil thì không hiện dải ghim.
+    @State private var ghim: SoGhim? = nil
+    /// Bản 29: toạ độ y (tính từ đỉnh màn) của mép dưới đầu màn, đo một lần lúc dựng trang.
+    @State private var dayDau: CGFloat = 110
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -958,11 +963,33 @@ struct TabPage<Content: View>: View {
                 }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Bản 29: thẻ xanh báo số chính lên khi mép dưới của nó đi qua mép dưới đầu màn (chỉ đổi lúc đi qua, không theo từng khung hình).
+            .environment(\.nguongGhim, dayDau)
+            .onPreferenceChange(SoGhimKey.self) { s in
+                guard s != ghim else { return }
+                if reduce { ghim = s } else { withAnimation(Nhip.nhanh) { ghim = s } }
+            }
             // Bản 23: đầu màn đứng yên khi cuộn, nền là vệt xanh của trang, mờ dần 14 pt ở dưới.
             .safeAreaInset(edge: .top, spacing: 0) {
                 TabHeader(title: title, greeting: greeting, subtitle: subtitle, actions: actions, chao: chao)
                     .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 10)
                     .background { DauManNen() }
+                    .background {
+                        GeometryReader { g in
+                            Color.clear.onChange(of: g.frame(in: .global).maxY, initial: true) { _, y in
+                                if abs(y - dayDau) > 0.5 { dayDau = y }
+                            }
+                        }
+                    }
+                    // Bản 29: dải số ghim nổi ngay dưới đầu màn. Là lớp phủ của đầu màn nên không đổi lề trang, trang không giật.
+                    .overlay(alignment: .bottom) {
+                        if let s = ghim {
+                            DaiSoGhim(s: s) { withAnimation { proxy.scrollTo("tab-dau", anchor: .top) } }
+                                .padding(.horizontal, 16)
+                                .alignmentGuide(.bottom) { d in d[.top] - 4 }
+                                .transition(.opacity.combined(with: .offset(y: -10)))
+                        }
+                    }
             }
             #if DEBUG
             // Lượt chụp giao diện (MEGATECH_TOUR=giaodien hoặc MEGATECH_SHOT) "cuộn" tới một khối có id (máy ảo không vuốt được).

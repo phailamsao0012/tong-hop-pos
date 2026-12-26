@@ -1214,7 +1214,7 @@ struct ChatRoomView: View {
                         .frame(width: 32, height: 32)
                         .background(Palette.mtBrandPrimary, in: Circle())
                         .scaleEffect(swipeArmed ? 1.12 : max(0.45, min(1.0, abs(offset) / 48)))
-                        .opacity(min(1, abs(offset) / 42))
+                        .opacity(Double(min(1, abs(offset) / 42)))
                         .padding(.horizontal, 6)
                 }
             }

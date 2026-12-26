@@ -465,6 +465,8 @@ struct CskhHubHome: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .theXanh()
+        // Bản 29: thẻ cuộn khuất thì số chính ghim lên đầu màn, đúng chuỗi đang hiện trên thẻ, kèm kỳ và POS đang lọc.
+        .ghimKhiCuon(c.map { SoGhim(nhan: "Doanh thu CSKH", so: Fmt.shortMoney($0.net), phamVi: "\(period.title) · \(posText)") })
     }
 
     /// Nút chính "Ghi cuộc gọi" (viên xanh, một nút chính mỗi màn).
