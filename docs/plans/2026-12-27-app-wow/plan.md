@@ -125,6 +125,23 @@ Tệp: `Tabs.swift` (`RootTabs`), `Kit.swift` (`RefreshHost`, `PullToReload`), t
 - E4. Số bản lên 29 (app và widget).
 - E5. Thử 10 phút: `glassEffect` của iOS 26 có vẽ ra kính thật cho `DaiSoGhim` khi app vẫn để chế độ tương thích không. Có thì dùng cho iOS 26, không thì giữ nền mờ.
 
+### Nhánh F (nhỏ, làm sau khi A xong): đảo Dynamic Island chạy lại cho tài khoản xem Tổng quan
+
+Tệp: `Home.swift` hoặc `TongQuan23.swift` (chỗ đã có số), `IslandCenter.swift` không đổi.
+
+- Hiện trạng: `IslandCenter.shared.update` chỉ được gọi ở `HomeFeed.swift:552`. Từ khi gộp "Hôm nay" vào Tổng quan, tài khoản có quyền Tổng quan không còn đi qua `HomeFeed`, nên đảo không bao giờ bật cho họ dù đã bật ở Cài đặt.
+- Việc: nếu đây là sót (Tổ iOS xác nhận theo lịch sử), gọi `update` từ Tổng quan khi đã có đủ số, dùng đúng số đang hiện: doanh thu là Doanh thu công ty (tổng `pancake-ref`, không cộng Sale với CSKH), so cùng giờ chỉ khi `prevCutoff`, tỷ lệ chốt và ROAS chỉ lấy khi Tổng quan đang có sẵn, thiếu thì để "—". Không thêm lượt gọi máy chủ.
+- Giữ nguyên: công tắc `thp_island_on` (mặc định tắt), ẩn số tiền, lượt chụp tự động không bật đảo.
+- Nếu là cố ý tắt cho tài khoản này thì bỏ nhánh F, báo Đầu não một dòng.
+
+Xong khi: bản Debug với số ảo bật công tắc thì đảo hiện đúng số của thẻ xanh; tắt công tắc thì không có gì.
+
+### Lưu ý từ lúc đọc mã (cho B và C)
+
+- B: `Frame.swift:207` chỉ chặn cử chỉ `interactivePopGestureRecognizer`. Kiểu nở có cử chỉ đóng riêng (kéo xuống, chụm), không đi qua `ChanVuotLui.khoa`. Vì vậy trang đích kiểu nở không được là trang có thể đang có thay đổi chưa lưu.
+- C: `TabPage` có đầu màn đứng yên (`safeAreaInset`), còn `DeptPage` thì `ChildHeader` cuộn theo trang. Ở `DeptPage` dải ghim nằm ngay dưới vùng giờ; ngưỡng ghim là mép dưới vùng an toàn trên.
+- C: thẻ xanh của Tổng quan chỉ có số khi `ref.cua(key)` khác nil; lúc lỗi ("Bấm để thử lại") không ghim.
+
 ## 5. Các bước và giờ
 
 | Giờ | Việc |
@@ -132,7 +149,7 @@ Tệp: `Tabs.swift` (`RootTabs`), `Kit.swift` (`RefreshHost`, `PullToReload`), t
 | 0h50 | Đầu não giao plan và bộ mã |
 | 1h05 | Bước 0: `WowKit.swift` vào nhánh nền `codex/ios-app-lan-13`, biên dịch sạch, đẩy lên |
 | 1h05 tới 3h15 | Năm nhánh A, B, C, D, E làm song song, mỗi nhánh một worktree. Mỗi nhánh tự chạy máy ảo, tự quay video của mình |
-| 3h15 tới 3h45 | Gộp theo thứ tự A, B, C, D, E vào nhánh nền, biên dịch sau mỗi lần gộp |
+| 3h15 tới 3h45 | Gộp theo thứ tự A, B, C, D, E, F vào nhánh nền, biên dịch sau mỗi lần gộp |
 | 3h45 tới 4h15 | Chạy mục 6, sửa lỗi. Đầu não đọc diff trên nhánh nền |
 | 4h30 | Chốt bản chạy được. Nhánh nào chưa đạt thì không gộp |
 | 4h40 | Thẻ tải lên TestFlight ở thread Tổ iOS (anh bấm mới tải) |
