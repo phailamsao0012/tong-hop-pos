@@ -1,0 +1,60 @@
+
+SwiftCompile normal arm64 ios/Megatech/WidgetShared/ProbeKeychain.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/WidgetShared/ProbeStore.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/WidgetShared/ProbeWidgetView.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/DemoMode.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/Departments.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/DeptsHome.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/DoanhThuTaiLai.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/EntryLook.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/FormatSelfTest.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/Frame.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/GlobalSearch.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/Home.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+SwiftCompile normal arm64 ios/Megatech/Megatech/HomeFeed.swift (in target 'Megatech' from project 'Megatech')
+    cd ios/Megatech
+    
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	EmitSwiftModule normal arm64 (in target 'Megatech' from project 'Megatech')
+	SwiftEmitModule normal arm64 Emitting\ module\ for\ Megatech (in target 'Megatech' from project 'Megatech')
+(2 failures)
