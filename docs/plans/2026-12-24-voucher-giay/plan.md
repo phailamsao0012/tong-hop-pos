@@ -225,3 +225,10 @@ Nhánh `claude/voucher-nhap-ma-2612`, commit `61a4d1e9` (làm từ `3860b0a2`). 
 
 - Bài mới ở `tests/voucher-trang.test.ts` (đổi hạn cho mọi loại hoặc một loại, quyền, ngày sai, tờ tính lại ngay theo hạn mới; dữ liệu hạn dùng cho app) và `tests/voucher-duong.test.ts` (quyền của `GET bo`, dòng Nhật ký). 104 bài riêng cho voucher, đủ bộ 1.872 bài đạt.
 - Chạy máy chủ thật với số ảo, máy tính và điện thoại: gõ mã ra kết quả mà không bật camera; đổi hạn rồi thẻ xanh, kết quả kiểm mã và cơ sở dữ liệu theo hạn mới; không tràn ngang.
+
+### Đã lên
+
+- Web thật chạy bản `61a4d1e9` từ 15h04 ngày 26/12/2026: ngắt khoảng 18 giây, ba lượt đồng bộ sau đó không có dòng lỗi mới, không gửi lặp báo cáo 15h.
+- Trang hướng dẫn cho kho, Sale, CSKH đã sửa theo giao diện mới: bước 1 là gõ 6 ký tự cuối rồi bấm "Kiểm mã", quét là nút phụ.
+- App bản 28 (nhánh `codex/ios-app-lan-12`): sửa phần quét và thêm thẻ "Hạn dùng voucher" có nút "Đổi hạn" cho chủ hệ thống. Phần camera chỉ thử được trên máy thật, chưa có kết quả.
+- Chưa có: xác nhận của chủ hệ thống sau khi thử "Kiểm mã" và "Đổi hạn" trên số thật.
