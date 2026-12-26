@@ -7,7 +7,7 @@
 import { normalizePhone } from '@/lib/reports/customer-stats';
 import { listCustomersPage, loadCustomerNotes, PancakeError, type SourceCustomer, type SourceNote } from '@/lib/pancake/pancake';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
-import { enqueueNotes, loadNotesPending, NOTES_PENDING_LIMIT, removePendingNotes, saveNotesPending, type NotesPending } from '@/lib/pancake/notes-pending';
+import { enqueueNotes, loadNotesPending, NOTES_PENDING_LIMIT, removePendingNotes, saveNotesPending, settledMark, type NotesPending } from '@/lib/pancake/notes-pending';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { teamSubqueryFull } from '@/lib/teams/team';
 
@@ -348,6 +348,48 @@ const rongLuc = new Map<string, number>();
 const hetQuy = new Set<string>();
 const nho = (id: string) => { if (rongLuc.size >= NOTES_PENDING_LIMIT) rongLuc.clear(); rongLuc.set(id, Date.now()); };
 
+type Taken = { id: string; noteCount: number; lastNoteAt: string | null; notes: SourceNote[] };
+/** Sau lượt rút (plan 2026-12-26-ghi-chu-thoi-hoi-lai). Khách vừa lấy đủ từ Pancake mà số dòng vẫn ít hơn note_count thì hỏi lại cũng nhận đúng câu trả lời cũ:
+ *  ghi chú đứng tên khách hoặc POS khác (customer_notes khoá theo mã ghi chú, Pancake trả cùng ghi chú cho khách có ở hai POS), trùng mã, không có giờ tạo...
+ *  Ghi dấu settledMark của khách để lượt dò mỗi sáng (enqueueNotesGaps) thôi xếp lại, tới khi khách có ghi chú mới. Chỉ ghi dấu khi Pancake đã trả tới ghi chú
+ *  mới nhất của khách; chưa tới (Pancake trả chậm) thì để hôm sau hỏi lại như trước. Khách đã đủ thì xoá dấu. In một dòng đếm lý do, không in mã khách hay mã ghi chú. */
+async function markSettled(db: D1Database, posId: string, pending: NotesPending, taken: Taken[]) {
+  const asked = taken.filter((t) => t.noteCount > 0);
+  if (!asked.length) return;
+  const have = new Map<string, number>();
+  for (let i = 0; i < asked.length; i += 90) {
+    const chunk = asked.slice(i, i + 90).map((t) => t.id);
+    const r = await db.prepare(`SELECT customer_id, COUNT(*) AS n FROM customer_notes INDEXED BY idx_customer_notes_customer
+      WHERE pos_id=? AND customer_id IN (${chunk.map(() => '?').join(',')}) AND ${NOTE_LIVE()} GROUP BY customer_id`).bind(posId, ...chunk).all<{ customer_id: string; n: number }>();
+    for (const x of r.results) have.set(x.customer_id, Number(x.n));
+  }
+  const all = (pending.settled ??= {}), marks = (all[posId] ??= {});
+  const why = { short: 0, kept: 0, late: 0, otherPos: 0, otherCustomer: 0, removed: 0, dup: 0, noId: 0, noTime: 0, fewer: 0 };
+  for (const t of asked) {
+    if ((have.get(t.id) ?? 0) >= t.noteCount) { delete marks[t.id]; continue; }
+    why.short++;
+    const live = t.notes.filter((n) => !!n && typeof n === 'object' && !n.removed_at);
+    const ids = live.filter((n) => n.id).map((n) => String(n.id)), uniq = [...new Set(ids)];
+    const newest = live.map((n) => isoFromMs(n.created_at)).filter((v): v is string => !!v).sort((a, b) => a.localeCompare(b)).at(-1) ?? null;
+    why.noId += live.length - ids.length;
+    why.dup += ids.length - uniq.length;
+    why.noTime += live.filter((n) => n.id && !isoFromMs(n.created_at)).length;
+    why.fewer += Math.max(0, t.noteCount - live.length);
+    for (let i = 0; i < uniq.length; i += 90) {
+      const chunk = uniq.slice(i, i + 90);
+      const r = await db.prepare(`SELECT COALESCE(SUM(pos_id<>?1),0) AS a, COALESCE(SUM(pos_id=?1 AND customer_id IS NOT ?2),0) AS b,
+        COALESCE(SUM(pos_id=?1 AND customer_id IS ?2 AND removed_at IS NOT NULL),0) AS c FROM customer_notes WHERE id IN (${chunk.map((_, k) => `?${k + 3}`).join(',')})`)
+        .bind(posId, t.id, ...chunk).first<{ a: number; b: number; c: number }>();
+      why.otherPos += Number(r?.a ?? 0); why.otherCustomer += Number(r?.b ?? 0); why.removed += Number(r?.c ?? 0);
+    }
+    if (!t.lastNoteAt || (newest !== null && newest >= t.lastNoteAt)) { marks[t.id] = settledMark(t.noteCount, t.lastNoteAt); why.kept++; }
+    else { delete marks[t.id]; why.late++; }
+  }
+  if (!Object.keys(marks).length) delete all[posId];
+  if (why.short) console.log(`notes pending ${posId}: ${why.short} khách hỏi đủ vẫn thiếu, ghi nhớ ${why.kept}, Pancake chưa trả tới ghi chú mới nhất ${why.late}; ghi chú đứng tên POS khác ${why.otherPos}, `
+    + `khách khác cùng POS ${why.otherCustomer}, web đang ghi đã xoá ${why.removed}, trùng mã ${why.dup}, không có mã ${why.noId}, không đọc được giờ tạo ${why.noTime}, Pancake trả ít hơn số đã báo ${why.fewer}`);
+}
+
 /** Chỉ bỏ mã sau khi đã ghi đủ ghi chú. Khách lấy chưa được (báo lỗi, chưa có mã, trả rỗng) về ĐẦU hàng chờ: mỗi lượt lấy từ cuối, nên khách này không chặn khách khác.
  *  Pancake nhận mã source_customer_id (trường customer_id của khách), không nhận mã id ta lưu ở cột customer_id:
  *  trước 03/12/2026 gọi bằng id nên luôn nhận 0 ghi chú mà vẫn bỏ khách khỏi hàng chờ. */
@@ -356,10 +398,11 @@ export async function drainPendingNotes(db: D1Database, shop: { id: string; shop
   const ids = (pending.customers[shop.id] ?? []).filter((id) => luc - (rongLuc.get(khoa(id)) ?? -Infinity) >= NOTES_EMPTY_REST_MS).slice(-NOTES_DRAIN_CAP).reverse();
   const veDau = (id: string) => { removePendingNotes(pending, shop.id, [id]); pending.customers[shop.id] = [id, ...(pending.customers[shop.id] ?? [])]; };
   let writes = 0, fetched = 0, consecutiveErrors = 0, empty = 0, noSource = 0;
+  const taken: Taken[] = [];
   if (!ids.length || Date.now() >= deadline || !canWrite(writes)) return { writes, fetched, empty, noSource };
   await ensureSourceCustomerId(db);
-  const rows = await db.prepare(`SELECT customer_id,phone,source_customer_id,note_count FROM pos_customers WHERE pos_id=? AND customer_id IN (${ids.map(() => '?').join(',')})`)
-    .bind(shop.id, ...ids).all<{ customer_id: string; phone: string | null; source_customer_id: string | null; note_count: number | null }>();
+  const rows = await db.prepare(`SELECT customer_id,phone,source_customer_id,note_count,last_note_at FROM pos_customers WHERE pos_id=? AND customer_id IN (${ids.map(() => '?').join(',')})`)
+    .bind(shop.id, ...ids).all<{ customer_id: string; phone: string | null; source_customer_id: string | null; note_count: number | null; last_note_at: string | null }>();
   const byId = new Map(rows.results.map((r) => [r.customer_id, r]));
   for (const id of ids) {
     const row = byId.get(id);
@@ -395,7 +438,10 @@ export async function drainPendingNotes(db: D1Database, shop: { id: string; shop
     removePendingNotes(pending, shop.id, [id]);
     rongLuc.delete(khoa(id)); hetQuy.delete(khoa(id));
     fetched++;
+    if (row) taken.push({ id, noteCount: Number(row.note_count ?? 0), lastNoteAt: row.last_note_at, notes });
   }
+  // Dấu chỉ để bớt lượt hỏi thừa: đếm lại lỗi thì lượt rút vẫn tính là xong, hôm sau các khách này được hỏi lại như trước.
+  await markSettled(db, shop.id, pending, taken).catch((error: unknown) => console.warn(`notes pending ${shop.id}: chưa ghi dấu được khách hỏi đủ vẫn thiếu`, error));
   if (empty) console.warn(`notes pending ${shop.id}: ${empty} khách có ghi chú trong danh sách nhưng load_customer_notes trả rỗng`);
   return { writes, fetched, empty, noSource };
 }

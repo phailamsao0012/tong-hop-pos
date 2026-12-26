@@ -441,7 +441,7 @@ void test('cron đọc hàng chờ một lần, rút sau recent, lưu một lầ
     saves = 0;
   const prepare = f.db.prepare.bind(f.db);
   f.db.prepare = ((sql: string) => {
-    if (sql === 'SELECT key,value FROM app_settings WHERE key IN (?,?)')
+    if (sql === 'SELECT key,value FROM app_settings WHERE key IN (?,?,?)')
       reads++;
     // Mốc "dữ liệu đổi" cho cache báo cáo (lib/ops/data-version.ts) không phải lượt lưu hàng chờ.
     if (sql.startsWith('INSERT INTO app_settings') && !sql.includes(`'${DATA_CHANGED_KEY}'`)) saves++;
@@ -530,5 +530,85 @@ void test('hết hạn trong lúc Pancake treo hoặc trả 429: không retry qu
     assert.equal(calls, 1, mode);
     assert.ok(Date.now() - start < 1500, mode);
     assert.deepEqual(queue.customers.p, ['pending']);
+  }
+});
+
+// Plan 2026-12-26-ghi-chu-thoi-hoi-lai: khách hỏi đủ rồi vẫn thiếu thì lượt dò mỗi sáng thôi xếp lại, tới khi khách có ghi chú mới.
+const SETTLED = 'notes_gap_settled_v1';
+const settledRow = (f: ReturnType<typeof emptyDb>) =>
+  f.raw.prepare('SELECT value FROM app_settings WHERE key=?').get(SETTLED) as { value: string } | undefined;
+
+void test('hỏi đủ vẫn thiếu vì ghi chú đứng tên POS khác: ghi dấu, hôm sau không xếp lại, có ghi chú mới thì xếp lại', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) });
+  const f = fixture(t), calls: string[] = [];
+  const logs = t.mock.method(console, 'log', () => {});
+  // Cùng một mã ghi chú (k-b) có ở khách x của POS khác và ở khách k của POS p: dòng đứng tên POS nạp trước.
+  await f.db.batch(customerStatements(f.db, 'other', { ...customer('x'), notes: [note('k', 'b')] }, at));
+  await f.db.batch(customerStatements(f.db, 'p', { ...customer('k'), notes: [note('k'), note('k', 'b')], assigned_user_id: 'staff-fake' }, at));
+  assert.equal(Number(f.raw.prepare("SELECT COUNT(*) AS n FROM customer_notes WHERE pos_id='p'").get()!.n), 1);
+  transport([], new Set(), calls);
+  const queue = await loadNotesPending(f.db);
+  assert.equal(await enqueueNotesGaps(f.db, queue, 'p'), 1);
+  assert.equal((await drainPendingNotes(f.db, shop, 'fake', queue)).fetched, 1);
+  assert.deepEqual(calls, ['k']);
+  const last = String(f.raw.prepare("SELECT last_note_at FROM pos_customers WHERE id='p:k'").get()!.last_note_at);
+  assert.deepEqual(queue.settled, { p: { k: `2|${last}` } });
+  const line = logs.mock.calls.map((c) => String(c.arguments[0])).find((m) => m.startsWith('notes pending p:')) ?? '';
+  assert.ok(line.includes('1 khách hỏi đủ vẫn thiếu, ghi nhớ 1,') && line.includes('đứng tên POS khác 1,') && line.includes('khách khác cùng POS 0,'), line);
+  assert.ok(!line.includes('k-b'), 'không in mã ghi chú');
+  // Lưu, đọc lại: hôm sau lượt dò thấy khách vẫn thiếu nhưng không xếp, không gọi Pancake nữa.
+  await saveNotesPending(f.db, queue);
+  const next = await loadNotesPending(f.db);
+  assert.deepEqual(next.settled, queue.settled);
+  calls.length = 0;
+  assert.equal(await enqueueNotesGaps(f.db, next, 'p', new Date('2026-10-28T03:00:00Z')), 0);
+  assert.deepEqual(next.customers.p ?? [], []);
+  assert.equal((await drainPendingNotes(f.db, shop, 'fake', next)).fetched, 0);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(next.settled, queue.settled, 'khách vẫn thiếu thì giữ dấu');
+  // Khách có ghi chú mới (số ghi chú hoặc lần ghi chú cuối đổi): dấu hết đúng, xếp lại như thường.
+  f.raw.exec("UPDATE pos_customers SET note_count=3, last_note_at='2026-10-28T09:00:00' WHERE id='p:k'");
+  assert.equal(await enqueueNotesGaps(f.db, next, 'p', new Date('2026-10-29T03:00:00Z')), 1);
+  assert.deepEqual(next.customers.p, ['k']);
+  // Lần này Pancake chưa trả tới ghi chú 09:00 (vẫn hai ghi chú cũ): không ghi dấu, bỏ dấu cũ, hôm sau hỏi lại.
+  assert.equal((await drainPendingNotes(f.db, shop, 'fake', next)).fetched, 1);
+  assert.equal(next.settled?.p, undefined);
+  assert.equal(await enqueueNotesGaps(f.db, next, 'p', new Date('2026-10-30T03:00:00Z')), 1);
+});
+
+void test('dấu hỏi đủ vẫn thiếu: khách đủ thì xoá dấu, dọn khách không còn thiếu, không dọn khi chạm giới hạn, giá trị hỏng coi như trống', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) });
+  const f = fixture(t);
+  t.mock.method(console, 'log', () => {});
+  transport([]);
+  // Chưa có dấu nào thì không ghi thêm dòng cài đặt.
+  const empty = await loadNotesPending(f.db);
+  assert.deepEqual(empty.settled, {});
+  await saveNotesPending(f.db, empty);
+  assert.equal(settledRow(f), undefined);
+  // 'du': Pancake báo 2, web mới có 1 dòng; rút xong đủ 2 dòng nên dấu cũ bị xoá. 'thieu': Pancake báo 3, trả 2, đã tới ghi chú mới nhất.
+  for (const id of ['du', 'thieu']) await f.db.batch(customerStatements(f.db, 'p', { ...customer(id), assigned_user_id: 'staff-fake' }, at));
+  f.raw.exec("UPDATE pos_customers SET note_count=2 WHERE id='p:du'; UPDATE pos_customers SET note_count=3 WHERE id='p:thieu'");
+  const queue = await loadNotesPending(f.db);
+  const dau: Record<string, Record<string, string>> = { p: { du: '9|cu', 'het-thieu': '1|cu' }, q: { khac: '1|cu' } };
+  queue.settled = dau;
+  assert.equal(await enqueueNotesGaps(f.db, queue, 'p'), 2);
+  // Lượt dò dọn dấu của khách không còn trong kết quả; POS khác không bị đụng.
+  assert.deepEqual(queue.settled, { p: { du: '9|cu' }, q: { khac: '1|cu' } });
+  assert.equal((await drainPendingNotes(f.db, shop, 'fake', queue)).fetched, 2);
+  const last = String(f.raw.prepare("SELECT last_note_at FROM pos_customers WHERE id='p:thieu'").get()!.last_note_at);
+  assert.deepEqual(queue.settled, { p: { thieu: `3|${last}` }, q: { khac: '1|cu' } });
+  await saveNotesPending(f.db, queue);
+  assert.deepEqual(JSON.parse(settledRow(f)!.value), queue.settled);
+  // Kết quả dò chạm giới hạn: chưa thấy hết khách thiếu nên chưa dọn dấu nào.
+  dau.p.la = '1|cu';
+  assert.equal(await enqueueNotesGaps(f.db, queue, 'p', new Date('2026-10-28T03:00:00Z'), 1), 0);
+  assert.equal(dau.p.la, '1|cu');
+  assert.equal(await enqueueNotesGaps(f.db, queue, 'p', new Date('2026-10-29T03:00:00Z')), 0);
+  assert.deepEqual(dau.p, { thieu: `3|${last}` });
+  // Giá trị hỏng: không làm hỏng hàng chờ, phần đọc được vẫn giữ.
+  for (const [raw, want] of [['[1,2]', {}], ['không phải JSON', {}], ['{"p":{"a":"1|x","b":5},"q":"sai","r":{}}', { p: { a: '1|x' } }]] as const) {
+    f.raw.prepare('UPDATE app_settings SET value=? WHERE key=?').run(raw, SETTLED);
+    assert.deepEqual((await loadNotesPending(f.db)).settled, want);
   }
 });
