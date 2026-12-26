@@ -190,3 +190,44 @@ Chia việc từ 0h58: Đầu não viết mã cả 6 nhánh trên máy chủ, t�
 | Không kịp | Nhánh nào không đạt lúc 4h30 thì để lại. Bản 28 vẫn ở TestFlight |
 
 Lùi lại: bản 29 chỉ là bản TestFlight mới; bản 28 vẫn dùng được. Không có thay đổi máy chủ nào để lùi.
+
+## 8. Kết quả đêm 27/12
+
+### Bản 29 gồm gì (nhánh `claude/ios-29-gop`, commit cuối `c1875c63`)
+
+Nền là bản 28 (`4258e215`) cộng bộ mã dùng chung `WowKit.swift`. Không thêm màn, không đổi số, không đổi máy chủ.
+
+| Phần | Có trong bản 29 |
+|---|---|
+| A, thẻ xanh | Số lớn chạy lên mỗi lần mở khoá; các khối Tổng quan vào theo tầng; số đổi thì lăn; đường nhỏ trên thẻ tự vẽ; một vệt sáng khi tải lại; nền lưới màu (iOS 18 trở lên) chuyển 6 giây rồi đứng |
+| D, biểu đồ | Đường hiện dần từ trái sang phải; cột biểu đồ Marketing mọc từ 0; thanh xếp hạng mọc trễ theo dòng; dòng trượt khi đổi thứ tự; rung một nhịp khi kéo ngón tay sang điểm mới |
+| E, chuyển tab | Số build 29; chuyển tab mờ dần và trồi 6 pt; rung nhẹ khi kéo tải lại xong |
+| Thêm ngoài nhánh | Dải số ghim dưới đầu trang ở Tổng quan, CSKH, Vận đơn (chạm để về đầu); số lớn chạy lên ở thẻ xanh CSKH và Vận đơn |
+
+Hai chỗ sửa ngoài phạm vi các nhánh, giá trị không đổi: `Chat/ChatRoom.swift` dòng 1217 ghi rõ `Double(...)` (Xcode 26.3 báo phép chia mơ hồ); `Tabs.swift` thêm `case "cskh"` cho cờ chụp ảnh của bản Debug.
+
+### Cắt lại, để bản sau
+
+- B (thẻ nở thành trang), phần còn lại của C (khối lắng khi cuộn), F (Dynamic Island cho tài khoản xem Tổng quan), tờ "Có gì mới" trong app.
+- Lý do: 1h25 tới 3h10 hết hạn mức 5 giờ vì chạy 6 trợ lý phụ cùng lúc; Mac quá tải, một lượt build Debug mất khoảng 60 phút. Bài học: không chạy nhiều trợ lý phụ song song; tự viết rồi biên dịch trên máy macOS của GitHub.
+
+### Đã kiểm
+
+- Soát cú pháp bằng tree-sitter so với `4258e215`: 0 nút lỗi mới ở mọi commit.
+- Biên dịch Release cho iPhone trên GitHub (macos-15-intel, Xcode 26.3): 0 lỗi.
+- Biên dịch Debug và chạy trong máy ảo iPhone 17 Pro Max (macos-15, Xcode 26.3) bằng số ảo, quay video từng tab. Hai bài tự kiểm chuỗi số và giải mã đạt đủ số ca như bản 28 (chạy trên `a8a5244b`).
+- Xem hình thì thấy hai lỗi:
+  1. Trang Tổng quan trống gần 4 giây lúc mới mở: các khối ẩn hẳn để chờ hiệu ứng vào, máy ảo bận nên hiệu ứng chưa chạy. Đã sửa: lúc chờ, khối mờ còn 30% chứ không vô hình. Lượt chạy lại: khung trang hiện ngay sau màn logo, không còn lúc trống.
+  2. Tab MKT làm app thoát lúc số về, chỉ trên máy thử. Nhật ký lỗi chỉ vào `async let` trong `MarketingView.load()` (mã có từ bản 28) cùng bộ chạy Swift của Xcode 26.3: "freed pointer was not the last allocation". Bản đối chứng dùng nguyên trang Marketing của bản 28 cũng thoát đúng dòng đó trên máy thử, nên lỗi không do bản 29. Nhánh app không đổi đoạn này; máy thử vá riêng thành tải lần lượt để chạy được trang Marketing.
+
+### Chưa kiểm được
+
+- Chạy trên iPhone thật. Mac của anh quá tải cả đêm nên chưa build, chưa chạy bản nào.
+- Lượt mở khoá bằng Face ID: bản số ảo bỏ qua màn khoá, nên "khối vào theo tầng sau khi mở khoá" mới thấy ở lượt dựng trang lần đầu.
+
+### Việc còn lại
+
+- Mac archive Release commit cuối, Tổ iOS đăng thẻ TestFlight, anh bấm mới tải lên.
+- Tổ iOS xác nhận trên Mac (Xcode mới hơn máy thử) tab MKT không thoát. Nếu Mac cũng gặp thì đổi `async let` ở `MarketingView.load()` thành tải lần lượt trong app.
+- Xoá các nhánh thử `claude/ios-29-ci*` và `claude/ios-29-kq*`.
+- Hỏi anh sau, mỗi ý kèm hình xem được: thẻ nở thành trang, khối lắng khi cuộn, tờ "Có gì mới", Dynamic Island, widget, bật Liquid Glass cả app, lưu số lần trước để mở ra có số ngay.
