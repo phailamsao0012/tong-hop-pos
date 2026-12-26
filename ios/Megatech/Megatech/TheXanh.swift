@@ -334,7 +334,8 @@ struct TheXanhDuong: View {
     var body: some View {
         let all = nay + qua
         if nay.count >= 2, let hi = all.max(), hi > 0 {
-            TheXanhDuongVe(nay: nay, qua: qua, hi: hi, tien: reduce ? 1 : tien)
+            // Đêm 27/12: tạm vẽ đủ ngay như bản 28. Nét tự chạy để bản sau, khi đã soát trên máy thật.
+            TheXanhDuongVe(nay: nay, qua: qua, hi: hi, tien: 1)
                 .accessibilityHidden(true)
                 .onAppear {
                     guard tien < 1 else { return }
