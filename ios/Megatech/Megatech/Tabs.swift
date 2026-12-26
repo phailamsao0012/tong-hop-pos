@@ -364,6 +364,7 @@ struct RootTabs: View {
             try? await Task.sleep(for: .milliseconds(1200))
             switch m {
             case "sale": nav.main = .sale
+            case "cskh": nav.main = .cskh
             case "mkt": nav.main = .mkt
             case "van-don": nav.main = .ops
             case "tin-nhan": nav.main = .chat
