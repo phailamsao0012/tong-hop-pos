@@ -708,6 +708,16 @@ enum DecodeSelfTest {
             r.check("V_QR_SDT", !VoucherMa.laQrVoucher("0901234567") && !VoucherMa.laQrVoucher("+84901234567"))
             r.check("V_QR_LINK", VoucherMa.tuQR("https://vi-du.vn/v?ma=AO-QT-TOT001") == nil && VoucherMa.tuQR("AO-QT/TOT001") == nil && VoucherMa.tuQR("AO:QT-TOT001") == nil)
             r.check("V_QR_KY_TU_LA", !VoucherMa.laQrVoucher("TOT-01") && !VoucherMa.laQrVoucher("TÔT001") && !VoucherMa.laQrVoucher("AO-QT-TOT 01"))
+            // Bản 28: camera đọc cả khung hình; nhiều tờ cạnh nhau thì nhận tờ ở giữa, tờ ngoài vùng giữa chỉ nhắc đưa vào.
+            func m(_ c: String, _ x: CGFloat, _ y: CGFloat) -> VoucherNgam.Ma { .init(chu: c, x: x, y: y) }
+            r.check("V28_GIUA", VoucherNgam.xet([m("AO-QT-TOT001", 0.5, 0.5)]) == .voucher("AO-QT-TOT001"))
+            r.check("V28_GAN_TAM", VoucherNgam.xet([m("AO-QT-TOT001", 0.7, 0.6), m("AO-QT-CHU004", 0.45, 0.52)]) == .voucher("AO-QT-CHU004"))
+            r.check("V28_MEP_VUNG", VoucherNgam.xet([m("AO-QT-TOT001", 0.8, 0.2)]) == .voucher("AO-QT-TOT001") && VoucherNgam.xet([m("AO-QT-TOT001", 0.85, 0.5)]) == .ngoai)
+            r.check("V28_NGOAI", VoucherNgam.xet([m("AO-QT-TOT001", 0.95, 0.5)]) == .ngoai && VoucherNgam.xet([m("AO-QT-TOT001", 0.5, -0.2)]) == .ngoai)
+            r.check("V28_LA_GIUA", VoucherNgam.xet([m("https://vi-du.vn", 0.5, 0.5)]) == .la("https://vi-du.vn"))
+            r.check("V28_LA_NGOAI_BO", VoucherNgam.xet([m("https://vi-du.vn", 0.95, 0.5)]) == .khong && VoucherNgam.xet([]) == .khong)
+            r.check("V28_UU_TIEN_VOUCHER", VoucherNgam.xet([m("https://vi-du.vn", 0.5, 0.5), m("AO-QT-TOT001", 0.6, 0.6)]) == .voucher("AO-QT-TOT001"))
+            r.check("V28_VOUCHER_NGOAI_LA_GIUA", VoucherNgam.xet([m("https://vi-du.vn", 0.5, 0.5), m("AO-QT-TOT001", 0.95, 0.5)]) == .ngoai)
             // Ô gõ tay như mucGo (web): đủ 6 ký tự cuối hoặc đủ số điện thoại; có dấu từ 3 ký tự thì vẫn hỏi để máy chủ nhắc.
             r.check("V_GO_DU", VoucherMa.mucGo("tot001") == 2 && VoucherMa.mucGo("AO-QT-TOT001") == 2 && VoucherMa.mucGo("0901 234 567") == 2)
             r.check("V_GO_CHUA_DU", VoucherMa.mucGo("TOT01") == 0 && VoucherMa.mucGo("09012") == 0 && VoucherMa.mucGo("") == 0)

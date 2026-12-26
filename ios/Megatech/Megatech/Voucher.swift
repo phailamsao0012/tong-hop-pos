@@ -157,6 +157,26 @@ enum VoucherDieuKhien {
     static func quetLaiDuoc(dangGhi: Bool) -> Bool { !dangGhi }
 }
 
+/// Bản 28: camera đọc cả khung hình, phần này quyết định nhận mã nào. Thử được không cần camera.
+enum VoucherNgam {
+    /// Một QR camera thấy: chữ và tâm ô QR theo tỉ lệ của khung xem (0…1, gốc ở góc trên trái; ngoài khung thì nhỏ hơn 0 hoặc lớn hơn 1).
+    struct Ma: Equatable { let chu: String; let x: CGFloat; let y: CGFloat }
+    /// Không thấy gì / thấy voucher nhưng nằm ngoài vùng giữa / QR của thứ khác nằm ở giữa / voucher nằm ở giữa.
+    enum Thay: Equatable { case khong, ngoai, la(String), voucher(String) }
+    /// Nửa cạnh của vùng nhận quanh tâm khung xem. 0,32 = ô QR phải nằm trong 64% giữa khung, đúng chỗ bốn góc khung ngắm.
+    static let vung: CGFloat = 0.32
+    static func trong(_ m: Ma) -> Bool { abs(m.x - 0.5) <= vung && abs(m.y - 0.5) <= vung }
+    private static func xa(_ m: Ma) -> CGFloat { hypot(m.x - 0.5, m.y - 0.5) }
+    /// Nhiều tờ nằm cạnh nhau: chỉ nhận tờ có ô QR trong vùng giữa, gần tâm nhất. Voucher nằm ngoài vùng giữa thì nhắc đưa vào, không nhận.
+    static func xet(_ ds: [Ma]) -> Thay {
+        let voucher = ds.filter { VoucherMa.tuQR($0.chu) != nil }
+        if let m = voucher.filter(trong).min(by: { xa($0) < xa($1) }) { return .voucher(m.chu) }
+        if !voucher.isEmpty { return .ngoai }
+        if let m = ds.filter(trong).min(by: { xa($0) < xa($1) }) { return .la(m.chu) }
+        return .khong
+    }
+}
+
 /// Khoá lượt: mỗi lần kiểm hay quét tờ khác là một lượt mới; câu trả lời về muộn của lượt cũ bị bỏ, không hiện đè lên tờ sau.
 struct VoucherLuot {
     private(set) var so = 0
@@ -223,6 +243,8 @@ struct VoucherView: View {
     @State private var rung = 0
     /// QR vừa thấy không phải voucher: nhắc trong khung, vẫn quét tiếp.
     @State private var lac = false
+    /// Bản 28: camera thấy ô QR của voucher nhưng nằm ngoài vùng giữa khung.
+    @State private var ngoai = false
     @State private var lanLac = 0
     @State private var hoiGo = false
     @State private var dangGo = false
@@ -282,18 +304,13 @@ struct VoucherView: View {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.55))
                 switch camera {
                 case .duoc where dangQuet:
-                    VoucherCameraView { s in daQuet(s) }
+                    VoucherCameraView(found: { s in daQuet(s) }, ngoai: { ngoai = $0 })
                         .clipShape(.rect(cornerRadius: 20, style: .continuous))
-                    KhungNgam().stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round)).padding(28).accessibilityHidden(true)
-                    VStack {
-                        Spacer()
-                        Text(lac ? "QR này không phải voucher" : "Lật mặt sau của tờ, đưa ô QR vào khung")
-                            .coChu(13.5, .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(lac ? Palette.mtWarningInk.opacity(0.85) : Color.black.opacity(0.45), in: Capsule())
-                            .padding(.bottom, 10).padding(.horizontal, 8)
-                            .accessibilityAddTraits(.updatesFrequently)
-                    }
+                    // Bốn góc khung ngắm nằm đúng mép vùng nhận mã (VoucherNgam.vung).
+                    GeometryReader { g in
+                        KhungNgam().stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .padding(min(g.size.width, g.size.height) * (0.5 - VoucherNgam.vung))
+                    }.accessibilityHidden(true)
                 case .duoc:
                     HStack(spacing: 8) {
                         Ico("pause.circle.fill", size: 22).foregroundStyle(.white.opacity(0.9))
@@ -323,6 +340,15 @@ struct VoucherView: View {
             .aspectRatio(camera == .duoc && !dangQuet ? 4 : 1, contentMode: .fit)
             .frame(maxWidth: 360)
             .frame(maxWidth: .infinity)
+            // Bản 28: câu nhắc nằm dưới khung hình, không đè lên hình camera. Câu đổi theo thứ camera đang thấy.
+            if camera == .duoc && dangQuet {
+                Text(lac ? "QR này không phải voucher" : ngoai ? "Thấy ô QR rồi, đưa vào giữa khung" : "Lật mặt sau của tờ, đưa ô QR vào giữa khung, cách máy chừng một gang tay")
+                    .coChu(13.5, .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(lac ? Palette.mtWarningInk.opacity(0.85) : Color.black.opacity(ngoai ? 0.45 : 0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
         }
         .theXanh()
     }
@@ -569,7 +595,7 @@ struct VoucherView: View {
         guard VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo) else { return }
         _ = luot.moi()
         dangHoi = false; hong = nil; loiGo = nil
-        ketQua = nil; phat = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false
+        ketQua = nil; phat = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false; ngoai = false
         dangQuet = true
     }
 
@@ -611,13 +637,21 @@ private struct KhungNgam: Shape {
 }
 
 /// Camera quét QR: chỉ nhận loại qr, zoom 2x (QR in chừng 13 mm), lấy nét gần; quét trúng thì dừng camera.
+/// Bản 28: KHÔNG đặt rectOfInterest. Bản 24–27 đặt nó trong viewDidLayoutSubviews, lúc camera chưa chạy: phép đổi toạ độ
+/// khi đó chưa biết khổ hình nên vùng đọc sai, máy thật không đọc được mã nào. Giờ camera đọc cả khung hình,
+/// VoucherNgam.xet chọn mã theo vị trí ô QR trên màn (đổi toạ độ lúc đã có hình nên luôn đúng).
 struct VoucherCameraView: UIViewControllerRepresentable {
     let found: (String) -> Bool
-    func makeUIViewController(context: Context) -> VC { let vc = VC(); vc.found = found; return vc }
-    func updateUIViewController(_ vc: VC, context: Context) { vc.found = found }
+    /// true = đang thấy ô QR của voucher nhưng nằm ngoài vùng giữa khung.
+    var ngoai: (Bool) -> Void = { _ in }
+    func makeUIViewController(context: Context) -> VC { let vc = VC(); vc.found = found; vc.ngoai = ngoai; return vc }
+    func updateUIViewController(_ vc: VC, context: Context) { vc.found = found; vc.ngoai = ngoai }
 
     final class VC: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
         var found: (String) -> Bool = { _ in false }
+        var ngoai: (Bool) -> Void = { _ in }
+        private var dangNgoai = false
+        private var henNgoai: DispatchWorkItem?
         private var daBo = ""
         private let session = AVCaptureSession()
         private var preview: AVCaptureVideoPreviewLayer?
@@ -640,7 +674,12 @@ struct VoucherCameraView: UIViewControllerRepresentable {
             let p = AVCaptureVideoPreviewLayer(session: session); p.videoGravity = .resizeAspectFill
             view.layer.addSublayer(p); preview = p
             let s = session
-            DispatchQueue.global(qos: .userInitiated).async { s.startRunning() }
+            DispatchQueue.global(qos: .userInitiated).async {
+                s.startRunning()
+                // Đặt lại zoom và lấy nét sau khi camera đã chạy: lúc camera chọn khổ hình, zoom có thể quay về 1x
+                // (máy nhiều camera thì 1x là góc siêu rộng, ô QR 13 mm nhỏ quá không đọc được).
+                Self.chinh(dev)
+            }
         }
 
         /// Zoom 2x so với camera thường (máy nhiều camera thì 1x của nó là camera góc rộng), lấy nét gần, nét liên tục.
@@ -661,21 +700,42 @@ struct VoucherCameraView: UIViewControllerRepresentable {
         override func viewDidLayoutSubviews() {
             super.viewDidLayoutSubviews()
             preview?.frame = view.bounds
-            // Chỉ đọc mã trong khung ngắm (lề 28 pt mỗi bên).
-            if let p = preview, view.bounds.width > 60 {
-                out.rectOfInterest = p.metadataOutputRectConverted(fromLayerRect: view.bounds.insetBy(dx: 28, dy: 28))
-            }
         }
-        override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); dung() }
+        override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); henNgoai?.cancel(); dung() }
+        /// Báo màn hình khi đổi trạng thái. Tờ ra khỏi khung hình thì camera không gọi lại nữa, nên câu nhắc tự tắt sau 1,5 giây.
+        private func baoNgoai(_ co: Bool) {
+            henNgoai?.cancel(); henNgoai = nil
+            if co != dangNgoai { dangNgoai = co; ngoai(co) }
+            guard co else { return }
+            let w = DispatchWorkItem { [weak self] in self?.baoNgoai(false) }
+            henNgoai = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
+        }
         private func dung() { let s = session; DispatchQueue.global().async { s.stopRunning() } }
 
         func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objs: [AVMetadataObject], from connection: AVCaptureConnection) {
             guard !xong else { return }
+            let b = view.bounds
+            var ds: [VoucherNgam.Ma] = []
             for o in objs {
                 guard let r = o as? AVMetadataMachineReadableCodeObject, r.type == .qr, let v = r.stringValue else { continue }
+                // Tâm ô QR trên màn. Không đổi được toạ độ thì coi như ở giữa khung: thà nhận còn hơn không quét được.
+                if b.width > 1, b.height > 1, let t = preview?.transformedMetadataObject(for: r) {
+                    ds.append(.init(chu: v, x: t.bounds.midX / b.width, y: t.bounds.midY / b.height))
+                } else {
+                    ds.append(.init(chu: v, x: 0.5, y: 0.5))
+                }
+            }
+            switch VoucherNgam.xet(ds) {
+            case .voucher(let v):
+                baoNgoai(false)
+                if found(v) { xong = true; dung() }
+            case .la(let v):
+                baoNgoai(false)
                 // QR không phải voucher: báo một lần cho tới khi thấy QR khác, camera vẫn chạy.
-                if VoucherMa.tuQR(v) == nil { if v != daBo { daBo = v; _ = found(v) }; continue }
-                if found(v) { xong = true; dung(); return }
+                if v != daBo { daBo = v; _ = found(v) }
+            case .ngoai: baoNgoai(true)
+            case .khong: baoNgoai(false)
             }
         }
     }
