@@ -19,8 +19,6 @@ import { mktClosedSql } from '@/lib/reports/mkt-closed';
 import { hamChe } from '@/lib/voucher/bang';
 
 /** Đã xác nhận lần đầu, kể cả sau đó hủy / hoàn (chỉ trừ mới / chờ / xoá). */
-/** Đơn được kho hoặc vận đơn bấm sang Đã xác nhận: biết rõ người bấm và khác người bán (cùng nghĩa "Đã XN kho" của trang Sale, product-groups-report.ts). */
-export const WH_CONFIRMED_BY = "(NULLIF(o.first_confirmed_by,'') IS NOT NULL AND o.first_confirmed_by<>o.seller_id)";
 export const EVER_CONFIRMED = "(o.first_confirmed_at IS NOT NULL AND o.status_code NOT IN (0,17,7))";
 
 const BASES = ['created', 'confirmed'] as const;
@@ -182,7 +180,6 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND ${PACKED_SQL('o')} AND ${AFTER_PACK_RETURNED_SQL('o')} THEN 1 ELSE 0 END),0) AS xp_returned`,
     // Tách New (người bán Sale) / CSKH (anh Vũ 14/11/2026, ý sếp: số đơn không gộp). Các tỉ lệ ở bảng xếp hạng chỉ tính đơn New.
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${saleSellers} THEN 1 ELSE 0 END),0) AS xp_confirmed_new`,
-    `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${saleSellers} AND ${WH_CONFIRMED_BY} THEN 1 ELSE 0 END),0) AS xp_wh_confirmed_new`,
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${cskhSellers} THEN 1 ELSE 0 END),0) AS xp_confirmed_cskh`,
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${saleSellers} AND ${PACKED_SQL('o')} THEN 1 ELSE 0 END),0) AS xp_packed_new`,
     // Tỉ lệ hủy MKT (anh Vũ 24/11/2026: "hủy trên tổng cả chốt cả hủy"): mọi đơn New đã chốt rồi hủy mà chưa từng giao ĐVVC ÷ Đơn New.
@@ -241,7 +238,9 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
       stageMetrics, atConfirmed: stageMetrics.confirmed.orders, atPacked: stageMetrics.packed.orders, atShipped: stageMetrics.shipped.orders, atDelivered: stageMetrics.delivered.orders,
       everConfirmed: num(row?.xp_confirmed), everPacked: num(row?.xp_packed),
       packedCancelled: num(row?.xp_cancelled), packedReturned: num(row?.xp_returned),
-      newConfirmed: num(row?.xp_confirmed_new), newWhConfirmed: num(row?.xp_wh_confirmed_new), cskhConfirmed: num(row?.xp_confirmed_cskh), newPacked: num(row?.xp_packed_new),
+      newConfirmed: num(row?.xp_confirmed_new),
+      // Kho xác nhận = kho đã nhận đóng hàng. Trên POS, bước Đã xác nhận do Sale tự bấm; kho chỉ bấm từ Đang đóng hàng (đo 26/12/2026).
+      newWhConfirmed: num(row?.xp_packed_new), cskhConfirmed: num(row?.xp_confirmed_cskh), newPacked: num(row?.xp_packed_new),
       newCancelled: num(row?.xp_cancelled_new), newReturned: num(row?.xp_returned_new),
       newCancelledNet: num(row?.xp_cancelled_net_new), newReturnedNet: num(row?.xp_returned_net_new),
       shipNet: num(row?.xp_ship_net_new), shipAfterRefund: num(row?.xp_ship_net_new) - num(row?.xp_ship_refund_new),

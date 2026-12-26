@@ -10,7 +10,7 @@ import { POS } from '@/lib/shared/report-model';
 import { rawJsonJoin } from '@/lib/pancake/raw-json';
 import { saleItemPredicate, stageSql, STAGES, type MarketingStage } from '@/lib/reports/marketing-report';
 import { RAW_SOURCE } from '@/lib/reports/mkt-source';
-import { EVER_CONFIRMED, WH_CONFIRMED_BY, mktScope } from '@/lib/reports/marketing-overview';
+import { EVER_CONFIRMED, mktScope } from '@/lib/reports/marketing-overview';
 
 export const CELL_LIMIT = 2000;
 /** Ô bấm được. Số đơn: new, xnKho, di, nhan. Tiền: dt, dtNhan, cskh, huy, hoan. Số điện thoại: ve, chua. */
@@ -48,7 +48,7 @@ export async function mktCellOrders(p: URLSearchParams, posIds: string[], start:
   const cohort = { where: sc.cohortWhere, binds: sc.cohortBinds };
   const conds: Record<Exclude<MktCell, 've' | 'chua'>, [typeof rank, string]> = {
     new: [rank, `${EVER_CONFIRMED} AND ${sale}`],
-    xnKho: [rank, `${EVER_CONFIRMED} AND ${sale} AND ${WH_CONFIRMED_BY}`],
+    xnKho: [rank, `${EVER_CONFIRMED} AND ${sale} AND ${src.packed('o')}`],
     dt: [rank, `(${stageSql(S, 'o', src.packed)}) AND ${sale}`],
     dtNhan: [rank, `(${stageSql(S, 'o', src.packed)}) AND ${sale} AND o.status_code IN (3,16)`],
     cskh: [rank, `(${stageSql(S, 'o', src.packed)}) AND ${cskh}`],

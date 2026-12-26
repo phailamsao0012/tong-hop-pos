@@ -12,7 +12,7 @@ export const COL_GROUPS: { value: ColGroup; label: string }[] = [
 /** Số một dòng bảng xếp hạng (marketer, team, tổng) dùng cho khung. Tên trường như lib/reports/marketing-overview.ts. */
 export type RankNums = {
   createdOrders: number; createdNewPhones: number; createdNewClosedPhones?: number;
-  /** Đơn New được kho / vận đơn xác nhận (sếp cần, 25/12/2026); số lưu cũ chưa có thì undefined. */ newWhConfirmed?: number;
+  /** Đơn New kho đã nhận đóng hàng trở đi (sếp cần, 25/12/2026); số lưu cũ chưa có thì undefined. */ newWhConfirmed?: number;
   newConfirmed: number; newNet: number; newAfterRefund: number; newOrders: number;
   newPacked: number; newCancelled: number; newReturned: number; shipNet: number; shipAfterRefund: number;
   /** Tiền đơn hủy / hoàn New: số lớn của ô Hủy / Hoàn (25/11/2026). */ newCancelledNet?: number; newReturnedNet?: number;
@@ -52,15 +52,15 @@ export function whConfirmedDetail(x: RankNums, ctx: Ctx): NumDetailSpec | null {
   return {
     title: 'Kho xác nhận trên Số về', scope: `${ctx.name} · ${ctx.scope}`, op: 'div',
     parts: [
-      { label: 'Đơn New kho đã xác nhận', value: x.newWhConfirmed, kind: 'count' },
+      { label: 'Đơn New kho đã nhận đóng', value: x.newWhConfirmed, kind: 'count' },
       { label: 'Số về (SĐT chia Sale)', value: x.createdNewPhones, kind: 'count' },
       { label: 'Kho XN / Số về', value: whRate(x), kind: 'pct', strong: true },
     ],
     extra: [
       { label: 'Đơn New', value: x.newConfirmed, kind: 'count' },
-      { label: 'Đơn New Sale tự xác nhận hoặc chưa rõ ai', value: Math.max(0, x.newConfirmed - x.newWhConfirmed), kind: 'count', tone: x.newConfirmed > x.newWhConfirmed ? 'warn' : undefined },
+      { label: 'Đơn New kho chưa nhận đóng', value: Math.max(0, x.newConfirmed - x.newWhConfirmed), kind: 'count', tone: x.newConfirmed > x.newWhConfirmed ? 'warn' : undefined },
     ],
-    how: 'Kho đã xác nhận = đơn New do kho hoặc vận đơn bấm sang Đã xác nhận (người bấm khác người bán), kể cả hủy / hoàn sau đó. Tối đa 100%.',
+    how: 'Kho đã xác nhận = đơn New đã sang Đang đóng hàng trở đi, kể cả hủy / hoàn sau đó. Tối đa 100%.',
   };
 }
 

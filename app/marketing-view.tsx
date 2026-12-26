@@ -297,7 +297,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <SortTh k="newPhones" label="Số về" hint="SĐT khác nhau trên đơn tạo trong kỳ đã chia cho Sale, là mẫu số của TL chốt. Rê chuột: trong đó đã chốt, chưa chốt, đơn tạo." sort={sort} />
     <SortTh k="atConfirmed" label="Đơn New" hint="Đơn chốt do người bán Sale (New): xác nhận lần đầu trong kỳ, kể cả sau đó hủy / hoàn (đã chốt là chốt); trừ đơn xoá." sort={sort} />
     <SortTh k="rate" label="TL chốt" hint="Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (đơn chốt trong kỳ có thể gồm đơn tạo từ kỳ trước). Dưới 40% tô đỏ." sort={sort} />
-    <SortTh k="whRate" label="Kho XN / Số về" hint="Đơn New được kho hoặc vận đơn bấm sang Đã xác nhận (người bấm khác người bán, kể cả hủy / hoàn sau đó) ÷ Số về, tối đa 100%. Đơn Sale tự xác nhận hoặc chưa rõ ai bấm không tính. Dòng nhỏ: số đơn. Bấm để xem từng đơn." sort={sort} />
+    <SortTh k="whRate" label="Kho XN / Số về" hint="Đơn New kho đã nhận (sang Đang đóng hàng trở đi, kể cả hủy / hoàn sau đó) ÷ Số về, tối đa 100%. Đơn Sale mới chốt mà kho chưa nhận đóng thì chưa tính. Dòng nhỏ: số đơn. Bấm để xem từng đơn." sort={sort} />
     <SortTh k="newNet" label="DT chốt" hint="Tiền mọi đơn New đã chốt trong kỳ, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt). Dòng nhỏ: sau hoàn hủy. Rê chuột: tiền hoàn hủy, DT / SĐT, AOV." sort={sort} />
     <SortTh k="newReceivedNet" label="DT New đã nhận" hint="Tiền các đơn New đã chốt mà khách đã nhận hàng / đã trả tiền (trạng thái Đã nhận, Đã thu tiền). Luôn ≤ DT chốt. Dòng nhỏ: % của DT chốt, số đơn." sort={sort} />
     {/* Đơn CSKH + DT CSKH gộp một cột hai dòng (01/12/2026) để thêm cột DT New đã nhận mà bảng không rộng hơn. Sắp theo số đơn CSKH: ô chọn sắp xếp. */}

@@ -105,5 +105,5 @@ void test('Kho XN / Số về: đơn kho xác nhận ÷ Số về, tối đa 100
   assert.equal(g.whConfirmedDetail(row, ctx), null);
   const d = g.whConfirmedDetail({ ...row, newWhConfirmed: 30 }, ctx)!;
   assert.deepEqual(d.parts.map((p) => p.value), [30, 118, 30 / 118 * 100]);
-  assert.equal(d.extra![1].value, 17, 'Đơn New còn lại không phải kho bấm');
+  assert.equal(d.extra![1].value, 17, 'Đơn New kho chưa nhận đóng');
 });

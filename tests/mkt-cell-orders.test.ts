@@ -42,7 +42,10 @@ void test('Bấm ô Xếp hạng marketer: dòng cộng khớp đúng số trên
     let nonZero = 0;
     // Đã XN kho: có số thật để kiểm, không vượt Đơn New, đếm lại thẳng từ đơn gốc.
     assert.ok(total.newWhConfirmed as number > 0, 'dữ liệu ảo có đơn kho xác nhận');
-    for (const [name, l] of lines) assert.ok((l.newWhConfirmed as number) <= (l.newConfirmed as number), name);
+    for (const [name, l] of lines) {
+      assert.ok((l.newWhConfirmed as number) <= (l.newConfirmed as number), name);
+      assert.equal(l.newWhConfirmed, l.newPacked, `${name}: kho xác nhận = kho đã nhận đóng hàng`);
+    }
     for (const [row, line] of lines) for (const cell of MKT_CELLS) for (const stage of ['dt', 'dtNhan', 'cskh'].includes(cell) ? RANK_STAGES : ['confirmed'] as const) {
       const q = new URLSearchParams(params); q.set('cell', cell); q.set('row', row); q.set('cellStage', stage);
       const res = await DON(new Request(`http://local/api/reports/marketing/don?${q}`));
