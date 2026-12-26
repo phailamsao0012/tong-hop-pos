@@ -4,8 +4,10 @@
 // tính kỳ này 2 lần, trang Theo team 3 lần). Ở đây gộp theo đúng tham số của phần tính:
 //  - cùng khoá đang tính thì chờ chung một kết quả (tách theo loại luồng, để lượt của người xem không chờ một việc nền);
 //  - request được worker gắn phiên bản dữ liệu (chuỗi đang làm khoá bản lưu báo cáo) thì kết quả được giữ theo phiên bản đó, tối đa
-//    PERIOD_KEEP_MS; không có phiên bản (gọi thẳng hàm, cron, test) thì không giữ lại gì;
-//  - người vừa ghi gì đó (worker.ts, cookie thp_w) thì tự tính hẳn, không dùng chung với ai.
+//    PERIOD_KEEP_MS; không có phiên bản (gọi thẳng hàm, cron, test) thì không giữ lại gì.
+// Người vừa ghi gì đó (worker.ts, cookie thp_w) vẫn đi qua đây: worker đọc lại phiên bản dữ liệu cho lượt đó, mà lượt đang tính và số
+// đang giữ đều khoá theo đúng phiên bản, nên thứ dùng chung chỉ có thể được tính sau khi phiên bản đó đã có, tức sau lượt ghi.
+// (Lượt mở trang nào cũng mang dấu "vừa ghi" vì trang ghi sổ lượt xem lúc mở; loại các lượt đó ra thì phần tính chung mất tác dụng.)
 // Mỗi nơi gọi nhận một bản sao riêng: các bước sau còn ghi thêm vào kết quả (mẫu số tỷ lệ chốt, tỷ lệ theo cài đặt, che số theo vai trò).
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { backgroundTimeoutMs, isHeavyQuery } from '@/lib/shared/heavy-query';
@@ -29,19 +31,13 @@ const storeOf = (db: D1Database) => {
 
 /** Chạy run với phiên bản dữ liệu của request; chuỗi rỗng thì chạy thường (không giữ kết quả). */
 export const withPeriodVersion = <T>(version: string, run: () => T): T => (version ? state.version.run(version, run) : run());
-// Dấu "không dùng chung": không trùng được với chuỗi phiên bản nào (chuỗi phiên bản không có ký tự điều khiển).
-const ALONE = '\u0000mot-minh';
-/** Chạy run mà mọi kỳ bên trong đều tự tính, không chờ chung và không dùng số đang giữ: cho người vừa ghi gì đó, lượt đọc ngay sau
- *  phải thấy đúng thứ mình vừa ghi (một lượt đang tính dở có thể đã đọc dữ liệu từ trước lúc ghi). */
-export const withoutPeriodShare = <T>(run: () => T): T => state.version.run(ALONE, run);
 
 const lane = () => (isHeavyQuery() ? 'n' : backgroundTimeoutMs() !== undefined ? 'b' : 't');
 
 /** Kết quả của compute cho khoá này; `key` phải gồm mọi thứ làm số khác đi (tham số và phạm vi người xem). */
 export async function sharedPeriod<T>(db: D1Database, key: string, compute: () => Promise<T>): Promise<T> {
-  const version = state.version.getStore() ?? '';
-  if (version === ALONE) return compute();
   const { flights, kept } = storeOf(db);
+  const version = state.version.getStore() ?? '';
   const keepKey = `${version}|${key}`;
   // Mục hết hạn thì bỏ ngay ở lượt gọi kế tiếp bất kỳ, không đợi bị đẩy ra: lúc vắng người không giữ số của giờ trước trong RAM.
   // Mục được thêm theo thứ tự thời gian nên chỉ cần xét từ đầu tới mục còn hạn đầu tiên.

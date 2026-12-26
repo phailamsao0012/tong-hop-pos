@@ -10,7 +10,7 @@ import { POS } from '../lib/shared/report-model';
 import { addDays } from '../lib/shared/report-time';
 import { backgroundQuery, heavyQuery } from '../lib/shared/heavy-query';
 import { withSegLens } from '../lib/shared/seg-lens';
-import { PERIOD_KEEP_MAX, PERIOD_KEEP_MS, periodShareSize, sharedPeriod, withPeriodVersion, withoutPeriodShare } from '../lib/reports/period-share';
+import { PERIOD_KEEP_MAX, PERIOD_KEEP_MS, periodShareSize, sharedPeriod, withPeriodVersion } from '../lib/reports/period-share';
 
 const NOW = Date.parse('2026-11-05T05:00:00Z'); // 12:00 giờ Việt Nam
 const TODAY = '2026-11-05';
@@ -91,15 +91,15 @@ void test('sharedPeriod: tách theo loại luồng; lượt lỗi không đượ
   assert.deepEqual(periodShareSize(db), { flights: 0, kept: 0 }, 'lượt lỗi không để lại gì');
   await assert.rejects(lay(), /hỏng/);
   assert.equal(m, 2, 'lượt sau tính lại');
-  // Người vừa ghi: tự tính hẳn, không chờ chung lượt đang tính dở, không dùng và không để lại số giữ.
+  // Lượt đang tính và số đang giữ đều khoá theo đúng phiên bản dữ liệu: lượt mang phiên bản mới (người vừa ghi đọc lại phiên bản)
+  // không chờ chung lượt đang tính dở của phiên bản cũ và không dùng số giữ của phiên bản cũ.
   let k = 0;
   const cham = async () => { const luot = ++k; await nghi(5); return { k: luot }; };
-  await withPeriodVersion('v', () => sharedPeriod(db, 'ghi', cham));
-  const dangTinh = sharedPeriod(db, 'ghi', cham);
-  const [mot, hai] = await Promise.all([withoutPeriodShare(() => sharedPeriod(db, 'ghi', cham)), withoutPeriodShare(() => sharedPeriod(db, 'ghi', cham)), dangTinh]);
-  assert.equal(k, 4, 'một lượt giữ, một lượt đang tính dở, hai lượt của người vừa ghi đều tự tính');
-  assert.notEqual(mot.k, hai.k);
-  assert.equal(periodShareSize(db).kept, 1, 'chỉ có số của lượt có phiên bản được giữ');
+  const cu = withPeriodVersion('v1', () => sharedPeriod(db, 'ghi', cham));
+  const [moi1, moi2] = await Promise.all([withPeriodVersion('v2', () => sharedPeriod(db, 'ghi', cham)), withPeriodVersion('v2', () => sharedPeriod(db, 'ghi', cham))]);
+  assert.equal((await cu).k, 1);
+  assert.deepEqual([moi1.k, moi2.k], [2, 2], 'hai lượt phiên bản mới chờ chung nhau, không chờ lượt của phiên bản cũ');
+  assert.equal(k, 2);
 });
 
 function recordSql(db: D1Database) {
@@ -215,8 +215,10 @@ void test('overview: có phần tính chung thì thân JSON bằng từng trư�
 void test('worker: bản lưu báo cáo và lượt làm nóng gắn phiên bản dữ liệu; lượt làm nóng kiểm lại phiên trước khi tính', () => {
   const src = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8');
   const cached = src.slice(src.indexOf('async function cachedReport('), src.indexOf('const RECENT_MAX'));
-  assert.ok(cached.includes('run = () => (wrote ? withoutPeriodShare(tinh) : withPeriodVersion(version, tinh));'), 'người vừa ghi thì tự tính hẳn');
-  assert.ok(cached.indexOf('withoutPeriodShare(tinh)') < cached.indexOf('const hit = reportCache.get(key)'), 'gắn trước mọi lượt tính');
+  // Lượt mở trang nào cũng mang dấu "vừa ghi" (trang ghi sổ lượt xem lúc mở): các lượt đó vẫn phải dùng chung, theo đúng phiên bản vừa đọc lại.
+  assert.ok(cached.includes('run = () => withPeriodVersion(version, tinh);'), 'mọi lượt tính đều gắn phiên bản dữ liệu');
+  assert.ok(cached.indexOf('const v = await dataVersion(env, wrote);') < cached.indexOf('withPeriodVersion(version, tinh)'), 'phiên bản của người vừa ghi là bản đọc lại');
+  assert.ok(cached.indexOf('withPeriodVersion(version, tinh)') < cached.indexOf('const hit = reportCache.get(key)'), 'gắn trước mọi lượt tính');
   const warm = src.slice(src.indexOf('async function warmRecentReports('));
   assert.match(warm, /withPeriodVersion\(version, \(\) => warmBody\(/);
   assert.ok(warm.includes('withPeriodVersion(version, () => warmRun(() => warmByRoute(env, ctx, e)))'), 'làm nóng bằng route: gắn phiên bản, đánh dấu là lượt làm nóng');

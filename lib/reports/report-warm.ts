@@ -18,13 +18,15 @@ export const WARM_ROUTE_PATHS = new Set(['/api/reports/overview', '/api/reports/
 export const WARM_PATHS = new Set([...WARM_BODY_PATHS, ...WARM_ROUTE_PATHS]);
 /** Chỉ làm nóng URL có người xem trong khoảng này. Từ 26/12/2026 là 3 giờ (trước là 30 phút): web ít người dùng cùng lúc, ai quay lại
  *  trang sau quãng nghỉ dài hơn 45 phút là gặp lượt tính từ đầu (sổ lượt xem 24–26/12: Tổng quan CSKH cứ 10 lượt mở có 1 lượt chờ hơn
- *  13 giây). 3 giờ phủ được quãng nghỉ trưa; đêm không ai xem thì danh sách tự trống. Hai mức, xem warmDue. */
+ *  13 giây). 3 giờ phủ được quãng nghỉ trưa; đêm không ai xem thì danh sách tự trống.
+ *  Lượt mở trang gần như luôn mang dấu "vừa ghi" (trang ghi sổ lượt xem ngay lúc mở, worker.ts thp_w) nên không được trả bản cũ: trang
+ *  chỉ ra ngay khi đã có sẵn bản của đúng phiên bản dữ liệu hiện tại. Vì vậy mục xem đã lâu cũng tính lại mỗi khi dữ liệu đổi (đồng bộ
+ *  5 phút một lượt), chỉ khác mục vừa xem ở ngân sách và ở kỳ được giữ. */
 export const WARM_RECENT_MS = 180 * 60000;
-/** Mức "vừa xem" (đúng mức trước 26/12/2026): trong khoảng này, dữ liệu đổi là tính lại ngay. */
+/** Mức "vừa xem" (đúng mức trước 26/12/2026): ưu tiên trước, ngân sách WARM_BUDGET_MS, kỳ nào cũng làm. */
 export const WARM_FRESH_MS = 30 * 60000;
-/** Bản đang giữ cũ chừng này thì tính lại, kể cả khi dữ liệu không đổi. Bản gần nhất được trả tới 15 phút (worker.ts STALE_MAX_MS), nên
- *  trang còn trong danh sách luôn có bản để trả ngay. Mục xem đã lâu hơn WARM_FRESH_MS CHỈ tính lại theo nhịp này: không thì 3 giờ nhớ
- *  nhân với mỗi phút một lần đồng bộ là PC tính nền gần như liên tục. */
+/** Bản đang giữ cũ chừng này thì tính lại, kể cả khi dữ liệu không đổi: bản lưu chỉ được dùng 15 phút (worker.ts REPORT_CACHE_TTL_MS),
+ *  lúc vắng đồng bộ không tính lại thì trang nguội. Cũng là quãng chờ trước khi thử lại một mục không lưu được. */
 export const WARM_REFRESH_MS = 10 * 60000;
 /** Mỗi lượt tối đa chừng này URL, trong ngân sách thời gian (chạy trên luồng đọc nặng của PC). */
 export const WARM_MAX = 24;
@@ -66,21 +68,23 @@ export function warmOldOk(url: string): boolean {
   return true;
 }
 
+/** Mục không còn được làm nóng nữa: quá WARM_RECENT_MS, hoặc đã qua mức "vừa xem" mà kỳ dài (warmOldOk). worker.ts bỏ mục này khỏi
+ *  danh sách cùng cookie phiên đang nhớ, không giữ thêm cho tới hết 3 giờ. */
+export const warmExpired = (e: Pick<RecentReport, 'url' | 'at'>, now: number) =>
+  now - e.at >= WARM_RECENT_MS || (now - e.at >= WARM_FRESH_MS && !warmOldOk(e.url));
+
 /** Bản đang giữ của một mục: `current` = đã có bản của phiên bản dữ liệu hiện tại; `at` = giờ tính bản gần nhất (chưa có thì bỏ trống). */
 export type WarmCopy = { current: boolean; at?: number };
 
-/** Mục cần tính ở lượt này, mới xem trước, tối đa WARM_MAX.
- *  - Vừa xem (WARM_FRESH_MS): chưa có bản của phiên bản dữ liệu này thì tính, mỗi phiên bản thử một lần (như trước 26/12/2026); bản đang
- *    giữ hoặc lần thử gần nhất đã cũ WARM_REFRESH_MS thì cũng tính.
- *  - Xem đã lâu (tới WARM_RECENT_MS), kỳ không dài (warmOldOk): chỉ tính khi bản đang giữ hoặc lần thử gần nhất đã cũ WARM_REFRESH_MS.
- *    Người mở lại nhận ngay bản gần nhất; chính lượt mở đó tính bản mới ở nền và đưa mục về mức "vừa xem". */
+/** Mục cần tính ở lượt này, mới xem trước, tối đa WARM_MAX. Áp cho mọi mục còn trong danh sách (warmExpired):
+ *  - chưa có bản của phiên bản dữ liệu này: tính, mỗi phiên bản thử một lần (như trước 26/12/2026);
+ *  - bản đang giữ hoặc lần thử gần nhất đã cũ WARM_REFRESH_MS, hay chưa có bản nào: tính. */
 export function warmDue(entries: RecentReport[], now: number, version: string, copy: (e: RecentReport) => WarmCopy, max = WARM_MAX): RecentReport[] {
   return pickWarm(entries, now, entries.length).filter((e) => {
-    const fresh = now - e.at < WARM_FRESH_MS;
-    if (!fresh && !warmOldOk(e.url)) return false;
+    if (warmExpired(e, now)) return false;
     const c = copy(e);
     if (now - Math.max(c.at ?? 0, e.tried ?? 0) >= WARM_REFRESH_MS) return true;
-    return fresh && !c.current && e.triedV !== version;
+    return !c.current && e.triedV !== version;
   }).slice(0, max);
 }
 
