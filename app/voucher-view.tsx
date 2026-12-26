@@ -1,17 +1,17 @@
 'use client';
 
 // Trang Voucher giấy tặng quà (anh Vũ duyệt 24/12/2026, plan docs/plans/2026-12-24-voucher-giay). Ba phần: Quản lý (còn bao nhiêu tờ, việc cần xem,
-// khách nên gọi), Phát cho khách (lúc gói hàng), Đổi quà (cách ghi đơn, kiểm mã). Nút Quét voucher mở camera (app/quet-ma.tsx).
+// khách nên gọi), Phát cho khách (lúc gói hàng), Đổi quà (cách ghi đơn, kiểm mã). Ô nhập mã ở đầu trang kiểm mã gõ tay, nút bên cạnh mở camera (app/quet-ma.tsx).
 // Mọi số tính ở máy chủ theo quyền người xem (lib/voucher/so-lieu.ts); trang chỉ hiện và gửi nút bấm.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, Copy, ExternalLink, Pencil, RotateCw, ScanLine, Undo2 } from 'lucide-react';
+import { CalendarClock, ChevronDown, Copy, ExternalLink, Pencil, RotateCw, ScanLine, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { DonXem, GuiQuyet, NenGoi, ToXem, TrangVoucher, ViecXem } from '@/lib/voucher/so-lieu';
 import type { KetQuaKiem, KetQuaPhat } from '@/lib/voucher/thao-tac';
 import type { TinhTrang, Tong } from '@/lib/voucher/trang-thai';
-import { laSoDon, mucGo, tachMa } from '@/lib/voucher/vung-quet';
+import { duGo, laSoDon, mucGo, tachMa } from '@/lib/voucher/vung-quet';
 import { apiGet, apiJson } from './api-fetch';
 import { QuetVoucher } from './quet-ma';
 import { CountUp, EmptyState, ErrorBox, PageHeader, SkeletonKpis, StatusChip, dmy, scrollToEl, short, toast, vi, type Tone } from './ui-kit';
@@ -185,7 +185,7 @@ function Dong({ x, t, mo, doi, gui }: { x: ToXem; t: TrangVoucher; mo: boolean; 
         <div className="mb-2.5 grid gap-1.5 rounded-xl bg-surface-2 p-3 text-[13px] leading-snug text-ink-2">
           <p><span className="text-ink-3">Quà: </span>{t.bo.find((b) => b.id === x.bo)?.ten} · tờ số {x.stt}</p>
           {x.phat ? <DonDong d={x.phat} nhan="Phát" /> : <p>Tờ còn ở kho, chưa ghi là đã phát.</p>}
-          {x.tu && <p className="text-ink-3">{x.tu === 'trang' ? 'Phát ở trang này hoặc bằng nút Quét voucher.' : 'Web nhận ra từ ghi chú của đơn.'}</p>}
+          {x.tu && <p className="text-ink-3">{x.tu === 'trang' ? 'Phát ở trang này, lúc kiểm mã hoặc quét bằng camera.' : 'Web nhận ra từ ghi chú của đơn.'}</p>}
           {x.doi && <DonDong d={x.doi} nhan="Đổi quà" />}
           {x.lyDo && <p><span className="text-ink-3">Lý do bỏ: </span>{x.lyDo}</p>}
           {(x.huyDuoc || x.moLai || (t.quyen.sua && x.tt !== 'doi')) && (
@@ -207,17 +207,25 @@ function Dong({ x, t, mo, doi, gui }: { x: ToXem; t: TrangVoucher; mo: boolean; 
   );
 }
 
-function SuaBo({ b, dong, gui }: { b: TrangVoucher['bo'][number]; dong: () => void; gui: Gui }) {
+const NHAN = 'grid gap-1 text-[13px] font-semibold text-ink-2';
+/** Ô chọn ngày hiện theo ngôn ngữ của trình duyệt (có máy là tháng/ngày/năm), nên in lại ngày vừa chọn theo kiểu ngày/tháng/năm ngay dưới ô. */
+function HanMoi({ han, cu, homNay }: { han: string; cu: string | null; homNay: string }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(han) || han === cu) return null;
+  const con = Math.round((Date.parse(han) - Date.parse(homNay)) / 86400000);
+  return <p aria-live="polite" className="text-[13.5px] font-semibold leading-snug text-ink">Hạn mới: đến hết ngày {ngayDu(han)}{con >= 0 ? `, còn ${con} ngày` : ', đã qua'}.</p>;
+}
+
+function SuaBo({ b, homNay, dong, gui }: { b: TrangVoucher['bo'][number]; homNay: string; dong: () => void; gui: Gui }) {
   const [ten, setTen] = useState(b.ten), [han, setHan] = useState(b.han), [tuKhoa, setTuKhoa] = useState((b.tuKhoa ?? []).join(', '));
   const luu = async () => { if (await gui('/api/voucher/bo', { action: 'sua', bo: b.id, ten, han, tuKhoa: tuKhoa.split(',').map((s) => s.trim()).filter(Boolean) }, 'Đã lưu')) dong(); };
-  const NHAN = 'grid gap-1 text-[13px] font-semibold text-ink-2';
   return (
     <Dialog open onOpenChange={(o) => { if (!o) dong(); }}>
       <DialogContent className="sm:max-w-md">
-        <div className="pr-8"><DialogTitle>Sửa loại quà</DialogTitle><DialogDescription className="mt-1 text-[13px]">Tên và hạn phải giống chữ đã in trên tờ.</DialogDescription></div>
+        <div className="pr-8"><DialogTitle>Sửa loại quà</DialogTitle><DialogDescription className="mt-1 text-[13px]">Tên quà nên giống chữ in trên tờ. Hạn đổi ở đây tính ngay cho loại quà này, chữ in trên tờ không đổi theo.</DialogDescription></div>
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void luu(); }}>
           <label className={NHAN}>Tên quà<input className={O_NHAP} value={ten} onChange={(e) => setTen(e.target.value)} required /></label>
           <label className={NHAN}>Hạn dùng đến hết ngày<input className={O_NHAP} type="date" value={han} onChange={(e) => setHan(e.target.value)} required /></label>
+          <HanMoi han={han} cu={b.han} homNay={homNay} />
           <label className={NHAN}>Chữ nhận ra quà trong đơn, cách nhau dấu phẩy<input className={O_NHAP} value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} /></label>
           <p className="text-[12.5px] leading-snug text-ink-3">Đơn có mã mà không thấy các chữ này trong ghi chú hay tên món thì vào mục Cần xem. Để trống là không kiểm.</p>
           <Button type="submit">Lưu</Button>
@@ -227,9 +235,31 @@ function SuaBo({ b, dong, gui }: { b: TrangVoucher['bo'][number]; dong: () => vo
   );
 }
 
+/** Đổi hạn dùng cho mọi loại quà một lần (anh Vũ 26/12/2026). Tệp in và chữ trên tờ giữ nguyên; web và app tính theo hạn mới ngay. */
+function DoiHan({ t, dong, gui }: { t: TrangVoucher; dong: () => void; gui: Gui }) {
+  const [han, setHan] = useState(t.han ?? t.bo.map((b) => b.han).sort().at(-1) ?? t.homNay), [dang, setDang] = useState(false);
+  const nhac = !han ? '' : han < t.homNay ? 'Ngày này đã qua: mọi tờ chưa đổi quà thành hết hạn ngay.'
+    : t.bo.some((b) => han < b.han) ? 'Sớm hơn hạn đang dùng: tờ khách đang giữ ghi hạn muộn hơn sẽ bị báo hết hạn.' : '';
+  const luu = async () => { setDang(true); const ok = await gui('/api/voucher/bo', { action: 'doi_han', han }, `Đã đổi hạn dùng: đến hết ${ngayDu(han)}`); setDang(false); if (ok) dong(); };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) dong(); }}>
+      <DialogContent className="sm:max-w-md">
+        <div className="pr-8"><DialogTitle>Đổi hạn dùng voucher</DialogTitle><DialogDescription className="mt-1 text-[13px]">Áp dụng cho cả {t.bo.length} loại quà, tính ngay trên web và app. Chữ in trên tờ không đổi theo.</DialogDescription></div>
+        <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void luu(); }}>
+          <label className={NHAN}>Hạn dùng mới, đến hết ngày<input className={O_NHAP} type="date" value={han} onChange={(e) => setHan(e.target.value)} required /></label>
+          <HanMoi han={han} cu={t.han} homNay={t.homNay} />
+          <p className="text-[13px] leading-snug text-ink-3">Đang dùng: {t.han ? `đến hết ${ngayDu(t.han)}` : t.bo.map((b) => `${b.ten} đến hết ${ngayDu(b.han)}`).join('; ')}. Muốn đổi riêng một loại quà thì bấm cây bút ở ô của loại quà đó.</p>
+          {nhac && <p role="alert" className="rounded-xl border border-warn/40 bg-warn-bg px-3 py-2 text-[13px] leading-snug text-warn">{nhac}</p>}
+          <Button type="submit" disabled={dang || !han || han === t.han}>{dang ? 'Đang lưu…' : 'Lưu hạn mới'}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const ID_DS = 'voucher-danh-sach';
 function QuanLy({ t, gui }: { t: TrangVoucher; gui: Gui }) {
-  const [muc, setMuc] = useState<'can' | 'goi' | 'ma'>('can'), [loc, setLoc] = useState<Loc>({ tt: '', bo: 0, q: '' }), [sua, setSua] = useState(0);
+  const [muc, setMuc] = useState<'can' | 'goi' | 'ma'>('can'), [loc, setLoc] = useState<Loc>({ tt: '', bo: 0, q: '' }), [sua, setSua] = useState(0), [doiHan, setDoiHan] = useState(false);
   const { tong } = t, mo = (m: typeof muc, l?: Partial<Loc>) => { setMuc(m); setLoc({ tt: '', bo: 0, q: '', ...l }); scrollToEl(document.getElementById(ID_DS)); };
   const goi = t.goi.filter((g) => !g.daGoi).length, boSua = t.bo.find((b) => b.id === sua);
   const O: { nhan: string; so: string; phu: string; bam: () => void; xau?: boolean }[] = [
@@ -246,8 +276,13 @@ function QuanLy({ t, gui }: { t: TrangVoucher; gui: Gui }) {
           <CountUp value={tong.khachDoi} className="num !text-[40px] !font-extrabold !leading-none tracking-[-.02em] sm:!text-[46px]" />
           <p className="min-w-0 flex-[1_1_200px] text-[14.5px] leading-snug text-white/90">
             khách đã quay lại mua và đổi quà. {tong.phat ? `Đổi ${vi.format(tong.doi)} trên ${vi.format(tong.phat)} tờ đã phát, bằng ${phanTram(tong.doi, tong.phat)}%.` : 'Chưa phát tờ nào.'}
-            {t.han && t.conNgay !== null && ` Hạn dùng đến hết ${ngayDu(t.han)}, ${t.conNgay >= 0 ? `còn ${t.conNgay} ngày` : 'đã hết hạn'}.`}
+            {t.han && t.conNgay !== null ? ` Hạn dùng đến hết ${ngayDu(t.han)}, ${t.conNgay >= 0 ? `còn ${t.conNgay} ngày` : 'đã hết hạn'}.` : ' Mỗi loại quà một hạn dùng, ghi ở từng ô bên dưới.'}
           </p>
+          {t.quyen.sua && (
+            <button type="button" onClick={() => setDoiHan(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/45 bg-white/10 px-3 text-[13.5px] font-semibold text-white transition-colors duration-[var(--dur)] hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              <CalendarClock size={16} aria-hidden="true" />Đổi hạn
+            </button>
+          )}
         </div>
         <Thanh t={tong} xanh />
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/90">
@@ -268,7 +303,7 @@ function QuanLy({ t, gui }: { t: TrangVoucher; gui: Gui }) {
           <div key={b.id} className={`relative ${KHOI}`}>
             <button type="button" onClick={() => mo('ma', { bo: b.id })} className="grid size-full content-between gap-2 rounded-2xl p-3.5 text-left">
               <span className={`text-[14.5px] font-bold leading-snug text-ink ${t.quyen.sua ? 'pr-8' : ''}`}>{b.ten}</span>
-              <span className="grid gap-1.5"><Thanh t={b.tong} />
+              <span className="grid gap-1.5"><Thanh t={b.tong} />{!t.han && <span className="text-[13px] text-ink-3">Hạn đến hết <b className="text-ink-2">{ngayDu(b.han)}</b></span>}
                 <span className="text-[13px] text-ink-3">Đổi <b className="text-ink-2">{b.tong.doi}</b> · giữ <b className="text-ink-2">{b.tong.giu}</b> · chưa phát <b className="text-ink-2">{b.tong.chua}</b>{b.tong.quaHan > 0 && <> · quá hạn <b className="text-ink-2">{b.tong.quaHan}</b></>}{b.tong.bo > 0 && <> · bỏ <b className="text-ink-2">{b.tong.bo}</b></>}{!t.han && ` · hạn ${ngayDu(b.han)}`}</span>
               </span>
             </button>
@@ -283,7 +318,8 @@ function QuanLy({ t, gui }: { t: TrangVoucher; gui: Gui }) {
         {muc === 'goi' && <NenGoiDs ds={t.goi} hien={t.quyen.tien} gui={gui} />}
         {muc === 'ma' && <TatCaMa t={t} loc={loc} setLoc={setLoc} gui={gui} />}
       </section>
-      {boSua && <SuaBo key={boSua.id} b={boSua} dong={() => setSua(0)} gui={gui} />}
+      {boSua && <SuaBo key={boSua.id} b={boSua} homNay={t.homNay} dong={() => setSua(0)} gui={gui} />}
+      {doiHan && <DoiHan t={t} dong={() => setDoiHan(false)} gui={gui} />}
     </div>
   );
 }
@@ -311,7 +347,7 @@ function HinhTo() {
 }
 
 /** Ô mã của phần Phát: đóng cửa sổ quét thì con trỏ về đây, súng quét tiếp được luôn. */
-const ID_O_MA = 'voucher-o-ma';
+const ID_O_MA = 'voucher-o-ma', ID_O_NHAP = 'voucher-o-nhap';
 function PhatCho({ t, dau, hang, gui, maSan, quet }: { t: TrangVoucher; dau: readonly string[]; hang: HangPhat; gui: Gui; maSan: string; quet: () => void }) {
   const [ma, setMa] = useState(maSan), [don, setDon] = useState(''), oMa = useRef<HTMLInputElement>(null), oDon = useRef<HTMLInputElement>(null), tay = useRef(false);
   /** Súng đang quét thứ nào trước, theo gói vừa xong; `dang` = gói đang quét. `don` = số đơn vừa gửi. */
@@ -466,7 +502,7 @@ function KiemMa({ dau, phat }: { dau: readonly string[]; phat: (ma: string) => v
 }
 function DoiQua({ dau, phat }: { dau: readonly string[]; phat: (ma: string) => void }) {
   const BUOC: [string, ReactNode][] = [
-    ['Khách đọc mã, kiểm lại trước', <>Gõ vào ô Kiểm mã, hoặc bấm Quét voucher. Báo <b className="text-good">Dùng được</b> thì mới hứa quà.</>],
+    ['Khách đọc mã, kiểm lại trước', <>Gõ 6 ký tự cuối vào ô nhập mã ở đầu trang, hoặc ô Kiểm mã bên cạnh. Báo <b className="text-good">Dùng được</b> thì mới hứa quà.</>],
     ['Lên đơn trên Pancake, thêm quà vào đơn', <>Ghi vào <b className="text-ink-2">ghi chú đơn</b> chữ <b className="text-ink-2">ĐỔI + mã</b>, thêm tên quà. Bấm Chép ghi chú đơn là có sẵn câu để dán.</>],
     ['Web tự khoá mã', 'Khoảng 5 phút sau khi lưu đơn. Đơn huỷ hoặc hoàn thì mã tự mở lại cho khách, không phải làm gì thêm.'],
   ];
@@ -490,9 +526,23 @@ function DoiQua({ dau, phat }: { dau: readonly string[]; phat: (ma: string) => v
 
 // ----- Trang -----
 
+/** Ô nhập mã ở đầu trang. Trên web gõ mã là thao tác chính, quét bằng camera là nút phụ bên cạnh (anh Vũ 26/12/2026: ít ai quét bằng máy tính). */
+function NhapMa({ dau, kiem, quet }: { dau: readonly string[]; kiem: (ma: string) => void; quet: () => void }) {
+  const [ma, setMa] = useState(''), du = duGo(ma, dau), rong = useMediaQuery('(min-width: 640px)');
+  return (
+    <div className="flex min-w-0 gap-2">
+      <form className="flex min-w-0 flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (!du) return; kiem(ma.trim()); setMa(''); }}>
+        <input id={ID_O_NHAP} className={`${O_NHAP} !h-12 lg:w-[240px]`} aria-label="Mã voucher: 6 ký tự cuối, hoặc số điện thoại khách" placeholder={rong ? 'Nhập 6 ký tự cuối của mã' : '6 ký tự cuối của mã'} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="search" value={ma} onChange={(e) => setMa(e.target.value)} />
+        <Button type="submit" className="h-12 shrink-0" disabled={!du}>Kiểm mã</Button>
+      </form>
+      <Button type="button" variant="outline" className="h-12 w-12 shrink-0 !px-0" aria-label="Quét bằng camera" title="Quét bằng camera" onClick={quet}><ScanLine aria-hidden="true" /></Button>
+    </div>
+  );
+}
+
 export function VoucherView() {
   const { data, error, loading, reload } = useApi<TrangVoucher | { bat: false }>('/api/voucher', { refreshMs: 60000 });
-  const [phan, setPhan] = useState<Phan | null>(null), [quet, setQuet] = useState(false), [maSan, setMaSan] = useState(''), hang = useHangPhat(reload);
+  const [phan, setPhan] = useState<Phan | null>(null), [quet, setQuet] = useState<string | null>(null), [maSan, setMaSan] = useState(''), hang = useHangPhat(reload);
   const gui = useCallback<Gui>(async (path, body, bao) => {
     try {
       const r = await apiJson<{ ok?: boolean; tieuDe?: string; dong?: string[] } | KetQuaPhat>(path, 'POST', body);
@@ -511,15 +561,15 @@ export function VoucherView() {
   return (
     <div className="mx-auto w-full max-w-[1120px]">
       <PageHeader title="Voucher giấy" />
-      <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        <HangTab lon nhan="Phần của trang" className="sm:flex-1" chon={chon} doi={(p) => { setMaSan(''); setPhan(p); }} ds={[{ id: 'ql', nhan: 'Quản lý' }, { id: 'phat', nhan: <>Phát cho khách{chon !== 'phat' && hang.chuaGhi.length > 0 && <Dem n={hang.chuaGhi.length} do />}</> }, { id: 'doi', nhan: 'Đổi quà' }]} />
-        <Button className="h-12" onClick={() => setQuet(true)}><ScanLine aria-hidden="true" />Quét voucher</Button>
+      <div className="mb-3 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        <HangTab lon nhan="Phần của trang" className="lg:flex-1" chon={chon} doi={(p) => { setMaSan(''); setPhan(p); }} ds={[{ id: 'ql', nhan: 'Quản lý' }, { id: 'phat', nhan: <>Phát cho khách{chon !== 'phat' && hang.chuaGhi.length > 0 && <Dem n={hang.chuaGhi.length} do />}</> }, { id: 'doi', nhan: 'Đổi quà' }]} />
+        <NhapMa dau={dau} kiem={setQuet} quet={() => setQuet('')} />
       </div>
       {error && !loading && <ErrorBox className="mb-3" error={error} onRetry={reload} />}
       {chon === 'ql' && <QuanLy t={data} gui={gui} />}
-      {chon === 'phat' && <PhatCho key={maSan} t={data} dau={dau} hang={hang} gui={gui} maSan={maSan} quet={() => setQuet(true)} />}
+      {chon === 'phat' && <PhatCho key={maSan} t={data} dau={dau} hang={hang} gui={gui} maSan={maSan} quet={() => setQuet('')} />}
       {chon === 'doi' && <DoiQua dau={dau} phat={moPhat} />}
-      {quet && <QuetVoucher dau={dau} dong={() => setQuet(false)} xong={reload} veO={ID_O_MA} />}
+      {quet !== null && <QuetVoucher key={quet} ma={quet} dau={dau} dong={() => setQuet(null)} xong={reload} veO={chon === 'phat' ? ID_O_MA : ID_O_NHAP} />}
     </div>
   );
 }

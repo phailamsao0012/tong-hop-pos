@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { SAI_10_PHUT, SAI_MOT_NGAY, SO_10_PHUT, xoaHanThu } from '../lib/voucher/han-thu';
 import { huyPhat, kiemMa, phatTo, quyetViec, suaBo } from '../lib/voucher/thao-tac';
-import { trangVoucher, type GuiQuyet, type TrangVoucher, type ViecXem } from '../lib/voucher/so-lieu';
+import { trangVoucher, xemBo, type GuiQuyet, type TrangVoucher, type ViecXem } from '../lib/voucher/so-lieu';
 import { du, HAN, ma, NAY, nguoi, P, Q, voucherThu } from './support/voucher-thu';
 
 const CHU = nguoi('owner'), GD = nguoi('director'), NV = nguoi('staff'), KHAC = '0900000002';
@@ -465,4 +465,36 @@ void test('chủ hệ thống bỏ tờ, mở lại, sửa loại quà; người
   // Tên dài có biểu tượng ở đúng chỗ cắt: không để lại nửa biểu tượng, câu Nhật ký vẫn mã hoá được.
   const dai = await sua({ ten: `${'a'.repeat(79)}😀b` }); assert.equal(dai.body.ok, true); assert.doesNotThrow(() => encodeURIComponent(dai.ghi)); assert.equal((await f.trang()).bo[0].ten, `${'a'.repeat(79)}😀`); assert.deepEqual((await f.trang()).bo.map((x) => x.dau), ['XX-Y1-', 'XX-Y2-']);
   assert.equal((await sua({ bo: 9 })).status, 404); assert.equal((await suaBo(f.db, CHU, { action: 'xoá hết' }, NAY)).status, 400);
+});
+
+void test('đổi hạn dùng: mọi loại quà hoặc một loại, chỉ chủ hệ thống; tờ tính lại theo hạn mới ngay', async (t) => {
+  const f = await dung(t), doi = (x: object, u = CHU) => suaBo(f.db, u, { action: 'doi_han', ...x }, NAY);
+  f.phat(1, 1, f.don(1, { ngay: '2027-01-02', status: 3 })); f.phat(2, 1, f.don(2, { ngay: '2027-01-03', status: 3, sdt: KHAC }), '2027-01-10T04:00:00', KHAC);
+  for (const u of [GD, NV]) assert.equal((await doi({ han: '2027-06-30' }, u)).status, 403);
+  for (const han of ['', '2027-02-30', '30/06/2027', '2027-6-30', 20270630, null]) assert.equal((await doi({ han })).status, 400, String(han));
+  assert.equal((await doi({ han: '2027-06-30', bo: 9 })).status, 404);
+  let r = await f.trang(); assert.equal(r.han, HAN, 'bị từ chối thì hạn giữ nguyên'); assert.deepEqual([f.tt(r, '1-1'), f.tt(r, '2-1')], ['giu', 'giu']);
+  const ca = await doi({ han: '2027-06-30' });
+  assert.deepEqual(ca.body, { ok: true, han: '2027-06-30', soBo: 2 }); assert.equal(ca.ghi, `Đổi hạn dùng voucher, cả 2 loại quà: ${HAN} thành 2027-06-30`);
+  r = await f.trang(); assert.equal(r.han, '2027-06-30'); assert.deepEqual(r.bo.map((b) => [b.ten, b.han]), [['Quà 1', '2027-06-30'], ['Quà 2', '2027-06-30']], 'đổi hạn không đụng tên quà');
+  // Rút hạn của một loại quà về trước hôm nay: tờ khách đang giữ của loại đó thành quá hạn ngay, loại kia không đổi.
+  const mot = await doi({ han: '2027-01-19', bo: 2 });
+  assert.deepEqual(mot.body, { ok: true, han: '2027-01-19', soBo: 1 }); assert.equal(mot.ghi, 'Đổi hạn dùng voucher, loại quà 2: 2027-06-30 thành 2027-01-19');
+  r = await f.trang(); assert.equal(r.han, null, 'hai loại quà khác hạn thì không có hạn chung'); assert.deepEqual(r.bo.map((b) => b.han), ['2027-06-30', '2027-01-19']); assert.deepEqual([f.tt(r, '1-1'), f.tt(r, '2-1')], ['giu', 'qua_han']);
+  assert.equal((await kiemMa(f.db, CHU, ma(2, 1), NAY)).tieuDe, 'Hết hạn từ ngày 20/01/2027');
+  // Kéo dài lại (số loại quà gửi dạng chữ như app): hết quá hạn, kiểm mã lại dùng được.
+  assert.equal((await doi({ han: '2027-03-31', bo: '2' })).body.ok, true); r = await f.trang(); assert.equal(f.tt(r, '2-1'), 'giu'); assert.equal((await kiemMa(f.db, CHU, ma(2, 1), NAY)).mau, 'tot');
+  // Hạn đúng bằng hôm nay: còn dùng được hết ngày.
+  assert.equal((await doi({ han: '2027-01-20' })).body.soBo, 2); r = await f.trang(); assert.equal(r.conNgay, 0); assert.deepEqual([f.tt(r, '1-1'), f.tt(r, '2-1')], ['giu', 'giu']);
+});
+
+void test('hạn dùng cho app: loại quà và hạn, không có mã; chỉ chủ hệ thống được đổi; tắt voucher thì báo tắt', async (t) => {
+  const f = await dung(t), r = await xemBo(f.db, CHU, NAY), chung = (await f.trang()).conNgay;
+  assert.deepEqual(r, { bat: true, homNay: '2027-01-20', sua: true, bo: [{ id: 1, ten: 'Quà 1', han: HAN, conNgay: chung }, { id: 2, ten: 'Quà 2', han: HAN, conNgay: chung }] }); assert.equal(chung, 26);
+  for (const u of [GD, NV]) { const x = await xemBo(f.db, u, NAY); assert.equal(x.bat && x.sua, false); }
+  assert.ok(!JSON.stringify(r).includes(ma(1, 1)) && !JSON.stringify(r).includes('XX-Y1-'), 'không có mã, không có phần đầu mã');
+  await suaBo(f.db, CHU, { action: 'doi_han', han: '2027-01-18', bo: 1 }, NAY);
+  const s = await xemBo(f.db, NV, NAY); assert.deepEqual(s.bat && s.bo.map((b) => b.conNgay), [-2, 26]);
+  f.raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('voucher_v1','{\"on\":false}','x')").run();
+  assert.deepEqual(await xemBo(f.db, CHU, NAY), { bat: false });
 });

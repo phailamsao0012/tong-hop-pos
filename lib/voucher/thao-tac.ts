@@ -270,8 +270,11 @@ export async function quyetViec(db: D1Database, u: NguoiXem, vao: VaoQuyet, now 
 // ----- Chủ hệ thống: bỏ tờ, sửa bộ -----
 
 export type VaoBo = { action?: unknown; to?: unknown; lyDo?: unknown; bo?: unknown; ten?: unknown; han?: unknown; tuKhoa?: unknown };
-export async function suaBo(db: D1Database, u: NguoiXem, vao: VaoBo, now = Date.now()): Promise<TraLoi<{ ok: boolean; error?: string }>> {
-  const viec = chuoi(vao.action), loi = (error: string, status: number): TraLoi<{ ok: boolean; error?: string }> => ({ status, body: { ok: false, error }, ghi: `Voucher, ${viec || 'việc lạ'}: ${error}` });
+/** Ngày hết hạn đúng dạng YYYY-MM-DD và là ngày có thật. */
+const hanDung = (han: string) => /^20\d{2}-\d{2}-\d{2}$/.test(han) && !Number.isNaN(Date.parse(han)) && addDays(han, 0) === han;
+type TraBo = TraLoi<{ ok: boolean; error?: string; han?: string; soBo?: number }>;
+export async function suaBo(db: D1Database, u: NguoiXem, vao: VaoBo, now = Date.now()): Promise<TraBo> {
+  const viec = chuoi(vao.action), loi = (error: string, status: number): TraBo => ({ status, body: { ok: false, error }, ghi: `Voucher, ${viec || 'việc lạ'}: ${error}` });
   if (!isOwner(u)) return loi('Chỉ chủ hệ thống làm được việc này.', 403);
   const nap = await napVoucher(db, now);
   if (!nap) return loi('Chưa có mã voucher nào.', 404);
@@ -287,10 +290,19 @@ export async function suaBo(db: D1Database, u: NguoiXem, vao: VaoBo, now = Date.
     }
     return { body: { ok: true }, ghi: viec === 'bo_to' ? `Bỏ tờ voucher số ${khoa}: ${lyDo}` : `Mở lại tờ voucher số ${khoa}` };
   }
+  if (viec === 'doi_han') {
+    // Đổi hạn dùng (anh Vũ 26/12/2026): không gửi `bo` là đổi mọi loại quà. Hạn mới tính ngay cho tờ chưa đổi quà; chữ in trên tờ không đổi theo.
+    const han = chuoi(vao.han), mot = vao.bo === undefined || vao.bo === null ? null : nap.bo.get(Number(vao.bo));
+    if (mot === undefined) return loi('Không thấy loại quà này.', 404);
+    if (!hanDung(han)) return loi('Ngày hết hạn chưa đúng.', 400);
+    const ds = mot ? [mot] : [...nap.bo.values()], cu = [...new Set(ds.map((b) => b.han))].join(', ');
+    await (mot ? db.prepare('UPDATE voucher_bo SET han=? WHERE id=?').bind(han, mot.id) : db.prepare('UPDATE voucher_bo SET han=?').bind(han)).run();
+    return { body: { ok: true, han, soBo: ds.length }, ghi: `Đổi hạn dùng voucher, ${mot ? `loại quà ${mot.id}` : `cả ${ds.length} loại quà`}: ${cu} thành ${han}` };
+  }
   if (viec !== 'sua') return loi('Việc không hợp lệ.', 400);
   const b = nap.bo.get(Number(vao.bo)), ten = chuoi(vao.ten), han = chuoi(vao.han), tuKhoa = Array.isArray(vao.tuKhoa) ? [...new Set(vao.tuKhoa.map((x) => chuoi(x, 40)).filter((x) => x.length > 1))].slice(0, 10) : null;
   if (!b) return loi('Không thấy loại quà này.', 404);
-  if (!ten || !tuKhoa || !/^20\d{2}-\d{2}-\d{2}$/.test(han) || Number.isNaN(Date.parse(han)) || addDays(han, 0) !== han) return loi('Thiếu tên quà hoặc ngày hết hạn chưa đúng.', 400);
+  if (!ten || !tuKhoa || !hanDung(han)) return loi('Thiếu tên quà hoặc ngày hết hạn chưa đúng.', 400);
   await db.prepare('UPDATE voucher_bo SET ten=?,han=?,tu_khoa=? WHERE id=?').bind(ten, han, JSON.stringify(tuKhoa), b.id).run();
   return { body: { ok: true }, ghi: `Sửa loại quà voucher ${b.id}: "${b.ten}", hạn ${b.han} thành "${ten}", hạn ${han}` };
 }

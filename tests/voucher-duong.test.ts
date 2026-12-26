@@ -27,6 +27,7 @@ const homNay = () => new Date().toISOString().slice(0, 19);
 const MOI_DUONG = (m: string): [string, () => Promise<Response>][] => [
   ['GET /api/voucher', () => trang.GET()], ['GET kiem', () => kiem.GET(hoi(m))], ['POST phat', () => phat.POST(gui('phat', { ma: m, don: '1' }))], ['POST huy', () => phat.POST(gui('phat', { to: '1-1', huy: true }))],
   ['POST quyet', () => quyet.POST(gui('quyet', { to: '1-1', don: `${P}:1`, loai: 'hai_don', chon: 'khong' }))], ['POST bo', () => bo.POST(gui('bo', { action: 'bo_to', to: '1-1' }))],
+  ['GET bo', () => bo.GET()],
 ];
 async function dung(t: TestContext) {
   const f = await voucherThu();
@@ -64,6 +65,11 @@ void test('nhân viên được mở trang: phát và gỡ được, không quy�
   const r = await phat.POST(gui('phat', { ma: m, don: 1 })), b = await r.json() as { ok: boolean };
   assert.equal(r.status, 200); assert.equal(b.ok, true); assert.equal(r.headers.get('cache-control'), 'private, no-store');
   for (const [, goi] of MOI_DUONG(m).slice(0, 2)) assert.equal((await goi()).headers.get('cache-control'), 'private, no-store');
+  // Hạn dùng cho app (26/12/2026): nhân viên xem được loại quà và hạn, không có mã, không đổi được hạn.
+  const xb = await bo.GET(), chuBo = await xb.text(), hanBo = JSON.parse(chuBo) as { bat: boolean; sua: boolean; bo: { han: string }[] };
+  assert.equal(xb.status, 200); assert.equal(xb.headers.get('cache-control'), 'private, no-store'); assert.ok(!chuBo.includes(m) && !chuBo.includes('XX-Y1-'), chuBo);
+  assert.deepEqual([hanBo.bat, hanBo.sua, hanBo.bo.map((x) => x.han)], [true, false, ['2099-12-31', '2099-12-31']]);
+  assert.equal((await bo.POST(gui('bo', { action: 'doi_han', han: '2099-01-01' }))).status, 403);
   assert.equal((await quyet.POST(gui('quyet', { to: '1-1', don: `${P}:1`, loai: 'hai_don', chon: 'khong' }))).status, 403); assert.equal((await bo.POST(gui('bo', { action: 'bo_to', to: '1-1' }))).status, 403);
   assert.equal(((await (await phat.POST(gui('phat', { to: '1-1', huy: true }))).json()) as { ok: boolean }).ok, true); assert.equal(f.daGhi(), 0);
 });
@@ -78,7 +84,8 @@ void test('Nhật ký: mọi câu trả lời của đường ghi đều tự kh
   await loginAs(f.raw, 'owner');
   for (const x of [{ ma: m, don: '1' }, { ma: m, don: '1' }, { ma: m, don: '2' }, { ma: ma(1, 2), don: '1' }, { ma: sai, don: '2' }, { ma: ma(1, 2), don: '999' }, { ma: ma(1, 2), don: m }, { ma: ma(1, 2) }, `{"ma":"${m}"`, `"${m}"`, [m], { to: m, huy: true }, { to: '1-1', huy: true }]) await ghiLai(await phat.POST(gui('phat', x)));
   for (const x of [{ chu: sai, don: d, loai: 'doc_sai', chon: `la:${m}` }, { chu: sai, don: d, loai: 'doc_sai', chon: null }, { chu: m, don: d, loai: 'doc_sai', chon: 'bo' }, { to: m, don: d, loai: 'hai_don', chon: 'khong' }, { to: '1-1', don: d, loai: 'khach_khac', chon: 'cho' }]) await ghiLai(await quyet.POST(gui('quyet', x)));
-  for (const x of [{ action: 'bo_to', to: '1-5', lyDo: 'In hỏng' }, { action: 'mo_to', to: '1-5' }, { action: 'bo_to', to: m }, { action: 'sua', bo: 1, ten: 'Quà mới', han: '2099-12-31', tuKhoa: [] }]) await ghiLai(await bo.POST(gui('bo', x)));
+  for (const x of [{ action: 'bo_to', to: '1-5', lyDo: 'In hỏng' }, { action: 'mo_to', to: '1-5' }, { action: 'bo_to', to: m }, { action: 'sua', bo: 1, ten: 'Quà mới', han: '2099-12-31', tuKhoa: [] }, { action: 'doi_han', han: '2099-12-30' }, { action: 'doi_han', han: m, bo: 1 }]) await ghiLai(await bo.POST(gui('bo', x)));
+  assert.ok(cau.includes('voucher.bo|Đổi hạn dùng voucher, cả 2 loại quà: 2099-12-31 thành 2099-12-30'), cau.filter((c) => c.startsWith('voucher.bo')).join(' / '));
   // Database hỏng giữa chừng: câu báo lỗi cũng phải tự khai.
   const that = f.db.prepare.bind(f.db); f.db.prepare = ((s: string) => { if (s.includes('voucher_ma')) throw new Error('hỏng'); return that(s); }) as typeof f.db.prepare;
   const r = await ghiLai(await phat.POST(gui('phat', { ma: m, don: '1' }))); assert.equal(r.status, 500); assert.equal(loi.length, 1);

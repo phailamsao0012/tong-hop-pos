@@ -17,7 +17,7 @@ export type NguoiXem = Pick<SessionUser, 'role' | 'views' | 'posIds' | 'team' | 
 /** Khách nhận gói đã chừng này ngày mà chưa mua lại thì vào "Nên gọi". */
 export const NGAY_NEN_GOI = 14;
 /** Từ ngày a tới ngày b là mấy ngày (hôm nay tới hôm nay = 0). */
-const cachNgay = (a: string, b: string) => daysBetween(a, b) - 1;
+export const cachNgay = (a: string, b: string) => daysBetween(a, b) - 1;
 /** Mã và số đơn không bao giờ có dấu "|". */
 const khoaQuyet = (ma: string, don: string, loai: string) => `${ma}|${don}|${loai}`;
 
@@ -297,4 +297,16 @@ export async function trangVoucher(db: D1Database, u: NguoiXem, now = Date.now()
     // Phát ở trang từ hôm qua tới giờ, mới nhất trước.
     vua: nap.ket.filter((k) => k.phatTu === 'trang' && k.tt !== 'bo' && (k.to.phatLuc ?? '') >= homQuaTu).sort((a, b) => (b.to.phatLuc ?? '').localeCompare(a.to.phatLuc ?? '')).map((k) => khoaTo(k.to)),
   };
+}
+
+/**
+ * Các loại quà và hạn dùng, cho app iPhone và nút Đổi hạn (26/12/2026): hai câu đọc nhỏ, không đọc đơn hay danh sách mã.
+ * `sua` = chủ hệ thống, người đổi được hạn. `conNgay` âm = đã hết hạn.
+ */
+export type BoXem = { bat: false } | { bat: true; homNay: string; sua: boolean; bo: { id: number; ten: string; han: string; conNgay: number }[] };
+export async function xemBo(db: D1Database, u: NguoiXem, now = Date.now()): Promise<BoXem> {
+  if (!(await voucherBat(db))) return { bat: false };
+  const bo = await docBo(db), homNay = todayVn(now);
+  if (!bo.length) return { bat: false };
+  return { bat: true, homNay, sua: isOwner(u), bo: bo.map((b) => ({ id: b.id, ten: b.ten, han: b.han, conNgay: cachNgay(homNay, b.han) })) };
 }

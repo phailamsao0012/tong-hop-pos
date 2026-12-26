@@ -5,7 +5,7 @@
 // chỉ khi mở camera). Đã đo trên tờ in thật: chỗ thiếu sáng jsQR đọc trượt hết, ZXing vẫn đọc được.
 // Hình camera chỉ nằm trong máy; chỉ chữ đọc được mới gửi lên để kiểm mã. Máy không cho mở camera thì chụp ảnh hoặc gõ 6 ký tự cuối.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Copy, Flashlight, RotateCw, ScanLine } from 'lucide-react';
+import { Camera, Copy, Flashlight, RotateCw, ScanLine, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { KetQuaKiem } from '@/lib/voucher/thao-tac';
@@ -162,9 +162,13 @@ function KhungCamera({ nghi, dau, thay }: { nghi: boolean; dau: readonly string[
 const KHONG_PHAI: KetQuaKiem = { mau: 'luu_y', tieuDe: 'QR này không phải mã voucher', dong: ['Quét ô QR ở mặt sau của tờ voucher.'], ma: null, ghiChu: null, phatDuoc: false };
 const KHONG_THAY: KetQuaKiem = { mau: 'luu_y', tieuDe: 'Chưa đọc được QR trong ảnh', dong: ['Chụp mặt sau của tờ, gần hơn, đủ sáng, thấy trọn ô QR. Hoặc gõ 6 ký tự cuối ở mặt trước.'], ma: null, ghiChu: null, phatDuoc: false };
 
-/** `veO` = ô nhận con trỏ khi đóng cửa sổ, trên máy có chuột: súng quét gõ vào nút vừa bấm thì phím Enter lại mở camera. */
-export function QuetVoucher({ dau, dong, xong, veO }: { dau: readonly string[]; dong: () => void; xong: () => void; veO: string }) {
-  const [kq, setKq] = useState<KetQuaKiem | null>(null), [dang, setDang] = useState(false), [hong, setHong] = useState(''), [tay, setTay] = useState(''), [don, setDon] = useState('');
+/**
+ * `veO` = ô nhận con trỏ khi đóng cửa sổ, trên máy có chuột: súng quét gõ vào nút vừa bấm thì phím Enter lại mở camera.
+ * `ma` = chữ đã gõ ở ô nhập mã đầu trang (26/12/2026): mở ra là kiểm luôn, không bật camera; muốn quét thì bấm "Quét bằng camera". Rỗng = mở camera.
+ */
+export function QuetVoucher({ dau, dong, xong, veO, ma = '' }: { dau: readonly string[]; dong: () => void; xong: () => void; veO: string; ma?: string }) {
+  const [kq, setKq] = useState<KetQuaKiem | null>(null), [dang, setDang] = useState(!!ma), [hong, setHong] = useState(''), [tay, setTay] = useState(''), [don, setDon] = useState('');
+  const [che, setChe] = useState<'nhap' | 'quet'>(ma ? 'nhap' : 'quet'), nhap = che === 'nhap', oTay = useRef<HTMLInputElement>(null), daKiem = useRef(false);
   const p = usePhat(xong), xoaPhat = p.xoa, lan = useRef(0), dinh = useRef<HTMLDivElement>(null), tep = useRef<HTMLInputElement>(null), oDon = useRef<HTMLInputElement>(null);
   const kiem = useCallback(async (chu: string) => {
     const so = ++lan.current;
@@ -176,6 +180,10 @@ export function QuetVoucher({ dau, dong, xong, veO }: { dau: readonly string[]; 
     if (so === lan.current) setDang(false);
   }, [xoaPhat]);
   const lai = () => { lan.current++; setKq(null); setDang(false); setHong(''); setTay(''); setDon(''); xoaPhat(); };
+  // Mở từ ô nhập mã đầu trang: kiểm chữ đã gõ, đúng một lần.
+  useEffect(() => { if (ma && !daKiem.current) { daKiem.current = true; void kiem(ma); } }, [ma, kiem]);
+  // Đang ở kiểu gõ mã mà ô gõ hiện ra (bấm "Kiểm mã khác") thì con trỏ vào ô luôn.
+  useEffect(() => { if (nhap && !kq && !dang) oTay.current?.focus(); }, [nhap, kq, dang]);
   const chup = async (f: File | undefined) => {
     if (!f) return;
     const so = ++lan.current;
@@ -196,10 +204,10 @@ export function QuetVoucher({ dau, dong, xong, veO }: { dau: readonly string[]; 
       <DialogContent initialFocus={dinh} finalFocus={() => (window.matchMedia('(pointer: fine)').matches && document.getElementById(veO)) || true} className="max-h-[calc(100dvh-1.5rem)] auto-rows-max gap-3 overflow-y-auto sm:max-w-md">
         {/* Con trỏ đứng ở đầu khung, không đứng ở ô gõ mã: trên điện thoại bàn phím bật lên là che mất camera. */}
         <div ref={dinh} tabIndex={-1} className="pr-8 outline-none">
-          <DialogTitle>Quét voucher</DialogTitle>
-          <DialogDescription className="mt-1 text-[13px]">Ô QR ở mặt sau của tờ, mã chữ ở mặt trước.</DialogDescription>
+          <DialogTitle>{nhap ? 'Kiểm mã voucher' : 'Quét voucher'}</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px]">{nhap ? 'Gõ 6 ký tự cuối của mã, in ở mặt trước tờ voucher.' : 'Ô QR ở mặt sau của tờ, mã chữ ở mặt trước.'}</DialogDescription>
         </div>
-        <KhungCamera nghi={!!kq || dang} dau={dau} thay={(chu) => void kiem(chu)} />
+        {!nhap && <KhungCamera nghi={!!kq || dang} dau={dau} thay={(chu) => void kiem(chu)} />}
         {dang && <output className="block text-[13px] text-ink-3">Đang kiểm mã…</output>}
         {!dang && kq && !daPhat && (
           <KetQua mau={kq.mau} tieuDe={kq.tieuDe} dong={[...(kq.ma ? [kq.ma] : []), ...kq.dong]}>
@@ -218,14 +226,18 @@ export function QuetVoucher({ dau, dong, xong, veO }: { dau: readonly string[]; 
             {p.kq.chonPos && <ChonPos ds={p.kq.chonPos} khoa={p.dangGui} chon={(pos) => void gui(pos)} />}
           </KetQua>
         )}
-        {kq ? <Button variant={daPhat ? 'default' : 'outline'} disabled={p.dangGui} onClick={lai}><ScanLine aria-hidden="true" />{p.dangGui ? 'Đang ghi…' : 'Quét tờ khác'}</Button> : (
+        {kq ? <Button variant={daPhat ? 'default' : 'outline'} disabled={p.dangGui} onClick={lai}>{nhap ? <Search aria-hidden="true" /> : <ScanLine aria-hidden="true" />}{p.dangGui ? 'Đang ghi…' : nhap ? 'Kiểm mã khác' : 'Quét tờ khác'}</Button> : !(nhap && dang) && (
           <div className="grid gap-2">
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (duGo(tay, dau)) void kiem(tay); }}>
-              <input className={O_NHAP} aria-label="6 ký tự cuối của mã" placeholder="Hoặc gõ 6 ký tự cuối" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={tay} onChange={(e) => setTay(e.target.value)} />
-              <Button type="submit" variant="outline" className="h-[46px]" disabled={dang || !duGo(tay, dau)}>Kiểm</Button>
+              <input ref={oTay} className={O_NHAP} aria-label="6 ký tự cuối của mã" placeholder={nhap ? '6 ký tự cuối của mã' : 'Hoặc gõ 6 ký tự cuối'} autoComplete="off" autoCapitalize="characters" spellCheck={false} value={tay} onChange={(e) => setTay(e.target.value)} />
+              <Button type="submit" variant={nhap ? 'default' : 'outline'} className="h-[46px]" disabled={dang || !duGo(tay, dau)}>Kiểm</Button>
             </form>
-            <Button variant="ghost" disabled={dang} onClick={() => tep.current?.click()}><Camera aria-hidden="true" />Chụp ảnh tờ voucher</Button>
-            <input ref={tep} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { void chup(e.target.files?.[0]); e.target.value = ''; }} />
+            {nhap ? <Button variant="ghost" onClick={() => setChe('quet')}><ScanLine aria-hidden="true" />Quét bằng camera</Button> : (
+              <>
+                <Button variant="ghost" disabled={dang} onClick={() => tep.current?.click()}><Camera aria-hidden="true" />Chụp ảnh tờ voucher</Button>
+                <input ref={tep} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { void chup(e.target.files?.[0]); e.target.value = ''; }} />
+              </>
+            )}
           </div>
         )}
       </DialogContent>
