@@ -76,5 +76,9 @@ Một bước, nhánh `claude/the-nhom-don-mot-luot-2612` (từ bản đang ch�
     6 tới 25,6 giây. Log web: 29 dòng chậm của overview, 0 lỗi 5xx.
   - Trên `6aee8ba8` (từ 0h20 ngày 27/12, thêm phần giữ sẵn số): sáng Chủ nhật chưa ai mở trang. 1 lượt gọi overview của Sale lúc
     8h10 xong sau 1,2 giây. 0 dòng chậm, 0 lỗi 5xx.
-  - Việc thấy thêm: đổi bộ lọc dồn dập thì các lượt gọi dồn hàng chờ trên luồng đọc nặng. Xem riêng, chưa có plan.
+  - Sửa lại sau khi PC đọc kỹ log (9h30 ngày 27/12): lượt 31,3 giây đó KHÔNG đo bản sửa. Tab đó mở từ chiều, trước lúc lên bản
+    19h49, không tải lại, nên vẫn chạy mã trang cũ: mỗi lần đổi POS có 7 tới 8 lượt gọi cùng kỳ (mã mới chỉ 2). Phần chậm là chờ
+    luồng (ở giữa khoảng 6 giây, lâu nhất 18,3 giây), không phải câu SQL (ở giữa 12 tới 32 ms); cùng lúc có một lượt làm nóng
+    20 báo cáo mất 36,6 giây và các câu của cron trên cùng 2 luồng đọc nặng.
+  - Việc tiếp theo có plan riêng: `docs/plans/2026-12-27-nguoi-xem-truoc/plan.md` (tab tự nhận bản mới, người đang xem chạy trước).
   - Đo lại bằng số của ngày làm việc: 16h30 ngày 28/12.
