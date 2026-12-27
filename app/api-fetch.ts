@@ -6,6 +6,7 @@ import { segLensNow, withSeg } from './team-store';
 import { longWaitEnd, longWaitStart } from './long-wait';
 import { isReportApi, reportEnd, reportStart } from './view-log-client';
 import { shareInflight } from './inflight-share';
+import { BAN_HEADER, banMoi } from './ban-moi';
 
 const TIMEOUT_MS = 45000;
 const RETRY_DELAY_MS = 1500;
@@ -39,8 +40,12 @@ export function installApiFetch() {
       const t = setTimeout(() => controller.abort(new DOMException('Máy chủ phản hồi quá lâu, hãy thử lại.', 'TimeoutError')), TIMEOUT_MS);
       const onAbort = () => controller.abort(outer?.reason);
       if (outer?.aborted) onAbort(); else outer?.addEventListener('abort', onAbort, { once: true });
-      try { return await original(input, { ...init, signal: controller.signal }); }
-      finally { clearTimeout(t); outer?.removeEventListener('abort', onAbort); }
+      try {
+        const res = await original(input, { ...init, signal: controller.signal });
+        // Mã bản build của máy chủ (app/ban-moi.ts): tab biết web đã lên bản mới.
+        banMoi.ghi(res.headers.get(BAN_HEADER));
+        return res;
+      } finally { clearTimeout(t); outer?.removeEventListener('abort', onAbort); }
     };
     try {
       let res = await attempt();
@@ -66,7 +71,8 @@ export function installApiFetch() {
     }
   };
 
-  const reports = shareInflight((u) => send(u, { cache: 'no-store' }, null, true));
+  // Request chung mang signal riêng của nó: không còn khối nào chờ URL đó thì request bị huỷ (app/inflight-share.ts, 27/12/2026).
+  const reports = shareInflight((u, signal) => send(u, { cache: 'no-store' }, signal, true));
 
   const flush = async () => {
     timer = 0;
@@ -115,7 +121,8 @@ export function installApiFetch() {
       });
     }
     // Sổ lượt xem: đếm báo cáo đang tải để biết lúc trang tải xong (view-log-client).
-    // GET báo cáo cùng URL đang chạy thì dùng chung một request (A4, 09/12/2026); request chung không gắn signal của riêng ai.
+    // GET báo cáo cùng URL đang chạy thì dùng chung một request (A4, 09/12/2026); request chung không gắn signal của riêng ai,
+    // chỉ bị huỷ khi mọi nơi chờ nó đã huỷ.
     if (method === 'GET' && isReportApi(url)) {
       reportStart();
       try { return typeof input === 'string' && Object.keys(init ?? {}).every((k) => k === 'cache' || k === 'signal') ? await reports.fetch(input, outer) : await send(input, init, outer, true); } finally { reportEnd(); }

@@ -11,6 +11,7 @@
 //   Bản xem thử không còn chuyển qua web chính (10/12/2026, pc/xem-thu.ts): chỉ ở link thu-moi (cổng 8790, đường hầm riêng).
 import { withQueryOrigin } from '../lib/shared/query-origin';
 import { backgroundQuery } from '../lib/shared/heavy-query';
+import { nhuongKhi } from '../lib/shared/query-priority';
 import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { markPcRuntime } from '../lib/shared/pc-runtime';
@@ -21,7 +22,7 @@ import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { register } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseHeadersFile, parseVars, sendStatic, staticFile, toRequest, writeResponse } from './http';
+import { buildIdOf, parseHeadersFile, parseVars, sendStatic, staticFile, toRequest, watchViewer, writeResponse } from './http';
 import { env } from './cloudflare-workers';
 import { installCaches } from './cache';
 import { openD1 } from './d1';
@@ -84,12 +85,16 @@ env.SYNC_SCHEDULER = sched;
 // Bản xem thử (07/12/2026) bỏ khỏi web chính 10/12/2026: tiến trình thật chỉ xoá cookie xem thử cũ, không chuyển request sang 8790.
 const REAL = vars.DEMO_MODE !== '1';
 
+// Mã bản build đang phục vụ, gắn vào mọi trả lời /api/: tab mở từ trước lần lên bản biết để tự nhận mã trang mới (app/ban-moi.ts).
+const BUILD_ID = buildIdOf(CLIENT);
+/** Số request bị người xem bỏ (kết nối đóng trước khi trả lời xong) từ lúc khởi động; đọc ở /__pc/health. */
+let gone = 0;
 const server = createServer((req, res) => {
   const path = (req.url ?? '/').split('?')[0];
   if (REAL && handleXemThuRoute(req, res, path)) return;
   if ((req.method === 'GET' || req.method === 'HEAD') && path === '/__pc/health' && /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress ?? '')) {
     res.setHeader('content-type', 'application/json');
-    return res.end(JSON.stringify({ ok: true, uptime: process.uptime(), d1: db.stats(), pending: pending.size }));
+    return res.end(JSON.stringify({ ok: true, uptime: process.uptime(), d1: db.stats(), pending: pending.size, gone, ban: BUILD_ID }));
   }
   if (req.method === 'GET' || req.method === 'HEAD') {
     const file = staticFile(CLIENT, path);
@@ -98,8 +103,14 @@ const server = createServer((req, res) => {
   // Còn cookie xem thử cũ: web thật trả lời bình thường, kèm Set-Cookie xoá cookie đó.
   const stale = REAL ? staleXtCookies(req) : [];
   const started = Date.now();
-  withQueryOrigin(`${req.method} ${path}`, () => worker.default.fetch(toRequest(req, PORT), env, ctx()))
-    .then((r) => writeResponse(res, r, req.method === 'HEAD', stale))
+  // Người xem của request này: kết nối đóng trước khi trả lời xong (đổi bộ lọc, rời trang) thì phần tính còn lại của request là việc
+  // không ai chờ, câu D1 của nó nhường người đang chờ (lib/shared/query-priority.ts, 27/12/2026). Request vẫn chạy tới cùng.
+  const viewer = watchViewer(res, () => { gone += 1; });
+  withQueryOrigin(`${req.method} ${path}`, () => nhuongKhi(() => viewer.roi, () => worker.default.fetch(toRequest(req, PORT), env, ctx())))
+    .then((r) => {
+      if (BUILD_ID && path.startsWith('/api/')) res.setHeader('x-thp-ban', BUILD_ID);
+      return writeResponse(res, r, req.method === 'HEAD', stale);
+    })
     .catch((e) => {
       console.error('request failed', req.method, path, e);
       if (!res.headersSent) { res.statusCode = 500; res.setHeader('content-type', 'text/plain; charset=utf-8'); }

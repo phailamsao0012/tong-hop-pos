@@ -172,9 +172,10 @@ void test('overview: có phần tính chung thì thân JSON bằng từng trư�
     rec.restore();
     assert.equal(soKy(rec.seen), 4, 'không có phiên bản, gọi lần lượt: kỳ này 3 lần, kỳ trước 1 lần (như trước)');
     // Gọi cùng lúc. DB của test trả lời ngay trong cùng một nhịp nên lượt đầu xong trước khi lượt sau tới nơi; trên PC mỗi câu đi qua luồng đọc
-    // riêng. Cho batch chậm lại một nhịp để giống thật.
+    // riêng. Cho batch chậm lại một nhịp để giống thật. 40 ms (trước 27/12/2026 là 3 ms): lúc máy quá tải, bước kiểm phiên của lượt sau
+    // tới trễ hơn 3 ms nên lượt đầu đã tính xong, bài này trượt một lần (3 thay vì 2) khi chạy cả bộ cùng lúc với kiểm kiểu và lint.
     const batch = db.batch.bind(db);
-    db.batch = (async (list: D1PreparedStatement[]) => { await nghi(3); return batch(list); }) as typeof db.batch;
+    db.batch = (async (list: D1PreparedStatement[]) => { await nghi(40); return batch(list); }) as typeof db.batch;
     rec = recordSql(db);
     const cungLuc = await Promise.all(team.map(get));
     rec.restore();

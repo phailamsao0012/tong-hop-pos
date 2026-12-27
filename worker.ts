@@ -25,6 +25,7 @@ import { checkScheduler } from '@/lib/bot/watch';
 import { WARM_PATHS, WARM_ROUTE_PATHS, recentKey, warmBody, warmExpired, warmRound, warmSessionOk, type RecentReport } from '@/lib/reports/report-warm';
 import { withPeriodVersion } from '@/lib/reports/period-share';
 import { warmRun } from '@/lib/shared/warm-run';
+import { dangNhuong, luotChung, nhuong } from '@/lib/shared/query-priority';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
 import { choKyDaiChoApp, isLongPending } from '@/lib/ops/long-response';
@@ -53,7 +54,10 @@ const reportCache = new Map<string, CachedResponse>();
 const STALE_MAX_MS = 15 * 60000;
 const staleCache = new Map<string, CachedResponse>();
 // Cùng một báo cáo đang được tính trong isolate này: người đến sau chờ kết quả đó, không gửi thêm câu giống hệt vào D1.
-const inflight = new Map<string, Promise<{ entry: CachedResponse; tag: string } | null>>();
+// chung (lib/shared/query-priority.ts, 27/12/2026): những request đang chờ lượt tính này. Trên PC, người xem của mọi request đang chờ
+// đều đã rời (đổi bộ lọc, rời trang) thì câu D1 còn lại của lượt tính nhường người đang chờ; lượt tính vẫn chạy tới cùng và vẫn lưu
+// kết quả. Có người quay lại chờ thì nó chạy như thường ngay.
+const inflight = new Map<string, { job: Promise<{ entry: CachedResponse; tag: string } | null>; chung: ReturnType<typeof luotChung> }>();
 const cacheable = (pathname: string) => pathname.startsWith('/api/reports/') || pathname === '/api/employees' || pathname === '/api/sync/pos';
 
 // Bật cờ Vận đơn theo ngày gửi (van_don_sent_ready) cũng đổi phiên bản, để số theo cách tính mới hiện ngay (QA 10/10/2026).
@@ -187,12 +191,16 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
   // Người vừa ghi (wrote) đã đọc lại phiên bản ở trên, nên dùng chung theo đúng phiên bản đó vẫn thấy thứ vừa ghi.
   const tinh = run;
   run = () => withPeriodVersion(version, tinh);
-  if (WARM_PATHS.has(pathname)) rememberRecent(request, user.role, scope, pathname);
+  // Danh sách làm nóng chỉ nhớ lượt xem có người nhận trả lời: lượt người xem đã bỏ giữa chừng (đổi bộ lọc dồn dập) không được
+  // làm nóng lại suốt 3 giờ sau đó (27/12/2026; trước đó nhớ ngay lúc request tới).
+  const nho = () => { if (WARM_PATHS.has(pathname) && !dangNhuong()) rememberRecent(request, user.role, scope, pathname); };
   const hit = reportCache.get(key);
-  if (hit && Date.now() - hit.at < REPORT_CACHE_TTL_MS) return replay(hit, 'hit');
+  if (hit && Date.now() - hit.at < REPORT_CACHE_TTL_MS) { nho(); return replay(hit, 'hit'); }
   const waiting = inflight.get(key);
   if (waiting) {
-    const got = await waiting.catch(() => null);
+    waiting.chung.them();
+    const got = await waiting.job.catch(() => null);
+    nho();
     return got ? replay(got.entry, got.tag === 'stale' || got.tag === 'swr' ? got.tag : 'wait') : run();
   }
   const own: { response?: Response } = {};
@@ -210,7 +218,9 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
     }
     return { response, entry };
   };
-  const job = (async () => {
+  const chung = luotChung();
+  chung.them();
+  const job = chung.chay(async () => {
     const shared = await sharedGet(origin, key).catch(() => null);
     if (shared) { remember(key, staleKey, shared); return { entry: shared, tag: 'shared' }; }
     if (swrOn(env) && !wrote) {
@@ -218,7 +228,8 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
       if (prev) {
         if (!revalidating.has(key) && await takeLock(origin, key).catch(() => false)) {
           revalidating.add(key);
-          ctx.waitUntil(compute(false).catch((error) => console.error('report revalidate failed', pathname, error))
+          // Người xem đã nhận bản gần nhất, không ai chờ lượt tính lại này: câu của nó nhường người đang chờ (lib/shared/query-priority.ts).
+          ctx.waitUntil(nhuong(() => compute(false)).catch((error) => console.error('report revalidate failed', pathname, error))
             .finally(() => revalidating.delete(key)));
         }
         return { entry: prev, tag: 'swr' };
@@ -232,10 +243,11 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
       own.response = response;
     }
     return entry ? { entry, tag: 'db' } : null;
-  })();
-  inflight.set(key, job);
+  });
+  inflight.set(key, { job, chung });
   try {
     const got = await job;
+    nho();
     if (own.response) return own.response;
     const out = replay(got!.entry, got!.tag);
     if (got!.tag === 'swr' || got!.tag === 'stale') out.headers.set('x-thp-data-at', new Date(got!.entry.at).toISOString());
@@ -302,7 +314,8 @@ async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
   const done = await warmRound([...recentReports.values()], version, {
     copy: (e) => { const { key, staleKey } = keys(e); return { current: reportCache.has(key), at: staleCache.get(staleKey)?.at }; },
     busy: (e) => inflight.has(keys(e).key),
-    compute: async (e) => {
+    // Không ai chờ lượt làm nóng: câu của nó nhường người đang xem trên cùng luồng đọc (lib/shared/query-priority.ts, 27/12/2026).
+    compute: (e) => nhuong(async () => {
       const { key, staleKey } = keys(e);
       const body = await withPeriodVersion(version, () => warmBody(new URL(e.url)));
       const entry: CachedResponse | null = body
@@ -312,7 +325,7 @@ async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
       remember(key, staleKey, entry);
       ctx.waitUntil(Promise.all([sharedPut(new URL(e.url).origin, key, entry), sharedPut(new URL(e.url).origin, staleKey, entry, STALE_MAX_MS / 1000)]).catch((error) => console.error('warm cache put failed', error)));
       return true;
-    },
+    }),
   });
   if (done) console.log(`warmed ${done} report(s) in ${Date.now() - started}ms`);
 }

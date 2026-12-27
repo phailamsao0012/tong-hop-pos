@@ -50,9 +50,15 @@ void test('PC: câu nặng chỉ trên 2 luồng, quá giờ trả lỗi ngay; c
     for (const p of slow) await assert.rejects(p, /quá 1 giây, đã dừng chờ/);
     assert.ok(Date.now() - t0 < 2000, 'người gọi nhận lỗi sau ~0,8 s, không chờ câu chạy xong');
     assert.equal(db.stats().heavy, 3);
-    // Câu dở chạy xong thì luồng nặng nhận câu mới.
+    // Câu dở chạy xong thì luồng nặng nhận câu mới. Từ 27/12/2026 các câu bắn cùng nhịp chia ra cả 2 luồng nặng (trước đó dồn vào một
+    // luồng, luồng kia rảnh sẵn), nên phải chờ câu dở trên cả hai luồng chạy xong. Máy chậm thì lâu hơn 6 giây: thử lại tới khi được.
     await new Promise((r) => setTimeout(r, 6000));
-    assert.deepEqual(await heavyQuery(() => db.prepare('SELECT count(*) AS n FROM t').first()), { n: 1 });
+    const han = Date.now() + 40000;
+    let got: unknown;
+    for (;;) {
+      try { got = await heavyQuery(() => db.prepare('SELECT count(*) AS n FROM t').first()); break; } catch (e) { if (Date.now() > han) throw e; }
+    }
+    assert.deepEqual(got, { n: 1 });
   } finally { await db.close(); }
 });
 

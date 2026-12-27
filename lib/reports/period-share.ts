@@ -11,6 +11,7 @@
 // Mỗi nơi gọi nhận một bản sao riêng: các bước sau còn ghi thêm vào kết quả (mẫu số tỷ lệ chốt, tỷ lệ theo cài đặt, che số theo vai trò).
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { backgroundTimeoutMs, isHeavyQuery } from '@/lib/shared/heavy-query';
+import { luotChung } from '@/lib/shared/query-priority';
 
 /** Ngắn hơn bản lưu báo cáo (15 phút): số giữ ở đây không bao giờ cũ hơn bản lưu đang có. */
 export const PERIOD_KEEP_MS = 5 * 60000;
@@ -19,7 +20,10 @@ export const PERIOD_KEEP_MAX = 24;
 // Một kho qua globalThis như heavy-query: worker và route có thể là hai bản sao module trong bản build. Số giữ theo từng DB
 // (như versionedMemo): mỗi test dựng một DB riêng, hai DB có thể trùng chuỗi phiên bản.
 const KEY = Symbol.for('thp.periodShare');
-type Store = { flights: Map<string, Promise<unknown>>; kept: Map<string, { at: number; value: unknown }> };
+// chung: dấu nhường của lượt đang tính (lib/shared/query-priority.ts). Lượt do việc nền mở (làm nóng) mà có người đang xem vào chờ
+// chung thì chạy như việc thường, nên người xem không đứng chờ sau một việc đang nhường.
+type Flight = { p: Promise<unknown>; chung: ReturnType<typeof luotChung> };
+type Store = { flights: Map<string, Flight>; kept: Map<string, { at: number; value: unknown }> };
 type State = { version: AsyncLocalStorage<string>; byDb: WeakMap<D1Database, Store> };
 const g = globalThis as { [KEY]?: State };
 const state = (g[KEY] ??= { version: new AsyncLocalStorage<string>(), byDb: new WeakMap() });
@@ -48,9 +52,12 @@ export async function sharedPeriod<T>(db: D1Database, key: string, compute: () =
     if (hit) return structuredClone(hit.value) as T;
   }
   const flightKey = `${lane()}|${keepKey}`;
-  let flight = flights.get(flightKey) as Promise<T> | undefined;
-  if (!flight) {
-    flight = (async () => {
+  let flight = flights.get(flightKey);
+  if (flight) flight.chung.them();
+  else {
+    const chung = luotChung();
+    chung.them();
+    const p = chung.chay(async () => {
       const value = await compute();
       if (version) {
         kept.delete(keepKey);
@@ -58,11 +65,11 @@ export async function sharedPeriod<T>(db: D1Database, key: string, compute: () =
         while (kept.size > PERIOD_KEEP_MAX) kept.delete(kept.keys().next().value!);
       }
       return value;
-    })().finally(() => flights.delete(flightKey));
-    flights.set(flightKey, flight);
+    }).finally(() => flights.delete(flightKey));
+    flights.set(flightKey, (flight = { p, chung }));
   }
   // Bản gốc không trao cho ai: người tính và người chờ chung đều nhận bản sao, nên không ai sửa vào số của người khác.
-  return structuredClone(await flight) as T;
+  return structuredClone(await flight.p) as T;
 }
 
 /** Cho test: số mục đang giữ và đang tính của một DB. */

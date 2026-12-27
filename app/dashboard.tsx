@@ -164,6 +164,7 @@ import { PRESETS, type PresetKey } from '@/lib/shared/periods';
 import { SettingsHub, SettingsSectionHeader, useSettingsPills, type SettingsSection } from './settings-hub';
 import { savedSettingsSection, useStayOnReload } from './stay-on-reload';
 import { IdleLock, Watermark } from './idle-lock';
+import { diTrangBangBanMoi, useBanMoi } from './ban-moi-tab';
 const TeamOverviewView = lazy(() => import('./team-overview-view').then((m) => ({ default: m.TeamOverviewView })));
 const OriginView = lazy(() => import('./origin-view').then((m) => ({ default: m.OriginView })));
 const CareView = lazy(() => import('./care-view').then((m) => ({ default: m.CareView })));
@@ -918,6 +919,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   }, [user]);
   // Đổi trang thì đổi đường dẫn trên thanh địa chỉ (lần đầu thay tại chỗ, bỏ ?view= cũ; các lần sau thêm vào lịch sử để nút Quay lại đi đúng trang).
   const firstSync = useRef(true);
+  // Đang trình chiếu hay không, cho lúc đổi trang (trạng thái khai báo bên dưới; đọc qua ref để effect đổi trang không chạy lại theo nó).
+  const presentingRef = useRef(false);
   // Mở tới một khối (ô Tìm mọi thứ đợt 2): đường dẫn mới mang #ma-khoi để F5 và dán link vẫn tới đúng khối.
   const pendingHash = useRef<string | null>(null);
   useEffect(() => {
@@ -930,7 +933,12 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
       if (url.pathname !== r.path || had) { url.pathname = r.path; window.history.replaceState(window.history.state, '', url); }
       return;
     }
-    if (url.pathname !== r.path) { url.pathname = r.path; url.hash = pendingHash.current ?? ''; window.history.pushState(null, '', url); }
+    if (url.pathname !== r.path) {
+      url.pathname = r.path; url.hash = pendingHash.current ?? '';
+      // Web đã lên bản mới từ lúc tab này mở (app/ban-moi.ts): đi tới trang đích bằng một lượt tải trang đầy đủ để nhận mã mới.
+      if (diTrangBangBanMoi(url, presentingRef.current)) return;
+      window.history.pushState(null, '', url);
+    }
     pendingHash.current = null;
   }, [view, activeDept]);
   useEffect(() => {
@@ -968,6 +976,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   }, !(gated || user.role === 'mentor' && !user.teamScope));
   // Chế độ trình chiếu: toàn màn hình, ẩn khung, phóng chữ; ← → chuyển trang báo cáo, Esc thoát.
   const [presenting, setPresenting] = useState(false);
+  useEffect(() => { presentingRef.current = presenting; }, [presenting]);
+  // Tab để yên lúc đã có bản mới thì tự tải lại; tệp mã của bản cũ không còn thì tải lại (app/ban-moi-tab.ts).
+  useBanMoi(presenting, user.role === 'owner');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // Toàn màn hình là bất đồng bộ: theo dõi fullscreenchange để nút "Toàn màn hình" ẩn đúng lúc (đọc DOM trong lúc render thì không cập nhật).
   const [fullscreen, setFullscreen] = useState(false);

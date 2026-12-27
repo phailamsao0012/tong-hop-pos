@@ -3,6 +3,7 @@
 // chỉ cho câu nặng chạy trên 2 luồng đọc riêng và cắt câu quá HEAVY_TIMEOUT_MS. Trên Cloudflare chỉ có tác dụng gộp lượt trùng.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { todayVn } from '@/lib/shared/report-time';
+import { luotChung } from '@/lib/shared/query-priority';
 
 /** Giới hạn một câu nặng trên PC; quá thì luồng đọc đó bị dừng và dựng lại. */
 export const HEAVY_TIMEOUT_MS = 60_000;
@@ -27,15 +28,19 @@ export const BACKGROUND_TIMEOUT_MS = 300_000;
  *  trang hay của báo cáo nặng. Câu bên trong tự gọi heavyQuery (làm nóng báo cáo) thì đi luồng nặng như báo cáo. */
 export const backgroundQuery = <T>(fn: () => T, timeoutMs = BACKGROUND_TIMEOUT_MS): T => store.run({ background: true, timeoutMs }, fn);
 
-/** Gộp lượt trùng: cùng khoá đang tính thì chờ chung kết quả, không chạy câu thứ hai. */
+/** Gộp lượt trùng: cùng khoá đang tính thì chờ chung kết quả, không chạy câu thứ hai.
+ *  Lượt đang tính chỉ nhường (lib/shared/query-priority.ts) khi mọi nơi đang chờ nó đều nhường: người đang xem vào chờ chung một lượt
+ *  do việc nền mở thì lượt đó chạy như việc thường. */
 export function singleFlight<T>() {
-  const running = new Map<string, Promise<T>>();
+  const running = new Map<string, { p: Promise<T>; chung: ReturnType<typeof luotChung> }>();
   return {
     run(key: string, fn: () => Promise<T>): Promise<T> {
       const got = running.get(key);
-      if (got) return got;
-      const p = fn().finally(() => running.delete(key));
-      running.set(key, p);
+      if (got) { got.chung.them(); return got.p; }
+      const chung = luotChung();
+      chung.them();
+      const p = chung.chay(fn).finally(() => running.delete(key));
+      running.set(key, { p, chung });
       return p;
     },
     size: () => running.size,

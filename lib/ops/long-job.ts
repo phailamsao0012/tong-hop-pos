@@ -5,6 +5,7 @@
 // API trả ngay "đang tính" (202), trình duyệt hỏi lại; tính xong nhớ kết quả 30 phút. Không đổi cách tính số nào.
 // AsyncLocalStorage chứ không phải AsyncResource: phần dựng cho trình duyệt của vinext chỉ có bản giả của lớp này.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { khongNhuong } from '@/lib/shared/query-priority';
 
 export const LONG_DAYS = 62;
 export const LONG_TTL_MS = 30 * 60_000;
@@ -74,7 +75,9 @@ export function longJob(key: string, run: () => Promise<unknown>, clock: () => n
   let e = jobs.get(key);
   if (!e) {
     // Giữ phạm vi của người hỏi (withSegLens) ngay lúc xếp hàng: lượt này thường được bật từ hẹn giờ hay lượt trước của người khác.
-    e = { label, prio, state: 'queued', queuedAt: now, startedAt: null, finishedAt: null, run: AsyncLocalStorage.bind(run) };
+    // Lượt kỳ dài chạy nối nhau và người hỏi quay lại hỏi tiếp: không bao giờ nhường (lib/shared/query-priority.ts), kể cả khi lượt
+    // hỏi đầu tiên đã ngắt kết nối.
+    e = { label, prio, state: 'queued', queuedAt: now, startedAt: null, finishedAt: null, run: AsyncLocalStorage.bind(() => khongNhuong(run)) };
     jobs.set(key, e);
     // Chen vào hàng chờ theo mức ưu tiên: đứng sau mọi lượt cùng mức hoặc ưu tiên hơn đang chờ.
     const at = waiting.findIndex((k) => (jobs.get(k)?.prio ?? 2) > prio);

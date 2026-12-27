@@ -1,7 +1,7 @@
 // Phần http của máy chủ Node trên PC (N2): đọc .dev.vars, _headers, trả tệp tĩnh, đổi http của Node sang Request/Response.
 // Tách khỏi pc/server.ts để test được mà không bật máy chủ.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 
@@ -60,6 +60,15 @@ export function sendStatic(req: IncomingMessage, res: ServerResponse, file: stri
   createReadStream(file).pipe(res);
 }
 
+/** Mã bản build của thư mục client: tên thư mục trong _next/static có _buildManifest.js (mỗi lần build một mã). Không thấy thì ''.
+ *  Máy chủ gắn mã này vào trả lời /api/ để tab đang mở biết web đã lên bản mới (app/ban-moi.ts). */
+export function buildIdOf(clientDir: string): string {
+  try {
+    const dir = join(clientDir, '_next', 'static');
+    return readdirSync(dir).find((name) => existsSync(join(dir, name, '_buildManifest.js'))) ?? '';
+  } catch { return ''; }
+}
+
 // ---- chuyển http của Node sang Request/Response chuẩn web ----
 export function toRequest(req: IncomingMessage, port: number): Request {
   // Đứng sau Cloudflare Tunnel: máy chủ nhận http, giao thức thật nằm ở x-forwarded-proto (để worker.ts không chuyển hướng vòng).
@@ -79,6 +88,15 @@ export function toRequest(req: IncomingMessage, port: number): Request {
   } as RequestInit);
 }
 
+/** Người xem của một request (27/12/2026, plan nguoi-xem-truoc): `roi` thành true khi kết nối đóng trước khi máy chủ trả lời xong
+ *  (người xem đổi bộ lọc, rời trang, mất mạng). Trả lời xong rồi mới đóng thì không tính là rời. */
+export function watchViewer(res: ServerResponse, onGone?: () => void) {
+  const viewer = { roi: false };
+  res.on('close', () => { if (!res.writableEnded) { viewer.roi = true; onGone?.(); } });
+  return viewer;
+}
+
+/** Header đã đặt sẵn trên res trước khi gọi (vd. mã bản build, pc/server.ts) được giữ, trừ khi r có header cùng tên. */
 export async function writeResponse(res: ServerResponse, r: Response, head: boolean, extraCookies: readonly string[] = []) {
   res.statusCode = r.status;
   const cookies = [...r.headers.getSetCookie(), ...extraCookies];
