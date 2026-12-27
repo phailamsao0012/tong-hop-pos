@@ -68,3 +68,13 @@ Một bước, nhánh `claude/the-nhom-don-mot-luot-2612` (từ bản đang ch�
   không báo cáo nào gửi lặp. Lùi lại khi cần: tệp quay lại của bản `61a4d1e9`.
 - Số đo trên máy thật: 60 phút đầu sau khi đổi chưa ai mở trang Tổng quan Sale nên chưa có số. Đo lại sáng 27/12 từ sổ lượt xem,
   ghi tiếp vào đây.
+- Số đo 9h05 ngày 27/12 (Chủ nhật), PC đọc sổ lượt xem và log web, chỉ đọc. Mẫu còn quá ít, chưa kết luận được:
+  - Trước khi sửa (24/12 tới 19h49 ngày 26/12): 5 lượt mở trang, thời gian mở ở giữa 12,5 giây, chậm nhất 41,6 giây. Lượt gọi
+    overview của bộ phận Sale: 131 dòng, khoảng 18,7 dòng mỗi lượt mở, ở giữa 8,1 giây, chậm nhất 38,6 giây.
+  - Sau khi sửa, trên `9952d41e` (19h49 tới 0h20): 1 lượt mở lúc 21h44, 31,3 giây. Đây không phải lượt mở bình thường: một người
+    đổi chọn POS liên tục, 34 lượt gọi trong 27 giây. 5 lượt gọi đầu xong sau 1 tới 3,4 giây; các lượt sau dồn hàng chờ nên lên
+    6 tới 25,6 giây. Log web: 29 dòng chậm của overview, 0 lỗi 5xx.
+  - Trên `6aee8ba8` (từ 0h20 ngày 27/12, thêm phần giữ sẵn số): sáng Chủ nhật chưa ai mở trang. 1 lượt gọi overview của Sale lúc
+    8h10 xong sau 1,2 giây. 0 dòng chậm, 0 lỗi 5xx.
+  - Việc thấy thêm: đổi bộ lọc dồn dập thì các lượt gọi dồn hàng chờ trên luồng đọc nặng. Xem riêng, chưa có plan.
+  - Đo lại bằng số của ngày làm việc: 16h30 ngày 28/12.

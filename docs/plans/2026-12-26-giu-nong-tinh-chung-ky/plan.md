@@ -129,3 +129,10 @@ Kèm theo:
   Sau khi đổi: trang đăng nhập 200 ở máy và ở tên miền, bốn đường API không có phiên đều 401, máy chủ chat 200,
   ba lượt đồng bộ kế tiếp chạy đủ, không dòng lỗi mới. Quay lại được về 9952d41e.
 - Số đo trên máy thật (thời gian mở trang, mức bận của máy) ghi tiếp vào đây: 9h05 và 16h30 ngày 27/12, 16h30 ngày 28/12.
+- Số đo 9h05 ngày 27/12 (Chủ nhật, ít người xem; PC chỉ đọc log), tính từ 0h20:
+  - 11 dòng làm nóng, mỗi lượt nhiều nhất 4 báo cáo, lâu nhất 1,6 giây.
+  - 105 lượt đồng bộ, lượt dài nhất 47 ms (bản trước: 60 lượt, dài nhất 49 ms).
+  - 0 dòng chậm của overview, 0 lỗi 5xx. Chưa chạm điều kiện tự quay lại nào.
+  - Lượt dò ghi chú theo nhân viên của một POS lớn chạm đúng trần 100 lượt gọi trong 60 phút, không vượt. Số lần chạm trần đếm ở
+    mốc 16h30.
+  - Thời gian mở trang: xem mục 8 của plan `2026-12-26-the-nhom-don-mot-luot` (chưa có lượt mở trang nào trên bản này).
