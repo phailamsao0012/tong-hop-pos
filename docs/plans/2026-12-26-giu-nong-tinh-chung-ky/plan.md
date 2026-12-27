@@ -136,3 +136,12 @@ Kèm theo:
   - Lượt dò ghi chú theo nhân viên của một POS lớn chạm đúng trần 100 lượt gọi trong 60 phút, không vượt. Số lần chạm trần đếm ở
     mốc 16h30.
   - Thời gian mở trang: xem mục 8 của plan `2026-12-26-the-nhom-don-mot-luot` (chưa có lượt mở trang nào trên bản này).
+- Số đo 16h30 ngày 27/12 (Chủ nhật, 4 người dùng, 212 dòng sổ lượt xem; PC chỉ đọc):
+  - Mở trang, ở giữa và p90: Tổng quan CSKH 0,9 và 1,6 giây (8 lượt); Cuộc gọi 0,7 và 1,7 giây (4 lượt); trang Mentor 1,2 và
+    2,2 giây (3 lượt).
+  - `/api/reports/overview`: 38 lượt, ở giữa 0,37 giây, p90 4,2 giây, một dòng chậm 5,1 giây lúc 12h48.
+  - Lượt làm nóng theo giờ, ở giữa và lâu nhất: 8h tới 11h khoảng 1,4 tới 1,6 giây, lâu nhất 2,1 giây (mỗi lượt nhiều nhất 4 tới 6
+    báo cáo); 12h tới 15h khoảng 9 tới 11 giây, lâu nhất 11,6 giây (nhiều nhất 16 báo cáo); 16h 2,5 giây. Cùng giờ ngày 26/12 (bản
+    trước): ở giữa 6,5 tới 16,9 giây, lâu nhất 19 tới 27 giây. Hai ngày khác lượng người dùng nên chưa so được; số của ngày làm việc
+    đo 16h30 ngày 28/12.
+  - 194 lượt đồng bộ, lượt dài nhất 47 ms; 0 lỗi 5xx; không chạm điều kiện tự quay lại nào.

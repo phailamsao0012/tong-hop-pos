@@ -77,3 +77,13 @@ Pancake trả ít hơn số đã báo. Sau sáng đầu tiên chạy bản này,
 - Thử khói gói đạt. Mở 10 trang trên máy chủ số ảo: không đổi chữ nào so với bản đang chạy.
 - Lên web thật 00:20 ngày 27/12/2026 trong bản 6aee8ba8 (xem mục 8 của plan tốc độ). Sáng đầu tiên web hỏi cả tập khách thiếu một lần cuối và ghi dấu, từ sáng kế tiếp mới bớt lượt
   gọi. PC chép dòng log lý do và số lượt chạm trần gọi, ghi tiếp vào đây (chỉ con số kỹ thuật).
+- Số đo 16h30 ngày 27/12 (sáng đầu tiên trên bản 6aee8ba8, Chủ nhật; PC chỉ đọc log và đếm khoá):
+  - Ở cả 5 POS, mọi khách "hỏi đủ vẫn thiếu" trong log đều được ghi nhớ (hai số bằng nhau). Hàng chờ còn 2 khách ở một POS lớn,
+    các POS khác 0.
+  - Lý do thiếu chỉ thuộc bốn loại: ghi chú thuộc POS khác, thuộc khách khác cùng POS, đã xoá trên web, trùng mã (nhiều nhất). Bốn
+    loại còn lại (Pancake chưa trả ghi chú mới nhất, không có mã, không đọc được giờ tạo, Pancake trả thiếu) đều 0.
+  - Chưa có dòng "notes gap": đúng thiết kế. Dòng này chỉ in khi lượt dò bỏ qua được khách đã ghi nhớ, mà lượt dò sáng nay chạy
+    trước khi có dấu nào. Dòng đầu tiên phải có ở lượt dò sáng 28/12.
+  - Lượt gọi của một POS lớn từ 7h tới 16h30: 95 trên 108 lượt chạy ở đúng trần 100 lượt trong 60 phút, không lượt nào vượt, mỗi
+    lượt chạy nhiều nhất 8 lượt gọi (cùng khung ngày 26/12: 86 trên 108). Các POS khác cao nhất 42. Hôm nay chưa bớt được vì là lượt
+    hỏi cả tập lần cuối; có bớt hay không đo ở sáng 28/12.
