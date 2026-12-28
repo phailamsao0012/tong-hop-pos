@@ -119,7 +119,7 @@ export function CanhBaoPanel() {
 
             <div className="rounded-xl border border-line p-3">
               {nay?.loi ? <ErrorBox error={nay.loi} /> : !tinh ? <SkeletonTable rows={2} cols={2} /> : <>
-                <p className="text-sm text-ink"><b className={tinh.bao.length ? 'text-bad' : ''}>Lúc này {tinh.bao.length} trên {tinh.tong} người bị báo</b> <span className="text-xs text-ink-3">số lúc {dt(nay?.so?.luc)}</span></p>
+                <p className="text-sm text-ink"><b className={tinh.bao.length ? 'text-bad' : ''}>Lúc này {tinh.bao.length} trên {tinh.tong} người bị báo</b> <span className="text-xs text-ink-3">số lúc {dt(nay?.so?.luc, true)}</span></p>
                 {!!tinh.bao.length && <ul className="mt-2 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">{tinh.bao.map((n) => <li key={n.id}><StatusChip tone="red">{n.ten}: {giaTri(a.chiSo, n.v)}{mt.mau ? ` (${n.mau ?? 0} ${mt.mau})` : ''}</StatusChip></li>)}</ul>}
               </>}
             </div>
@@ -149,7 +149,7 @@ export function CanhBaoPanel() {
         )}
       </div>
       {!!kho.lichSu.length && <details className="mt-4 border-t border-line pt-3 text-sm text-ink-2"><summary className="cursor-pointer font-semibold text-ink">Lịch sử sửa</summary>
-        <ul className="mt-2 space-y-1.5">{kho.lichSu.map((l, i) => <li key={`${l.luc}-${i}`}><span className="text-xs text-ink-3">{dt(l.luc)} · {l.boi}</span><br />{l.chu}</li>)}</ul></details>}
+        <ul className="mt-2 space-y-1.5">{kho.lichSu.map((l, i) => <li key={`${l.luc}-${i}`}><span className="text-xs text-ink-3">{dt(l.luc, true)} · {l.boi}</span><br />{l.chu}</li>)}</ul></details>}
     </ChartCard>
   );
 }

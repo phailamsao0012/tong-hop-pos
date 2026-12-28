@@ -124,7 +124,7 @@ export function moTaSua(cu: CauHinhCb, moi: CauHinhCb, tenTeam: (id: string) => 
     ds(c.team, m.team, tenTeam); ds(c.pos, m.pos, tenPos);
     if (c.gio.join() !== m.gio.join()) ra.push(`${t}: giờ gửi ${m.gio.length ? m.gio.join(', ') : 'chưa chọn'}`);
     for (const [k, chu] of [['nhanVien', 'gửi chính nhân viên'], ['leader', 'gửi leader, mentor'], ['sep', 'gửi sếp']] as const) if (c[k] !== m[k]) ra.push(`${t}: ${bt(m[k])} ${chu}`);
-    if (c.bat !== m.bat) ra.push(`${t}: ${bt(m.bat)}`);
+    if (c.bat !== m.bat) ra.push(`${m.bat ? 'Bật' : 'Tắt'} cảnh báo ${t}`);
   }
   for (const c of cu.ds) if (!moi.ds.some((m) => m.id === c.id)) ra.push(`Xoá ${tenCb(c)}`);
   return ra;
