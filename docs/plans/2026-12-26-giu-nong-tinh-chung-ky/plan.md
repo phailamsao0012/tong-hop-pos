@@ -151,3 +151,14 @@ Kèm theo:
   - Đồng bộ đơn 8h tới 10h45: 33 lượt, bằng ngày 26/12; khoảng cách giữa hai lượt ở giữa 300 giây, dài nhất 325 giây. Lượt nào
     cũng chạy tới cuối. Trang đăng nhập trả 200.
   - Không chạm điều kiện tự quay lại nào. Số cả ngày đo lúc 16h30 (từ khoảng 11h web chạy bản ea717b5f = bản này cộng phần voucher).
+- Mốc đo 16h30 ngày 28/12 (ngày làm việc, 6 người dùng, PC chỉ đọc; trong ngày web đổi bản hai lần để thêm phần voucher và khối
+  Marketing, phần giữ nóng không đổi):
+  - Lượt làm nóng theo giờ: ở giữa 5 tới 8 giây vào 11h tới 14h, 11 tới 15 giây vào 8h tới 10h và 15h tới 16h; lâu nhất cả ngày
+    31,1 giây. Không dòng nào quá 60 giây.
+  - `/api/reports/overview`: 102 lượt, ở giữa 0,74 giây, p90 5,1 giây.
+  - Mở trang (ở giữa): Tổng quan CSKH 1,4 giây (24 tới 26/12: 1,1 tới 3,8 giây), Tổng quan Sale 3,1 giây (26/12: 18 giây),
+    Mentor 3,0 giây, Cuộc gọi 0,8 giây.
+  - Đồng bộ đơn 9h tới 16h: 84 lượt, bằng ngày 26/12, cách nhau ở giữa 300 giây, dài nhất 325 giây. 0 lỗi 5xx.
+  - Không chạm điều kiện tự quay lại nào. RAM máy lúc đo còn trống dưới 1 GB vì các ứng dụng khác trên máy, không phải do web.
+  - Còn lại: lượt làm nóng vẫn dài 11 tới 15 giây ở giờ đông và p90 của overview 5,1 giây; đây là phần plan
+    `docs/plans/2026-12-27-nguoi-xem-truoc/plan.md` xử lý, bản đó chưa lên.
