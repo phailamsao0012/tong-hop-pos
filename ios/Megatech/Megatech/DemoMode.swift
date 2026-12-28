@@ -1130,7 +1130,7 @@ enum DemoMode {
                          "dong": dong, "minh": dong[toi], "soNguoi": 5] as [String: Any], 200)
             }
             return (["boPhan": bp, "caBang": false, "chiSo": "doanhThu", "ten": bp == "mkt" ? "DT New" : "Doanh thu", "donVi": "tien",
-                     "cach": "Xếp theo doanh thu đơn chốt trong kỳ (số ảo).", "toiThieu": 0,
+                     "cach": bp == "mkt" ? "Xếp theo DT New trong kỳ (số ảo)." : "Xếp theo doanh thu đơn chốt trong kỳ (số ảo).", "toiThieu": 0,
                      "start": start, "end": end, "dong": Array(dong.prefix(3)), "minh": dong[toi], "soNguoi": tong] as [String: Any], 200)
 
         case "/api/app/ca-nhan":
