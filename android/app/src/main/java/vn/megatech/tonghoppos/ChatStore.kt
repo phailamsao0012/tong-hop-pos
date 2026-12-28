@@ -232,6 +232,81 @@ object ChatStore {
         return try { ChatWire.room(ChatTransport.post(ChatPaths.direct(), mapOf("uid" to p.id)))?.also { w -> rooms = rooms.filter { it.id != w.id } + w }?.id } catch (e: Exception) { fail(e); null }
     }
 
+    // ---------- Chuyển tiếp, nhóm (ChatModels.swift của iPhone) ----------
+
+    /** Chuyển tiếp chờ máy chủ nhận từng tin; trả về số cặp (tin, phòng) chưa chuyển được. Thẻ báo cáo đi đường chuyen-tiep. */
+    suspend fun forward(msgs: List<ChatMsg>, roomIds: List<String>, sourceRoom: String): Int {
+        var hong = 0
+        for (r in roomIds) for (m in msgs.filter(ChatForward::can)) {
+            if (ChatForward.isReport(m)) { if (!forwardReport(m, r, null, "")) hong++; continue }
+            if (room(r) == null) { hong++; continue }
+            val cid = UUID.randomUUID().toString()
+            val tam = ChatMsg("tam-$cid", me.id, m.text, System.currentTimeMillis(), null, m.file, m.card, state = MsgState.Sending, clientId = cid)
+            val keep = drafts[r]
+            edit(r) { it.copy(messages = it.messages + tam) }
+            if (keep != null) drafts[r] = keep
+            if (demo) { delay(350); editMsg(r, tam.id) { it.copy(state = MsgState.Sent) }; continue }
+            try {
+                val saved = ChatWire.message(ChatTransport.post(ChatPaths.send(r), ChatForward.body(cid, m)))
+                if (saved != null) edit(r) { x -> x.copy(messages = ChatRules.absorbOwn(x.messages, saved)) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                editMsg(r, tam.id) { it.copy(state = MsgState.Failed) }; problem = e.message; hong++
+            }
+        }
+        return hong
+    }
+
+    /** Chuyển tiếp thẻ báo cáo (muc null = cả thẻ), lời nhắn gửi ngay sau. true khi máy chủ (hoặc số ảo) đã nhận. */
+    suspend fun forwardReport(m: ChatMsg, roomId: String, muc: List<String>?, text: String): Boolean {
+        val z = m.card as? ChatCard.Zbs ?: return false
+        if (room(roomId) == null) return false
+        val cid = UUID.randomUUID().toString()
+        if (demo) {
+            val msg = ChatMsg("fw-$cid", me.id, "", System.currentTimeMillis(), card = ChatForward.copyReport(z, muc), state = MsgState.Sent, clientId = cid)
+            edit(roomId) { it.copy(messages = it.messages + msg) }
+            if (text.isNotEmpty()) send(roomId, text, null)
+            return true
+        }
+        return try {
+            val out = ChatTransport.post(ChatMorePaths.forwardReport(roomId), ChatMorePaths.forwardReportBody(m.id, cid, muc, text))
+            listOfNotNull(ChatWire.message(out["message"]), ChatWire.message(out["loiNhan"])).forEach { w ->
+                edit(roomId) { r -> r.copy(messages = ChatRules.absorbOwn(r.messages, w)) }
+            }
+            true
+        } catch (e: Exception) { fail(e); false }
+    }
+
+    suspend fun createGroup(name: String, members: List<String>): String? {
+        if (demo) {
+            val id = "g-" + UUID.randomUUID().toString().take(8)
+            val r = ChatRoomM(id, ChatKind.Group, name.trim(), listOf(me.id) + members, adminIds = listOf(me.id),
+                memberNames = members.mapNotNull { uid -> person(uid)?.let { uid to it.name } }.toMap() + (me.id to me.name),
+                messages = listOf(ChatMsg(UUID.randomUUID().toString(), me.id, "${me.name} đã tạo nhóm", System.currentTimeMillis(), isSystem = true)), loaded = true)
+            rooms = rooms + r
+            return id
+        }
+        return try { ChatWire.room(ChatTransport.post(ChatMorePaths.GROUP, ChatMorePaths.groupBody(name, members)))?.also { absorbRoom(it) }?.id } catch (e: Exception) { fail(e); null }
+    }
+    fun addMembers(roomId: String, ids: List<String>) {
+        if (ids.isEmpty()) return
+        edit(roomId) { ChatGroups.withAdded(it, ids, people) }
+        if (!demo) scope.launch { try { ChatWire.room(ChatTransport.post(ChatMorePaths.members(roomId), ChatMorePaths.membersBody(ids)))?.let { absorbRoom(it) } } catch (e: Exception) { fail(e) } }
+    }
+    fun removeMember(roomId: String, id: String) {
+        edit(roomId) { ChatGroups.withRemoved(it, id) }
+        if (!demo) scope.launch { try { ChatWire.room(ChatTransport.delete(ChatMorePaths.member(roomId, id)))?.let { absorbRoom(it) } } catch (e: Exception) { fail(e) } }
+    }
+    fun leave(roomId: String) {
+        rooms = rooms.filter { it.id != roomId }
+        if (!demo) scope.launch { try { ChatTransport.delete(ChatMorePaths.member(roomId, me.id)) } catch (e: Exception) { fail(e) } }
+    }
+    /** Phòng máy chủ gửi về: giữ tin đã tải. */
+    private fun absorbRoom(w: ChatRoomM) {
+        val old = room(w.id)
+        rooms = if (old == null) rooms + w.copy(loaded = true) else rooms.map { if (it.id == w.id) w.copy(messages = if (old.loaded) old.messages else w.messages, loaded = old.loaded, more = old.more, typing = old.typing) else it }
+    }
+
     // ---------- WebSocket ----------
     private fun connect() {
         scope.launch {

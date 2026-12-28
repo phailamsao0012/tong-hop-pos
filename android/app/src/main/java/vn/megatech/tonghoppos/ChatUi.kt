@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Forward
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -93,13 +94,16 @@ private val Theirs get() = C.card
     var q by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ChatRules.Filter.All) }
     var refreshing by remember { mutableStateOf(false) }
+    var newGroup by remember { mutableStateOf(false) }
     HideMoney.load()
     Column(Modifier.fillMaxSize().background(C.cream)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             T("Tin nhắn", 26.sp, FontWeight.Bold, C.ink, modifier = Modifier.weight(1f))
             if (ChatStore.demo) Tag("Số ảo", Tone.Orange)
             if (!ChatStore.demo && ChatStore.loaded) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(if (ChatStore.connected) C.good else C.gray)) }
+            if (ChatStore.loaded && !ChatStore.needRules) IconButton({ newGroup = true }) { Icon(Icons.Filled.GroupAdd, "Tạo nhóm mới", tint = C.ink) }
         }
+        if (newGroup) NewGroupSheet({ newGroup = false }) { id -> newGroup = false; if (id != null) nav.push(Screen.ChatRoom(id)) else Notice.show(ChatStore.problem ?: "Chưa tạo được nhóm.", true) }
         when {
             ChatStore.needRules -> { RulesGate { scope.launch { ChatStore.acceptRules() } }; return@Column }
             ChatStore.loading && ChatStore.rooms.isEmpty() -> { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { repeat(5) { Skeleton(64.dp) } }; return@Column }
@@ -177,7 +181,7 @@ private val Theirs get() = C.card
     }
 }
 
-@Composable private fun RoomAvatar(r: ChatRoomM, title: String, size: androidx.compose.ui.unit.Dp) {
+@Composable fun RoomAvatar(r: ChatRoomM, title: String, size: androidx.compose.ui.unit.Dp) {
     when (r.kind) {
         ChatKind.Bot -> Box(Modifier.size(size).clip(CircleShape).background(C.brandSoft), contentAlignment = Alignment.Center) {
             Icon(when { r.bot == "sale" -> Icons.Filled.Phone; r.bot == "cskh" -> Icons.Filled.HeadsetMic; r.bot == "mkt" -> Icons.Filled.Campaign
@@ -216,6 +220,9 @@ private val Theirs get() = C.card
     var reply by remember(roomId) { mutableStateOf<ChatMsg?>(null) }
     var action by remember { mutableStateOf<ChatMsg?>(null) }
     var viewer by remember { mutableStateOf<ChatMsg?>(null) }
+    var forwarding by remember { mutableStateOf<ChatMsg?>(null) }
+    var members by remember { mutableStateOf(false) }
+    var voice by remember(roomId) { mutableStateOf(false) }
     val list = room.messages
     val listState = rememberLazyListState()
     // Tin mới (của mình hoặc khi đang ở cuối) thì cuộn về tin cuối; danh sách đảo chiều nên tin cuối là mục 0.
@@ -251,6 +258,7 @@ private val Theirs get() = C.card
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ T(if (room.muted) "Bật thông báo" else "Tắt thông báo", 14.sp) }, { menu = false; ChatStore.toggleMute(roomId) })
                     DropdownMenuItem({ T(if (room.pinnedRoom) "Bỏ ghim phòng" else "Ghim phòng lên đầu", 14.sp) }, { menu = false; ChatStore.togglePinRoom(roomId) })
+                    if (room.kind == ChatKind.Group) DropdownMenuItem({ T("Thành viên (${room.memberIds.size})", 14.sp) }, { menu = false; members = true })
                 }
             }
         }
@@ -272,7 +280,7 @@ private val Theirs get() = C.card
                     Column {
                         if (ChatRules.newDay(list, i)) DaySep(ChatTime.dayLabel(m.atMs, System.currentTimeMillis()))
                         if (m.id == markerId) UnreadSep()
-                        MessageRow(room, list, i, onLong = { if (!m.recalled || m.state == MsgState.Failed) action = m }, onImage = { viewer = m },
+                        MessageRow(room, list, i, onLong = { if (!m.recalled || m.state == MsgState.Failed) action = m }, onImage = { viewer = m }, onForward = { forwarding = m },
                             onReplyTap = { id -> val k = list.indexOfFirst { it.id == id }; if (k >= 0) scope.launch { listState.animateScrollToItem(list.size - 1 - k) } })
                     }
                 }
@@ -283,12 +291,24 @@ private val Theirs get() = C.card
                 Icon(Icons.Filled.KeyboardArrowDown, "Xuống tin mới nhất", tint = C.brand)
             }
         }
-        if (room.canType) Composer(room, reply, { reply = null }) { text, out ->
+        if (room.canType && voice) VoiceDrawer({ voice = false }) { out -> ChatStore.send(roomId, "", reply?.id, out); reply = null }
+        else if (room.canType) Composer(room, reply, { reply = null }, onMic = { keyboard?.hide(); focus.clearFocus(); voice = true }) { text, out ->
             ChatStore.send(roomId, text, reply?.id, out); reply = null
         } else Box(Modifier.fillMaxWidth().background(C.card).padding(14.dp), contentAlignment = Alignment.Center) { T("Phòng tin tự động, không nhắn vào được.", 12.sp, color = C.inkSoft) }
     }
 
-    action?.let { m -> MessageActions(room, m, onDismiss = { action = null }, onReply = { reply = m; action = null }) }
+    action?.let { m -> MessageActions(room, m, onDismiss = { action = null }, onReply = { reply = m; action = null }, onForward = { action = null; forwarding = m }) }
+    forwarding?.let { m ->
+        val report = (m.card as? ChatCard.Zbs)?.baoCao
+        ForwardSheet(1, if (m.card is ChatCard.Zbs) report ?: BaoCao("", null, "", null, emptyList(), null, emptyList()) else null, { forwarding = null }) { ids, muc, note ->
+            forwarding = null
+            scope.launch {
+                val hong = if (m.card is ChatCard.Zbs) ids.count { !ChatStore.forwardReport(m, it, muc, note) } else ChatStore.forward(listOf(m), ids, roomId)
+                Notice.show(if (hong == 0) "Đã chuyển tiếp tới ${ids.size} phòng." else ChatForward.failText(hong), hong > 0)
+            }
+        }
+    }
+    if (members) MembersSheet(roomId, { members = false }) { members = false; nav.pop() }
     viewer?.let { m -> ImageViewer(m) { viewer = null } }
 }
 
@@ -304,7 +324,7 @@ private val Theirs get() = C.card
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable private fun MessageRow(room: ChatRoomM, list: List<ChatMsg>, i: Int, onLong: () -> Unit, onImage: () -> Unit, onReplyTap: (String) -> Unit) {
+@Composable private fun MessageRow(room: ChatRoomM, list: List<ChatMsg>, i: Int, onLong: () -> Unit, onImage: () -> Unit, onForward: () -> Unit, onReplyTap: (String) -> Unit) {
     val m = list[i]
     val me = ChatStore.me.id
     val mine = m.senderId == me
@@ -321,7 +341,11 @@ private val Theirs get() = C.card
             val bubbleMod = Modifier.clip(shape).combinedClickable(onClick = { if (m.state == MsgState.Failed) onLong() }, onLongClick = onLong)
             when {
                 m.recalled -> Box(bubbleMod.border(1.dp, C.line, shape).padding(horizontal = 12.dp, vertical = 8.dp)) { T("Tin nhắn đã thu hồi", 13.sp, color = C.gray) }
-                m.card is ChatCard.Zbs -> Box(bubbleMod) { ZbsCardView(m.card, ChatTime.hm(m.atMs)) }
+                m.card is ChatCard.Zbs -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    Box(bubbleMod) { ZbsCardView(m.card, ChatTime.hm(m.atMs)) }
+                    // C8: thẻ báo cáo có nút Chuyển tiếp riêng (chọn mục, thêm lời nhắn).
+                    if (ChatForward.can(m)) TextButton(onForward) { Icon(Icons.AutoMirrored.Filled.Forward, null, Modifier.size(16.dp), tint = ZaloBlue); Spacer(Modifier.width(4.dp)); T("Chuyển tiếp", 12.sp, FontWeight.SemiBold, ZaloBlue) }
+                }
                 else -> Column(bubbleMod.background(if (mine) Mine else Theirs).border(1.dp, if (mine) Color.Transparent else C.line, shape).padding(if (m.file?.kind == FileKind.Image && m.text.isEmpty()) 3.dp else 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     m.replyTo?.let { rid -> list.firstOrNull { it.id == rid }?.let { q -> QuoteBox(q, room) { onReplyTap(rid) } } }
@@ -467,7 +491,7 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
     }
 }
 
-/** Nghe tin thoại (chỉ nghe; ghi âm chưa có trên Android). */
+/** Nghe tin thoại (ghi âm ở khay VoiceDrawer). */
 @Composable private fun VoiceRow(f: ChatFile) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
@@ -704,7 +728,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
 
 // ---------- Thao tác tin ----------
 
-@Composable private fun MessageActions(room: ChatRoomM, m: ChatMsg, onDismiss: () -> Unit, onReply: () -> Unit) {
+@Composable private fun MessageActions(room: ChatRoomM, m: ChatMsg, onDismiss: () -> Unit, onReply: () -> Unit, onForward: () -> Unit) {
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     val now = System.currentTimeMillis()
     var confirmRecall by remember { mutableStateOf(false) }
@@ -723,6 +747,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
             }
             HorizontalDivider(color = C.line)
             if (room.canType && !m.recalled) ActionLine(Icons.AutoMirrored.Filled.Reply, "Trả lời", onClick = onReply)
+            if (ChatForward.can(m)) ActionLine(Icons.AutoMirrored.Filled.Forward, "Chuyển tiếp", onClick = onForward)
             if (m.text.isNotEmpty()) ActionLine(Icons.Filled.ContentCopy, "Sao chép") { clip.setText(androidx.compose.ui.text.AnnotatedString(m.text)); Notice.show("Đã chép tin nhắn."); onDismiss() }
             if (!m.recalled && m.state != MsgState.Sending) ActionLine(Icons.Filled.PushPin, if (m.pinned) "Bỏ ghim" else "Ghim tin") { ChatStore.togglePin(room.id, m.id); onDismiss() }
             if (ChatRules.canRecall(m, ChatStore.me.id, now)) ActionLine(Icons.AutoMirrored.Filled.Undo, "Thu hồi", C.bad) { confirmRecall = true }
@@ -743,7 +768,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
 
 // ---------- Ô nhập ----------
 
-@Composable private fun Composer(room: ChatRoomM, reply: ChatMsg?, cancelReply: () -> Unit, send: (String, ChatStore.Outgoing?) -> Unit) {
+@Composable private fun Composer(room: ChatRoomM, reply: ChatMsg?, cancelReply: () -> Unit, onMic: () -> Unit, send: (String, ChatStore.Outgoing?) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember(room.id) { mutableStateOf(ChatStore.drafts[room.id] ?: "") }
@@ -808,9 +833,9 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.line, unfocusedBorderColor = C.line, focusedContainerColor = C.cell, unfocusedContainerColor = C.cell))
             val can = text.isNotBlank()
-            IconButton({ if (can) { send(text.trim(), null); text = "" } }, enabled = can) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Gửi", tint = if (can) ZaloBlue else C.gray)
-            }
+            // Ô trống: nút micro mở khay ghi âm (như iPhone); có chữ: nút gửi.
+            if (can) IconButton({ send(text.trim(), null); text = "" }) { Icon(Icons.AutoMirrored.Filled.Send, "Gửi", tint = ZaloBlue) }
+            else IconButton(onMic) { Icon(Icons.Filled.Mic, "Ghi âm tin thoại", tint = ZaloBlue) }
         }
     }
 }

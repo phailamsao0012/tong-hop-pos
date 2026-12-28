@@ -1,0 +1,59 @@
+package vn.megatech.tonghoppos
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class ChatMoreTest {
+    private val now = 1_800_000_000_000L
+    private val people = listOf(ChatPerson("u2", "Đức Mẫu", "Team Sale Mẫu 1", "Sale"), ChatPerson("u1", "An Mẫu", "CSKH", null), ChatPerson("u3", "Bình Mẫu", "Kho", "Thủ kho"))
+    private val group = ChatRoomM("g1", ChatKind.Group, "Nhóm Mẫu", listOf("me", "u1"), adminIds = listOf("me"))
+
+    @Test fun nhom() {
+        assertFalse(ChatGroups.canCreate("  ", listOf("a", "b"))); assertFalse(ChatGroups.canCreate("Nhóm", listOf("a"))); assertTrue(ChatGroups.canCreate("Nhóm", listOf("a", "b")))
+        assertEquals(listOf("u1", "u3", "u2"), ChatGroups.filter(people, "").map { it.id })
+        assertEquals(listOf("u2"), ChatGroups.filter(people, "duc").map { it.id })
+        assertEquals(listOf("u3"), ChatGroups.filter(people, "thu kho").map { it.id })
+        assertEquals(listOf("u2", "u3"), ChatGroups.addable(people, group).map { it.id })
+        assertTrue(ChatGroups.canRemove(group, "me", "u1")); assertFalse(ChatGroups.canRemove(group, "me", "me")); assertFalse(ChatGroups.canRemove(group, "u1", "me"))
+        assertFalse(ChatGroups.canRemove(group.copy(kind = ChatKind.Direct), "me", "u1"))
+        val more = ChatGroups.withAdded(group, listOf("u1", "u3"), people)
+        assertEquals(listOf("me", "u1", "u3"), more.memberIds); assertEquals("Bình Mẫu", more.memberNames["u3"])
+        assertEquals(listOf("me", "u3"), ChatGroups.withRemoved(more, "u1").memberIds)
+        assertEquals(mapOf("name" to "Nhóm", "uids" to listOf("u1", "u2")), ChatMorePaths.groupBody(" Nhóm ", listOf("u1", "u2")))
+        assertEquals("/api/phong/g%201/thanh-vien/u1", ChatMorePaths.member("g 1", "u1"))
+    }
+
+    @Test fun chuyenTiep() {
+        val bot = ChatRoomM("b", ChatKind.Bot, "Bot Sale", emptyList())
+        val old = group.copy(id = "g2", name = "Cũ", messages = listOf(ChatMsg("x", "u1", "a", now - 9000)))
+        val pinned = ChatRoomM("d", ChatKind.Direct, "An Mẫu", listOf("me", "u1"), pinnedRoom = true)
+        val fresh = group.copy(messages = listOf(ChatMsg("y", "u1", "b", now)))
+        assertEquals(listOf("d", "g1", "g2"), ChatForward.targets(listOf(bot, old, pinned, fresh), "") { it.name }.map { it.id })
+        assertEquals(listOf("g2"), ChatForward.targets(listOf(bot, old, pinned, fresh), "cu") { it.name }.map { it.id })
+        val m = ChatMsg("m1", "u1", "Chào", now)
+        assertTrue(ChatForward.can(m)); assertFalse(ChatForward.can(m.copy(state = MsgState.Sending))); assertFalse(ChatForward.can(m.copy(recalled = true)))
+        // Tệp đã lên máy chủ thì gửi lại fileId; tệp chưa gửi (tam-) thì không.
+        val f = ChatFile("f9", "a.pdf", 10, "application/pdf")
+        assertEquals("f9", ChatForward.body("c1", m.copy(file = f))["fileId"])
+        assertNull(ChatForward.body("c1", m.copy(file = f.copy(fileId = "tam-1")))["fileId"])
+        val don = ChatForward.body("c1", m.copy(text = "", card = ChatCard.Don("pos:1", "1", "pos", null, "Mới")))
+        assertEquals("don", don["kind"]); assertEquals("1", (don["payload"] as Map<*, *>)["orderId"]); assertNull(don["text"])
+        // Thẻ báo cáo: chép giữ mục đã chọn, ghi chuyển từ.
+        val bc = DemoChat.baoCaoMau()
+        val z = ChatCard.Zbs("Bot Sale", "Sale hôm nay", "", emptyList(), "Mở", "app://sale", baoCao = bc)
+        val c = ChatForward.copyReport(z, listOf("so"))
+        assertEquals(listOf("so"), c.baoCao!!.muc.map { it.id }); assertEquals("Bot Sale", c.chuyenTu)
+        assertEquals(bc.muc.size, ChatForward.copyReport(z, null).baoCao!!.muc.size)
+        assertEquals(mapOf("msgId" to "m1", "clientId" to "c", "muc" to listOf("so")), ChatMorePaths.forwardReportBody("m1", "c", listOf("so"), ""))
+        assertEquals("Hi", ChatMorePaths.forwardReportBody("m1", "c", null, "Hi")["text"])
+    }
+
+    @Test fun tinThoai() {
+        assertEquals(1, ChatVoice.seconds(300)); assertEquals(12, ChatVoice.seconds(12_900))
+        assertEquals("tin-nhan-thoai-12s.m4a", ChatVoice.fileName(12)); assertEquals("tin-nhan-thoai-1s.m4a", ChatVoice.fileName(0))
+        // Tên tệp đọc lại được số giây, nhận là tin thoại.
+        assertEquals(12, ChatText.voiceSeconds(ChatVoice.fileName(12)))
+        assertEquals(FileKind.Voice, ChatText.fileKind(ChatVoice.fileName(12), ChatVoice.MIME))
+        assertEquals(0.15f, ChatVoice.level(0), 0f); assertEquals(1f, ChatVoice.level(32767), 0f)
+    }
+}
