@@ -1167,7 +1167,7 @@ struct CompareView: View {
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var teamError: String?
     @State private var generation = UUID()
-    private var applied: HrUnit? { HrUnit.applies(nav?.hrUnit, to: effTeam) }
+    private var applied: HrUnit? { HrUnit.applies(rieng ?? nav?.hrUnit, to: effTeam) }
     private var pos: String { nav?.pos ?? ownPos }
     private var posBinding: Binding<String> {
         Binding(get: { nav?.pos ?? ownPos }, set: { ownPos = $0; nav?.pos = $0 })
@@ -1199,7 +1199,10 @@ struct CompareView: View {
     /// Nhóm đơn của bảng Sale vừa bấm ở Tổng quan ("all" = mọi nhóm).
     private let product: String
     /// period, pos, product: kỳ, POS, nhóm đơn mở sẵn (khi mở từ bảng Sale ở Tổng quan); period nil = kỳ chung (AppNav, kế hoạch 1.4).
-    init(team: String = "all", embedded: Bool = false, period: Period? = nil, pos: String = "", product: String = "all", mode: Mode = .full, header: AnyView? = nil) {
+    /// Bản 31: trang riêng một team (Route.xem): khoá team này, không theo bộ lọc Team dùng chung.
+    var rieng: HrUnit? = nil
+    init(team: String = "all", embedded: Bool = false, period: Period? = nil, pos: String = "", product: String = "all", mode: Mode = .full, header: AnyView? = nil, rieng: HrUnit? = nil) {
+        self.rieng = rieng
         self.team = team; self.embedded = embedded
         _ownPeriod = State(initialValue: period ?? NavMemory.period)
         _ownPos = State(initialValue: pos)

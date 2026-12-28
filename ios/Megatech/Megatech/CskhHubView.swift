@@ -242,6 +242,7 @@ struct CskhHubHome: View {
                 // Thanh kỳ + POS gọn (S10.4: dùng chung 1 bộ chọn POS toàn app)
                 ThanhKy(period: $nav.period, pos: $nav.pos)
                 ScopeFilterPill(period: $nav.period, pos: $nav.pos, hidePeriod: true)
+                NutTimNguoiTeam(dept: "cskh")
 
                 if let error, callsToday == nil && careData == nil && monthOverview == nil && periodSections == nil {
                     // P8: Mất mạng thì chỉ hiện khung báo lỗi + nút Thử lại, TUYỆT ĐỐI không hiện các ô 0 khách / 0 cuộc gọi / 0 đ bên dưới.

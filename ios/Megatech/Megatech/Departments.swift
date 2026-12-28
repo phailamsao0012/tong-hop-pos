@@ -844,10 +844,14 @@ struct DeptDestination: View {
         switch dept {
         case .sale where page == "staff":
             DeptPage(title: "Từng nhân viên", parent: "Sale", root: root) { CompareView(team: "sale", embedded: true, period: p, pos: ps, product: pr, mode: .table) }
-        case .sale: DeptPage(title: dept.pageTitle, root: root) { SaleContent(initial: page, period: p, pos: ps, product: pr) }
+        case .sale: DeptPage(title: dept.pageTitle, root: root) {
+            NutTimNguoiTeam(dept: "sale")
+            SaleContent(initial: page, period: p, pos: ps, product: pr)
+        }
         case .cskh: DeptPage(title: dept.pageTitle, root: root) { CskhContent(initial: page, period: p, pos: ps, product: pr) }
         case .mkt: DeptPage(title: dept.pageTitle, root: root) {
             HrTeamNotice(applies: false, deptLabel: "Tất cả")
+            NutTimNguoiTeam(dept: "mkt")
             MarketingView(period: p, pos: ps, initialPage: page)
         }
         case .vandon: VanDonView(period: p, pos: ps)

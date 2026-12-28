@@ -111,7 +111,10 @@ struct MarketingView: View {
     /// S10.4: POS dùng chung toàn app (`nav.pos`), đổi ở Marketing thì mọi màn đổi theo và ngược lại.
     @State private var ownPos: String
     /// Bản 27: mở từ một dòng thẻ báo cáo Marketing (marketer, team, sản phẩm) thì đặt sẵn bộ lọc đó.
-    init(period: Period? = nil, pos: String = "", initialPage: String? = nil, marketerId: String? = nil, teamId: String? = nil, product: String? = nil) {
+    /// Bản 31: trang riêng một marketer / một team (Route.xem): giữ cố định người hoặc team đó, không bỏ lọc được.
+    private let khoaLoc: Bool
+    init(period: Period? = nil, pos: String = "", initialPage: String? = nil, marketerId: String? = nil, teamId: String? = nil, product: String? = nil, khoaLoc: Bool = false) {
+        self.khoaLoc = khoaLoc
         _ownPeriod = State(initialValue: period ?? NavMemory.period)
         _ownPos = State(initialValue: pos)
         _marketerId = State(initialValue: marketerId); _teamId = State(initialValue: teamId); _product = State(initialValue: product)
@@ -265,10 +268,10 @@ struct MarketingView: View {
                 HStack(spacing: 6) {
                     Text("Đang xem").mtFont(.body).foregroundStyle(Color.inkSoft).chuTrenNen()
                     if !pos.isEmpty { chip("storefront", posName) { posBinding.wrappedValue = "" } }
-                    if let id = marketerId { chip("person.fill", d.filters.marketerName ?? d.people.first { $0.id == id }?.name ?? "Marketer") { marketerId = nil } }
-                    else if let id = teamId { chip("person.2.fill", d.filters.teamName ?? d.teams.first { $0.id == id }?.name ?? "Team") { teamId = nil } }
+                    if let id = marketerId { chip("person.fill", d.filters.marketerName ?? d.people.first { $0.id == id }?.name ?? "Marketer") { if !khoaLoc { marketerId = nil } } }
+                    else if let id = teamId { chip("person.2.fill", d.filters.teamName ?? d.teams.first { $0.id == id }?.name ?? "Team") { if !khoaLoc { teamId = nil } } }
                     if let p = product { chip("shippingbox.fill", Self.productName(p)) { product = nil } }
-                    Button { marketerId = nil; teamId = nil; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline().chuTrenNen() }.buttonStyle(.bam)
+                    Button { if !khoaLoc { marketerId = nil; teamId = nil }; product = nil; posBinding.wrappedValue = "" } label: { Text("Bỏ lọc").mtFont(.body).foregroundStyle(Color.inkSoft).underline().chuTrenNen() }.buttonStyle(.bam)
                 }
             }
         }
@@ -736,11 +739,30 @@ struct MarketingView: View {
     }
     private func pick(_ id: String) {
         switch tab {
-        case .people: teamId = nil; marketerId = id == marketerId ? nil : id
-        case .teams: marketerId = nil; teamId = id == teamId ? nil : id
+        // Bản 31: bấm tên marketer / team mở trang riêng (trước chỉ lọc ngầm phía sau phiếu, nhìn như bấm không ra gì).
+        case .people:
+            if moTrang(id, team: false) { return }
+            teamId = nil; marketerId = id == marketerId ? nil : id
+        case .teams:
+            if moTrang(id, team: true) { return }
+            marketerId = nil; teamId = id == teamId ? nil : id
         case .products: product = id == product ? nil : id
         case .time: break
         }
+    }
+
+    /// Đóng phiếu rồi mở trang riêng của marketer / team. false: không mở được (không có đường đi, hoặc đang ở đúng trang đó).
+    private func moTrang(_ id: String, team: Bool) -> Bool {
+        guard let nav, !id.isEmpty else { return false }
+        if khoaLoc, (team ? teamId : marketerId) == id { detailTab = nil; return true }
+        let ten = team ? (data?.teams.first { $0.id == id }?.name ?? "Team") : (data?.people.first { $0.id == id }?.name ?? "Marketer")
+        let q = XemQuery(loai: team ? .mktTeam : .mktNguoi, id: id, ten: ten, dept: "mkt")
+        detailTab = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            nav.push(.xem(q))
+        }
+        return true
     }
 
     // MARK: Chữ phụ

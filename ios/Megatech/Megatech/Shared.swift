@@ -550,6 +550,8 @@ enum Route: Hashable {
     case deptsList
     /// Build 21 (C6): trang mở từ một ô, một dòng của thẻ báo cáo (đường dẫn app://… có ngày và POS riêng). Không lưu để mở lại.
     case baoCao(den: String, title: String)
+    /// Bản 31: trang riêng một marketer, một team MKT, một team Sale / CSKH. Không lưu để mở lại.
+    case xem(XemQuery)
 }
 
 extension View {
@@ -585,6 +587,7 @@ extension View {
             case .carrierDetail(let q): CarrierDetailView(query: q)
             case .deptsList: DeptsPushedView()
             case .baoCao(let den, let title): BaoCaoDestination(den: den, title: title)
+            case .xem(let q): XemTrang(q: q)
             }
         }
     }
