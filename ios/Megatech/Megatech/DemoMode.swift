@@ -1071,6 +1071,29 @@ enum DemoMode {
                 "hasPassword": true
             ], 200)
 
+        // Quyền xem theo vai trò (28/12, số ảo): khối số tháng của tôi và Top 1-2-3.
+        case "/api/app/ca-nhan" where method == "GET" && q["so"] == "1":
+            let th = q["thang"] ?? String(w.today.prefix(7))
+            guard th.count == 7, th.dropFirst(4).hasPrefix("-") else { return (["error": "Tháng không hợp lệ."], 400) }
+            return (["userId": "demo", "soThang": [
+                "boPhan": "sale", "thang": th, "start": th + "-01", "end": w.today,
+                "cach": ["doanhThu": "Doanh thu đơn chốt theo ngày tạo đơn, chỉ đơn của bạn.", "tiLeChot": "Đơn chốt chia số được chia."],
+                "kpi": ["mucTieu": 18_000_000, "denNay": 16_200_000, "phanTram": 69],
+                "doanhThu": 12_400_000, "donChot": 31, "giaTriDon": 400_000, "soDuocChia": 84, "tiLeChot": 36.9, "kpiTiLeChot": 40,
+                "donHoan": 2, "tiLeHoan": 6.5, "donHuy": 1, "tiLeHuy": 3.2
+            ] as [String: Any]] as [String: Any], 200)
+        case "/api/top":
+            let bp = q["boPhan"] ?? ""
+            guard ["sale", "cskh", "mkt"].contains(bp) else { return (["error": "Bộ phận không hợp lệ."], 400) }
+            let ten = ["NV Mẫu 7", "NV Mẫu 3", "NV Mẫu 9", "NV Mẫu 2", "NV Mẫu 1"]
+            let so: [Double] = [19_200_000, 17_800_000, 16_100_000, 14_000_000, 12_400_000]
+            let dong: [[String: Any]] = zip(ten, so).enumerated().map { i, p in
+                ["hang": i + 1, "ten": p.0, "minh": i == 4, "so": ["doanhThu": p.1, "don": Double(40 - i * 3)]]
+            }
+            return (["boPhan": bp, "caBang": false, "chiSo": "doanhThu", "ten": "Doanh thu", "donVi": "tien",
+                     "cach": "Xếp theo doanh thu đơn chốt trong kỳ (số ảo).", "toiThieu": 0,
+                     "start": start, "end": end, "dong": Array(dong.prefix(3)), "minh": dong[4], "soNguoi": 18] as [String: Any], 200)
+
         case "/api/app/ca-nhan":
             lock.lock()
             if method == "POST" {

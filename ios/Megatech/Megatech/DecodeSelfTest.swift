@@ -870,6 +870,12 @@ enum DecodeSelfTest {
                     }
                 } else { r.check("V31VD_DEMO_CO_NGUOI", false) }
             }
+            if let ca = demoGet(&r, "V31Q_DEMO_SO_200", API.caNhanSoPath(thang: nil), as: API.CaNhanSo.self) {
+                r.check("V31Q_DEMO_SO", ca.soThang?.boPhan == "sale" && ca.soThang?.kpi?.mucTieu != nil)
+            }
+            if let tp = demoGet(&r, "V31Q_DEMO_TOP_200", API.topPath(boPhan: "sale", start: s, end: e, pos: ""), as: API.TopBao.self) {
+                r.check("V31Q_DEMO_TOP", tp.dong?.count == 3 && tp.minh?.hang == 5 && tp.caBang == false)
+            }
             if let vd = demoGet(&r, "V31_VD_DEMO_200", "/api/reports/van-don?start=\(s)&end=\(e)&posIds=", as: API.VanDon.self) {
                 let mot = vd.sellers?.first
                 r.check("V31_VD_DEMO_DONG", mot?.team?.isEmpty == false && mot?.delivered != nil)
@@ -883,6 +889,22 @@ enum DecodeSelfTest {
             }
             let cu = try? JSONDecoder().decode(API.VanDonSellerRow.self, from: Data(#"{"key":"k","label":"NV Mẫu","dept":null,"closed":1,"sent":1,"sentNet":1,"returned":0,"returnedNet":0,"returnRate":null,"returnRateNet":null}"#.utf8))
             r.check("V31_VD_MAY_CU", cu != nil && cu?.team == nil && cu?.confirmed == nil && VdNguoiTrang.oSo(cu!, hideMoney: false).count == 7)
+            // Của tôi + Top 1-2-3 (api.md 28/12 19h).
+            let stJson = #"{"userId":"u","soThang":{"boPhan":"cskh","thang":"2026-12","cuocGoi":46,"khongNgheMay":8,"ghiChu":38,"donChot":27,"tiLeHoan":7.5,"kpi":{"mucTieu":null,"denNay":null,"phanTram":null}}}"#
+            let st = try? JSONDecoder().decode(API.CaNhanSo.self, from: Data(stJson.utf8))
+            let oCskh = st?.soThang.map { CuaToiChu.o($0, hideMoney: true) } ?? []
+            r.check("V31Q_SO_THANG", st?.soThang?.cuocGoi == 46 && st?.soThang?.tiLeChot == nil && oCskh.count == 4
+                    && oCskh[0].0.contains("ghi chú Pancake") && oCskh[3].3 && !oCskh.contains { $0.0 == "Tỉ lệ chốt" })
+            let stCu = try? JSONDecoder().decode(API.CaNhanSo.self, from: Data(#"{"userId":"u","soThang":"lạ"}"#.utf8))
+            r.check("V31Q_SO_THANG_DE_DAI", stCu != nil && stCu?.soThang == nil)
+            let topJson = #"{"boPhan":"sale","caBang":false,"chiSo":"soVe","ten":"Số về","donVi":"so","dong":[{"hang":1,"ten":"A","so":{"soVe":30}},{"hang":2.0,"ten":"B","so":{"soVe":20}}],"minh":{"hang":null,"ten":"C","minh":true,"lyDo":"chua_du_mau"},"soNguoi":20}"#
+            let tp = try? JSONDecoder().decode(API.TopBao.self, from: Data(topJson.utf8))
+            r.check("V31Q_TOP", tp?.dong?.count == 2 && tp?.dong?[1].hang == 2 && tp?.minh?.hang == nil
+                    && tp.flatMap { b in b.dong?.first.map { CuaToiChu.chu(CuaToiChu.giaTri($0, chiSo: b.chiSo), donVi: b.donVi, hideMoney: true) } } == "30"
+                    && CuaToiChu.lyDo(tp?.minh?.lyDo) == "chưa đủ mẫu" && CuaToiChu.chu(5_000_000, donVi: "tien", hideMoney: true) == "•••")
+            r.check("V31Q_TOP_PATH", API.topPath(boPhan: "cskh", start: "2026-12-01", end: "2026-12-28", pos: "").hasPrefix("/api/top?boPhan=cskh&start=2026-12-01"))
+            r.check("V31Q_THANG", CuaToiChu.thang(truoc: false).count == 7 && CuaToiChu.thang(truoc: true) != CuaToiChu.thang(truoc: false))
+            r.check("V31Q_TAB_CUA_TOI", PhamViTab.tabs(["cua-toi", "sale", "tin-nhan", "voucher"]) == [.overview, .sale, .chat])
             // Bảng Vận đơn chi tiết theo người (api.md bản 1, 28/12).
             let vdJson = #"{"ky":{"start":"2026-12-01","end":"2026-12-28"},"theoNgayGui":true,"guiUocTinh":0,"ngoai":{"chuyenDi":{"don":2,"tien":1},"daLen":{"don":1,"tien":1}},"khoi":[{"ma":"sale","ten":"Sale","tong":{"chuyenDi":{"don":10,"tien":5},"daNhan":{"don":6,"tien":3},"dangGiao":{"don":3,"tien":1},"hoan":{"don":1,"tien":1},"daLen":{"don":12,"tien":6},"daLenDaChuyen":{"don":9,"tien":4},"tiLe":{"daNhan":{"don":60,"tien":60},"dangGiao":{"don":30,"tien":20},"hoan":{"don":10,"tien":20},"daChuyen":{"don":75,"tien":null}}},"nguoi":[{"ma":"nv1","ten":"NV Mẫu","chuyenDi":{"don":10,"tien":5},"tiLe":{"hoan":{"don":null,"tien":null}}}],"pos":[]}]}"#
             let vd = try? JSONDecoder().decode(API.VdctBao.self, from: Data(vdJson.utf8))
@@ -900,7 +922,7 @@ enum DecodeSelfTest {
             }
             let nv = me(#","phamVi":{"vaiTro":"nhan_vien","boPhan":"cskh","xem":"minh","nguoi":[{"id":"p1","ten":"CSKH ảo 1"}],"team":[],"muc":["cua-toi","cskh","tin-nhan"],"trangThai":"ok","loiNhac":null}"#)
             r.check("V31Q_NHAN_VIEN", nv?.phamVi?.boPhan == "cskh" && nv?.mucGioiHan == ["cua-toi", "cskh", "tin-nhan"] && nv?.chuaCapQuyen == false
-                    && PhamViTab.tabs(nv?.mucGioiHan ?? []) == [.cskh, .chat])
+                    && PhamViTab.tabs(nv?.mucGioiHan ?? []) == [.overview, .cskh, .chat] && nv?.coCuaToi == true)
             let cc = me(#","phamVi":{"vaiTro":"nhan_vien","boPhan":null,"xem":"khong","muc":[],"trangThai":"chua_cap_quyen","ly_do":"chua_ro_bo_phan","loiNhac":"  "}"#)
             r.check("V31Q_CHUA_CAP", cc?.chuaCapQuyen == true && cc?.phamVi?.lyDo == "chua_ro_bo_phan" && cc?.loiNhacQuyen.contains("chưa rõ thuộc bộ phận") == true)
             let chu = me(#","phamVi":{"vaiTro":"chu","boPhan":"tat_ca","xem":"tat_ca","muc":["tong-quan","sale"],"trangThai":"ok"}"#)
@@ -909,7 +931,7 @@ enum DecodeSelfTest {
             let hong = me(#","phamVi":"lạ""#), hong2 = me(#","phamVi":{"xem":3,"muc":"x","nguoi":"y","trangThai":"ok"}"#)
             r.check("V31Q_DE_DAI", hong != nil && hong?.chuaCapQuyen == false && hong2 != nil && hong2?.phamVi?.xem == nil && hong2?.phamVi?.nguoi.isEmpty == true)
             let lead = me(#","phamVi":{"vaiTro":"leader","boPhan":"sale","xem":"team","team":[{"id":"t1","ten":"Team ảo","boPhan":"sale"}],"muc":["team","cua-toi","sale","van-don","tin-nhan","la"],"trangThai":"ok"}"#)
-            r.check("V31Q_LEADER", PhamViTab.tabs(lead?.mucGioiHan ?? []) == [.sale, .ops, .chat] && lead?.phamVi?.team.first?.id == "t1"
+            r.check("V31Q_LEADER", PhamViTab.tabs(lead?.mucGioiHan ?? []) == [.overview, .sale, .ops, .chat] && lead?.phamVi?.team.first?.id == "t1"
                     && lead?.phamVi?.khoa != nv?.phamVi?.khoa)
             if let nv, let data = try? JSONEncoder().encode(nv), let back = try? JSONDecoder().decode(API.Me.self, from: data) {
                 r.check("V31Q_LUU_DEM", back.phamVi == nv.phamVi)

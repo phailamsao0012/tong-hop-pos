@@ -76,6 +76,8 @@ extension API.Me {
         }
     }
     /// Mục máy chủ mở cho tài khoản giới hạn; nil = theo quyền cũ (máy chủ cũ, giám đốc, chủ hệ thống).
+    /// Chỗ đầu thanh là màn Của tôi / Team (thay Tổng quan) với tài khoản giới hạn.
+    var coCuaToi: Bool { mucGioiHan.map { $0.contains("cua-toi") || $0.contains("team") } ?? false }
     var mucGioiHan: [String]? {
         guard let p = phamVi, p.gioiHan, let m = p.muc else { return nil }
         return m
@@ -83,10 +85,10 @@ extension API.Me {
 }
 
 enum PhamViTab {
-    /// Đổi tên mục của máy chủ sang tab có sẵn trong app. "cua-toi" và "team" chưa có màn riêng thì tạm bỏ qua.
+    /// Đổi tên mục của máy chủ sang tab có sẵn trong app. "cua-toi", "team" dùng chỗ đầu thanh (màn Của tôi / Team).
     static func tab(_ muc: String) -> MainTab? {
         switch muc {
-        case "tong-quan": .overview
+        case "cua-toi", "team", "tong-quan": .overview
         case "sale": .sale
         case "cskh": .cskh
         case "mkt": .mkt

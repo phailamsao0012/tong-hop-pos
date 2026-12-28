@@ -208,7 +208,9 @@ struct RootTabs: View {
                 case .mkt: MainTabItem(tab: .mkt, title: "MKT", icon: "so_megaphone")
                 case .ops: MainTabItem(tab: .ops, title: "Vận đơn", icon: "so_truck")
                 case .chat: MainTabItem(tab: .chat, title: "Tin nhắn", icon: "so_chat_round_dots", badge: ChatStore.shared.unreadTotal)
-                default: MainTabItem(tab: .overview, title: "Tổng quan", icon: "so_chart_2")
+                default: me?.coCuaToi == true
+                    ? MainTabItem(tab: .overview, title: me?.phamVi?.xem == "team" ? "Team" : "Của tôi", icon: me?.phamVi?.xem == "team" ? "so_users_group_rounded" : "so_user_check_rounded")
+                    : MainTabItem(tab: .overview, title: "Tổng quan", icon: "so_chart_2")
                 }
             }
             out.append(MainTabItem(tab: .more, title: "Khác", icon: "so_widget"))
@@ -231,7 +233,8 @@ struct RootTabs: View {
 
     @ViewBuilder private func tabContent(_ tab: MainTab, rev: Int) -> some View {
         switch tab {
-        case .home, .overview: HomeView().id(rev)
+        case .home, .overview:
+            if auth.me?.coCuaToi == true { CuaToiHome().id(rev) } else { HomeView().id(rev) }
         case .sale: DeptTabHome(dept: .sale).id(rev)
         case .cskh: CskhHubHome().id(rev)
         case .mkt: DeptTabHome(dept: .mkt).id(rev)
@@ -1357,7 +1360,8 @@ struct MoreHome: View {
     private func systemEntries(for me: API.Me) -> [MenuEntry] {
         var items: [MenuEntry] = []
         // Bản 23 (C1): máy chủ trả 403 thì ẩn lối vào.
-        if !bots.khongQuyen {
+        // Quyền xem theo vai trò (28/12): bot giao việc đang đóng với nhân viên, leader, mentor.
+        if !bots.khongQuyen && me.mucGioiHan == nil {
             items.append(MenuEntry(
                 id: "bot-bao-cao",
                 icon: "chart.bar.fill",

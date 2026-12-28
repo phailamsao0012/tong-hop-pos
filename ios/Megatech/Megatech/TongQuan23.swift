@@ -296,7 +296,7 @@ struct LuoiChucNang: View {
         return p.count == 2 && p[0] == khoa ? p[1] : ""
     }
     var body: some View {
-        let all = Self.tatCa(me, pos: pos, period: period, coBot: !BotStore.shared.khongQuyen, coVoucher: VoucherStore.coLoiVao(me))
+        let all = Self.tatCa(me, pos: pos, period: period, coBot: !BotStore.shared.khongQuyen && me.mucGioiHan == nil, coVoucher: VoucherStore.coLoiVao(me))
         let o = Self.dangDung(all, luu: daLuu)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: 4), spacing: 14) {
             ForEach(o) { x in
