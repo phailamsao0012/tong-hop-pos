@@ -345,7 +345,7 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
             }
         }
         AppUpdateBanner()
-        if (me?.mucGioiHan == null && Demo.role == null) Panel(0.dp) { ScanQrRow(ctx as FragmentActivity) }
+        if (me?.mucGioiHan == null) Panel(0.dp) { ScanQrRow(ctx as FragmentActivity) }
         MoreGroup("Kho Báo cáo & Tra cứu chuyên sâu", buildList {
             if (Auth.canView("monthly")) add(MoreEntry(Icons.Filled.CalendarMonth, C.good, "Báo cáo chốt cuối tháng", "Tổng hợp doanh thu, đơn chốt và tỷ lệ hoàn theo từng tháng") { nav.push(Screen.Page("monthly")) })
             if (Auth.canView("custom")) add(MoreEntry(Icons.Filled.Tune, C.blue, "Báo cáo tuỳ chỉnh", "Phân tích và đối chiếu số liệu theo khoảng ngày bất kỳ") { nav.push(Screen.Page("custom")) })
