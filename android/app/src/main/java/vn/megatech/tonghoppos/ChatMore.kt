@@ -132,3 +132,33 @@ object ChatKho {
     fun duoi(f: ChatFile): String = if (f.kind == FileKind.Voice) "THOẠI" else f.name.substringAfterLast('.', "").uppercase().take(4).ifEmpty { "FILE" }
     fun tab(t: ChatKhoTom) = listOf("Ảnh (${t.images.size})", "File (${t.files.size})", "Link (${t.links.size})")
 }
+
+/** Hình nền phòng chat, như iPhone ChatWallpaper: lưu riêng từng phòng trên máy (khoá thp_chat_wallpapers_v1). */
+enum class ChatNen(val id: String, val ten: String, val sang: Long, val toi: Long) {
+    NgocMegatech("defaultMint", "Ngọc MEGATECH", 0xFFEDF4EA, 0xFF0D1216),
+    SuongLam("skyMist", "Sương lam Zalo", 0xFFE2E8F0, 0xFF0C121A),
+    CatAm("warmSand", "Cát ấm dịu mắt", 0xFFECE8DF, 0xFF15130E),
+    RungTruc("forestGlow", "Rừng trúc sớm", 0xFFD7EBE0, 0xFF091913),
+    MayTim("lavenderFog", "Mây tím nhạt", 0xFFE7E4F0, 0xFF120F1A),
+    XamToiGian("pureSlate", "Xám tối giản", 0xFFE5E7EB, 0xFF101214);
+
+    fun mau(toiMau: Boolean) = if (toiMau) toi else sang
+
+    companion object {
+        const val KEY = "thp_chat_wallpapers_v1"
+        val MAC_DINH = NgocMegatech
+        fun tuId(id: String?) = entries.firstOrNull { it.id == id } ?: MAC_DINH
+        fun cua(map: Map<String, String>, roomId: String) = tuId(map[roomId])
+
+        /** Chuỗi lưu: "phòng=id" mỗi dòng. Id phòng có dấu = hay xuống dòng thì bỏ. */
+        fun encode(map: Map<String, String>) = map.entries.filter { (k, v) -> k.isNotBlank() && '=' !in k && '\n' !in k && entries.any { it.id == v } }
+            .sortedBy { it.key }.joinToString("\n") { "${it.key}=${it.value}" }
+
+        fun decode(raw: String?): Map<String, String> = raw.orEmpty().lines().mapNotNull { l ->
+            val i = l.indexOf('='); if (i <= 0) null else l.substring(0, i) to l.substring(i + 1)
+        }.filter { (_, v) -> entries.any { it.id == v } }.toMap()
+
+        /** Chọn nền mặc định thì xoá khỏi bảng cho gọn. */
+        fun dat(map: Map<String, String>, roomId: String, nen: ChatNen) = if (nen == MAC_DINH) map - roomId else map + (roomId to nen.id)
+    }
+}

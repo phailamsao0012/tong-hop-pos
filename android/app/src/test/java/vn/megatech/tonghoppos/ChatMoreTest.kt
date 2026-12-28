@@ -89,4 +89,17 @@ class ChatMoreTest {
         assertEquals(listOf("https://www.vi-du.test/a?b=1", "http://x.test"), k.links.map { it.url }); assertEquals("vi-du.test", k.links[0].host)
         assertEquals("PDF", ChatKho.duoi(ChatFile("f", "bang.pdf", 1, "application/pdf"))); assertEquals("FILE", ChatKho.duoi(ChatFile("f", "khong-duoi", 1, "x")))
     }
+
+    @Test fun hinhNenTheoPhong() {
+        assertEquals(6, ChatNen.entries.size)
+        assertEquals(ChatNen.NgocMegatech, ChatNen.cua(emptyMap(), "r1"))
+        var m = ChatNen.dat(emptyMap(), "r1", ChatNen.CatAm)
+        m = ChatNen.dat(m, "r2", ChatNen.MayTim)
+        val back = ChatNen.decode(ChatNen.encode(m))
+        assertEquals(ChatNen.CatAm, ChatNen.cua(back, "r1"))
+        assertEquals(ChatNen.MayTim, ChatNen.cua(back, "r2"))
+        assertFalse("r1" in ChatNen.dat(back, "r1", ChatNen.MAC_DINH))
+        assertEquals(emptyMap<String, String>(), ChatNen.decode("x=khongco\n=bad\nrac"))
+        assertEquals(0xFF0D1216, ChatNen.NgocMegatech.mau(true))
+    }
 }

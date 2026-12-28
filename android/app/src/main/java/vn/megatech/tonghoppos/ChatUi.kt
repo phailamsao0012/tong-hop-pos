@@ -228,6 +228,10 @@ private val Theirs get() = C.card
     var reportMsg by remember { mutableStateOf<ChatMsg?>(null) }
     var blockAsk by remember { mutableStateOf<String?>(null) }
     var vault by remember { mutableStateOf(false) }
+    var nenSheet by remember { mutableStateOf(false) }
+    val ctxNen = LocalContext.current
+    LaunchedEffect(Unit) { ChatNenKho.doc(ctxNen) }
+    val nen = ChatNen.cua(ChatNenKho.map, roomId)
     val peer = ChatChan.nguoiKia(room, me)
     val list = room.messages
     val listState = rememberLazyListState()
@@ -266,6 +270,7 @@ private val Theirs get() = C.card
                     DropdownMenuItem({ T(if (room.pinnedRoom) "Bỏ ghim phòng" else "Ghim phòng lên đầu", 14.sp) }, { menu = false; ChatStore.togglePinRoom(roomId) })
                     if (room.kind == ChatKind.Group) DropdownMenuItem({ T("Thành viên (${room.memberIds.size})", 14.sp) }, { menu = false; members = true })
                     DropdownMenuItem({ T("Ảnh, file, link đã gửi", 14.sp) }, { menu = false; vault = true })
+                    DropdownMenuItem({ T("Hình nền cuộc trò chuyện", 14.sp) }, { menu = false; nenSheet = true })
                     if (peer != null) DropdownMenuItem({ T(if (peer in ChatStore.blocked) "Bỏ chặn ${ChatStore.name(peer, room)}" else "Chặn tin nhắn từ ${ChatStore.name(peer, room)}", 14.sp, color = if (peer in ChatStore.blocked) C.ink else C.bad) },
                         { menu = false; blockAsk = peer })
                     if (ChatChan.phongBaoCaoDuoc(room)) DropdownMenuItem({ T("Báo cáo vi phạm", 14.sp, color = C.bad) }, { menu = false; reportMsg = null; reporting = true })
@@ -281,7 +286,7 @@ private val Theirs get() = C.card
         }
         HorizontalDivider(color = C.line)
         ChatStore.problem?.let { Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { ErrorLine(it) } }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color(nen.mau(Theme.dark)))) {
             val shown = list.asReversed()
             LazyColumn(Modifier.fillMaxSize(), state = listState, reverseLayout = true, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
                 items(shown.size, key = { shown[it].id }) { ri ->
@@ -313,6 +318,7 @@ private val Theirs get() = C.card
     if (reporting) ReportSheet(roomId, reportMsg) { reporting = false; reportMsg = null }
     blockAsk?.let { uid -> BlockConfirm(uid, room) { blockAsk = null } }
     if (vault) MediaVaultSheet(roomId) { vault = false }
+    if (nenSheet) WallpaperSheet(roomId) { nenSheet = false }
     forwarding?.let { m ->
         val report = (m.card as? ChatCard.Zbs)?.baoCao
         ForwardSheet(1, if (m.card is ChatCard.Zbs) report ?: BaoCao("", null, "", null, emptyList(), null, emptyList()) else null, { forwarding = null }) { ids, muc, note ->

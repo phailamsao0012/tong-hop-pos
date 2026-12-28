@@ -163,3 +163,52 @@ import kotlinx.coroutines.launch
         TextButton(unblock) { T("Bỏ chặn", 14.sp, FontWeight.Bold, C.brand) }
     }
 }
+
+/** Hình nền phòng (iPhone ChatWallpaperPicker): xem thử hai bong bóng, lưới 2 cột 6 nền. Chỉ lưu trên máy này. */
+object ChatNenKho {
+    var map by mutableStateOf<Map<String, String>>(emptyMap())
+    private var docRoi = false
+    fun doc(ctx: android.content.Context) {
+        if (docRoi) return
+        docRoi = true
+        map = ChatNen.decode(ctx.getSharedPreferences("megatech", 0).getString(ChatNen.KEY, null))
+    }
+    fun dat(ctx: android.content.Context, roomId: String, nen: ChatNen) {
+        map = ChatNen.dat(map, roomId, nen)
+        ctx.getSharedPreferences("megatech", 0).edit().putString(ChatNen.KEY, ChatNen.encode(map)).apply()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun WallpaperSheet(roomId: String, dismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val dangChon = ChatNen.cua(ChatNenKho.map, roomId)
+    var xem by remember { mutableStateOf(dangChon) }
+    SafeSheet(dismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.card) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            T("Hình nền cuộc trò chuyện", 17.sp, FontWeight.Bold)
+            T("Chỉ đổi trên máy này, người khác không thấy.", 12.sp, color = C.inkSoft)
+            // Xem thử
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(xem.mau(Theme.dark))).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.clip(RoundedCornerShape(14.dp)).background(C.card).padding(horizontal = 12.dp, vertical = 8.dp)) { T("Chào cả nhóm, số hôm nay đã lên.", 13.sp) }
+                Box(Modifier.align(Alignment.End).clip(RoundedCornerShape(14.dp)).background(C.brandSoft).padding(horizontal = 12.dp, vertical = 8.dp)) { T("Em xem rồi ạ.", 13.sp) }
+            }
+            xem.let { n -> T(n.ten, 13.sp, FontWeight.SemiBold, C.inkSoft) }
+            ChatNen.entries.chunked(2).forEach { hang ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    hang.forEach { n ->
+                        val chon = n == xem
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (chon) C.brandSoft else C.cell).clickable { xem = n }.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.Color(n.mau(Theme.dark))))
+                            T(n.ten, 12.sp, if (chon) FontWeight.Bold else FontWeight.Normal, if (chon) C.brand else C.ink, 1)
+                        }
+                    }
+                    if (hang.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            Button({ ChatNenKho.dat(ctx, roomId, xem); dismiss() }, Modifier.fillMaxWidth(), enabled = xem != dangChon,
+                colors = ButtonDefaults.buttonColors(containerColor = C.brand)) { Text("Dùng hình nền này") }
+        }
+    }
+}
