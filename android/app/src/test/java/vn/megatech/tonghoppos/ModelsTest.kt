@@ -170,20 +170,20 @@ class ModelsTest {
             for (hr in listOf(null, "", "team-a")) {
                 val suffix = if (hr.isNullOrEmpty()) "" else "&hrTeam=team-a"
                 val expected = base + pos.joinToString(",") + "&team=sale&dim=tag&basis=both&by=seller" + suffix
-                assertEquals(expected, Api.staffTablePath("2026-10-01", "2026-10-18", pos, "sale", "seller", hr))
+                assertEquals(expected, ApiPaths.staffTablePath("2026-10-01", "2026-10-18", pos, "sale", "seller", hr))
                 val q = StaffOrderQuery("sale", "seller", "2026-10-01", "2026-10-18", pos, "nv-a", hrTeam = hr)
-                assertEquals(expected + "&staffId=nv-a", Api.staffOrdersPath(q))
-                val packed = Api.staffOrdersPath(q.copy(packed = true))
+                assertEquals(expected + "&staffId=nv-a", ApiPaths.staffOrdersPath(q))
+                val packed = ApiPaths.staffOrdersPath(q.copy(packed = true))
                 assertEquals(expected + "&staffId=nv-a&packed=1", packed)
                 assertFalse(packed.contains("&wh=1"))
             }
         }
         assertEquals(base + "&team=cskh&dim=tag&basis=both&by=care",
-            Api.staffTablePath("2026-10-01", "2026-10-18", emptyList(), "cskh", "care"))
+            ApiPaths.staffTablePath("2026-10-01", "2026-10-18", emptyList(), "cskh", "care"))
         val encoded = StaffOrderQuery("sale", "seller", "2026-10-01", "2026-10-18",
             listOf("pos a", "pos/b"), "nv&=+ Việt", true, "team &")
         assertEquals(base + "pos%20a,pos%2Fb&team=sale&dim=tag&basis=both&by=seller&hrTeam=team%20%26&staffId=nv%26%3D%2B%20Vi%E1%BB%87t&packed=1",
-            Api.staffOrdersPath(encoded))
+            ApiPaths.staffOrdersPath(encoded))
     }
 
     @Test fun comparePathsMatchContractAndValidateRememberedStep() {
@@ -197,14 +197,14 @@ class ModelsTest {
                 for ((mode, levels) in modes) {
                     for (step in levels + 99) {
                         assertEquals(prefix + mode + "&step=" + (if (step in levels) step else 1) + suffix,
-                            Api.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care", mode, step, hrTeam = hr))
+                            ApiPaths.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care", mode, step, hrTeam = hr))
                     }
                 }
                 assertEquals(prefix + "custom&cstart=2026-09-01&cend=2026-09-12" + suffix,
-                    Api.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care",
+                    ApiPaths.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care",
                         "custom", 8, "2026-09-01", "2026-09-12", hr))
                 assertEquals(prefix + "custom&cstart=&cend=" + suffix,
-                    Api.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care",
+                    ApiPaths.staffComparePath("2026-10-01", "2026-10-18", pos, "cskh", "care",
                         "custom", 8, hrTeam = hr))
             }
         }

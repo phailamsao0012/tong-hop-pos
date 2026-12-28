@@ -409,11 +409,11 @@ private fun wideCols(size: Int) = when { size <= 4 -> size.coerceAtLeast(1); siz
 
 /** Nút chọn kỳ như web: mốc nhanh + Khoảng tuỳ chọn (lịch chọn 2 ngày). */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun PeriodMenu(period: Period, options: List<Period> = Period.presets, prefix: String = "", onChange: (Period) -> Unit) {
+@Composable fun PeriodMenu(period: Period, options: List<Period> = Period.presets, prefix: String = "", label: String? = null, onChange: (Period) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var custom by remember { mutableStateOf(false) }
     Box {
-        DatePill(prefix + period.title) { open = true }
+        DatePill(label ?: (prefix + period.title)) { open = true }
         SafeMenu(open, { open = false }, containerColor = C.card) {
             options.forEach { p -> DropdownMenuItem({ T(p.title, 14.sp, if (p == period) FontWeight.Bold else FontWeight.Normal) }, { open = false; onChange(p) }, leadingIcon = { if (p == period) Icon(Icons.Filled.Check, null, tint = C.brand) }) }
             HorizontalDivider()
@@ -442,7 +442,7 @@ fun exportCsv(ctx: Context, filename: String, headers: List<String>, rows: List<
     val f = File(dir, "$filename.csv")
     val csv = "﻿" + (listOf(headers) + rows).joinToString("\r\n") { r -> r.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" } }
     f.writeText(csv)
-    val uri = FileProvider.getUriForFile(ctx, "vn.megatech.tonghoppos.files", f)
+    val uri = FileProvider.getUriForFile(ctx, BuildConfig.APPLICATION_ID + ".files", f)
     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Xuất Excel"))
 }
 @Composable fun ExportButton(filename: String, headers: List<String>, rows: () -> List<List<String>>) {

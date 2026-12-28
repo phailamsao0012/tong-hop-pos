@@ -45,6 +45,8 @@ object AppPos {
     var period by mutableStateOf<Period>(Period.Month)
     var product by mutableStateOf("all")
     val ids: List<String> get() = if (pos.isEmpty()) emptyList() else listOf(pos)
+    /** Đổi tài khoản / phạm vi xem: bỏ POS và nhóm đơn đang chọn. */
+    fun reset() { pos = ""; product = "all"; period = Period.Month }
 }
 
 /** Ẩn số tiền như app ngân hàng (con mắt ở đầu trang), nhớ trên máy. */

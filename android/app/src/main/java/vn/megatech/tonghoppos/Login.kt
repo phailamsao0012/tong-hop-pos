@@ -127,14 +127,29 @@ fun maskEmail(e: String): String { val at = e.indexOf('@'); return if (at <= 0) 
         busy = true; error = null
         try {
             Api.remember = keep
-            val step = challenge?.let { Api.send("/api/auth/verify", "POST", mapOf("challengeId" to it["challengeId"].s, "code" to code, "kind" to if (it["step"].s == "totp") "totp" else "otp")) }
+            val step0 = challenge?.let { Api.send("/api/auth/verify", "POST", mapOf("challengeId" to it["challengeId"].s, "code" to code, "kind" to if (it["step"].s == "totp") "totp" else "otp")) }
                 ?: Api.send("/api/auth/login", "POST", mapOf("email" to email.trim(), "password" to password, "remember" to keep))
+            // Mã ứng dụng sau đăng nhập Google trên app: máy chủ có thể trả megatech://login?code=… (bước "app").
+            val step = GoogleLogin.finish(step0)
             when (step["step"].s) {
                 "done" -> signedIn()
                 "approve" -> { approve = step; challenge = null }
                 else -> { challenge = step; code = "" }
             }
         } catch (e: Exception) { error = e.message ?: "Không kết nối được máy chủ."; if (challenge != null) code = "" } finally { busy = false }
+    }
+    fun google() = scope.launch {
+        busy = true; error = null
+        try {
+            Api.remember = keep
+            val step = GoogleLogin.signIn(act, keep) ?: return@launch
+            when (step["step"].s) {
+                "done" -> signedIn()
+                "approve" -> { approve = step; challenge = null }
+                else -> { challenge = step; code = "" }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { error = e.message ?: "Không kết nối được máy chủ." } finally { busy = false }
     }
     fun switchAccount() = scope.launch { Api.logout(); Api.lastEmail = null; email = ""; password = ""; Auth.expired = false; form = true; Auth.state = Auth.State.SignedOut }
 
@@ -235,6 +250,17 @@ fun maskEmail(e: String): String { val at = e.indexOf('@'); return if (at <= 0) 
                 Spacer(Modifier.height(20.dp))
                 val ok = !busy && (if (ch == null) email.isNotBlank() && password.isNotEmpty() else code.length == 6)
                 LimeButton(if (ch == null) "Đăng nhập" else "Xác minh", enabled = ok, busy = busy) { submit() }
+                // Đăng nhập Google: chỉ hiện khi bản dựng có mã client (BuildConfig.GOOGLE_SERVER_CLIENT_ID).
+                if (ch == null && GoogleLogin.enabled) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = .2f))); T("  hoặc  ", 12.sp, color = LoginSoft); Box(Modifier.weight(1f).height(1.dp).background(Color.White.copy(alpha = .2f)))
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    GhostButton("G   Đăng nhập bằng Google") { if (!busy) google() }
+                    T("Tài khoản Google mới sẽ chờ chủ hệ thống duyệt trước khi xem được số.", 11.sp, color = LoginSoft, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center)
+                }
+                if (BuildConfig.DEBUG && ch == null) DemoPicker()
                 Spacer(Modifier.height(6.dp))
                 if (ch != null) TextButton({ challenge = null; code = "" }, Modifier.align(Alignment.CenterHorizontally)) { T("Đăng nhập lại", 13.sp, color = LoginSoft) }
                 else if (welcome) TextButton({ form = false; error = null }, Modifier.align(Alignment.CenterHorizontally)) { T("Dùng vân tay / khuôn mặt", 13.sp, color = LoginSoft) }
@@ -284,5 +310,20 @@ fun maskEmail(e: String): String { val at = e.indexOf('@'); return if (at <= 0) 
             }
         }
         GhostButton("Hủy") { AppLock.finishPassword(request, false) }
+    }
+}
+
+/** Bản debug: dùng thử bằng số ảo theo vai trò (như MEGATECH_PHAM_VI của iPhone). Không gọi máy chủ thật. */
+@Composable private fun DemoPicker() {
+    if (!BuildConfig.DEBUG) return
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+        TextButton({ open = true }) { T("Dùng thử bằng số ảo (bản thử)", 13.sp, color = LoginSoft) }
+        SafeMenu(open, { open = false }, containerColor = C.card) {
+            DemoData.ROLES.forEach { r ->
+                DropdownMenuItem({ T(DemoData.roleTitle(r), 14.sp) }, { open = false; Demo.set(r); scope.launch { Auth.restore() } })
+            }
+        }
     }
 }

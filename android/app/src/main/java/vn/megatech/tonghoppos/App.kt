@@ -85,6 +85,8 @@ class MainActivity : FragmentActivity() {
         i.getStringExtra("secure")?.let { Privacy.set(this, it != "0") }
         i.getStringExtra("approve")?.let { Approvals.pendingOpen = it }
         i.getStringExtra("tour")?.let { DebugTour.tour = it }
+        // Dùng thử bằng số ảo theo vai trò: -e demo nv-sale|nv-cskh|nv-mkt|lead-sale|chua-cap|owner (-e demo off để tắt).
+        i.getStringExtra("demo")?.let { r -> if (r == "off") Demo.set(null) else { Demo.set(r); Auth.state = Auth.State.Checking; Auth.me = null } }
         // CI mở lại hộp thử sau PIN; không đổi trạng thái khóa hay xác thực.
         if (DebugTour.tour == "1-khoa" && i.getStringExtra("lockSheet") == "open") lockSheetGeneration++
     }
@@ -96,10 +98,13 @@ object Auth {
     enum class State { Checking, SignedOut, Welcome, SignedIn }
     var state by mutableStateOf(State.Checking)
     var me by mutableStateOf<J?>(null)
+    /** Phần đã đọc của /api/auth/me (phamVi, trạng thái chờ duyệt…). */
+    val info: MeInfo? get() = me?.let { MeInfo.from(it) }
     /** Phiên đã lưu hết hạn → form mật khẩu kèm dòng nhắc. */
     var expired by mutableStateOf(false)
     /** Phiên đã lưu luôn cần xác thực trước khi khôi phục. */
     suspend fun start() {
+        if (Demo.role != null) { restore(); return }
         val result = AppLock.policy.start(Api.session != null, AppLock.canUse, emptyMap())
         AppLock.prefs.edit().also { edit -> result.removeKeys.forEach { edit.remove(it) } }.commit()
         state = if (result.screen == LockPolicy.Screen.Login) State.SignedOut else State.Welcome
@@ -109,17 +114,28 @@ object Auth {
         catch (e: ApiError) { if (e.code == 401) { Api.session = null; expired = true }; State.SignedOut }
         catch (e: Exception) { if (Api.session != null) State.SignedIn.also { me = me } else State.SignedOut }
     }
-    suspend fun signOut() { Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); state = State.SignedOut }
+    suspend fun signOut() { Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
+    /** Đã xoá tài khoản trên máy chủ: quên phiên và email đã nhớ. */
+    suspend fun forgetAccount() { Api.session = null; Api.lastEmail = null; me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
+    /**
+     * Hỏi lại /api/auth/me mỗi lần mở app hoặc quay lại app (hợp đồng phamVi). Phạm vi đổi thì bỏ POS đang chọn;
+     * giao diện dựng lại theo khoá phạm vi (key ở Root). 401 = hết phiên; lỗi mạng giữ nguyên.
+     */
+    suspend fun refreshMe() {
+        if (state != State.SignedIn) return
+        val before = info?.phamVi?.khoa
+        try {
+            val fresh = Api.me()
+            if (MeInfo.from(fresh)?.phamVi?.khoa != before) AppPos.reset()
+            me = fresh
+        } catch (e: ApiError) { if (e.code == 401) { Api.session = null; expired = true; me = null; state = State.SignedOut } }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { }
+    }
     val role get() = me?.get("role")?.s ?: ""
     val isOwner get() = role == "owner"
-    /** Cùng quy tắc với web. */
-    fun canView(v: String): Boolean {
-        if (v == "security" || v == "metrics") return true
-        if (isOwner) return true
-        if (v == "recruit") return role == "director"
-        if (v in listOf("config", "audit", "cskh-kpi")) return false
-        return me?.get("views")?.strings?.contains(v) == true
-    }
+    /** Cùng quy tắc với web và iPhone (MeInfo.canView: pages, trang suy ra). */
+    fun canView(v: String): Boolean = info?.canView(v) == true
 }
 
 /** Khóa ngay khi vào nền, từ chối kết quả xác thực của lượt cũ. */
@@ -231,15 +247,22 @@ object Privacy {
         owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
     }
     // Chỉ lần mở app đầu tiên (đổi giao diện sáng/tối, xoay máy tạo lại Activity nhưng giữ trạng thái đăng nhập).
-    LaunchedEffect(Unit) { if (Auth.state == Auth.State.Checking) Auth.start() }
+    LaunchedEffect(Auth.state) { if (Auth.state == Auth.State.Checking) Auth.start() }
     LaunchedEffect(Auth.state) { if (Auth.state != Auth.State.SignedIn) TeamState.clear() }
     val signedIn = Auth.state == Auth.State.SignedIn
     // Duyệt đăng nhập máy tính: hỏi mỗi 5 giây khi app đang mở, đã đăng nhập và không khoá.
-    LaunchedEffect(signedIn) {
-        if (!signedIn) return@LaunchedEffect
+    val manCho = signedIn && Auth.info?.manCho == true
+    LaunchedEffect(signedIn, manCho) {
+        if (!signedIn || manCho || Demo.role != null) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) { if (!AppLock.locked) Approvals.poll(); delay(5000) }
         }
+    }
+    // Mỗi lần quay lại app: hỏi lại /api/auth/me (phạm vi xem có thể vừa đổi trên web).
+    LaunchedEffect(signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        var first = true
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { if (!first) Auth.refreshMe(); first = false }
     }
     // Cách tính chỉ số (dùng chung với web) — tải khi đăng nhập xong / mở app.
     LaunchedEffect(signedIn) { if (signedIn) MetricPrefs.load() }
@@ -251,7 +274,11 @@ object Privacy {
             when (Auth.state) {
                 Auth.State.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Thinking(listOf("Đang kiểm tra phiên đăng nhập…", "Đang kết nối máy chủ…", "Sắp xong…")) }
                 Auth.State.SignedOut, Auth.State.Welcome -> LoginScreen(act)
-                Auth.State.SignedIn -> RootTabs()
+                Auth.State.SignedIn -> {
+                    val info = Auth.info
+                    if (info?.manCho == true) PendingScreen()
+                    else key(info?.phamVi?.khoa ?: "") { RootTabs() }
+                }
             }
             if (BuildConfig.DEBUG) {
                 key(if (DebugTour.tour == "1-khoa") act.lockSheetGeneration else 0) { DebugTour.Content() }
@@ -311,6 +338,7 @@ sealed interface Screen {
     data class Candidate(val id: String) : Screen
     /** Trang phòng ban mở từ tab Phòng ban: "sale", "cskh", "mkt". */
     data class Dept(val id: String, val page: String? = null) : Screen
+    data object DeleteAccount : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -341,13 +369,19 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.Calls -> SubPage(if (s.team == "sale") "Cuộc gọi & đơn chốt Sale" else "Cuộc gọi CSKH") { CallsContent(s.team) }
         is Screen.Compare -> SubPage("So sánh nhân viên") { CompareContent(s.team) }
         is Screen.Candidate -> CandidateScreen(s.id)
+        Screen.DeleteAccount -> DeleteAccountScreen()
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }
 }
 
 data class Tab(val title: String, val icon: ImageVector)
-// Android 1.0: 5 tab như iPhone 1.0.
-private val TABS = listOf(Tab("Trang chủ", Icons.Filled.Home), Tab("Đơn hàng", Icons.Filled.Inventory2), Tab("Tổng quan", Icons.Filled.BarChart), Tab("Phòng ban", Icons.Filled.Apartment), Tab("Thêm", Icons.Filled.MoreHoriz))
+/** Đổi mục thanh dưới từ trong trang (ví dụ chạm bảng Sale ở Tổng quan mở mục Sale). */
+val LocalSelectTab = staticCompositionLocalOf<(MainTab) -> Unit> { {} }
+fun barIcon(key: String): ImageVector = when (key) {
+    "cua-toi" -> Icons.Filled.Person; "team" -> Icons.Filled.Groups; "sale" -> Icons.Filled.PhoneInTalk; "cskh" -> Icons.Filled.HeadsetMic
+    "mkt" -> Icons.Filled.Campaign; "van-don" -> Icons.Filled.LocalShipping; "tin-nhan" -> Icons.Filled.Chat; "khac" -> Icons.Filled.Widgets
+    else -> Icons.Filled.BarChart
+}
 val DEPT_TITLES = mapOf("sale" to "Sale", "cskh" to "CSKH", "mkt" to "Marketing")
 /** Tiêu đề trang khi một tab cũ (Sale, CSKH, MKT) được mở như trang con: có nút quay lại. */
 val LocalBackTitle = staticCompositionLocalOf<String?> { null }
@@ -393,50 +427,37 @@ val LocalNoBack = staticCompositionLocalOf { false }
     }
 }
 
+/**
+ * Thanh dưới như iPhone (Tabs.swift barItems): tài khoản xem mình / team theo `muc` của máy chủ (Của tôi / Team ở chỗ đầu),
+ * còn lại Tổng quan, Sale, CSKH, MKT, Vận đơn theo quyền trang, Khác ở cuối. Tin nhắn là Đợt 3 (chưa có trên Android).
+ * Máy gập mở / máy rộng: thanh tab dọc bên trái.
+ */
 @Composable fun RootTabs() {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val visited = remember { mutableStateListOf(0) }
-    fun select(i: Int) { tab = i; if (i !in visited) visited.add(i) }
-    // Lượt chụp giao diện (chỉ bản debug, CI web ảo): lần lượt mở từng tab, mỗi tab ghi một mốc để CI chụp ảnh.
-    if (BuildConfig.DEBUG && DebugTour.tour == "giaodien") LaunchedEffect(Unit) {
-        suspend fun go(target: String, moc: String, wait: Long = 3_000) { DebugTour.target = target; DebugTour.tick++; kotlinx.coroutines.delay(wait); DebugLog.ui(moc); kotlinx.coroutines.delay(4_000) }
-        TABS.indices.forEach { i ->
-            select(i); kotlinx.coroutines.delay(12_000); DebugLog.ui("tab-$i"); kotlinx.coroutines.delay(4_000)
-            // Hôm nay: cuộn tới khối MKT / Cần xử lý, rồi mở trang Thông báo (bước A2).
-            if (i == 0) {
-                go("cuon:hom-nay-2", "hom-nay-2"); go("cuon:hom-nay-3", "hom-nay-3")
-                go("thong-bao", "thong-bao-1", 8_000); go("cuon:thong-bao-2", "thong-bao-2")
-                DebugTour.target = "ve"; DebugTour.tick++; kotlinx.coroutines.delay(1_500)
-            }
-            // Tổng quan: Bốn bộ phận (cuộn), Số liệu & KH, Theo POS, bảng lọc, một POS (bước A3).
-            if (i == 2) {
-                go("cuon:bo-phan-2", "bo-phan-2")
-                go("seg:metrics", "so-lieu-1", 10_000); go("cuon:so-lieu-2", "so-lieu-2")
-                go("seg:pos", "theo-pos", 6_000)
-                go("loc-mo", "bo-loc")
-                DebugTour.target = "loc-dong"; DebugTour.tick++; kotlinx.coroutines.delay(1_500)
-                DebugTour.target = "seg:departments"; DebugTour.tick++; kotlinx.coroutines.delay(500)
-                go("pos:thuy-san", "mot-pos", 10_000)
-                DebugTour.target = "pos:"; DebugTour.tick++; kotlinx.coroutines.delay(1_500)
-            }
-        }
-        DebugLog.ui("xong")
-    }
-    // Màn trong máy gập / máy rộng: thanh tab dọc bên trái, nhường chiều cao cho số liệu; màn ngoài giữ thanh dưới.
+    val items = PhamViTab.barItems(Auth.info)
+    var tab by rememberSaveable { mutableStateOf(items.first().tab) }
+    if (items.none { it.tab == tab }) tab = items.first().tab
+    val visited = remember { mutableStateListOf(tab) }
+    fun select(t: MainTab) { tab = t; if (t !in visited) visited.add(t) }
     val wide = isWide()
     // Gập / mở máy không làm mất trang con đang mở ở từng tab.
     val pages = remember { movableContentOf<Modifier> { mod ->
         Box(mod) {
-            visited.forEach { i ->
-                key(i) {
-                    Box(Modifier.fillMaxSize().zIndex(if (tab == i) 1f else 0f).then(if (tab == i) Modifier else Modifier.background(C.cream))) {
-                        TabStack {
-                            if (BuildConfig.DEBUG && DebugTour.tour == "xnkho") {
-                                DebugTour.Warehouse()
-                            } else if (BuildConfig.DEBUG && DebugTour.tour == "team") {
-                                DebugTour.Team()
-                            } else
-                            when (i) { 0 -> TodayTab(); 1 -> OrdersTab(); 2 -> OverviewTab(); 3 -> DeptsTab(); else -> MoreTab() }
+            CompositionLocalProvider(LocalSelectTab provides { t: MainTab -> if (items.any { it.tab == t }) select(t) }) {
+                visited.forEach { t ->
+                    key(t) {
+                        Box(Modifier.fillMaxSize().zIndex(if (tab == t) 1f else 0f).then(if (tab == t) Modifier else Modifier.background(C.cream))) {
+                            TabStack {
+                                if (BuildConfig.DEBUG && DebugTour.tour == "xnkho") DebugTour.Warehouse()
+                                else if (BuildConfig.DEBUG && DebugTour.tour == "team") DebugTour.Team()
+                                else when (t) {
+                                    MainTab.Overview -> if (Auth.info?.coCuaToi == true) CuaToiScreen() else OverviewTab()
+                                    MainTab.Sale -> SaleTab()
+                                    MainTab.Cskh -> CskhTab()
+                                    MainTab.Mkt -> MktTab()
+                                    MainTab.Ops -> CompositionLocalProvider(LocalNoBack provides true) { SubPage("Vận đơn") { PipelineContent() } }
+                                    MainTab.Chat, MainTab.More -> MoreTab()
+                                }
+                            }
                         }
                     }
                 }
@@ -447,8 +468,8 @@ val LocalNoBack = staticCompositionLocalOf { false }
         Row(Modifier.fillMaxSize().background(C.cream)) {
             NavigationRail(containerColor = C.card, header = { Spacer(Modifier.height(8.dp)) }) {
                 Spacer(Modifier.weight(1f))
-                TABS.forEachIndexed { i, t ->
-                    NavigationRailItem(selected = tab == i, onClick = { select(i) }, icon = { Icon(t.icon, null) }, label = { T(t.title, 11.sp, FontWeight.SemiBold, if (tab == i) C.brand else C.inkSoft) },
+                items.forEach { b ->
+                    NavigationRailItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { Icon(barIcon(b.icon), null) }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft) },
                         colors = NavigationRailItemDefaults.colors(selectedIconColor = C.brand, indicatorColor = C.brandSoft, unselectedIconColor = C.inkSoft))
                     Spacer(Modifier.height(6.dp))
                 }
@@ -460,8 +481,8 @@ val LocalNoBack = staticCompositionLocalOf { false }
     }
     Scaffold(containerColor = C.cream, contentWindowInsets = WindowInsets(0), bottomBar = {
         NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.drawBehind { drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
-            TABS.forEachIndexed { i, t ->
-                NavigationBarItem(selected = tab == i, onClick = { select(i) }, icon = { Icon(t.icon, null) }, label = { T(t.title, 11.sp, FontWeight.SemiBold, if (tab == i) C.brand else C.inkSoft) },
+            items.forEach { b ->
+                NavigationBarItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { Icon(barIcon(b.icon), null) }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft, 1) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = C.brand, indicatorColor = Color.Transparent, unselectedIconColor = C.inkSoft))
             }
         }
@@ -470,21 +491,6 @@ val LocalNoBack = staticCompositionLocalOf { false }
 
 // ---------- Tải dữ liệu ----------
 class Loader<V> { var data by mutableStateOf<V?>(null); var error by mutableStateOf<String?>(null); var loading by mutableStateOf(false); var tick by mutableIntStateOf(0); fun reload() { tick++ } }
-
-internal fun loadErrorText(error: Throwable): String? = when (error) {
-    is kotlinx.coroutines.CancellationException -> null
-    is ApiError -> when (error.code) {
-        401 -> "Phiên đã hết, đăng nhập lại"
-        403 -> "Tài khoản chưa được xem phần này"
-        429 -> "Thao tác quá nhanh, thử lại sau ít giây"
-        in 500..599 -> "Máy chủ chậm, thử lại sau ít giây"
-        else -> "Không tải được"
-    }
-    is java.net.SocketTimeoutException -> "Máy chủ chậm, thử lại sau ít giây"
-    is java.net.UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException ->
-        "Mất mạng, kiểm tra kết nối"
-    else -> "Không tải được"
-}
 
 @Composable fun <V> load(vararg keys: Any?, block: suspend () -> V): Loader<V> {
     val l = remember { Loader<V>() }

@@ -105,12 +105,30 @@ val MORE_GROUPS = listOf(
     val me = Auth.me
     TabPage("Vận hành thông minh · Trải nghiệm khác biệt") {
         if (me != null) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(me["displayName"].s, 48.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(me["displayName"].s, 16.sp, FontWeight.Bold); T(me["title"].sn ?: me["email"].s, 12.sp, color = C.inkSoft) }; Tag(when (Auth.role) { "owner" -> "Chủ hệ thống"; "director" -> "Giám đốc"; "lead" -> "Trưởng nhóm"; else -> "Nhân viên" }) } }
-        Panel(0.dp) { ScanQrRow(LocalContext.current as androidx.fragment.app.FragmentActivity) }
+        if (Auth.info?.mucGioiHan == null && Demo.role == null) Panel(0.dp) { ScanQrRow(LocalContext.current as androidx.fragment.app.FragmentActivity) }
         MORE_GROUPS.forEach { (title, pages) ->
             val allowed = pages.filter { Auth.canView(it.id) }
             if (allowed.isNotEmpty()) {
                 T(title, 13.sp, FontWeight.Bold, C.inkSoft)
                 Panel(0.dp) { allowed.forEachIndexed { i, p -> Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Page(p.id)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { IconBox(p.icon, C.brand); Spacer(Modifier.width(12.dp)); T(p.title, 14.sp, FontWeight.Medium, modifier = Modifier.weight(1f)); Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft) }; if (i < allowed.lastIndex) Divider0(58.dp) } }
+            }
+        }
+        T("Tài khoản", 13.sp, FontWeight.Bold, C.inkSoft)
+        Panel(0.dp) {
+            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.DeleteAccount) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBox(Icons.Filled.PersonRemove, C.bad); Spacer(Modifier.width(12.dp)); T("Xoá tài khoản", 14.sp, FontWeight.Medium, C.bad, modifier = Modifier.weight(1f)); Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft)
+            }
+        }
+        // Bản debug: đổi vai trò số ảo để xem giao diện từng vai trò.
+        if (BuildConfig.DEBUG && Demo.role != null) {
+            T("Bản thử · số ảo", 13.sp, FontWeight.Bold, C.inkSoft)
+            Panel(0.dp) {
+                DemoData.ROLES.forEach { r ->
+                    Row(Modifier.fillMaxWidth().clickable { Demo.set(r); AppPos.reset(); scope.launch { Auth.restore() } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        T(DemoData.roleTitle(r), 14.sp, if (Demo.role == r) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                        if (Demo.role == r) Icon(Icons.Filled.Check, null, tint = C.brand)
+                    }
+                }
             }
         }
         PrimaryButton("Đăng xuất", Icons.Filled.Logout, C.bad) { scope.launch { Auth.signOut() } }
@@ -379,7 +397,7 @@ fun openPdf(ctx: android.content.Context, url: String, name: String) {
             val req = okhttp3.Request.Builder().url(url).build()
             val f = java.io.File(java.io.File(ctx.cacheDir, "exports").apply { mkdirs() }, name.replace("/", "_").ifEmpty { "cv.pdf" }.let { if (it.endsWith(".pdf")) it else "$it.pdf" })
             Api.http.newCall(req).execute().use { r -> f.outputStream().use { o -> r.body.byteStream().copyTo(o) } }
-            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "vn.megatech.tonghoppos.files", f)
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, BuildConfig.APPLICATION_ID + ".files", f)
             ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }

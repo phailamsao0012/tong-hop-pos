@@ -30,6 +30,36 @@ object Fmt {
     fun points(d: Double) = (if (d >= 0) "+" else "") + dec(d, 1) + " điểm"
 
     fun shortMoney(n: Double) = short(n) + " ₫"
+
+    /** Chuẩn tiền gọn của iPhone (S9.6, Format.swift compactMoney): "3,59 tỷ" · "1,45 tr" · "488k" · "0 đ"; null → "—". */
+    fun shortVnd(n: Double?): String {
+        if (n == null) return "—"
+        if (!n.isFinite()) return "0 đ"
+        val sign = if (n < 0) "-" else ""
+        val a = abs(n)
+        val r = Math.round(a)
+        fun trim(scaled100: Long): String {
+            val whole = scaled100 / 100; val frac = abs(scaled100 % 100)
+            if (frac == 0L) return int(whole.toDouble())
+            if (frac % 10 == 0L) return "${int(whole.toDouble())},${frac / 10}"
+            return "${int(whole.toDouble())},${if (frac < 10) "0$frac" else "$frac"}"
+        }
+        if (r < 1_000) return if (r == 0L) "0\u00A0đ" else "$sign$r\u00A0đ"
+        if (r < 1_000_000) {
+            val k = Math.round(a / 1_000)
+            return if (k >= 1_000) "${sign}1\u00A0tr" else "$sign${int(k.toDouble())}k"
+        }
+        if (r < 1_000_000_000) {
+            val m = Math.round(a / 10_000)
+            return if (m >= 100_000) "${sign}1\u00A0tỷ" else "$sign${trim(m)}\u00A0tr"
+        }
+        val b = Math.round(a / 10_000_000)
+        return if (b >= 100_000) "$sign${int(Math.round(a / 1e9).toDouble())}\u00A0tỷ" else "$sign${trim(b)}\u00A0tỷ"
+    }
+    /** Tỉ lệ phần trăm của khối số tháng (MktCskhChu.tiLe): null → "–". */
+    fun tiLe(v: Double?): String = if (v == null) "–" else pct(v)
+    /** Khoảng ngày gọn như iPhone Fmt.dayRange: "01/12–28/12/2026". */
+    fun dayRange(a: String, b: String): String = if (a == b) day(a) else "${day(a).take(5)}–${day(b)}"
     fun dec2(n: Double) = dec(n, 2)
     fun hour2(hour: Int) = "%02d".format(hour)
     fun monthTitle(date: LocalDate) = "Tháng %02d/%d".format(date.monthValue, date.year)
@@ -177,12 +207,15 @@ data class OrderQuery(
     val start: String = "", val end: String = "", val posIds: List<String> = emptyList(), val group: String = "",
     val sellerId: String = "", val basis: String = "created", val q: String = "", val hour: Int? = null,
     val title: String = "Đơn hàng", val team: String = "all", val product: String = "all",
+    /** Cách đếm của máy chủ (bản 26): "vao-cho-xn" = đơn vào Chờ xác nhận trong kỳ (Vận đơn). */
+    val dem: String = "",
 ) {
     val queryString: String get() = buildList {
         add("posIds=${posIds.joinToString(",")}"); add("start=$start"); add("end=$end"); add("basis=$basis")
         if (group.isNotEmpty()) add("group=$group"); if (sellerId.isNotEmpty()) add("sellerId=$sellerId")
         hour?.let { add("hour=$it") }; if (team != "all") add("team=$team"); if (product != "all") add("productSegment=$product")
-        if (q.isNotEmpty()) add("q=${Api.enc(q)}")
+        if (dem.isNotEmpty()) add("dem=$dem")
+        if (q.isNotEmpty()) add("q=${Q.enc(q)}")
     }.joinToString("&")
     val contextLine: String get() = buildString {
         append(if (start == end) Fmt.day(start) else "${Fmt.day(start)} – ${Fmt.day(end)}")

@@ -19,6 +19,9 @@ android {
         targetSdk = 37
         versionCode = providers.gradleProperty("megatech.versionCode").get().toInt()
         versionName = providers.gradleProperty("megatech.versionName").get()
+        // Đăng nhập Google (Đợt 1): mã client WEB của máy chủ (GOOGLE_CLIENT_ID ở web tổng), đặt trong local.properties
+        // (megatech.googleServerClientId=…). Mặc định rỗng: app ẩn nút Google. Không ghi mã vào repo.
+        buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", "\"" + (localProps.getProperty("megatech.googleServerClientId") ?: "").trim() + "\"")
     }
     signingConfigs {
         create("release") {
@@ -65,6 +68,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.0")
+    // Đăng nhập Google qua Credential Manager (Đợt 1).
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Quét QR đăng nhập máy tính: máy quét của Google Play services (không cần quyền camera).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }
