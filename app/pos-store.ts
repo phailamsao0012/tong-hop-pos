@@ -6,8 +6,11 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { useApi } from './use-api';
 import { POS } from '@/lib/shared/report-model';
 import { posStaffFilter, staffInPos } from '@/lib/teams/pos-staff';
+import { restoreSavedPos, savedPosValue } from '@/lib/shared/pos-saved';
 
-const KEY = 'thp.posIds';
+// Khoá mới từ 01/12/2026 (8 POS): lưu 'all' khi chọn đủ. Khoá cũ chỉ đọc một lần khi chưa có khoá mới (lib/shared/pos-saved.ts).
+const KEY = 'thp.posIds.v2';
+const OLD_KEY = 'thp.posIds';
 const ALL: string[] = POS.map((p) => p.id);
 const valid = new Set(ALL);
 let current: string[] = ALL;
@@ -18,8 +21,11 @@ function load() {
   if (loaded || typeof window === 'undefined') return;
   loaded = true;
   try {
-    const saved = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as unknown;
-    if (Array.isArray(saved)) { const ids = saved.filter((x): x is string => typeof x === 'string' && valid.has(x)); if (ids.length) current = ids; }
+    // 'all' = mọi POS (kể cả POS thêm về sau); khoá cũ lưu đủ 6 POS của bản trước 01/12/2026 cũng là "Tất cả".
+    const saved = window.localStorage.getItem(KEY);
+    current = saved !== null
+      ? restoreSavedPos(JSON.parse(saved) as unknown, ALL)
+      : restoreSavedPos(JSON.parse(window.localStorage.getItem(OLD_KEY) ?? 'null') as unknown, ALL, true);
   } catch { /* trình duyệt chặn lưu trữ: dùng mặc định */ }
 }
 const subscribe = (l: () => void) => { load(); listeners.add(l); return () => { listeners.delete(l); }; };
@@ -27,7 +33,7 @@ const subscribe = (l: () => void) => { load(); listeners.add(l); return () => { 
 export function setPosIds(ids: string[]) {
   const next = ids.filter((x) => valid.has(x));
   current = next.length ? ALL.filter((x) => next.includes(x)) : ALL;
-  try { window.localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* bỏ qua */ }
+  try { window.localStorage.setItem(KEY, JSON.stringify(savedPosValue(current, ALL))); } catch { /* bỏ qua */ }
   for (const l of listeners) l();
 }
 /** [POS đang chọn, đổi POS] — thay cho useState riêng của từng trang. */

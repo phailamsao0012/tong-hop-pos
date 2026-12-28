@@ -1,6 +1,9 @@
 // Chế độ demo (04/10/2026, anh Vũ): cùng mã nguồn với web thật, chạy ở một Worker riêng (DEMO_MODE=1) với kho dữ liệu D1 riêng.
 // Pancake POS và web nhân sự được thay bằng bản giả (lib/demo/world.ts) nên đồng bộ, số liệu ngày, KPI, báo cáo chạy đúng công thức thật
 // trên người và số ảo. Không có đường nào từ bản demo chạm tới dữ liệu thật: khác Worker, khác D1, không có khóa Pancake, không nối web nhân sự.
+import { KHACH_KY_META } from '@/lib/reports/khach-ky';
+import { clearSanPhamNgay } from '@/lib/reports/san-pham-ngay';
+import { clearSlimPos } from '@/lib/reports/mkt-slim';
 import { env } from 'cloudflare:workers';
 import { hashPassword } from '@/lib/auth/auth';
 import { ALL_VIEWS } from '@/lib/auth/access';
@@ -13,11 +16,20 @@ import { setPancakeTransport } from '@/lib/pancake/pancake';
 import { fakePancake } from '@/lib/demo/fake-pancake';
 import { DEMO_START, STAFF, UNITS, addDay, dayData, hrSnapshot, toSourceOrder, uuidOf, vnDayOfMs } from '@/lib/demo/world';
 import { MARKETING_TEAMS_KEY } from '@/lib/teams/marketing-teams';
+import { LUONG_CO_CHE_KEY } from '@/lib/luong/cai-dat';
+import { LUONG_AO, TEAM_CSKH_AO } from '@/lib/demo/luong-ao';
+import { WEB_TEAMS_KEY } from '@/lib/teams/web-teams';
+import { demoHrApp } from '@/lib/demo/hr-app';
 
 export const isDemo = () => env.DEMO_MODE === '1';
 
 /** Mật khẩu chung của các tài khoản demo (ghi công khai trên trang đăng nhập demo). */
 export const DEMO_PASSWORD = 'demo@2026';
+/** Bản xem thử trên PC (anh Vũ 07/12/2026): đặt THP_DEMO_PASSWORD thì tài khoản demo dùng mật khẩu đó và trang đăng nhập không in mật khẩu. */
+export const demoPassword = () => env.THP_DEMO_PASSWORD?.trim() || DEMO_PASSWORD;
+export const demoPasswordPublic = () => !env.THP_DEMO_PASSWORD?.trim();
+/** Tiến trình "xem thử" chạy cạnh web thật trên PC (DEMO_MODE=1 + THP_XEM_THU=1, DB ảo riêng). */
+export const isXemThu = () => isDemo() && env.THP_XEM_THU === '1';
 const staffNamed = (unit: string, level: string) => STAFF.find((s) => s.unit === unit && s.level === level)!;
 const SALE_VIEWS = ['center', 'overview', 'shift', 'sale-overview', 'compare', 'batches', 'sale-analytics', 'sale-quality', 'sale-teams', 'products', 'monthly'];
 const CSKH_VIEWS = ['center', 'cskh-overview', 'calls', 'care', 'repurchase', 'dormant', 'origin', 'cskh-analytics', 'cskh-teams', 'customers', 'customer360'];
@@ -54,6 +66,9 @@ export function installDemo() {
 /** Web nhân sự giả: chỉ có ảnh chụp /api/v1/snapshot (team, Leader, Trưởng phòng, chi nhánh). */
 export function demoHrFetch(path: string): Response {
   if (path.split('?')[0] === '/api/v1/snapshot') return Response.json(hrSnapshot());
+  // Phần Nhân sự của app iPhone (16/12/2026, S15): Tổng quan, Danh sách, Sơ đồ, Hồ sơ từ cùng ảnh nhân sự ảo.
+  const app = demoHrApp(hrSnapshot(), path, vnDayOfMs(Date.now()));
+  if (app) return app;
   return Response.json({ error: 'Bản demo không nối web nhân sự.' }, { status: 503 });
 }
 
@@ -66,7 +81,7 @@ export async function ensureDemoSeed() {
   const now = new Date().toISOString();
   const has = await db.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
   if (!Number(has?.n)) {
-    const hash = await hashPassword(DEMO_PASSWORD);
+    const hash = await hashPassword(demoPassword());
     await db.batch(DEMO_ACCOUNTS.map((a) => db.prepare('INSERT OR IGNORE INTO users (id,email,name,password_hash,role,disabled,created_at,updated_at,title,views_json,pos_ids_json,team) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)')
       .bind(crypto.randomUUID(), a.email, a.name, hash, a.role, now, now, a.title, a.views ? JSON.stringify(a.views) : '', '', a.team)));
   }
@@ -86,7 +101,7 @@ export async function ensureDemoSeed() {
   if (!mentorUser) {
     const id = crypto.randomUUID();
     await db.prepare('INSERT INTO users (id,email,name,password_hash,role,disabled,created_at,updated_at,title,views_json,pos_ids_json,team) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)')
-      .bind(id, mentorAccount.email, mentorAccount.name, await hashPassword(DEMO_PASSWORD), 'mentor', now, now, 'Mentor', '["mentor"]', '', 'all').run();
+      .bind(id, mentorAccount.email, mentorAccount.name, await hashPassword(demoPassword()), 'mentor', now, now, 'Mentor', '["mentor"]', '', 'all').run();
     mentorUser = { id };
   }
   const mentorStaff = staffNamed('sale-hn-1', 'leader');
@@ -100,28 +115,47 @@ export async function ensureDemoSeed() {
   await seedSheetStats();
   await seedTargets();
   await (await import('@/lib/demo/zalo-work')).seedZaloWork(db);
+  await (await import('@/lib/demo/view-log-ao')).seedViewLog(db);
   // Team Marketing ảo (Hà Nội / Thái Nguyên) để thử tách số theo team ở Tổng quan Marketing; chỉ ghi khi chưa có.
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING").bind(MARKETING_TEAMS_KEY, JSON.stringify((['HN', 'TN'] as const).map((b) => ({
     id: `mkt_${uuidOf(`mkt-team:${b}`)}`, name: b === 'HN' ? 'MKT Hà Nội' : 'MKT Thái Nguyên', memberIds: STAFF.filter((x) => x.dept === 'mkt' && x.branch === b).map((x) => x.id),
   }))), now).run();
+  // Cơ chế hoa hồng ẢO cho mục Lương (lib/demo/luong-ao.ts); chỉ ghi khi chưa có.
+  await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING')
+    .bind(LUONG_CO_CHE_KEY, JSON.stringify({ ...LUONG_AO, capNhat: { luc: now, boi: 'demo' } }), now).run();
+  // Một team CSKH ảo trên web tổng; chỉ ghi khi chưa có team web tổng nào. Nguồn team demo vẫn là web nhân sự.
+  const { unit, ...teamAo } = TEAM_CSKH_AO;
+  await db.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO NOTHING')
+    .bind(WEB_TEAMS_KEY, JSON.stringify([{ ...teamAo, memberIds: STAFF.filter((x) => x.unit === unit).map((x) => x.id) }]), now).run();
 }
 
 /**
  * Phiên bản dữ liệu ảo: tăng khi đổi cách sinh đơn (lib/demo/world.ts). Khác bản đã nạp thì xóa đơn ảo và số liệu ngày rồi cho đồng bộ
  * kéo lại từ đầu, vì đơn đã nạp không tự đổi lịch sử. Chỉ chạy ở bản demo (D1 riêng, dữ liệu ảo). 2 = thêm team Vận đơn (08/10/2026).
  */
-const WORLD_VERSION = '5'; // R2: thêm đơn hủy sau khi đã vào Đang đóng hàng.
+const WORLD_VERSION = '6'; // 27/11/2026: sản phẩm cho thẻ mới (Doxytylo, Oxytetra, Bencid), bỏ SK + GK khỏi các POS. (5: R2 thêm đơn hủy sau đóng hàng.)
 async function resetWorldIfChanged() {
   const db = env.DB;
   const cur = await db.prepare("SELECT value FROM app_settings WHERE key='demo_world'").first<{ value: string }>();
   if (cur?.value === WORLD_VERSION) return;
   // Xóa theo từng POS cho nhẹ (D1 dễ quá thời gian với một câu xóa lớn).
   for (const p of POS) {
+    await clearSlimPos(db, p.id);
     await db.prepare('DELETE FROM raw_pos_order_items WHERE pos_id=?').bind(p.id).run();
     await db.prepare('DELETE FROM raw_pos_orders WHERE pos_id=?').bind(p.id).run();
     await db.batch(['stats_daily', 'stats_daily_product', 'stats_daily_seller_product', 'stats_daily_mkt', 'customer_stats', 'customer_seller_stats'].map((t) => db.prepare(`DELETE FROM ${t} WHERE pos_id=?`).bind(p.id)));
+    // Sổ theo giờ (lib/reports/so-theo-gio.ts) tạo lúc chạy nên có thể chưa có bảng: xoá riêng, bỏ qua lỗi.
+    await db.prepare('DELETE FROM stats_hourly WHERE pos_id=?').bind(p.id).run().catch(() => undefined);
   }
-  await db.prepare('UPDATE pos_shops SET cursor=NULL').run();
+  // Kéo lại từ đầu (Đầu não 27/11/2026: đổi WORLD_VERSION mà file trạng thái hẹn giờ cũ còn mốc nước / con trỏ thì demo không kéo lại đơn):
+  // xoá con trỏ lịch sử, mốc nước đơn vừa sửa, giờ đồng bộ; bộ hẹn giờ thấy demo_world đổi thì liệt kê lại việc dựng số liệu (lib/ops/scheduler.ts).
+  await db.prepare('UPDATE pos_shops SET cursor=NULL, recent_watermark=NULL, recent_cursor=NULL, last_sync_at=NULL, products_synced_at=NULL').run();
+  // Đơn gốc vừa xoá hết không qua đồng bộ: bỏ tập khách kỳ đang chạy để trang đếm đơn gốc tới lần dựng đêm sau (lib/reports/khach-ky.ts).
+  await db.prepare(`DELETE FROM app_settings WHERE key='${KHACH_KY_META}'`).run();
+  // Sổ Sản phẩm cũng vậy: bỏ sổ, trang đọc đơn gốc tới khi đêm dựng lại (lib/reports/san-pham-ngay.ts).
+  await clearSanPhamNgay(db);
+  // Sổ theo giờ đã xoá ở trên: bỏ cờ để báo cáo đọc đơn gốc tới khi đêm điền lại (lib/reports/so-theo-gio.ts).
+  await db.prepare("DELETE FROM app_settings WHERE key='stats_hourly_through'").run();
   await db.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('demo_world',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at")
     .bind(WORLD_VERSION, new Date().toISOString()).run();
 }
@@ -131,7 +165,7 @@ const yesterdayVn = () => addDay(vnDayOfMs(Date.now()), -1);
 /** Tên cột "Sản phẩm" kiểu sheet CPQC Daily cho từng sản phẩm ảo (viết thường, ngắn như marketer hay ghi). */
 const SHEET_PRODUCT: Record<string, string> = {
   gentadox: 'Gentadox', shield: 'Bio Nano Shield', oxy: 'Oxy bổ huyết', clean: 'Bio Nano Clean', godkill: 'Godkill', skgk: 'SK + GK',
-  megaroot: 'Megaroot', apex: 'Apex', vogao: 'Siêu vỏ gạo', vitc: 'Vitamin C', men: 'Men tiêu hóa',
+  megaroot: 'Megaroot', apex: 'Apex', vogao: 'Siêu vỏ gạo', vitc: 'Vitamin C', men: 'Men tiêu hóa', doxytylo: 'Doxytylo', oxytetra: 'Oxytetra', bencid: 'Bencid',
 };
 
 /** Chi phí quảng cáo ảo theo marketer, sản phẩm và ngày (giống sheet CPQC Daily): số data marketer mang về cho sản phẩm chính của đơn × giá mỗi data (90–140 nghìn).
@@ -157,6 +191,8 @@ async function seedAdCosts() {
       const cpl = 90000 + (Number.parseInt(marketerId.slice(0, 4), 16) % 51) * 1000;
       rows.push([`demo:${day}:${marketerId}:${productKey}`, day, marketerId, Math.round(n * cpl / 1000) * 1000, SHEET_PRODUCT[productKey] ?? 'Khác', null, 'demo', now, now]);
     }
+    // Một tên trên sheet chưa ghép tài khoản POS (tên giả): không cộng vào số Marketing, hiện ở dòng nhắc "Tên trên sheet chưa ghép" (19/11/2026).
+    rows.push([`demo:${day}:sheet-chua-ghep`, day, 'sheet:DEMO KHA', 350000, 'Khác', null, 'demo', now, now]);
   }
   // 11 dòng mỗi câu lệnh (99 tham số, D1 giới hạn 100), 50 câu mỗi lô.
   const stmts: D1PreparedStatement[] = [];

@@ -10,6 +10,7 @@
     "build": "vinext build",
     "preview": "wrangler dev --config dist/server/wrangler.json",
     "build:pc": "vite build --config vite.config.pc.ts",
+    "build:chat": "vite build --config vite.config.chat.ts",
     "start:pc": "node dist/pc/server.js",
     "deploy": "node scripts/deploy.mjs",
     "test": "tsx --import ./tests/support/register.mjs --test tests/*.test.ts tests/arch/*.test.ts",

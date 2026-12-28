@@ -1,5 +1,9 @@
 import { lensOrders } from '@/lib/reports/lens-orders';
-import { resolveMktLens, lensDatabase } from '@/lib/shared/scope-filter';
+import { segmentCombos } from '@/lib/reports/segment-combos';
+import { segmentSellerProducts } from '@/lib/reports/segment-seller-products';
+import { longOrNow } from '@/lib/ops/long-response';
+import { resolveMktLens, lensDatabase, withLocLens } from '@/lib/shared/scope-filter';
+import { LOC_MAX_DAYS, locTooLong, parseLoc } from '@/lib/shared/loc-filter';
 import { packedBySeller, packedOrderPage } from '@/lib/reports/sale-packed';
 import { parseOrderFilters } from '@/lib/pancake/order-segments';
 import { parseTeam } from '@/lib/teams/team';
@@ -13,9 +17,19 @@ import { DATE_RE, todayVn } from '@/lib/shared/report-time';
 import { parseMetricSettings } from '@/lib/reports/metrics';
 import { annotateRates } from '@/lib/reports/overview-rates';
 import { hideCskhAssigned, overviewBranches, overviewForecastTarget } from '@/lib/reports/overview-api';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 
+// Thẻ nhóm đơn (?productSegment=…): mỗi trang Tổng quan Sale gọi một lượt mỗi thẻ, mỗi lượt quét đơn gốc ~0,7 s. Chạy trên luồng
+// đọc nặng của PC (2 luồng riêng) để loạt thẻ không chiếm hết luồng thường, các ô nhẹ (cskh-badge, sale-nguon) không phải xếp hàng
+// (Đầu não đo 09/12/2026 8h52: 16 lượt overview trong 1 phút làm ô nhẹ lên ~3,9 s). Số liệu không đổi.
+export function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const seg = params.get('productSegment');
+  // Bộ lọc Bao gồm / Loại trừ (việc 3, 09/12/2026): mọi số tính lại từ đơn gốc nên cũng đi luồng nặng.
+  return (seg && seg !== 'all') || params.get('loc') ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
+}
 
-export async function GET(request: Request) {
+async function overviewGet(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized('Đăng nhập để xem báo cáo.');
   const params = new URL(request.url).searchParams;
@@ -45,8 +59,14 @@ export async function GET(request: Request) {
   const scope = await resolveHrUnit(params, parseTeam(params.get('team')));
   if (scope instanceof Response) return scope;
   const { team, unit } = scope;
-  const lens = await resolveMktLens(env.DB, params);
-  if (lens instanceof Response) return lens;
+  const mktLens = await resolveMktLens(env.DB, params);
+  if (mktLens instanceof Response) return mktLens;
+  const loc = parseLoc(params.get('loc'));
+  if (!Array.isArray(loc)) return Response.json({ error: loc.error }, { status: 400 });
+  if (loc.length && locTooLong(start, end))
+    return Response.json({ error: `Bộ lọc bao gồm / loại trừ: chọn kỳ ngắn hơn (tối đa ${LOC_MAX_DAYS} ngày).` }, { status: 400 });
+  // Có bộ lọc thì đi đường "lọc đơn gốc" như lọc team MKT (lensOrders): bảng tính sẵn theo ngày không có các trường này.
+  const lens = withLocLens(mktLens, loc);
   const db = lensDatabase(env.DB, lens);
   const packedOpts = { posIds: requested.length ? requested : POS.map((p) => p.id), start, end,
     scope: { unit, employeeIds, filters: parseOrderFilters(params, team) } };
@@ -55,8 +75,21 @@ export async function GET(request: Request) {
     const rows = await packedOrderPage(db, packedOpts, page);
     return Response.json({ orders: rows.slice(0, 100), more: rows.length > 100 }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
+  // ?combos=1: combo thực tế (tổ hợp món trong một đơn chốt) của thẻ đang lọc, cho khung chi tiết thẻ (27/11/2026). Cùng phạm vi và quyền
+  // như số overview; kỳ trên 62 ngày tính nền (longOrNow).
+  if (params.get('combos') === '1') {
+    const comboOpts = { posIds: packedOpts.posIds, start, end, team, unit, employeeIds, filters: parseOrderFilters(params, team), limit: 10 };
+    return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { combos: await segmentCombos(db, comboOpts) } }));
+  }
+  // ?sellerProducts=1: sản phẩm trong đơn chốt của thẻ theo từng người bán × POS (rê chuột ô thẻ ở bảng nhân viên, 10/12/2026).
+  // Một câu SQL mỗi thẻ, chỉ khi rê lần đầu; cùng phạm vi và quyền như số overview; kỳ trên 62 ngày tính nền.
+  if (params.get('sellerProducts') === '1') {
+    const spOpts = { posIds: packedOpts.posIds, start, end, team, unit, employeeIds, filters: parseOrderFilters(params, team) };
+    return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { bySeller: await segmentSellerProducts(db, spOpts) } }));
+  }
   const packedStaff = team === 'sale' ? await packedBySeller(db, packedOpts) : undefined;
-  const reportOptions = { posIds: requested, start, end, groupBy, employeeIds, compare, team, unit, filters: parseOrderFilters(params, team) };
+  // ?customers=0: không đếm số khách (Xu hướng 30 ngày ở Điều hành chỉ dùng chuỗi theo ngày; 07/12/2026).
+  const reportOptions = { posIds: requested, start, end, groupBy, employeeIds, compare, team, unit, filters: parseOrderFilters(params, team), noCustomers: params.get('customers') === '0' };
   const report = lens ? await lensOrders(env.DB, reportOptions, lens) : await overviewReport(reportOptions);
   // Đơn chia của CSKH chỉ chủ hệ thống và giám đốc được xem (yêu cầu 19/09/2026): các tài khoản khác không nhận số này từ máy chủ.
   const assignedVisible = user.role === 'owner' || user.role === 'director';

@@ -25,7 +25,7 @@ void test('sơ đồ quyền: Giám đốc → Leader → Mentor, mỗi người
   assert.deepEqual(t.top.map((a) => [a.name, a.dept, a.people]), [['Giám đốc demo', 'all', null]]);
   assert.equal(t.leaders.length, 1);
   const l = t.leaders[0];
-  assert.equal(l.dept, 'cskh'); assert.deepEqual(l.people, ['NV A CSKH', 'NV B CSKH', 'NV C CSKH']); assert.equal(posLabel(l.pos), 'Siêu Vô Gạo');
+  assert.equal(l.dept, 'cskh'); assert.deepEqual(l.people, ['NV A CSKH', 'NV B CSKH', 'NV C CSKH']); assert.equal(posLabel(l.pos), 'MGT - GENTADOX');
   assert.deepEqual(l.mentors.map((m) => m.name), ['Mentor 1', 'Mentor 2']);
   assert.deepEqual(l.mentors[0].people, ['NV A CSKH', 'NV B CSKH']);
   assert.match(l.mentors[1].warnings.join(' '), /bộ phận Sale nhưng team phụ trách là CSKH/);

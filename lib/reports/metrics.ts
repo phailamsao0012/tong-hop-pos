@@ -2,6 +2,7 @@
 // dùng chung cho web, app, bot và gói phân tích AI. Chỗ nào có nhiều cách hiểu thì người xem tự chọn "Cách tính"
 // (tỷ lệ chốt so với gì, hoàn chia cho gì, mua thành công gồm gì); mặc định theo cách Pancake tính.
 // File thuần (không phụ thuộc Cloudflare) để dùng được cả ở giao diện.
+import { CLOSE_RATE_RED } from '@/lib/shared/close-rate';
 
 export type RateBase = 'created' | 'assigned';
 export type ReturnBase = 'shipped' | 'closed' | 'created';
@@ -82,7 +83,7 @@ export function cancelRateOf(m: RateInput & { deletedOrders?: number }): number 
 /** Định nghĩa hiển thị (tooltip) — một chỗ duy nhất. */
 export const METRIC_DEFS = {
   orders: { name: 'Đơn lên', def: 'Đơn tạo trong kỳ, không tính đơn đã xóa. Tính theo ngày tạo đơn (giờ Việt Nam).' },
-  closed: { name: 'Đơn chốt', def: 'Đơn từ Chờ xác nhận trở đi (theo bộ lọc Trạng thái chung), tính theo ngày chốt (lần đầu vào Chờ xác nhận hoặc sau đó).' },
+  closed: { name: 'Đơn chốt', def: 'Đơn từ Chờ xác nhận trở đi (theo bộ lọc Trạng thái chung), tính theo ngày tạo đơn (từ 27/11/2026).' },
   revenue: { name: 'Doanh thu', def: 'Tổng tiền đơn chốt sau mọi giảm trừ (như Doanh thu trên Pancake), chưa gồm phí vận chuyển.' },
   aov: { name: 'GTTB (AOV)', def: 'Doanh thu ÷ Đơn chốt, như GTTB trên Pancake.' },
   aovDelivered: { name: 'GTTB giao thành công', def: 'Doanh thu đơn giao thành công ÷ số đơn giao thành công.' },
@@ -93,9 +94,9 @@ export const METRIC_DEFS = {
 } as const;
 
 /** Ngưỡng màu tỷ lệ chốt dùng chung web, app, bot: ≥ good xanh, ≥ warn vàng, dưới là đỏ.
- *  Anh Vũ 07/11/2026: tỷ lệ chốt Sale dưới 42% đỏ, từ 42% xanh (bỏ mức vàng, nên warn = good). */
-export const RATE_THRESHOLDS = { good: 42, warn: 42 } as const;
-/** Lớp chữ màu tỷ lệ chốt Sale: xanh từ 42%, dưới là đỏ; không có số thì không tô. */
+ *  Anh Vũ 06/12/2026 "Chốt tỉ lệ chốt 40 nhé": một hằng số CLOSE_RATE_RED (lib/shared/close-rate.ts), dưới 40% đỏ, từ 40% xanh (bỏ mức vàng, nên warn = good). */
+export const RATE_THRESHOLDS = { good: CLOSE_RATE_RED, warn: CLOSE_RATE_RED } as const;
+/** Lớp chữ màu tỷ lệ chốt Sale: xanh từ 40%, dưới là đỏ; không có số thì không tô. */
 export const rateTextClass = (rate: number | null | undefined) => rate === null || rate === undefined ? '' : rate >= RATE_THRESHOLDS.good ? 'text-good' : 'text-bad';
 export const rateLevel = (rate: number | null | undefined): 'good' | 'warn' | 'bad' =>
   (rate ?? 0) >= RATE_THRESHOLDS.good ? 'good' : (rate ?? 0) >= RATE_THRESHOLDS.warn ? 'warn' : 'bad';

@@ -1,6 +1,7 @@
 import { STATUS_PRESETS } from '@/lib/pancake/order-status';
 import { addDays, vnRangeUtc, vnDayStartUtc } from '@/lib/shared/report-time';
 import { teamFilter, type Team } from '@/lib/teams/team';
+import { rawJsonOf } from '@/lib/pancake/raw-json';
 
 export type ReturnOrder = { reason: string | null; pos: string; seller: string; product: string; net: number };
 export const normalizeReason = (reason: string | null) => (reason ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi') || 'Không ghi lý do';
@@ -17,7 +18,7 @@ export function returnReasons(rows: ReturnOrder[], dimension: 'reason' | 'pos' |
 export function returnsQuery(posIds: string[], start: string, end: string, team: Team) {
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   return { sql: `WITH selected AS MATERIALIZED (
-    SELECT o.id,o.pos_id,o.seller_id,o.net_total,o.current_total,o.total_discount,o.raw_json
+    SELECT o.id,o.pos_id,o.seller_id,o.net_total,o.current_total,o.total_discount,${rawJsonOf('o')} AS raw_json
     FROM raw_pos_orders o WHERE o.pos_id IN (${posIds.map(() => '?').join(',')})
     AND o.created_at>=? AND o.created_at<? AND o.status_code IN (${STATUS_PRESETS.returned.codes.join(',')})
     AND o.returned_at>=? AND o.returned_at<?${teamFilter('o.seller_id', team)}

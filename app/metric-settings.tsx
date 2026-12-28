@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Calculator, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DEFAULT_METRICS, RATE_BASES, RETURN_BASES, SUCCESS_BASES, type MetricSettings } from '@/lib/reports/metrics';
-import { TableWrap } from './ui-kit';
+import { Th, TableWrap } from './ui-kit';
 
 const KEY = 'thp_metric_settings';
 let current: MetricSettings = DEFAULT_METRICS;
@@ -80,14 +80,31 @@ export function MetricSettingsButton({ className = '' }: { className?: string })
         <Calculator size={14} aria-hidden="true" /><span className="hidden 2xl:inline">Cách tính</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-h-[75vh] space-y-2 overflow-y-auto p-2">
-        <Group title="Tỷ lệ chốt so với" value={m.rateBase} options={RATE_BASES} onChange={(rateBase) => setMetricSettings({ rateBase })} />
-        <Group title="Tỷ lệ hoàn chia cho" value={m.returnBase} options={RETURN_BASES} onChange={(returnBase) => setMetricSettings({ returnBase })} />
-        <Group title="Mua thành công gồm" value={m.success} options={SUCCESS_BASES} onChange={(success) => setMetricSettings({ success })} />
-        <p className="border-t px-2 pt-2 text-[11px] text-ink-3">Lưu theo tài khoản: web, app iPhone/Android dùng chung. Khối "Số tham chiếu Pancake" luôn giữ nguyên cách Pancake tính để đối chiếu.</p>
-        {changed && <button type="button" className="w-full rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-surface-2" onClick={resetMetricSettings}>Về mặc định công ty</button>}
+        <MetricSettingsPanel />
       </PopoverContent>
     </Popover>
   );
+}
+
+/** Nội dung "Cách tính" (dùng trong nút riêng và trong menu "Thêm" của thanh trên). */
+export function MetricSettingsPanel() {
+  const m = useMetricSettings();
+  const company = useCompanyDefault();
+  const changed = !same(m, company);
+  return (
+    <>
+      <Group title="Tỷ lệ chốt so với" value={m.rateBase} options={RATE_BASES} onChange={(rateBase) => setMetricSettings({ rateBase })} />
+      <Group title="Tỷ lệ hoàn chia cho" value={m.returnBase} options={RETURN_BASES} onChange={(returnBase) => setMetricSettings({ returnBase })} />
+      <Group title="Mua thành công gồm" value={m.success} options={SUCCESS_BASES} onChange={(success) => setMetricSettings({ success })} />
+      <p className="border-t px-2 pt-2 text-[11px] text-ink-3">Lưu theo tài khoản: web, app iPhone/Android dùng chung. Khối "Số tham chiếu Pancake" luôn giữ nguyên cách Pancake tính để đối chiếu.</p>
+      {changed && <button type="button" className="w-full rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-surface-2" onClick={resetMetricSettings}>Về mặc định công ty</button>}
+    </>
+  );
+}
+
+/** Cách tính đang khác mặc định công ty (chấm báo trên nút "Thêm"). */
+export function useMetricSettingsChanged() {
+  return !same(useMetricSettings(), useCompanyDefault());
 }
 
 // Bảng "trước / sau" cho sếp (Hệ thống): chỉ số nào đã thống nhất cách tính từ 26/09/2026 và giờ chọn được ở đâu.
@@ -114,7 +131,7 @@ export function MetricChangesCard() {
       </div>
       <TableWrap className="mt-3">
         <table className="w-full min-w-[640px] text-left text-[13px]">
-          <thead><tr className="border-b border-line text-[11.5px] text-ink-3"><th className="py-2 pr-3 font-medium">Chỉ số</th><th className="py-2 pr-3 font-medium">Trước</th><th className="py-2 font-medium">Bây giờ</th></tr></thead>
+          <thead><tr className="border-b border-line text-[11.5px] text-ink-3"><Th className="py-2 pr-3 font-medium">Chỉ số</Th><Th className="py-2 pr-3 font-medium">Trước</Th><Th className="py-2 font-medium">Bây giờ</Th></tr></thead>
           <tbody>{CHANGES.map((c) => (
             <tr key={c.metric} className="border-b border-line/60 align-top last:border-0">
               <td className="py-2 pr-3 font-semibold text-ink">{c.metric}</td><td className="py-2 pr-3 text-ink-3">{c.before}</td><td className="py-2 text-ink-2">{c.after}</td>

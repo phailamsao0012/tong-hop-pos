@@ -1,4 +1,4 @@
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { callsReport, parseCallsParams } from '@/lib/reports/calls-report';
@@ -7,7 +7,7 @@ import { callsReport, parseCallsParams } from '@/lib/reports/calls-report';
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const opts = await parseCallsParams(new URL(request.url).searchParams);
   if (opts instanceof Response) return opts;
   return Response.json(await callsReport(opts), { headers: { 'Cache-Control': 'private, no-store' } });

@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const posId = body.posId;
   if (!posId || !validPos.has(posId))
     return Response.json(
-      { error: 'POS ngoài phạm vi 6 cửa hàng.' },
+      { error: 'POS ngoài danh sách cửa hàng.' },
       { status: 400 },
     );
   const assignments = body.assignments ?? [],

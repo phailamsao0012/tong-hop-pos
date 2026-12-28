@@ -4,6 +4,8 @@ import { POS } from '@/lib/shared/report-model';
 import { DATE_RE } from '@/lib/shared/report-time';
 import { checkSearchLimit } from '@/lib/shared/search-limit';
 import { rawOrdersPage } from '@/lib/pancake/raw-orders';
+import { parseLoc } from '@/lib/shared/loc-filter';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 
 // Đơn nguồn Pancake (lib/pancake/raw-orders.ts).
 export async function GET(request: Request) {
@@ -26,5 +28,9 @@ export async function GET(request: Request) {
     const limited = await checkSearchLimit(env, user.userId);
     if (limited) return limited;
   }
-  return Response.json(await rawOrdersPage(params, posIds, page, size, start, end, group, sellerId, q), { headers: { 'Cache-Control': 'no-store' } });
+  const loc = parseLoc(params.get('loc'));
+  if (!Array.isArray(loc)) return Response.json({ error: loc.error }, { status: 400 });
+  // Có bộ lọc Bao gồm / Loại trừ: lọc thêm trên đơn gốc (thẻ, món, JSON hãng), chạy luồng nặng như Tổng quan.
+  const run = () => rawOrdersPage(params, posIds, page, size, start, end, group, sellerId, q);
+  return Response.json(await (loc.length ? heavyQuery(run) : run()), { headers: { 'Cache-Control': 'no-store' } });
 }

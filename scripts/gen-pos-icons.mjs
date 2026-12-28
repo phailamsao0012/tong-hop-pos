@@ -1,4 +1,4 @@
-// Sinh biểu tượng cho app: 6 POS (lib/pos-icons.ts → pos_*) và bộ biểu tượng chuẩn theo khái niệm (lib/metric-icons.ts → ic_m_*).
+// Sinh biểu tượng cho app: mọi POS (lib/shared/pos-icons.ts → pos_*, 8 POS từ 01/12/2026) và bộ biểu tượng chuẩn theo khái niệm (lib/metric-icons.ts → ic_m_*).
 // iPhone: imageset SVG tô theo màu chữ; Android: VectorDrawable tô bằng tint.
 // Chạy: node scripts/gen-pos-icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';

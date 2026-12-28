@@ -1,26 +1,33 @@
 // Làm nóng cache báo cáo nặng (lib/reports/report-warm.ts): chọn URL, và hàm đọc bộ lọc dùng chung giữa route và lượt làm nóng.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WARM_MAX, WARM_PATHS, WARM_RECENT_MS, pickWarm } from '../lib/reports/report-warm';
+import { WARM_BODY_PATHS, WARM_MAX, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey } from '../lib/reports/report-warm';
 import { parseTrendsParams } from '../lib/reports/trends-report';
 import { parseCareParams } from '../lib/reports/care-report';
 import { parseCallsParams } from '../lib/reports/calls-report';
 import { POS } from '../lib/shared/report-model';
 
-void test('chỉ ba báo cáo nặng được làm nóng', () => {
-  assert.deepEqual([...WARM_PATHS].sort(), ['/api/reports/calls', '/api/reports/care', '/api/reports/trends']);
+void test('báo cáo được làm nóng: ba báo cáo hàm riêng + các trang hay mở (A2, 09/12/2026), đều nằm trong cache báo cáo', () => {
+  assert.deepEqual([...WARM_BODY_PATHS].sort(), ['/api/reports/calls', '/api/reports/care', '/api/reports/trends']);
+  for (const p of ['/api/reports/overview', '/api/reports/exec', '/api/reports/marketing', '/api/reports/customers', '/api/reports/sections', '/api/reports/product-groups', '/api/reports/trend-cards'])
+    assert.ok(WARM_ROUTE_PATHS.has(p), p);
+  for (const p of WARM_PATHS) assert.ok(p.startsWith('/api/reports/'), 'chỉ đường dẫn có cache báo cáo (worker.ts cacheable)');
+  assert.equal(WARM_PATHS.size, WARM_BODY_PATHS.size + WARM_ROUTE_PATHS.size);
+  // Khoá nhớ gồm vai trò + phạm vi người xem (cacheScopeFor) + URL: hai người khác phạm vi không dùng chung lượt làm nóng.
+  assert.notEqual(recentKey('lead', 'v=a', '/api/reports/trend-cards?x=1'), recentKey('lead', 'v=b', '/api/reports/trend-cards?x=1'));
+  assert.notEqual(recentKey('owner', '', '/u'), recentKey('director', '', '/u'));
 });
 
-void test('chọn URL làm nóng: vừa có người xem, bỏ Mentor, mới xem trước, tối đa 12', () => {
+void test('chọn URL làm nóng: vừa có người xem, bỏ Mentor, mới xem trước, tối đa WARM_MAX', () => {
   const now = 10 * 60 * 60000;
   const entries = [
     { url: 'a', role: 'owner', at: now - 60000 },
     { url: 'b', role: 'mentor', at: now - 1000 },
     { url: 'c', role: 'staff', at: now - WARM_RECENT_MS - 1 },
     { url: 'd', role: 'lead', at: now - 5000 },
-  ];
+  ].map((e) => ({ ...e, scope: '', key: recentKey(e.role, '', e.url) }));
   assert.deepEqual(pickWarm(entries, now).map((e) => e.url), ['d', 'a']);
-  const many = Array.from({ length: 20 }, (_, i) => ({ url: `u${i}`, role: 'owner', at: now - i * 1000 }));
+  const many = Array.from({ length: 30 }, (_, i) => ({ url: `u${i}`, role: 'owner', scope: '', key: `u${i}`, at: now - i * 1000 }));
   assert.equal(pickWarm(many, now).length, WARM_MAX);
 });
 

@@ -6,11 +6,12 @@ import { parseStatus, statusSql } from '@/lib/pancake/order-status';
 import { GROUP_BASES, GROUP_DIMS, groupsOf, itemNames, parseGroupOptions, sortGroups } from '@/lib/reports/product-groups';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED } from '@/lib/reports/stats';
+import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { teamFilter, type HrUnit } from '@/lib/teams/team';
 
 // Khách của CSKH bắt nguồn từ đâu (yêu cầu 25/09/2026): với các khách mà mỗi nhân viên CSKH có đơn trong kỳ,
-// xem đơn ĐẦU TIÊN của khách đó (cùng SĐT, trên cả 6 POS, không tính đơn hủy / xóa) thuộc nhóm sản phẩm nào.
+// xem đơn ĐẦU TIÊN của khách đó (cùng SĐT, trên các POS đang chọn, không tính đơn hủy / xóa) thuộc nhóm sản phẩm nào.
+// Trước 09/12/2026 tìm trên cả 6 POS; quy tắc POS là lớp tính đầu tiên (anh Vũ 12/11/2026).
 // ?dim / ?basis: cách chia nhóm (lib/product-groups). ?staffId=&group= → danh sách khách của ô đó.
 // Nhân viên = NV chăm sóc trên đơn (trống thì người bán), như trang Tự ups & từ MKT.
 type Own = { staff: string | null; pos_id: string; phone: string; customer_name: string | null; n: number };
@@ -23,7 +24,7 @@ export async function cskhOriginReport(user: { role: Role }, p: URLSearchParams,
   const status = parseStatus(p.get('status'));
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const staffCol = 'seller_id'; // đơn do nhân viên CSKH lên (anh Vũ 21/10/2026)
-  const cdate = status.isDefault ? 'first_closed_at' : 'COALESCE(first_closed_at,created_at)';
+  const cdate = revenueDate(); // theo ngày tạo đơn (27/11/2026), mọi trạng thái lọc
   const cwhere = status.isDefault ? CLOSED : statusSql(status);
   const db = env.DB;
   const [own, names] = await db.batch([
@@ -36,9 +37,9 @@ export async function cskhOriginReport(user: { role: Role }, p: URLSearchParams,
   // Chọn nhân viên (?staffIds=a,b): chỉ tính khách của những người này; danh sách nhân viên để chọn vẫn đủ.
   const pickIds = (p.get('staffIds') ?? '').split(',').filter(Boolean);
   const rows = pickIds.length ? everyone.filter((r) => pickIds.includes(r.staff ?? '')) : everyone;
-  // Đơn đầu tiên của từng SĐT trên cả 6 POS (chỉ mục pos_id+phone), 90 SĐT một câu.
+  // Đơn đầu tiên của từng SĐT trên các POS đang chọn (chỉ mục pos_id+phone), 90 SĐT một câu.
   const phones = [...new Set(rows.map((r) => r.phone))];
-  const all = POS.map((x) => x.id);
+  const all = posIds;
   const statements: D1PreparedStatement[] = [];
   for (let i = 0; i < phones.length; i += 90) {
     const chunk = phones.slice(i, i + 90);
@@ -99,7 +100,7 @@ export async function cskhOriginReport(user: { role: Role }, p: URLSearchParams,
       .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     definitions: {
       scope: 'Khách = số điện thoại có đơn của nhân viên CSKH trong kỳ (theo bộ lọc trạng thái chung; nhân viên = NV chăm sóc trên đơn, trống thì người bán).',
-      first: 'Bắt nguồn = đơn đầu tiên của số điện thoại đó trên cả 6 POS (tính từ khi có dữ liệu, không tính đơn hủy / xóa). Một đơn đầu có nhiều nhóm thì khách nằm ở mỗi nhóm đó.',
+      first: 'Bắt nguồn = đơn đầu tiên của số điện thoại đó trên các POS đang chọn (tính từ khi có dữ liệu, không tính đơn hủy / xóa). Một đơn đầu có nhiều nhóm thì khách nằm ở mỗi nhóm đó.',
       groups: 'Kháng sinh = BIO NANO SHIELD, GENTADOX, OXY + BỔ HUYẾT (kể cả thẻ BIO NANO); Combo = BIO NANO CLEAN, GODKILL, SK + GK (mua lẻ hay combo đều tính). Chọn nhận diện theo nhãn đơn, tên sản phẩm hoặc cả hai; hoặc xem theo từng nhãn / từng sản phẩm.',
     },
   };

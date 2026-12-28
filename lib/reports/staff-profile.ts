@@ -7,7 +7,8 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { nameSuffixDept, teamSubquery } from '@/lib/teams/team';
 import type { ProfilePerson } from '@/lib/reports/staff-profile-list';
 import { staffTenure, type Tenure } from '@/lib/teams/tenure';
-import { badgeBook, type Badge } from '@/lib/reports/staff-badges';
+import { badgeBook, type Badge, type BadgeBook } from '@/lib/reports/staff-badges';
+import { staffRecords, type StaffRecords } from '@/lib/reports/staff-records';
 
 export type ProfileDept = 'sale' | 'cskh' | 'mkt' | null;
 export type MonthRow = {
@@ -24,9 +25,11 @@ export type StaffProfile = {
   best: { month: MonthRow | null; day: { day: string; net: number; orders: number } | null; rateMonth: MonthRow | null };
   topMonths: MonthRow[];
   /** Huy hiệu thành tích (lib/reports/staff-badges.ts). */ badges: Badge[];
+  /** Khối "Tốt nhất từ trước tới nay" (lib/reports/staff-records.ts); null khi đọc lỗi; bản tính sẵn cũ có thể thiếu. */ records?: StaffRecords | null;
   products: { name: string; quantity: number; total: number }[];
   productsMonth: string;
   definitions: Record<string, string>;
+  /** Có khi trả từ bảng nhớ Hồ sơ (tính sẵn ban đêm, lib/reports/staff-profile-cache.ts): giờ tính. */ cache?: { at: string };
 };
 
 const TOP = 3, RATE_MIN = 30;
@@ -65,9 +68,9 @@ export function pickPos(account: string[], pick: string[]) {
   return { posIds: sel.length ? sel : POS.map((p) => p.id), posSel: sel };
 }
 
-export async function staffProfile(db: D1Database, id: string, today: string, pick: string[] = []): Promise<StaffProfile> {
+/** Thông tin chung của một người cho hồ sơ: tên, bộ phận, POS có tài khoản, POS đang tính (dùng chung cho hồ sơ và số theo kỳ). */
+export async function profileBasics(db: D1Database, id: string, today: string, pick: string[] = []) {
   const since = monthStartOf(today, 23);
-  const month = today.slice(0, 7);
   const users = await db.prepare(`SELECT pos_id, MAX(name) AS name, MIN(source_created_at) AS created,
         (CASE WHEN user_id IN ${teamSubquery('sale', false)} THEN 'sale' WHEN user_id IN ${teamSubquery('cskh', false)} THEN 'cskh' END) AS dept
       FROM pos_users WHERE user_id=? GROUP BY pos_id`).bind(id).all();
@@ -82,6 +85,19 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
   const fl = firstLast.results[0] as { first: string | null; last: string | null } | undefined;
   const isMkt = Number((mktRows.results[0] as { n: number } | undefined)?.n ?? 0) > 0 || /\bmkt\b/i.test(name);
   const dept: ProfileDept = u.find((r) => r.dept)?.dept ?? (isMkt ? 'mkt' : null);
+  return { u, account, posIds, posSel, ph, fl, name, dept, since };
+}
+
+/** Thâm niên và huy hiệu tính cho CẢ công ty: dùng chung giữa nhiều người (việc đêm, nhớ ngắn ở API) thay vì tính lại mỗi lần mở một người. */
+export type SharedBooks = { tenure: Record<string, Tenure> | null; book: BadgeBook | null };
+export async function loadSharedBooks(db: D1Database, today: string): Promise<SharedBooks> {
+  const [tenure, book] = await Promise.all([staffTenure(db, today).catch(() => null), badgeBook(db, today).catch(() => null)]);
+  return { tenure, book };
+}
+
+export async function staffProfile(db: D1Database, id: string, today: string, pick: string[] = [], shared?: SharedBooks): Promise<StaffProfile> {
+  const month = today.slice(0, 7);
+  const { u, account, posIds, posSel, ph, fl, name, dept, since } = await profileBasics(db, id, today, pick);
 
   // Số theo tháng của người này và của cả bộ phận (để xếp hạng).
   let mine: Omit<MonthRow, 'rank' | 'of' | 'rate'>[] = [];
@@ -109,15 +125,16 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
     ...m, rate: dept === 'mkt' || !m.orders ? null : m.createdClosed / m.orders * 100, rank: ranks.get(m.month)?.rank ?? null, of: ranks.get(m.month)?.of ?? 0,
   }));
 
-  const [bestDay, products, tenure, book] = await Promise.all([
+  const [bestDay, products, tenure, book, records] = await Promise.all([
     dept === 'mkt'
       ? db.prepare(`SELECT day, SUM(net) AS net, SUM(orders) AS orders FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND day>=? AND marketer_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>()
       : db.prepare(`SELECT day, SUM(closed_net) AS net, SUM(closed_orders) AS orders FROM stats_daily WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? GROUP BY day ORDER BY net DESC LIMIT 1`).bind(...posIds, since, id).first<{ day: string; net: number; orders: number }>(),
     dept === 'mkt' ? Promise.resolve({ results: [] as { name: string; quantity: number; total: number }[] })
       : db.prepare(`SELECT TRIM(name) AS name, SUM(closed_quantity) AS quantity, SUM(closed_total) AS total FROM stats_daily_seller_product
           WHERE pos_id IN (${ph}) AND day>=? AND seller_id=? AND closed_quantity>0 AND LOWER(TRIM(name)) NOT LIKE 'quà tặng%' GROUP BY 1 ORDER BY quantity DESC LIMIT 8`).bind(...posIds, `${month}-01`, id).all<{ name: string; quantity: number; total: number }>(),
-    staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
-    badgeBook(db, today).catch(() => null),
+    shared ? Promise.resolve(shared.tenure?.[id] ?? null) : staffTenure(db, today).then((t) => t[id] ?? null).catch(() => null),
+    shared ? Promise.resolve(shared.book) : badgeBook(db, today).catch(() => null),
+    staffRecords(db, id, dept, posIds, fl?.first ?? null, today).catch(() => null),
   ]);
   // Đơn đầu tiên: chỉ đọc đơn của đúng ngày đầu (chỉ mục pos_id + created_at), không quét cả bảng đơn.
   const fd = dept === 'mkt' ? null : fl?.first ?? null;
@@ -131,11 +148,11 @@ export async function staffProfile(db: D1Database, id: string, today: string, pi
     tenure, posCreated: vnDay(created), firstOrderDay: fl?.first ?? null, lastOrderDay: fl?.last ?? null,
     firstOrder: first ? { orderId: String(first.source_order_id), posName: POS.find((p) => p.id === first.pos_id)?.name ?? first.pos_id, net: Number(first.net), at: first.created_at, status: Number(first.status_code) } : null,
     months, best: { month: best.month, rateMonth: best.rateMonth, day: bestDay && Number(bestDay.net) > 0 ? { day: bestDay.day, net: Number(bestDay.net), orders: Number(bestDay.orders) } : null },
-    topMonths: best.topMonths, badges: book?.people[id] ?? [],
+    topMonths: best.topMonths, badges: book?.people[id] ?? [], records,
     products: products.results.map((p) => ({ name: p.name, quantity: Number(p.quantity), total: Number(p.total) })), productsMonth: month,
     definitions: {
       scope: `Số 24 tháng gần nhất, cộng ${posSel.length ? 'các POS đang chọn' : 'mọi POS'}, đọc từ bảng tính sẵn theo ngày. Huy hiệu tính trên mọi POS.`,
-      revenue: dept === 'mkt' ? 'Doanh số MKT = doanh thu đơn xác nhận do marketer này mang về, theo ngày xác nhận.' : 'Doanh số = doanh thu đơn chốt của người bán, theo ngày chốt (cùng cách Tổng quan).',
+      revenue: dept === 'mkt' ? 'Doanh số MKT = doanh thu đơn xác nhận do marketer này mang về, theo ngày tạo đơn.' : 'Doanh số = doanh thu đơn chốt của người bán, theo ngày tạo đơn (cùng cách Tổng quan).',
       rate: 'Tỷ lệ chốt = đơn lên trong tháng đã chốt ÷ đơn lên trong tháng. Tháng tốt nhất về tỷ lệ chỉ xét tháng có từ 30 đơn lên.',
       rank: `Hạng = thứ tự doanh số tháng trong cả bộ phận, trên cùng các POS đang tính. Lọt top = hạng 1 tới ${TOP}.`,
       joined: 'Ngày vào làm: sửa tay → web nhân sự → ngày tạo tài khoản Pancake → ngày có đơn đầu tiên.',

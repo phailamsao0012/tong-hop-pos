@@ -2,10 +2,12 @@
 import { rateLevel } from '@/lib/reports/metrics';
 import { rateFraction, ratedOverview } from '@/lib/reports/overview-rates';
 import { POS } from '@/lib/shared/report-model';
+import { posIcon } from '@/lib/shared/pos-icons';
 import { parsePeriod, type Period } from '@/lib/bot/bot-parse';
 import { TEAM_LABELS, type Team } from '@/lib/teams/team';
 
-const POS_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7'];
+// Màu từng POS theo thứ tự POS (lib/shared/pos-icons.ts, 8 POS từ 01/12/2026).
+const POS_COLORS = POS.map((p) => posIcon(p.id)?.color ?? '#52514e');
 const short = (n: number) => n >= 1e9 ? `${(n / 1e9).toFixed(2)} tỷ` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} tr` : String(Math.round(n));
 const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 

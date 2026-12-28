@@ -1,12 +1,12 @@
 // Phân tích CSKH (kế hoạch quản trị, giai đoạn 3a · 26/09/2026): khách của CSKH mua lần thứ mấy, đi từ nhóm sản phẩm nào sang nhóm nào,
 // mua bao nhiêu nhóm khác nhau, doanh thu có chia đều giữa các nhân viên không, GTTB CSKH so với Sale.
-// Phạm vi: đơn chốt trong kỳ (từ Chờ xác nhận trở đi, theo ngày chốt) của nhân viên CSKH (NV chăm sóc trên đơn, trống thì người bán).
-// Lịch sử khách = mọi đơn đã xác nhận trở đi (không tính mới / chờ, hủy, xóa) của cùng SĐT trên cả 6 POS tính tới hết kỳ.
+// Phạm vi: đơn chốt trong kỳ (từ Chờ xác nhận trở đi, theo ngày tạo đơn) của nhân viên CSKH (NV chăm sóc trên đơn, trống thì người bán).
+// Lịch sử khách = mọi đơn đã xác nhận trở đi (không tính mới / chờ, hủy, xóa) của cùng SĐT trên các POS đang chọn tính tới hết kỳ
+// (trước 09/12/2026 là cả 6 POS; quy tắc POS là lớp tính đầu tiên, anh Vũ 12/11/2026).
 import { env } from 'cloudflare:workers';
 import { MAIN_LABELS, groupsOf, itemNames } from '@/lib/reports/product-groups';
-import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED, NET } from '@/lib/reports/stats';
+import { CLOSED, NET, revenueDate } from '@/lib/reports/stats';
 import { teamFilter } from '@/lib/teams/team';
 
 // Đơn của CSKH = đơn do nhân viên CSKH lên (người bán), không theo NV chăm sóc (anh Vũ 21/10/2026 "cần con số đúng").
@@ -20,7 +20,7 @@ export async function cskhAnalytics(opts: { posIds: string[]; start: string; end
   const db = env.DB;
   const { startUtc, endUtc } = vnRangeUtc(opts.start, opts.end);
   const ph = opts.posIds.map(() => '?').join(',');
-  const inRange = `o.pos_id IN (${ph}) AND o.first_closed_at>=? AND o.first_closed_at<? AND o.${CLOSED}`;
+  const inRange = `o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED}`;
   // Tính cả đơn không có SĐT để ô tổng khớp Tổng quan CSKH (anh Vũ 06/11/2026); đơn đó không có lịch sử khách, coi là lần mua đầu.
   const net = NET.replace(/net_total|current_total|total_discount/g, (c) => `o.${c}`);
   const [period, saleAgg, names] = await db.batch([
@@ -32,9 +32,9 @@ export async function cskhAnalytics(opts: { posIds: string[]; start: string; end
   const rows = opts.staffIds.length ? everyone.filter((r) => opts.staffIds.includes(r.staff ?? '')) : everyone;
   const nameMap = new Map((names.results as { user_id: string; name: string; department: string | null }[]).map((r) => [r.user_id, r]));
 
-  // Lịch sử từng SĐT trên cả 6 POS (chỉ mục pos_id + phone), 90 SĐT một câu.
+  // Lịch sử từng SĐT trên các POS đang chọn (chỉ mục pos_id + phone), 90 SĐT một câu.
   const phones = [...new Set(rows.map((r) => r.phone).filter((p): p is string => !!p))];
-  const all = POS.map((x) => x.id);
+  const all = opts.posIds;
   const statements: D1PreparedStatement[] = [];
   for (let i = 0; i < phones.length; i += 90) {
     const chunk = phones.slice(i, i + 90);
@@ -122,8 +122,8 @@ export async function cskhAnalytics(opts: { posIds: string[]; start: string; end
     allStaff: [...new Set(everyone.map((r) => r.staff ?? '').filter(Boolean))].map((id) => ({ staffId: id, name: nameMap.get(id)?.name ?? `NV ${id.slice(0, 8)}`, department: nameMap.get(id)?.department ?? null }))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     definitions: {
-      scope: 'Đơn chốt trong kỳ (từ Chờ xác nhận trở đi, theo ngày chốt) của nhân viên CSKH; nhân viên = NV chăm sóc trên đơn, trống thì người bán.',
-      seq: 'Lần mua thứ mấy = thứ tự của đơn trong mọi đơn đã xác nhận trở đi (không tính mới / chờ, hủy, xóa) của cùng SĐT trên cả 6 POS.',
+      scope: 'Đơn chốt trong kỳ (từ Chờ xác nhận trở đi, theo ngày tạo đơn) của nhân viên CSKH; nhân viên = NV chăm sóc trên đơn, trống thì người bán.',
+      seq: 'Lần mua thứ mấy = thứ tự của đơn trong mọi đơn đã xác nhận trở đi (không tính mới / chờ, hủy, xóa) của cùng SĐT trên các POS đang chọn.',
       flows: 'Đường đi sản phẩm = nhóm sản phẩm của đơn liền trước → nhóm của đơn này (chỉ đơn mua lần 2 trở đi). Đơn có cả hai nhóm tính cả hai đường.',
       diversity: 'Độ đa dạng = số nhóm sản phẩm (Kháng sinh, Combo, Khác) khách đã từng mua tính tới hết kỳ.',
       evenness: 'Chỉ số đều = 100 × (1 − Gini) trên doanh thu từng nhân viên: 100 = mọi người bằng nhau, càng thấp càng dồn vào ít người.',

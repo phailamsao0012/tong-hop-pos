@@ -9,7 +9,7 @@ import Foundation
 /// Gọi được từ mọi luồng.
 final class UnlockPrefetch: @unchecked Sendable {
     static let shared = UnlockPrefetch()
-    typealias Reply = (data: Data, status: Int)
+    typealias Reply = API.TransferReply
     private struct Entry { let task: Task<Reply, Error>; let at: Date }
 
     /// Sau Face ID đúng, kết quả chưa dùng tới trong chừng này giây thì bỏ (lần tải sau đi thẳng máy chủ).
@@ -37,7 +37,9 @@ final class UnlockPrefetch: @unchecked Sendable {
         let gen: Int = locked { generation }
         guard let me = fetch("/api/auth/me", generation: gen) else { return }
         let plan = Task.detached(priority: .userInitiated) {
-            guard let reply = try? await me.value, !Task.isCancelled, (200..<300).contains(reply.status),
+            guard let reply = try? await me.value, !Task.isCancelled,
+                  !reply.isRedirect, (200..<300).contains(reply.status),
+                  API.isJSONContentType(reply.contentType),
                   let m = try? JSONDecoder().decode(API.Me.self, from: reply.data) else { return }
             for p in UnlockPrefetch.firstTabPaths(m) { UnlockPrefetch.shared.fetch(p, generation: gen) }
         }
@@ -82,13 +84,16 @@ final class UnlockPrefetch: @unchecked Sendable {
         let canOverview = me.canView("overview")
         switch NavMemory.launchTab {
         case .overview where canOverview:
-            let r = NavMemory.period.range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
+            // Bản 25: "Mở app vào: Tổng quan (kỳ Hôm nay)" thì app mở kỳ Hôm nay (AppNav.openForcesToday), tải sẵn đúng kỳ đó.
+            let r = (NavMemory.open == .home ? Period.today : NavMemory.period).range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
             var out = [API.sectionsPath(start: r.0, end: r.1, posIds: ids, product: NavMemory.product)]
+            // Bản 25: ô Doanh thu công ty dùng chung kết quả này (cùng lúc với sections), không gọi thêm.
+            out.append(API.pancakeRefPath(start: r.0, end: r.1, posIds: ids))
             if me.canView("mkt-roas") { out.append(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: nil, teamId: nil, product: nil)) }
             return out
         case .overview, .home:
-            return HomeSources(me).paths(day: VNDate.string(.now))
-        case .orders, .depts, .more:
+            return HomeSources(me).paths(day: VNDate.string(.now), pos: NavMemory.pos)
+        case .orders, .depts, .more, .chat, .contacts, .cskh, .sale, .mkt:
             return []
         }
     }

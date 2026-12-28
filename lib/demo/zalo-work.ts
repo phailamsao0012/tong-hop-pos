@@ -2,8 +2,16 @@ import { STAFF, UNITS, addDay, vnDayOfMs } from '@/lib/demo/world';
 import { saveContact, createTask, createMeeting, answerMeeting, moveTask, writeZaloSetting, type Actor } from '@/lib/zalo/zalo-work';
 import { logMessage } from '@/lib/zalo/zalo-chat';
 
+/** Một người nhận ngoài mẫu (tên ảo, 10/12/2026): chỉ nhận báo cáo, đã nối Zalo giả. Thêm cả vào bản demo đã có danh bạ. */
+export const DEMO_NGOAI_ID = 'zalo-ngoai-demo';
+async function seedNgoai(db: D1Database, now: number) {
+  if (await db.prepare('SELECT id FROM zalo_contacts WHERE id=?').bind(DEMO_NGOAI_ID).first()) return;
+  await saveContact(db, { id: DEMO_NGOAI_ID, name: 'Ngô Thu Hà', kind: 'ngoai', team_name: 'Kế toán' }, now);
+  await db.prepare('UPDATE zalo_contacts SET chat_id=?,linked_at=? WHERE id=?').bind('demo-ngoai', new Date(now).toISOString(), DEMO_NGOAI_ID).run();
+}
+
 export async function seedZaloWork(db: D1Database, now = Date.now()) {
-  if (await db.prepare('SELECT id FROM zalo_contacts LIMIT 1').first()) return;
+  if (await db.prepare('SELECT id FROM zalo_contacts LIMIT 1').first()) { await seedNgoai(db, now); return; }
   const users = (await db.prepare("SELECT id,name,email FROM users WHERE email IN ('chu@demo.megatech.vn','giamdoc@demo.megatech.vn')").all<{ id: string; name: string; email: string }>()).results;
   if (users.length !== 2) return;
   const bosses: Actor[] = [];
@@ -37,4 +45,5 @@ export async function seedZaloWork(db: D1Database, now = Date.now()) {
   const said: [number, string, number][] = [[0, 'Dạ em nhận, chiều em gửi báo cáo ạ', 30], [0, 'Em gửi file lên nhóm rồi anh xem giúp em', 12], [1, 'Team em hôm nay thiếu 1 bạn nghỉ ốm', 25], [2, 'Em cần thêm 1 ngày để rà soát hết khách cũ', 8], [3, 'Ok anh', 45]];
   for (const [li, body, minutes] of said) await logMessage(db, { contactId: leaders[li].id, dir: 'in', body, now: now - minutes * 60000 });
   await db.prepare("UPDATE zalo_messages SET read_at=? WHERE dir='in' AND created_at<?").bind(new Date(now).toISOString(), new Date(now - 40 * 60000).toISOString()).run();
+  await seedNgoai(db, now);
 }

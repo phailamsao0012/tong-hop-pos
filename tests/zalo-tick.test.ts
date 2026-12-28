@@ -23,7 +23,7 @@ async function fixture() {
   // Lượt gửi thử cho sếp chỉ chạy một lần; test giờ giấc coi như đã gửi.
   raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('zalo_tick_v1','{\"morningTest\":\"anh-1\"}','2026-10-27T00:00:00Z')").run();
   let clock = at('07:59');
-  const tick = async (time: string) => { clock = at(time); await maybeZaloTick(clock, { db, send, snapshot, morningData, sendPhoto }); };
+  const tick = async (time: string) => { clock = at(time); await maybeZaloTick(clock, { db, send, snapshot, morningData, sendPhoto, legacyBossSlot: true }); };
   return { raw, db, boss, leader, messages, tick, send, photos, photoOk, morningData, sendPhoto };
 }
 void test('Z4 clock: morning once, slot deltas at 12/17/22, disabled reports', async () => {
@@ -32,7 +32,9 @@ void test('Z4 clock: morning once, slot deltas at 12/17/22, disabled reports', a
   await f.tick('08:00'); assert.equal(f.messages.length, 1); assert.match(f.messages[0].text, /Doanh số hôm qua: 90 tr/);
   await f.tick('08:00'); await f.tick('08:01'); assert.equal(f.messages.length, 1);
   await f.tick('12:00'); assert.match(f.messages[1].text, /^📊 Team demo\nBáo cáo 12h thứ Ba 27\/10 · số từ 0h tới 12h\nDoanh số tới 12h: 0 tr/); assert.match(f.messages[1].text, /Đơn chốt 12 ·/);
-  await f.tick('17:00'); await f.tick('22:00'); assert.match(f.messages.at(-2)!.text, /Báo cáo 22h/); assert.match(f.messages.at(-2)!.text, /Đơn chốt 22/); assert.match(f.messages.at(-1)!.text, /^Doanh số các team\nTeam demo · khung 17h–22h: 500/);
+  await f.tick('17:00'); await f.tick('22:00'); assert.match(f.messages.at(-1)!.text, /Báo cáo 22h/); assert.match(f.messages.at(-1)!.text, /Đơn chốt 22/);
+  // Sếp không nhận bản chữ thay ảnh nữa (20/11/2026): ảnh lỗi thì chờ gửi lại; nội dung nằm ở chữ kèm ảnh.
+  assert.match(f.photos.at(-1)!.caption, /^Doanh số các team\nTeam demo · khung 17h–22h: 500/); assert(!f.messages.some((m) => m.chat === f.boss.id));
   await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, slotReports: false });
   await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' }); f.messages.length = 0; await f.tick('12:00'); assert.equal(f.messages.length, 0);
 });
@@ -42,6 +44,9 @@ void test('báo cáo 8h: gửi ảnh kèm chữ; Zalo không nhận ảnh thì g
   assert.equal(f.photos.length, 1); assert.match(f.photos[0].url, /\/api\/zalo\/anh\/[0-9a-f]{32}$/); assert.match(f.photos[0].caption, /Doanh số hôm qua: 90 tr/);
   assert.equal(f.messages.length, 1); // ảnh bị từ chối → bản chữ
   f.photoOk.value = true; f.photos.length = 0; f.messages.length = 0;
+  // Gửi thử chỉ tới người nhận tin thử đã chọn (anh Vũ 08/12/2026).
+  f.raw.prepare("UPDATE zalo_contacts SET user_id='u-sep' WHERE id=?").run(f.boss.id);
+  await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, alertTrialUsers: ['u-sep'] });
   await writeZaloSetting(f.db, 'zalo_tick_v1', {});
   await f.tick('09:30');
   assert.equal(f.photos.length, 1); assert.equal(f.photos[0].chat, f.boss.id); assert.match(f.photos[0].caption, /^Gửi thử báo cáo 8h/);
@@ -49,10 +54,10 @@ void test('báo cáo 8h: gửi ảnh kèm chữ; Zalo không nhận ảnh thì g
   await f.tick('09:31'); assert.equal(f.photos.length, 1);
 });
 void test('Z4 missing snapshot explicitly says from start of day; morning disabled still captures 08', async () => {
-  const f = await fixture(); await f.tick('12:00'); assert.match(f.messages[0].text, /số từ 0h tới 12h/); assert.match(f.messages[1].text, /từ đầu ngày tới 12h|khung 8h–12h/);
+  const f = await fixture(); await f.tick('12:00'); assert.match(f.messages[0].text, /số từ 0h tới 12h/); assert.match(f.photos.at(-1)!.caption, /từ đầu ngày tới 12h|khung 8h–12h/);
   await writeZaloSetting(f.db, 'zalo_tick_v1', {});
   await writeZaloSetting(f.db, 'zalo_settings_v1', { ...DEFAULT_ZALO_SETTINGS, morningBrief: false });
-  f.messages.length = 0; await f.tick('08:00'); assert.equal(f.messages.length, 0); await f.tick('12:00'); assert.match(f.messages[0].text, /Đơn chốt 12/); assert.match(f.messages[1].text, /khung 8h–12h: 400/);
+  f.messages.length = 0; await f.tick('08:00'); assert.equal(f.messages.length, 0); await f.tick('12:00'); assert.match(f.messages[0].text, /Đơn chốt 12/); assert.match(f.photos.at(-1)!.caption, /khung 8h–12h: 400/);
 });
 void test('Z4 due alerts go to recipient and assigner; meeting reminds once except declined/cancelled', async () => {
   const f = await fixture();
@@ -78,7 +83,7 @@ void test('Z4 real demo D1 revenue equals overviewReport for exactly the same te
   const scope = await resolveHrUnit(new URLSearchParams({ hrTeam: team.department_id }), 'sale'); assert(!(scope instanceof Response));
   const report = await overviewReport({ posIds: [], start: '2026-10-27', end: '2026-10-27', team: scope.team, unit: scope.unit });
   const snapshot = await zaloTeamSnapshot(leader, '2026-10-27'); assert.equal(snapshot!.total, report.current.total.closedNet);
-  const messages: string[] = []; await maybeZaloTick(at('12:00'), { db: f.db, send: async (_chat, text) => { messages.push(text); }, sendPhoto: async (_chat, _url, caption) => { messages.push(caption); return true; } });
+  const messages: string[] = []; await maybeZaloTick(at('12:00'), { db: f.db, legacyBossSlot: true, send: async (_chat, text) => { messages.push(text); }, sendPhoto: async (_chat, _url, caption) => { messages.push(caption); return true; } });
   assert.match(messages[0], new RegExp(`Doanh số tới 12h: ${millions(report.current.total.closedNet)}`));
   // Báo cáo 8h: doanh số hôm qua khớp báo cáo tổng quan cùng team, cùng ngày.
   const morning = await zaloMorningData(leader, '2026-10-28');
@@ -143,4 +148,111 @@ void test('báo cáo ca: Leader gắn tài khoản nhận ảnh của từng tea
   const mine = f.photos.filter((p) => p.chat === f.leader.id).map((p) => p.caption.split('\n')[0]);
   assert.deepEqual(mine, ['📊 Team A', '📊 Team B']);
   assert.match(f.photos.find((p) => p.chat === f.boss.id)!.caption, /Team A[\s\S]*Team B|Team B[\s\S]*Team A/);
+});
+
+void test('lịch báo cáo sếp riêng (04/12/2026): 8h, 10h, 12h, 15h, 17h, 22h đủ ảnh từ 0h; 9h30 Sale + MKT trọn ngày hôm qua; không gửi trùng', async () => {
+  const f = await fixture();
+  const calls: { day: string; hour: string; morning: boolean }[] = [];
+  const bossData = async (day: string, hour: string, morning: boolean) => {
+    calls.push({ day, hour, morning });
+    return { day, until: morning ? null : `${Number(hour.slice(0, 2))}h`, title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  f.photoOk.value = true;
+  const tick = (time: string) => maybeZaloTick(at(time), { db: f.db, send: f.send, snapshot: async () => ({ total: 100, orders: 1, people: {} }), morningData: f.morningData, sendPhoto: f.sendPhoto, bossData });
+  const toBoss = () => f.photos.filter((p) => p.chat === f.boss.id);
+  await tick('08:00');
+  // 8h: chỉ báo cáo hôm nay 0h→8h (bỏ lượt tổng kết hôm qua lúc 8h); leader vẫn nhận báo cáo sáng.
+  assert.deepEqual(calls.map((c) => [c.hour, c.morning]), [['08', false]]);
+  assert.equal(toBoss().length, 2, 'chưa bật 5 ảnh: 2 ảnh kiểu cũ');
+  assert.ok(f.photos.some((p) => p.chat === f.leader.id), 'leader nhận báo cáo 8h');
+  await tick('08:00'); await tick('09:00');
+  assert.equal(calls.length, 1, 'cùng giờ chạy lại không gửi trùng; 9h không có lịch sếp');
+  await tick('09:30');
+  assert.deepEqual(calls.at(-1), { day: '2026-10-27', hour: '09:30', morning: true });
+  const y = toBoss().slice(2);
+  assert.equal(y.length, 2, '9h30: 2 ảnh');
+  assert.match(y[0].caption, /^1\/2 · Sale/); assert.match(y[1].caption, /^2\/2 · Marketing/);
+  await tick('09:30');
+  f.photos.length = 0;
+  for (const t of ['10:00', '12:00', '15:00', '17:00', '22:00']) await tick(t);
+  assert.deepEqual(calls.map((c) => c.hour), ['08', '09:30', '10', '12', '15', '17', '22']);
+  assert.ok(calls.slice(2).every((c) => !c.morning && c.day === '2026-10-27'));
+  assert.equal(toBoss().length, 10);
+  // Leader vẫn theo giờ ca cũ: 12h, 17h, 22h (không nhận 10h, 15h).
+  assert.equal(f.photos.filter((p) => p.chat === f.leader.id).length, 3);
+  const kinds = f.raw.prepare("SELECT value FROM app_settings WHERE key LIKE 'zalo_img:%'").all().map((r) => JSON.parse((r as { value: string }).value).kind);
+  assert.ok(kinds.includes('bossReport'));
+  assert.ok(!kinds.includes('bossSlot'), 'không gửi ảnh gộp cũ');
+  // Tắt "Gửi báo cáo cho sếp": không gửi ở giờ nào.
+  await writeZaloSetting(f.db, 'zalo_report_v1', { boss: { send: false } });
+  await writeZaloSetting(f.db, 'zalo_tick_v1', { morningTest: 'anh-1' });
+  const n = calls.length;
+  for (const t of ['08:00', '09:30', '10:00']) await tick(t);
+  assert.equal(calls.length, n);
+});
+
+void test('lịch sếp đổi giờ ở Cài đặt báo cáo (giờ lẻ 10:30, không gửi hôm qua)', async () => {
+  const f = await fixture();
+  const hours: string[] = [];
+  const bossData = async (day: string, hour: string, morning: boolean) => {
+    hours.push(`${hour}${morning ? '*' : ''}`);
+    return { day, until: '1h', title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  await writeZaloSetting(f.db, 'zalo_report_v1', { boss: { send: true, cumulative: true, times: ['10:30', '20:00'], yesterdayTime: null } });
+  f.photoOk.value = true;
+  const tick = (time: string) => maybeZaloTick(at(time), { db: f.db, send: f.send, snapshot: async () => ({ total: 100, orders: 1, people: {} }), morningData: f.morningData, sendPhoto: f.sendPhoto, bossData });
+  for (const t of ['08:00', '09:30', '10:00', '10:30', '12:00', '20:00']) await tick(t);
+  assert.deepEqual(hours, ['10:30', '20']);
+});
+
+void test('gửi ngay báo cáo sếp (14/11/2026): sendBossReportNow gửi 2 ảnh mốc 22h, cắt số đúng 22h', async () => {
+  const f = await fixture();
+  const { sendBossReportNow } = await import('../lib/zalo/zalo-tick');
+  const calls: { day: string; hour: string; morning: boolean; now: number }[] = [];
+  const bossData = async (day: string, hour: string, morning: boolean, now?: number) => {
+    calls.push({ day, hour, morning, now: now ?? 0 });
+    return { day, until: `${Number(hour)}h`, title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  f.photoOk.value = true;
+  const out = await sendBossReportNow(f.db, '2026-11-14', '22', { sendPhoto: f.sendPhoto, send: f.send, bossData });
+  assert.deepEqual(calls.map((c) => [c.day, c.hour, c.morning, new Date(c.now).toISOString()]), [['2026-11-14', '22', false, '2026-11-14T15:00:00.000Z']]);
+  assert.equal(f.photos.filter((p) => p.chat === f.boss.id).length, 2);
+  assert.ok(out.every((o) => o.photo) && out.length === 2);
+});
+
+void test('gửi ngay báo cáo sếp nhận giờ mới (04/12/2026): "08" là hôm nay 0h–8h, "15", "09:30" là Sale + MKT trọn ngày hôm qua', async () => {
+  const f = await fixture();
+  const { sendBossReportNow } = await import('../lib/zalo/zalo-tick');
+  const calls: [string, string, boolean, string][] = [];
+  const bossData = async (day: string, hour: string, morning: boolean, now?: number) => {
+    calls.push([day, hour, morning, new Date(now ?? 0).toISOString()]);
+    return { day, until: morning ? null : 'x', title: 't', range: 'r', company: { net: 0, orders: 0, yesterday: 0 },
+      sale: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, base: 0, closed: 0, prevBase: 0, prevClosed: 0, packed: 0, returned: 0, cancelled: 0, teams: [], people: [] },
+      cskh: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, orders: 0, prevOrders: 0, base: 0, closed: 0, prevBase: 0, prevClosed: 0, teams: [], people: [] },
+      mkt: { kpi: { goal: null, monthNet: 0, todayNet: 0 }, leads: 0, monthLeads: 0, leadsGoal: null, cost: 0, teams: [], people: [] },
+      pos: [], ship: { packed: 0, closed: 0, vtp: 0, spx: 0 }, overdueTasks: 0 };
+  };
+  f.photoOk.value = true;
+  const o = { sendPhoto: f.sendPhoto, send: f.send, bossData };
+  assert.equal((await sendBossReportNow(f.db, '2026-12-04', '08', o)).length, 2);
+  assert.equal((await sendBossReportNow(f.db, '2026-12-04', '15', o)).length, 2);
+  const y = await sendBossReportNow(f.db, '2026-12-04', '09:30', o);
+  assert.deepEqual(y.map((x) => x.label.split(' ')[0]), ['sale', 'marketing']);
+  assert.deepEqual(calls, [
+    ['2026-12-04', '08', false, '2026-12-04T01:00:00.000Z'],
+    ['2026-12-04', '15', false, '2026-12-04T08:00:00.000Z'],
+    ['2026-12-04', '09:30', true, '2026-12-04T02:30:00.000Z'],
+  ]);
 });

@@ -30,8 +30,8 @@ const METRICS: { key: string; label: string; tip: string; value: (b: RefBlock) =
   { key: 'per', label: 'SP trung bình', tip: 'SL sản phẩm ÷ số đơn chốt.', value: perOrder, fmt: (v) => v === null ? '—' : v.toFixed(2).replace('.', ',') },
 ];
 
-export function PancakeReference({ posIds, start, end, className = '', title = 'Số tham chiếu Pancake', note }: {
-  posIds: string[]; start: string; end: string; className?: string; title?: string; note?: string;
+export function PancakeReference({ posIds, start, end, className = '', title = 'Số tham chiếu Pancake', note, id }: {
+  posIds: string[]; start: string; end: string; className?: string; title?: string; note?: string; /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string;
 }) {
   const url = useMemo(() => `/api/reports/pancake-ref?${new URLSearchParams({ start, end, posIds: posIds.join(',') })}`, [start, end, posIds]);
   const { data, loading, error, reload } = useApi<Resp>(url, { refreshMs: 5 * 60000 });
@@ -57,7 +57,7 @@ export function PancakeReference({ posIds, start, end, className = '', title = '
       </Tooltip>;
 
   return (
-    <ChartCard icon={Store} title={title} loading={loading && !data} className={className}
+    <ChartCard id={id} icon={Store} title={title} loading={loading && !data} className={className}
       subtitle={note ?? `Như màn Thống kê của Pancake POS · luôn giữ nguyên dù đổi "Cách tính" · % so với ${prevLabel || 'kỳ trước'}`}
       action={<div className="flex flex-wrap items-center gap-2">{sourceChip}<SegmentedControl size="sm" options={CHANNELS} value={channel} onChange={setChannel} ariaLabel="Kênh bán" /></div>}>
       {error && !data ? <ErrorBox error={error} onRetry={reload} /> : noSplit ? <p className="m-0 rounded-xl bg-surface-2 p-3 text-[12.5px] text-ink-2">Chưa lấy được số từ Pancake nên chưa tách được Online / Bán tại quầy (bảng tổng hợp của web không có thông tin này). Xem "Tổng cộng".</p> : (

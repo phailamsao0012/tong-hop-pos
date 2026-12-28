@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 const b64 = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 let n = 0;
-export async function loginAs(raw: DatabaseSync, role: 'owner' | 'director' | 'lead' | 'staff', opts: { views?: string[]; posIds?: string[]; team?: string } = {}) {
+export async function loginAs(raw: DatabaseSync, role: 'owner' | 'director' | 'lead' | 'mentor' | 'staff', opts: { views?: string[]; posIds?: string[]; team?: string } = {}) {
   const id = `u-${role}-${++n}`, now = new Date().toISOString(), token = `tok-${id}`;
   raw.prepare('INSERT INTO users (id,email,name,password_hash,role,disabled,created_at,updated_at,views_json,pos_ids_json,team) VALUES (?,?,?,?,?,0,?,?,?,?,?)')
     .run(id, `${id}@test`, id, '-', role, now, now, opts.views ? JSON.stringify(opts.views) : '', opts.posIds ? JSON.stringify(opts.posIds) : '', opts.team ?? 'all');

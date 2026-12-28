@@ -1,4 +1,4 @@
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { allowedPos, canView, scopeApi } from '@/lib/auth/access';
@@ -11,7 +11,7 @@ import { POS } from '@/lib/shared/report-model';
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const canReadCustomers = canView(user, 'customers') || canView(user, 'customer360');
   const customerId = new URL(request.url).searchParams.get('customerId');
   if (!canReadCustomers && !customerId) return Response.json({ error: 'Không có quyền xem khách hàng.' }, { status: 403 });

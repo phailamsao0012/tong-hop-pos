@@ -62,7 +62,7 @@ export function StaffStatusPanel() {
   };
   const count = (s: StaffStatus) => Object.values(map).filter((v) => v === s).length;
   return (
-    <ChartCard icon={UserRoundCheck} title="Trạng thái nhân viên" subtitle={`${count('paused')} tạm nghỉ · ${count('left')} đã nghỉ · tên vàng là tạm nghỉ, đỏ là đã nghỉ; chỉ đổi màu tên, số giữ nguyên`}>
+    <ChartCard id="trang-thai-nhan-vien" icon={UserRoundCheck} title="Trạng thái nhân viên" subtitle={`${count('paused')} tạm nghỉ · ${count('left')} đã nghỉ · tên vàng là tạm nghỉ, đỏ là đã nghỉ; chỉ đổi màu tên, số giữ nguyên`}>
       {error && <ErrorBox error={error} />}
       <div className="relative mb-3 max-w-xs">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />

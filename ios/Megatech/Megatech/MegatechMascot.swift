@@ -13,15 +13,17 @@ struct MegatechMascot: View {
     /// Hướng nhìn, mỗi trục -1…1.
     var gaze: CGPoint
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.scenePhase) private var phase
     @State private var motion = MascotMotion()
 
     init(mood: MascotMood, gaze: CGPoint = .zero) { self.mood = mood; self.gaze = gaze }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: still)) { tl in
+        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: still || phase != .active)) { tl in
             Canvas { ctx, size in motion.draw(&ctx, size: size, now: tl.date, mood: mood, gaze: gaze, still: still) }
         }
         .aspectRatio(MascotMotion.box.width / MascotMotion.box.height, contentMode: .fit)
+        .accessibilityIgnoresInvertColors()
         .accessibilityHidden(true)
     }
 }

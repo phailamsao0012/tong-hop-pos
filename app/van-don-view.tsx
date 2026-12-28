@@ -12,12 +12,14 @@ import type { VdLine, VdReport } from '@/lib/reports/van-don';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
+import { VanDonCarriersCard } from './van-don-carriers-card';
+import { SentTodayTile } from './chuyen-hom-nay-tile';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { StaleChip } from './stale-chip';
 import { useApi } from './use-api';
 import { TrendNotes } from './overview-trends';
 import { takeNavHint } from './nav-focus';
-import { ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
+import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegmentHintNote } from './segment-hint-note';
 
@@ -70,7 +72,7 @@ function LineTable({ rows, cols, level, first }: { rows: VdLine[]; cols: Col[]; 
   return (
     <TableWrap maxHeight="32rem" sticky stickyFirst minWidth={level === 'person' ? 1080 : 900}>
       <table className="tbl sticky-first">
-        <thead><tr><th>{first}</th>{level === 'person' && <><th>Team</th><th>Bộ phận</th></>}{cols.map((c) => <SortTh key={c.key} k={c.key} label={<span title={c.title}>{c.label}</span>} sort={sort} />)}</tr></thead>
+        <thead><tr><Th>{first}</Th>{level === 'person' && <><Th>Team</Th><Th>Bộ phận</Th></>}{cols.map((c) => <SortTh key={c.key} k={c.key} label={<span title={c.title}>{c.label}</span>} sort={sort} />)}</tr></thead>
         <tbody>
           {sorted.map((r, i) => (
             <tr key={r.key}>
@@ -107,7 +109,7 @@ function DeptShipTable({ rows }: { rows: VdLine[] }) {
   return (
     <TableWrap maxHeight="32rem" sticky stickyFirst minWidth={900}>
       <table className="tbl sticky-first">
-        <thead><tr><th>Họ và tên</th><th>Team</th>
+        <thead><tr><Th>Họ và tên</Th><Th>Team</Th>
           <SortTh k="sent" label="Đơn chuyển đi" sort={sort} /><SortTh k="sentNet" label="Doanh số chuyển đi" sort={sort} />
           <SortTh k="returned" label="Số đơn hoàn" sort={sort} /><SortTh k="returnedNet" label="Giá trị hoàn" sort={sort} />
           <SortTh k="returnRate" label={<span title="Đơn hoàn ÷ đơn chuyển đi">% hoàn theo đơn</span>} sort={sort} />
@@ -268,6 +270,7 @@ export function VanDonView() {
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
         extra={<><span className="px-1 text-xs font-semibold text-ink-2">Xem theo</span><SegmentedControl<Level> ariaLabel="Xem theo" size="sm" value={level} onChange={setLevel} options={LEVELS} /></>} />
       <PosChips posIds={posIds} onChange={setPosIds} />
+      <SentTodayTile posIds={posIds} />
       <SegmentHintNote />
       {!mktLens && <TrendNotes depts={['vandon']} />}
       {error && !report && <ErrorBox error={error} onRetry={reload} />}
@@ -285,6 +288,7 @@ export function VanDonView() {
             ].map((c) => <KpiCard key={c.key} icon={c.icon} label={c.label} value={vi.format(c.count)} onClick={() => openCard(c.key)} active={card === c.key} tooltip={{ definition: c.definition, period }} note={<>
               <span className="block">Doanh số chuyển đi {money(c.net)}</span>
               <span className="block">{pct(share(c.count, c.prev))} so với {c.base}</span>
+              {(share(c.count, c.prev) ?? 0) > 100 && <span className="block text-[11px]">{c.key === 'sent' && bySent ? 'Vượt 100% vì Đơn chuyển đếm đơn giao ĐVVC lần đầu trong kỳ theo ngày gửi, khác nhóm đơn của thẻ trước.' : 'Vượt 100% vì hai thẻ đếm hai nhóm đơn khác nhau; cách tính ở chú thích thẻ.'}</span>}
               <span className="block">Đang nằm ở bước này: {vi.format(c.at)}</span>
               {c.key === 'returned' && <><span className="block">Theo đơn: {pct(t.returnRate)} · hoàn ÷ đơn chuyển</span><span className="block">Theo doanh số chuyển đi: {pct(t.returnRateNet)} · giá trị hoàn ÷ doanh số chuyển đi</span></>}
             </>} />)}
@@ -294,7 +298,7 @@ export function VanDonView() {
           {card && <ChartCard title="Danh sách đơn tính ra số đã chọn" subtitle={period}>
             <Button onClick={() => setCard(null)}>Đóng</Button>
             {drill.error ? <ErrorBox error={drill.error} onRetry={drill.reload} /> : !drill.data ? <SkeletonTable rows={5} /> : <>
-              <TableWrap><table className="tbl"><thead><tr><th>Mã đơn</th><th>Trạng thái</th><th>Doanh số chuyển đi</th></tr></thead><tbody>{drill.data.orders.map((o) => <tr key={o.id}><td>{o.orderId}</td><td>{STATUS_NAMES[o.status] ?? 'Chưa rõ'}</td><td>{money(o.net)}</td></tr>)}</tbody></table></TableWrap>
+              <TableWrap><table className="tbl"><thead><tr><Th>Mã đơn</Th><Th>Trạng thái</Th><th>Doanh số chuyển đi</th></tr></thead><tbody>{drill.data.orders.map((o) => <tr key={o.id}><td>{o.orderId}</td><td>{STATUS_NAMES[o.status] ?? 'Chưa rõ'}</td><td>{money(o.net)}</td></tr>)}</tbody></table></TableWrap>
               {!drill.data.orders.length && <EmptyState text="Không có đơn" />}
               <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 100))}>Trước</Button><Button disabled={!drill.data.more} onClick={() => setOffset(offset + 100)}>Tiếp</Button>
             </>}
@@ -309,15 +313,16 @@ export function VanDonView() {
             </ChartCard>
           ))}
 
+          <VanDonCarriersCard start={start} end={end} posIds={posIds} />
           <ChartCard id="vd-sellers" icon={ShoppingCart} title="Phía lên đơn (Sale, CSKH)" subtitle="Hoàn cao và nhiều đơn không xác nhận được ở người lên đơn là dấu hiệu lên đơn kém." info={report.definitions['Người lên đơn']}>
             <LineTable rows={sellers} cols={SELLER_COLS} level={level} first={first} />
           </ChartCard>
 
-          <ChartCard icon={BadgeCheck} title="Phía xác nhận (Vận đơn)" subtitle="Hoàn cao ở đơn một người đã xác nhận là dấu hiệu gọi xác nhận kém." info={report.definitions['Người xác nhận']}>
+          <ChartCard id="vd-xac-nhan" icon={BadgeCheck} title="Phía xác nhận (Vận đơn)" subtitle="Hoàn cao ở đơn một người đã xác nhận là dấu hiệu gọi xác nhận kém." info={report.definitions['Người xác nhận']}>
             <LineTable rows={confirmers} cols={CONFIRMER_COLS} level={level} first={first} />
           </ChartCard>
 
-          <ChartCard icon={PhoneOff} title="Lý do không xác nhận được" subtitle={`${vi.format(t.failed)} đơn bị hủy khi đang Chờ xác nhận`} info={report.definitions['Không xác nhận được']}>
+          <ChartCard id="vd-ly-do-khong-xac-nhan" icon={PhoneOff} title="Lý do không xác nhận được" subtitle={`${vi.format(t.failed)} đơn bị hủy khi đang Chờ xác nhận`} info={report.definitions['Không xác nhận được']}>
             {report.reasons.length ? (
               <ul className="space-y-2.5">
                 {report.reasons.map((r) => (

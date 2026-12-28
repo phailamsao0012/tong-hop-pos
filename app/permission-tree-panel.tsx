@@ -364,6 +364,7 @@ export function PermissionTreePanel() {
   );
   return (
     <ChartCard
+      id="so-do-quyen"
       icon={Network}
       title="Sơ đồ quyền"
       subtitle="Ai xem được bộ phận, POS và người nào. Sửa ở Chia team (Mentor, Leader) và Tài khoản (bộ phận, POS)."

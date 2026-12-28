@@ -23,6 +23,27 @@ export function estimatedIn(row: { value?: string } | undefined, start: string, 
   return Object.entries(map).filter(([m]) => m >= start.slice(0, 7) && m <= end.slice(0, 7)).reduce((a, [, n]) => a + Number(n || 0), 0);
 }
 
+export type VdUserRow = { user_id: string; name: string | null; department: string | null };
+export type VdHrRow = { pos_user_id: string; employee_name: string; team: string | null; department: string | null; department_id: string | null };
+export type VdDeptRow = { id: string; name: string; parent_id: string | null };
+/** Người lên đơn → bộ phận (Sale / CSKH / Vận đơn / Khác). Dùng chung cho trang Vận đơn và ảnh Vận đơn gửi sếp. */
+export function vdPeopleMap(users: VdUserRow[], hr: VdHrRow[], depts: VdDeptRow[]): Map<string, VdPerson> {
+  const deptRows = new Map(depts.map((d) => [d.id, d]));
+  const chain = (id: string | null) => {
+    const names: string[] = [];
+    for (let d = id ? deptRows.get(id) : undefined; d && names.length < 6; d = d.parent_id ? deptRows.get(d.parent_id) : undefined) names.push(d.name);
+    return names;
+  };
+  const people = new Map<string, VdPerson>();
+  for (const u of users) {
+    const t = teamOf(u.department);
+    people.set(u.user_id, { id: u.user_id, name: u.name || u.user_id, team: u.department ?? '', dept: t === 'sale' ? 'Sale' : t === 'cskh' ? 'CSKH' : deptFor(null, [u.department ?? '']) });
+  }
+  // Web nhân sự (nếu đã gắn) thắng bộ phận trên Pancake: team = đơn vị trực tiếp, bộ phận theo team Sale / CSKH hoặc phòng Vận đơn.
+  for (const h of hr) people.set(h.pos_user_id, { id: h.pos_user_id, name: h.employee_name, team: h.department ?? '', dept: deptFor(h.team, chain(h.department_id)) });
+  return people;
+}
+
 /** Phạm vi chung của trang (khoảng giờ, POS, đơn không xác nhận được, team web nhân sự). */
 function vdScope(posIds: string[], start: string, end: string, unit: HrUnit | null) {
   const { startUtc, endUtc } = vnRangeUtc(start, end);
@@ -73,21 +94,7 @@ export async function vanDonReport(db: D1Database, posIds: string[], start: stri
       FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code IN (${SENT_CODES.join(',')})${unitSql}
       GROUP BY 1, 2, 5`).bind(...posIds, startUtc, endUtc)] : []),
   ]);
-  const deptRows = new Map((depts.results as { id: string; name: string; parent_id: string | null }[]).map((d) => [d.id, d]));
-  const chain = (id: string | null) => {
-    const names: string[] = [];
-    for (let d = id ? deptRows.get(id) : undefined; d && names.length < 6; d = d.parent_id ? deptRows.get(d.parent_id) : undefined) names.push(d.name);
-    return names;
-  };
-  const people = new Map<string, VdPerson>();
-  for (const u of users.results as { user_id: string; name: string | null; department: string | null }[]) {
-    const t = teamOf(u.department);
-    people.set(u.user_id, { id: u.user_id, name: u.name || u.user_id, team: u.department ?? '', dept: t === 'sale' ? 'Sale' : t === 'cskh' ? 'CSKH' : deptFor(null, [u.department ?? '']) });
-  }
-  // Web nhân sự (nếu đã gắn) thắng bộ phận trên Pancake: team = đơn vị trực tiếp, bộ phận theo team Sale / CSKH hoặc phòng Vận đơn.
-  for (const h of hr.results as { pos_user_id: string; employee_name: string; team: string | null; department: string | null; department_id: string | null }[]) {
-    people.set(h.pos_user_id, { id: h.pos_user_id, name: h.employee_name, team: h.department ?? '', dept: deptFor(h.team, chain(h.department_id)) });
-  }
+  const people = vdPeopleMap(users.results as VdUserRow[], hr.results as VdHrRow[], depts.results as VdDeptRow[]);
   return {
     period: { start, end }, syncedAt: (sync.results[0] as { at?: string | null } | undefined)?.at ?? null,
     hrTeam: unit ? { id: unit.id, name: unit.name, dept: unit.dept } : null, hrTeamDropped: unitScope.dropped,

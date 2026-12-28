@@ -17,9 +17,9 @@ import { POS } from '@/lib/shared/report-model';
 import { PosChips } from './overview-view';
 import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 import { useApi } from './use-api';
-import { LadderMembers, LadderTable, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
+import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
-import {
+import { Th,
   Avatar, BackfillNotice, ChartCard, Definitions, EmptyState, ErrorBox, HoverReveal, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dmy, dt, money, pct, posVar, scrollToEl, short, shortMoney, timeOnly, TipContent, toast, Tooltip, useSort, vi, type SortState,
 } from './ui-kit';
@@ -212,7 +212,7 @@ export function CareView() {
             <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
               <TableWrap maxHeight="18rem" minWidth={720}>
                 <table className="tbl">
-                  <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><th className="text-left">Tình trạng note</th><SortTh k="need" label="Cần note" sort={staffSort} /><th className="n">Chưa note lần nào</th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label="DT tự chốt" sort={staffSort} /></tr></thead>
+                  <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><Th className="text-left">Tình trạng note</Th><SortTh k="need" label="Cần note" sort={staffSort} /><Th className="n">Chưa note lần nào</Th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label="DT tự chốt" sort={staffSort} /></tr></thead>
                   <tbody>
                     {staffRows.map((s) => {
                       const on = assigned === s.id; const pick = () => setAssigned(on ? 'all' : s.id);
@@ -238,14 +238,14 @@ export function CareView() {
           )}
           {oneStaff && <CareLadderBlock assigned={assigned} name={assignedLabel} posIds={posIds} />}
           <div className={`grid gap-4 ${selected ? '2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
-            <ChartCard icon={MessageSquareText} title={`Danh sách khách · ${vi.format(report.total)}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
+            <ChartCard icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
               action={<span className="num text-xs text-ink-3">{viewAll ? 'Toàn bộ' : `Trang ${report.page}/${pages}`}</span>} bodyClassName="transition-opacity duration-[var(--dur)]">
               {report.rows.length ? (
                 <TableWrap maxHeight="42rem" minWidth={600}>
                   {/* 5 cột để vừa màn hình, không phải kéo ngang: Khách (tên · POS · SĐT) · Ghi chú (kèm thẻ) · Phân công · Mua hàng · Chưa note. */}
                   <table className="tbl table-fixed">
                     <colgroup><col className="w-[24%]" /><col /><col className={oneStaff ? 'w-0' : 'w-[13%]'} /><col className="w-[15%]" /><col className="w-[11%]" /></colgroup>
-                    <thead><tr><SortTh k="name" label="Khách hàng" sort={listSort} align="left" /><th>Ghi chú trao đổi</th>{!oneStaff && <th>Phân công</th>}<SortTh k="purchased" label="Mua hàng" sort={listSort} /><SortTh k="note" label="Chưa note" sort={listSort} /></tr></thead>
+                    <thead><tr><SortTh k="name" label="Khách hàng" sort={listSort} align="left" /><Th>Ghi chú trao đổi</Th>{!oneStaff && <Th>Phân công</Th>}<SortTh k="purchased" label="Mua hàng" sort={listSort} /><SortTh k="note" label="Chưa note" sort={listSort} /></tr></thead>
                     <tbody>
                       {report.rows.map((r) => {
                         const on = selected?.id === r.id;
@@ -338,7 +338,8 @@ export function CareView() {
   );
 }
 
-type LadderRes = { data: number; noDelivered: number; other: number; approx: number; steps: number; groups: (LadderLine & { label: string })[]; total: LadderLine; definitions: Record<string, string> };
+type LadderRes = { data: number; noDelivered: number; other: number; approx: number; steps: number; groups: (LadderLine & { label: string })[]; total: LadderLine; definitions: Record<string, string>;
+  /** Khách từng mua ở POS khác trước (đơn đã nhận đầu tiên trên mọi POS ở POS không chọn): vẫn tính, chỉ ghi để biết (anh Vũ 12/12/2026 thay luật 27/11). */ fromOther?: { posId: string; name: string; customers: number }[] };
 
 /** Data đang cầm của một nhân viên: khách mua lần đầu (đã nhận) nhóm gì, bao nhiêu khách mua tiếp lần 2, 3… (yêu cầu 29/09/2026). */
 function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: string; posIds: string[] }) {
@@ -348,13 +349,20 @@ function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: s
   const [pick, setPick] = useState<LadderPick | null>(null);
   return (
     <ChartCard icon={Sprout} title={`Data của ${name}: mua lần đầu gì, mua tiếp mấy lần`} loading={api.loading && !r} info={r ? Object.values(r.definitions).join(' ') : undefined}
-      subtitle="T0 = đơn đầu tiên khách đã nhận hàng, xếp theo Kháng sinh / Combo · T1 = lần mua thứ 2, T2 = lần thứ 3… (mọi đơn đã nhận, ai bán cũng tính) · mỗi ô: số khách, % so với T0, % so với bậc trước, sau bao lâu (trung vị) · bấm số để xem danh sách khách chưa mua / đã mua và xuất Excel">
+      subtitle="T0 = đơn đầu tiên khách đã nhận hàng ở POS đang chọn, xếp theo thẻ sản phẩm của POS · T1 = lần mua thứ 2, T2 = lần thứ 3… (đơn đã nhận ở POS đang chọn, ai bán cũng tính) · mỗi ô: số khách, % so với T0, % so với bậc trước, sau bao lâu (trung vị) · bấm số để xem danh sách khách chưa mua / đã mua và xuất Excel">
       {api.error && !r ? <ErrorBox error={api.error} onRetry={api.reload} /> : !r ? <SkeletonTable rows={3} cols={8} /> : (
         <>
           <LadderTable first="Đơn đầu (T0)" steps={r.steps} rows={r.groups.map((g) => ({ key: g.label, label: g.label, line: g }))}
-            extra={[ladderExtras.cross, ladderExtras.own, ladderExtras.later]} total={{ label: 'Tổng 2 nhóm', line: r.total }} onPick={setPick} picked={pick} />
+            extra={[{ ...ladderExtras.cross, head: 'Up sang thẻ khác' }, ladderExtras.own, ladderExtras.later]} total={{ label: `Tổng ${r.groups.filter((g) => !emptyLadderLine(g)).length} thẻ`, line: r.total }}
+            after={{ label: 'Chưa có đơn đã nhận ở POS này', n: r.noDelivered }} onPick={setPick} picked={pick} />
           {pick && <LadderMembers key={`${assigned}|${pick.row}|${pick.step}`} baseUrl={base} pick={pick} onClose={() => setPick(null)} title={`khach-${name}`} />}
-          <p className="m-0 mt-2 text-[12px] text-ink-3">Data đang cầm {vi.format(r.data)} khách · {vi.format(r.data - r.noDelivered)} khách đã từng nhận hàng · {vi.format(r.total.t0)} khách có đơn đầu là Kháng sinh hoặc Combo{r.other ? ` · ${vi.format(r.other)} khách đơn đầu là sản phẩm khác (không tính)` : ''}{r.noDelivered ? ` · ${vi.format(r.noDelivered)} khách chưa có đơn đã nhận` : ''}.{r.approx ? ` Data lớn: ${vi.format(r.approx)} đơn chưa gắn thẻ nên chưa xét tên sản phẩm (đang tính vào "sản phẩm khác") — gắn thẻ đơn đầy đủ để số chính xác hơn.` : ''}</p>
+          <p className="m-0 mt-2 text-[12px] font-medium text-ink-2">T0 = đơn đầu tại POS đang chọn (đơn đã nhận đầu tiên của khách ở POS đó; khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này).</p>
+          <p className="m-0 mt-1 text-[12px] text-ink-3">Data đang cầm {vi.format(r.data)} khách = {vi.format(r.total.t0)} khách có đơn đã nhận ở POS đang chọn (trong bảng) + {vi.format(r.noDelivered)} khách chưa có đơn đã nhận ở POS này{r.other ? ` · ${vi.format(r.other)} khách đơn đầu là sản phẩm khác (không tính)` : ''}.{r.approx ? ` Data lớn: ${vi.format(r.approx)} đơn chưa gắn thẻ nên chưa xét tên sản phẩm (đang tính vào "sản phẩm khác") — gắn thẻ đơn đầy đủ để số chính xác hơn.` : ''}</p>
+          {!!r.fromOther?.length && (
+            <p className="m-0 mt-1 text-[12px] text-ink-3">
+              Trong đó {vi.format(r.fromOther.reduce((a, x) => a + x.customers, 0))} khách từng mua ở POS khác trước (vẫn tính, chỉ để biết): {r.fromOther.map((x) => `${x.name} ${vi.format(x.customers)}`).join(' · ')}.
+            </p>
+          )}
         </>
       )}
     </ChartCard>

@@ -1,18 +1,20 @@
 'use client';
 
 // Cấu hình mục tiêu tháng: doanh thu đơn chốt và số đơn chốt cho từng POS và từng nhân viên.
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { hasMixedDept } from '@/lib/shared/mixed-dept';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { PosBadge } from './pos-badge';
-import { Copy, RotateCcw, RotateCw, Save, Target, X } from 'lucide-react';
+import { Copy, RotateCcw, RotateCw, Save, Target, Undo2, X } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
-import { ChartCard, ErrorBox, InfoTip, SkeletonTable, TableWrap, Tooltip, money, pct, posVar, toast, vi } from './ui-kit';
+import { Th, ChartCard, ErrorBox, InfoTip, SkeletonTable, TableWrap, Tooltip, money, pct, posVar, toast, vi } from './ui-kit';
 import { parseRate } from '@/lib/kpi/kpi-pace';
 import { usePosIds, usePosStaffFilter } from './pos-store';
+import { caretAfterGroup, groupMoney } from '@/lib/shared/money-input';
 // Nạp muộn để không vòng import (overview-view cũng import file này).
 const PosChips = lazy(() => import('./overview-view').then((m) => ({ default: m.PosChips })));
 
@@ -20,7 +22,8 @@ export type TargetItem = { scope: 'pos' | 'employee' | 'team'; refId: string; re
 type Shift = { shiftStart: number | null; shiftEnd: number | null };
 /** Số ngày trong tháng YYYY-MM (mặc định cho KPI ngày khi chưa nhập ngày làm việc). */
 export const daysInMonth = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
-type Resp = { month: string; items: TargetItem[]; previous: { month: string; items: TargetItem[] } };
+type Undo = { key: string; at: string; by: string; count: number } | null;
+type Resp = { month: string; items: TargetItem[]; previous: { month: string; items: TargetItem[] }; undo?: Undo };
 type Employee = { id: string; name: string; department: string | null; active: boolean };
 const key = (scope: string, refId: string) => `${scope}:${refId}`;
 const mmyyyy = (m: string) => `${m.slice(5)}/${m.slice(0, 4)}`;
@@ -36,12 +39,27 @@ export function parseMoney(v: string) {
   return Math.round(n * (m[2] === 'tr' || m[2] === 'triệu' || m[2] === 'trieu' || m[2] === 'm' ? 1e6 : 1e9));
 }
 
+export { groupMoney };
+/** Ô nhập tiền (anh Vũ 04/12/2026): gõ số thì tự thêm dấu chấm hàng nghìn, con trỏ đứng yên sau chữ số vừa gõ. Dùng trong onChange. */
+export function moneyChange(e: ChangeEvent<HTMLInputElement>) {
+  const el = e.target, raw = el.value, out = groupMoney(raw);
+  if (out !== raw) {
+    const pos = caretAfterGroup(raw, el.selectionStart ?? raw.length, out);
+    requestAnimationFrame(() => { if (document.activeElement === el) el.setSelectionRange(pos, pos); });
+  }
+  return out;
+}
+
 export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   const today = todayVn();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [pendingMonth, setPendingMonth] = useState<string | null>(null);
   const [items, setItems] = useState<Record<string, TargetItem>>({});
   const [previous, setPrevious] = useState<Resp['previous'] | null>(null);
+  // Bản đã tải từ máy chủ: lúc lưu chỉ gửi đúng dòng khác bản này (plan sửa web 1.1, 17/11/2026).
+  const [loadedItems, setLoadedItems] = useState<Record<string, TargetItem>>({});
+  const [undo, setUndo] = useState<Undo>(null);
+  const [undoAsk, setUndoAsk] = useState(false);
   const [mktTeams, setMktTeams] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => { if (canEdit) void fetch('/api/marketing-teams').then((r) => r.ok ? r.json() as Promise<{ teams: { id: string; name: string }[] }> : null).then((b) => setMktTeams(b?.teams ?? [])).catch(() => undefined); }, [canEdit]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -79,7 +97,8 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
       const r = await fetch(`/api/targets?month=${month}`, { cache: 'no-store' });
       const body = await r.json() as Resp & { error?: string };
       if (!r.ok) throw new Error(body.error ?? 'Không tải được mục tiêu.');
-      setItems(Object.fromEntries(body.items.map((i) => [key(i.scope, i.refId), i])));
+      const loadedMap = Object.fromEntries(body.items.map((i) => [key(i.scope, i.refId), i]));
+      setItems(loadedMap); setLoadedItems(loadedMap); setUndo(body.undo ?? null);
       setPrevious(body.previous); setDirty(false); setDraft({});
     } catch (e) { setError(e instanceof Error ? e.message : 'Không tải được mục tiêu.'); }
     finally { setLoaded(true); }
@@ -100,15 +119,20 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   const save = async () => {
     setSaving(true); setError(null);
     try {
-      const r = await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, items: Object.values(items) }) });
-      const body = await r.json() as { error?: string };
-      if (!r.ok) throw new Error(body.error ?? 'Không lưu được.');
+      // Chỉ gửi dòng đã đổi; dòng có lúc tải mà nay không còn (vd sau "Sao chép tháng trước") gửi dạng trống để xoá đúng dòng đó.
+      const changed = Object.entries(items).filter(([k, it]) => JSON.stringify(it) !== JSON.stringify(loadedItems[k])).map(([, it]) => it);
+      const removed = Object.keys(loadedItems).filter((k) => !items[k]).map((k) => ({ scope: loadedItems[k].scope, refId: loadedItems[k].refId, revenue: 0, closedOrders: 0, workingDays: null }));
+      const send = [...changed, ...removed];
+      const r = send.length ? await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, only: send.map((it) => key(it.scope, it.refId)), items: send }) }) : null;
+      const body = r ? await r.json() as { error?: string } : {};
+      if (r && !r.ok) throw new Error(body.error ?? 'Không lưu được.');
       if (shiftsDirty) {
         const rs = await fetch('/api/staff-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: Object.entries(shifts).map(([userId, s]) => ({ userId, ...s })) }) });
         if (!rs.ok) throw new Error(((await rs.json().catch(() => ({}))) as { error?: string }).error ?? 'Không lưu được ca làm việc.');
         setShiftsDirty(false);
       }
       setDirty(false); setMessage(null); toast(`Đã lưu mục tiêu tháng ${mmyyyy(month)}`);
+      void load();
     } catch (e) { setError(e instanceof Error ? e.message : 'Không lưu được.'); }
     finally { setSaving(false); }
   };
@@ -116,6 +140,19 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
     if (!previous?.items.length) return;
     setItems(Object.fromEntries(previous.items.map((i) => [key(i.scope, i.refId), { ...i }])));
     setDraft({}); setDirty(true); setMessage(`Đã sao chép từ tháng ${mmyyyy(previous.month)}, bấm Lưu để áp dụng.`);
+  };
+  // Hoàn tác lần lưu gần nhất (chủ hệ thống): trả đúng các dòng của lần lưu đó về như trước.
+  const undoLast = async () => {
+    if (!undo) return;
+    setUndoAsk(false); setSaving(true); setError(null);
+    try {
+      const r = await fetch('/api/targets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, action: 'undo' }) });
+      const b = await r.json() as { error?: string; count?: number; skipped?: string[] };
+      if (!r.ok) throw new Error(b.error ?? 'Không hoàn tác được.');
+      // Dòng bỏ qua: bản chụp của lần lưu đã dùng xong và bị xoá, nên các dòng này không hoàn tác lại được nữa (Đầu não kiểm 17–18/11/2026).
+      toast(`Đã hoàn tác ${b.count ?? 0} dòng KPI${b.skipped?.length ? `. Giữ nguyên ${b.skipped.length} dòng vì đã có người đổi sau lần lưu đó; ${b.skipped.length} dòng này không hoàn tác lại được nữa, cần sửa tay nếu muốn đổi` : ''}`); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Không hoàn tác được.'); }
+    finally { setSaving(false); }
   };
   const discard = () => { void load(); if (shiftsDirty) void loadShifts(); };
   // Đổi tháng khi còn thay đổi chưa lưu → hỏi trước (hộp thoại), không âm thầm xoá.
@@ -135,7 +172,6 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   const visTotal = visibleEmployees.reduce((a, e) => a + (items[key('employee', e.id)]?.revenue ?? 0), 0);
   const visRates = visibleEmployees.map((e) => items[key('employee', e.id)]?.closeRate).filter((v): v is number => !!v);
   const visRate = visRates.length ? visRates.reduce((a, v) => a + v, 0) / visRates.length : null;
-  const dim = daysInMonth(month);
   const monthLabel = mmyyyy(month);
 
   const moneyInput = (scope: 'pos' | 'employee' | 'team', refId: string, name: string) => {
@@ -143,7 +179,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
     const shown = draft[k] ?? (items[k]?.revenue ? vi.format(items[k].revenue) : '');
     return (
       <Input inputMode="numeric" className={`${NUM_INPUT} w-36`} placeholder="0" disabled={!canEdit} value={shown} aria-label={`Doanh thu mục tiêu ${name}`}
-        onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
+        onChange={(e) => setDraft((d) => ({ ...d, [k]: moneyChange(e) }))}
         onBlur={(e) => { const v = parseMoney(e.target.value); set(scope, refId, 'revenue', v); setDraft((d) => { const n = { ...d }; delete n[k]; return n; }); }} />
     );
   };
@@ -162,7 +198,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   );
 
   return (
-    <ChartCard icon={Target} title="Mục tiêu tháng" subtitle="KPI tháng cho từng POS và nhân viên. KPI ngày = mục tiêu ÷ số ngày làm việc (mặc định = số ngày của tháng). Ca làm việc theo giờ, đổi được bất kỳ lúc nào."
+    <ChartCard id="muc-tieu" icon={Target} title="Mục tiêu tháng" subtitle="KPI tháng cho từng POS và nhân viên. KPI ngày = mục tiêu ÷ số ngày của tháng (Chủ nhật, lễ cũng tính). Ca làm việc theo giờ, đổi được bất kỳ lúc nào."
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Input type="month" className="w-auto" aria-label="Tháng mục tiêu" value={month} onChange={(e) => requestMonth(e.target.value)} />
@@ -171,6 +207,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
               <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
             </Tooltip>
           )}
+          {canEdit && undo && !dirty && <Tooltip content={`Trả các dòng KPI của lần lưu lúc ${new Date(undo.at).toLocaleString('vi-VN')} (${undo.by}) về như trước`}><Button variant="outline" size="sm" onClick={() => setUndoAsk(true)} disabled={saving}><Undo2 size={14} />Hoàn tác lần lưu trước</Button></Tooltip>}
           {canEdit && dirty && <Button variant="ghost" size="sm" onClick={discard} disabled={saving}><RotateCcw size={14} />Hủy thay đổi</Button>}
           {canEdit && <Button size="sm" onClick={save} disabled={!dirty || saving}>{saving ? <RotateCw size={14} className="animate-spin" /> : <Save size={14} />}{saving ? 'Đang lưu…' : 'Lưu mục tiêu'}</Button>}
         </div>
@@ -184,7 +221,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
           {!loaded ? <SkeletonTable rows={6} cols={3} /> : (
             <TableWrap minWidth={360}>
               <table className="tbl">
-                <thead><tr><th>POS</th><th className="n">Doanh thu (₫)</th><th className="n">Đơn chốt</th></tr></thead>
+                <thead><tr><Th>POS</Th><Th className="n">Doanh thu (₫)</Th><Th className="n">Đơn chốt</Th></tr></thead>
                 <tbody>
                   {POS.map((p) => (
                     <tr key={p.id}>
@@ -213,19 +250,17 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
             <TableWrap maxHeight="28rem" sticky minWidth={640}>
               <table className="tbl sticky-first">
                 <thead><tr>
-                  <th>Nhân viên</th><th>Bộ phận</th><th className="n">Doanh thu (₫)</th><th className="n">Tỉ lệ chốt</th>
-                  <th className="n"><span className="inline-flex items-center gap-0.5">Ngày làm<InfoTip text="Số ngày làm việc trong tháng, để chia KPI ngày. Bỏ trống = số ngày của tháng." /></span></th>
-                  <th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></th>
+                  <Th>Nhân viên</Th>{hasMixedDept(visibleEmployees) && <Th>Bộ phận</Th>}<Th className="n">Doanh thu (₫)</Th><Th className="n">Tỉ lệ chốt</Th>
+                  
+                  <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>
                 </tr></thead>
                 <tbody>
                   {visibleEmployees.map((e) => (
                     <tr key={e.id}>
                       <td className="font-medium">{e.name}{!e.active && <span className="ml-1.5 rounded-[4px] bg-t-gray-bg px-1 py-px text-[11px] font-semibold text-t-gray">nghỉ</span>}</td>
-                      <td className="mut text-xs">{e.department ?? '—'}</td>
+                      {hasMixedDept(visibleEmployees) && <td className="mut text-xs">{e.department ?? '—'}</td>}
                       <td className="n">{moneyInput('employee', e.id, e.name)}</td>
                       <td className="n">{rateInput(e.id, e.name)}</td>
-                      <td className="n"><Input type="number" min={1} max={31} className={`${NUM_INPUT} w-16`} placeholder={String(dim)} disabled={!canEdit} aria-label={`Ngày làm việc ${e.name}`} value={items[key('employee', e.id)]?.workingDays ?? ''}
-                        onChange={(ev) => set('employee', e.id, 'workingDays', ev.target.value === '' ? null : Math.max(1, Math.min(31, Math.round(Number(ev.target.value) || 0))))} /></td>
                       <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" disabled={!canEdit} aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" disabled={!canEdit} aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>
                     </tr>
                   ))}
@@ -239,7 +274,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
         </div>
       </div>
 
-      {canEdit && <div className="mt-5"><h4 className="mb-2 font-semibold">KPI team MKT · tháng {monthLabel}</h4><p className="text-xs text-ink-3">Doanh thu New và đơn New của team; chi phí trần là ngân sách quảng cáo tối đa trong tháng.</p><TableWrap minWidth={600}><table className="tbl"><thead><tr><th>Team</th><th>DT New (₫)</th><th>Đơn New</th><th>Chi phí trần (₫)</th></tr></thead><tbody>{mktTeams.map((t) => <tr key={t.id}><td>{t.name}</td><td>{moneyInput('team', t.id, t.name)}</td><td>{ordersInput('team', t.id, t.name)}</td><td><Input type="number" min={0} aria-label={`Chi phí trần ${t.name}`} value={items[key('team', t.id)]?.costCeiling ?? ''} onChange={(e) => set('team', t.id, 'costCeiling', Math.max(0, Number(e.target.value) || 0))} /></td></tr>)}</tbody></table></TableWrap></div>}
+      {canEdit && <div className="mt-5"><h4 className="mb-2 font-semibold">KPI team MKT · tháng {monthLabel}</h4><p className="text-xs text-ink-3">Doanh thu New và đơn New của team; chi phí trần là ngân sách quảng cáo tối đa trong tháng.</p><TableWrap minWidth={600}><table className="tbl"><thead><tr><Th>Team</Th><Th>DT New (₫)</Th><Th>Đơn New</Th><Th>Chi phí trần (₫)</Th></tr></thead><tbody>{mktTeams.map((t) => <tr key={t.id}><td>{t.name}</td><td>{moneyInput('team', t.id, t.name)}</td><td>{ordersInput('team', t.id, t.name)}</td><td><Input type="number" min={0} aria-label={`Chi phí trần ${t.name}`} value={items[key('team', t.id)]?.costCeiling ?? ''} onChange={(e) => set('team', t.id, 'costCeiling', Math.max(0, Number(e.target.value) || 0))} /></td></tr>)}</tbody></table></TableWrap></div>}
       <AlertDialog open={pendingMonth !== null} onOpenChange={(o) => { if (!o) setPendingMonth(null); }}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
@@ -248,7 +283,20 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Ở lại</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
+            <AlertDialogAction variant="danger" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Hộp xác nhận hoàn tác: cùng kiểu hộp chung với hộp đổi tháng (17/11/2026). */}
+      <AlertDialog open={undoAsk && !!undo} onOpenChange={(o) => { if (!o) setUndoAsk(false); }}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hoàn tác lần lưu trước?</AlertDialogTitle>
+            <AlertDialogDescription>{undo ? `Lần lưu lúc ${new Date(undo.at).toLocaleString('vi-VN')} của ${undo.by}, ${undo.count} dòng KPI, sẽ trở về như trước khi lưu. Dòng nào đã có người khác đổi sau lần lưu đó thì giữ nguyên và không hoàn tác lại được nữa.` : ''}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Không</AlertDialogCancel>
+            <AlertDialogAction variant="danger" onClick={() => void undoLast()}>Hoàn tác</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -6,7 +6,7 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { parseRate } from '@/lib/kpi/kpi-pace';
-import { parseMoney } from './targets-panel';
+import { moneyChange, parseMoney } from './targets-panel';
 import { vi } from './ui-kit';
 
 export function KpiInlineEditor({ withRate, rateHint, initialRevenue, initialRate, onSave, onCancel }: {
@@ -30,7 +30,7 @@ export function KpiInlineEditor({ withRate, rateHint, initialRevenue, initialRat
   return (
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="flex flex-wrap items-end justify-end gap-2 text-left">
       <label htmlFor={`${id}-revenue`} className="grid gap-1 text-xs text-ink-3">Doanh thu KPI tháng (₫)
-        <Input id={`${id}-revenue`} inputMode="decimal" value={revenue} onChange={(event) => setRevenue(event.target.value)} placeholder="vd 500tr" className="h-9 w-36" />
+        <Input id={`${id}-revenue`} inputMode="decimal" value={revenue} onChange={(event) => setRevenue(moneyChange(event))} placeholder="vd 500tr" className="h-9 w-36" />
       </label>
       {withRate && (
         <label htmlFor={`${id}-rate`} className="grid gap-1 text-xs text-ink-3">Tỉ lệ chốt mục tiêu (%)

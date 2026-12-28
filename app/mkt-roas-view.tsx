@@ -17,9 +17,11 @@ import { ICON } from './icons';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { useApi } from './use-api';
 import { SheetCostLink } from './sheet-cost-link';
-import { ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
+import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegmentHintNote } from './segment-hint-note';
+import { NumDetail } from './num-detail';
+import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
 
 type Roas = Awaited<ReturnType<typeof roasReport>>;
 type Draft = { day: string; marketerId: string; amount: number; campaign?: string; note?: string };
@@ -59,6 +61,9 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
   const days = useMemo(() => { const out: { day: string; amount: number }[] = []; const m = new Map((r?.daily ?? []).map((d) => [d.day, d.amount]));
     for (let d = start; d <= end && out.length < 400; d = addDays(d, 1)) out.push({ day: d, amount: m.get(d) ?? 0 }); return out; }, [r, start, end]);
   const periodLabel = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
+  // Khung chi tiết khi rê chuột vào số trong bảng (lib/shared/num-detail.ts), dựng từ số dòng đã có.
+  const detailScope = `${periodLabel} · ${posIds.length >= POS.length ? 'mọi POS' : `${posIds.length}/${POS.length} POS`}`;
+  const dt = (cell: MktCell, x: MktNumbers & { name: string }) => mktCellDetail(cell, x, { name: x.name, scope: detailScope });
 
   const save = async (list: Draft[]) => {
     setBusy(true);
@@ -127,7 +132,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
       <PosChips posIds={posIds} onChange={setPosIds} />
       <SegmentHintNote />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {posIds.length < POS.length && <p className="notice warn m-0 text-[12.5px]">Chi phí được nhập theo marketer cho mọi POS, còn doanh thu đang lọc {posIds.length}/{POS.length} POS, nên ROAS lúc này thấp hơn thực tế. Chọn "Tất cả" POS để xem ROAS đúng.</p>}
+      {posIds.length < POS.length && <p className="notice m-0 text-[12.5px]">Đang xem {posIds.length}/{POS.length} POS: chi phí mỗi marketer mỗi ngày được chia theo tỉ lệ số điện thoại marketer đó về từng POS trong ngày (marketer chỉ chạy một POS thì chi phí về đúng POS đó). Chọn "Tất cả" POS để xem chi phí gốc.</p>}
       {!r && !error && <><SkeletonKpis count={5} /><SkeletonTable rows={5} cols={6} /></>}
       {r && (
         <>
@@ -143,7 +148,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
           <SheetCostLink owner={owner} onChanged={reload} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <ChartCard icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
+            <ChartCard id="nhap-chi-phi" icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
               <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
                 <Input id="cost-day" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} aria-label="Ngày" />
                 <select id="cost-marketer" className={SELECT} value={form.marketerId} onChange={(e) => setForm({ ...form, marketerId: e.target.value })} aria-label="Marketer">
@@ -171,7 +176,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
                 </div>
               )}
             </ChartCard>
-            <ChartCard icon={Wallet} title="Chi phí theo ngày" subtitle="Tổng chi phí đã nhập mỗi ngày trong kỳ">
+            <ChartCard id="chi-phi-theo-ngay" icon={Wallet} title="Chi phí theo ngày" subtitle="Tổng chi phí đã nhập mỗi ngày trong kỳ">
               {r.daily.length ? (
                 <div className="flex h-40 items-end gap-[3px]" role="img" aria-label="Chi phí theo ngày">
                   {days.map((d) => <span key={d.day} title={`${dmy(d.day)}: ${money(d.amount)}`} className={`min-w-[3px] flex-1 rounded-t-sm ${d.amount ? 'bg-[var(--warn)]' : 'bg-surface-2'}`} style={{ height: `${d.amount ? Math.max(3, d.amount / dailyMax * 100) : 2}%` }} />)}
@@ -181,20 +186,20 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
             </ChartCard>
           </div>
 
-          <ChartCard icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
+          <ChartCard id="roas-theo-marketer" icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
             {rows.length ? (
               <TableWrap minWidth={980} maxHeight="32rem" stickyFirst>
                 <table className="tbl">
                   <thead><tr>
-                    <th className="text-left">Marketer</th>
+                    <Th className="text-left">Marketer</Th>
                     <SortTh k="cost" label="Chi phí" sort={sort} />
-                    <SortTh k="net" label={team === 'all' ? 'DT MKT (New + CSKH + Khác)' : team === 'sale' ? 'DT New' : 'DT CSKH'} sort={sort} />
-                    {team === 'all' && <><SortTh k="newNet" label="DT New" sort={sort} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} /></>}
+                    <SortTh k="net" label={team === 'all' ? 'DT MKT (chốt + CSKH + Khác)' : team === 'sale' ? 'DT chốt' : 'DT CSKH'} sort={sort} />
+                    {team === 'all' && <><SortTh k="newNet" label="DT chốt" sort={sort} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} /></>}
                     <SortTh k="roas" label="ROAS" sort={sort} />
                     <SortTh k="phones" label="Số" sort={sort} />
                     <SortTh k="costPerLead" label="Chi phí/số" sort={sort} />
                     <SortTh k={team === 'cskh' ? 'closed' : 'newOrders'} label={team === 'cskh' ? 'Đơn CSKH' : 'Đơn New'} sort={sort} />
-                    <SortTh k="costShare" label="% chi phí / DT New" sort={sort} />
+                    <SortTh k="costShare" label="% chi phí / DT chốt" sort={sort} />
                     <SortTh k="costPerClosed" label="Chi phí/đơn New" sort={sort} />
                     <SortTh k="closeRate" label="Chốt số" sort={sort} />
                     <SortTh k="returnRate" label="Hoàn" sort={sort} />
@@ -202,15 +207,15 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
                   <tbody>{rows.map((x) => (
                     <tr key={x.marketerId}>
                       <td className="text-left font-medium text-ink">{x.name}{x.department && <span className="block text-[11px] font-normal text-ink-3">{x.department}</span>}</td>
-                      <td className="n">{x.cost ? shortMoney(x.cost) : <span className="text-ink-4">—</span>}</td>
-                      <td className="n">{shortMoney(x.net)}{team === 'all' && <small className="block text-ink-3">New {shortMoney(x.newNet)} · CSKH {shortMoney(x.cskhNet)} · Khác {shortMoney(x.otherNet)}</small>}</td>
-                      {team === 'all' && <><td className="n">{shortMoney(x.newNet)}</td><td className="n text-ink-3">{shortMoney(x.cskhNet)}</td></>}
-                      <td className={`n font-semibold ${x.roas === null ? '' : x.roas >= 3 ? 'text-good' : x.roas >= 1.5 ? 'text-warn' : 'text-bad'}`}>{roasText(x.roas)}</td>
-                      <td className="n">{vi.format(x.phones)}</td>
-                      <td className="n">{shortMoney(x.costPerLead)}</td>
+                      <td className="n">{x.cost ? <NumDetail spec={dt('cost', x)}>{shortMoney(x.cost)}</NumDetail> : <span className="text-ink-4">—</span>}</td>
+                      <td className="n"><NumDetail spec={dt('net', x)}>{shortMoney(x.net)}</NumDetail>{team === 'all' && <small className="block text-ink-3">New {shortMoney(x.newNet)} · CSKH {shortMoney(x.cskhNet)} · Khác {shortMoney(x.otherNet)}</small>}</td>
+                      {team === 'all' && <><td className="n"><NumDetail spec={dt('newNet', x)}>{shortMoney(x.newNet)}</NumDetail></td><td className="n text-ink-3"><NumDetail spec={dt('cskhNet', x)}>{shortMoney(x.cskhNet)}</NumDetail></td></>}
+                      <td className={`n font-semibold ${x.roas === null ? '' : x.roas >= 3 ? 'text-good' : x.roas >= 1.5 ? 'text-warn' : 'text-bad'}`}><NumDetail spec={dt('roas', x)}>{roasText(x.roas)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('phones', x)}>{vi.format(x.phones)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('cpl', x)}>{shortMoney(x.costPerLead)}</NumDetail></td>
                       <td className="n">{vi.format(team === 'cskh' ? x.closed : x.newOrders)}</td>
-                      <td className="n" title="Chi phí ÷ DT New">{pct(x.costShare === null ? null : x.costShare * 100)}</td>
-                      <td className="n">{shortMoney(x.costPerClosed)}</td>
+                      <td className="n"><NumDetail spec={dt('share', x)}>{pct(x.costShare === null ? null : x.costShare * 100)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('cpc', x)}>{shortMoney(x.costPerClosed)}</NumDetail></td>
                       <td className="n">{pct(x.closeRate)}</td>
                       <td className="n">{pct(x.returnRate)}</td>
                     </tr>
@@ -219,13 +224,14 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
                 </table>
               </TableWrap>
             ) : <EmptyState text="Chưa có đơn nào có marketer trong kỳ." />}
+            {!!r.unmatchedSheet?.length && <p className="mt-2 text-[12px] text-ink-3">Tên trên sheet chưa ghép với POS (không cộng vào chi phí, ROAS): {r.unmatchedSheet.map((u) => `${u.name} ${shortMoney(u.cost)}`).join(', ')}. Ghép tên với tài khoản POS để tính chi phí cho đúng người.</p>}
           </ChartCard>
 
           <ChartCard icon={Wallet} title={`Các dòng chi phí · ${r.entries.length}`} subtitle="Mới nhất trước · xóa dòng nhập sai rồi nhập lại">
             {r.entries.length ? (
               <TableWrap minWidth={640} maxHeight="24rem">
                 <table className="tbl text-[12.5px]">
-                  <thead><tr><th className="text-left">Ngày</th><th className="text-left">Marketer</th><th>Chi phí</th><th className="text-left">Chiến dịch · ghi chú</th><th /></tr></thead>
+                  <thead><tr><Th className="text-left">Ngày</Th><Th className="text-left">Marketer</Th><Th>Chi phí</Th><Th className="text-left">Chiến dịch · ghi chú</Th><th /></tr></thead>
                   <tbody>{r.entries.map((e) => (
                     <tr key={e.id}>
                       <td className="text-left num">{dmy(e.day)}</td>

@@ -83,7 +83,8 @@ void test('advisor: demo dùng bản sao local, không trả note thô; API ki�
     await loginAs(raw, 'owner');
     const { GET } = await import('../app/api/reports/advisor/route');
     const path = 'http://local/api/reports/advisor?';
-    assert.equal((await GET(new Request(path + 'start=2026-02-30&end=2026-03-01&depts=sale'))).status, 400);
+    // Route chỉ đọc bản tính đêm (tests/advisor-dem.test.ts): POS sai 400, bộ phận sai 403, chưa có bản thì 200 "missing".
+    assert.equal((await GET(new Request(path + 'posIds=khong-co&depts=sale'))).status, 400);
     assert.equal((await GET(new Request(path + 'start=2026-10-15&end=2026-10-16&depts=no'))).status, 403);
     assert.equal((await GET(new Request(path + 'start=2026-10-15&end=2026-10-16&depts=sale'))).status, 200);
   } finally { logout(); raw.close(); }

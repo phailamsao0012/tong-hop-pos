@@ -3,9 +3,11 @@
 // Bộ thành phần giao diện dùng chung v2 cho các trang báo cáo: thẻ chỉ số, thẻ biểu đồ, huy hiệu chênh lệch, sparkline,
 // vòng tròn trạng thái, phễu, bảng cohort, tooltip, đếm số, xương tải, toast, bộ chọn phân đoạn, viên đồng bộ.
 // Mọi màu lấy từ token trong globals.css (var(--…)); mọi chữ số dùng lớp .num (Be Vietnam Pro 600, tabular). Hướng dẫn: scratchpad/ui-apply/ui-kit-v2.md.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
+import { colLabel } from '@/lib/shared/column-labels';
+import { posIcon } from '@/lib/shared/pos-icons';
 import { POS } from '@/lib/shared/report-model';
 import { TEAM_LABELS, setTeam, useTeamChoice, type Team } from './team-store';
 import { motionOK, scrollToEl, scrollTop, useMotionOK } from './ui/motion';
@@ -36,12 +38,14 @@ export const timeOnly = (iso: string | null | undefined) => iso
   : '—';
 export const delta = (a: number, b: number | null | undefined) => {
   if (b === null || b === undefined) return null;
-  if (!b) return a ? Infinity : 0;
+  // Cả hai kỳ đều 0: không có gì để so, trả null để ẩn thay vì hiện "0,0%" (đánh giá giao diện 06/12/2026).
+  if (!b) return a ? Infinity : null;
   return (a - b) / b * 100;
 };
 
 // Màu POS / trạng thái giữ mã hex (an toàn cho xuất pptx / canvas); trong DOM ưu tiên posVar() / STATUS_VARS để theo chủ đề sáng-tối.
-export const POS_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#4a3aa7'];
+// Thứ tự theo POS; mã hex lấy từ lib/shared/pos-icons.ts (01/12/2026: 8 POS, trước đây viết tay 6 màu).
+export const POS_COLORS = POS.map((p) => posIcon(p.id)?.color ?? '#52514e');
 export const posColor = (posId: string) => POS_COLORS[POS.findIndex((p) => p.id === posId)] ?? '#52514e';
 export const posVar = (posId: string) => { const i = POS.findIndex((p) => p.id === posId); return i >= 0 ? `var(--pos-${i + 1})` : 'var(--ink-4)'; };
 export const posName = (posId: string) => POS.find((p) => p.id === posId)?.name ?? posId;
@@ -96,7 +100,7 @@ export function StatusChip({ tone = 'gray', children, className = '' }: { tone?:
 }
 
 export type KpiTooltip = ReactNode | TipRows;
-export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id }: {
+export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, deltaLabel = 'so kỳ trước', invert, note, onClick, active, tooltip, tip, countUp, rawValue, format, unit, progress, sparkline, chart, loading, className = '', id, valueClass = '' }: {
   icon: LucideIcon; tone?: Tone; label: string; value: string; delta?: number | null; deltaLabel?: string; invert?: boolean; note?: ReactNode; onClick?: () => void; active?: boolean;
   /** Tooltip khi rê chuột / focus: ReactNode tuỳ ý hoặc { title?, period?, current?, previous?, previousLabel?, diff?, definition? }. */
   tooltip?: KpiTooltip; /** Bí danh của tooltip (theo bản thiết kế). */ tip?: KpiTooltip;
@@ -107,6 +111,7 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   /** Đường xu hướng 56×24 cạnh chênh lệch; chỉ vẽ từ dữ liệu thật được truyền vào. */ sparkline?: number[];
   /** Biểu đồ nhỏ lấp chỗ trống giữa số và chênh lệch (anh Vũ 21/10/2026: "thêm biểu đồ vào chỗ trống"). */ chart?: ReactNode;
   loading?: boolean; className?: string; /** id DOM (để trang khác cuộn tới, xem nav-focus.ts). */ id?: string;
+  /** Lớp màu cho con số (vd 'text-bad' theo lib/shared/close-rate.ts). */ valueClass?: string;
 }) {
   const rows = tip ?? tooltip;
   const content = rows === undefined || rows === null || rows === false ? null : isTipRows(rows) ? <TipContent {...rows} title={rows.title ?? label} /> : rows;
@@ -118,14 +123,14 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   const fmt = format ?? ((n: number) => n === rawValue ? value : vi.format(Math.round(n)));
   const w = progress ? (progress.max ? Math.min(100, Math.max(0, progress.value / progress.max * 100)) : 0) : 0;
   return (
-    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick}
+    <Tag id={id} type={onClick ? 'button' : undefined} onClick={onClick} data-metric={id ?? label} data-metric-label={label}
       tabIndex={!onClick && content ? 0 : undefined}
       aria-pressed={onClick && active !== undefined ? active : undefined}
       className={`kpi @container ${active ? 'is-active' : ''} ${hook.open ? 'is-open' : ''} ${loading ? 'is-loading' : ''} ${onClick || content ? 'cursor-pointer' : 'cursor-default'} ${className}`}
       {...hook.props}>
       <span className={`tile ${TONES[tone]}`}><Icon size={16} /></span>
       <span className="lbl" title={label}>{label}</span>
-      <span className="val" style={{ fontSize: fit }} title={value}>
+      <span className={`val ${valueClass}`} style={{ fontSize: fit }} title={value}>
         {canCount ? <CountUp value={rawValue!} format={fmt} /> : value}
         {unit && <span className="ml-1 text-[.5em] font-semibold tracking-normal text-ink-3">{unit}</span>}
       </span>
@@ -184,46 +189,82 @@ function MoreLink({ label = 'Xem thêm', onClick, href }: { label?: string; onCl
   return href ? <a className={cls} href={href}>{label}{arrow}</a> : <button type="button" className={cls} onClick={onClick}>{label}{arrow}</button>;
 }
 
-export function ChartCard({ icon: Icon, title, subtitle, action, info, children, className = '', more, lift, loading, bodyClassName = '', id }: {
+/** Đóng / mở thẻ, nhớ theo từng máy (localStorage); mặc định đóng. Lỗi bộ nhớ trình duyệt thì vẫn chạy, chỉ không nhớ. */
+function useCollapsed(storageKey: string | undefined) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!storageKey) return;
+    try { if (window.localStorage.getItem(storageKey) === 'open') setOpen(true); } catch { /* không nhớ được thì thôi */ }
+  }, [storageKey]);
+  const toggle = () => setOpen((v) => {
+    try { if (storageKey) window.localStorage.setItem(storageKey, v ? 'closed' : 'open'); } catch { /* bỏ qua */ }
+    return !v;
+  });
+  return { open, toggle };
+}
+
+export function ChartCard({ icon: Icon, title, subtitle, action, info, children, className = '', more, lift, loading, bodyClassName = '', id, collapse }: {
   icon?: LucideIcon; title: string; subtitle?: string; action?: ReactNode; info?: string; children: ReactNode; className?: string;
   /** Liên kết "Xem thêm" ở góc phải đầu thẻ. */ more?: { label?: string; onClick?: () => void; href?: string };
   /** Nhấc thẻ + viền xanh khi rê chuột. */ lift?: boolean;
   /** Che thân thẻ bằng xương lấp lánh khi đang tải. */ loading?: boolean;
   bodyClassName?: string; /** id DOM (để trang khác cuộn tới, xem nav-focus.ts). */ id?: string;
+  /** Thu cả thẻ vào dòng tiêu đề, bấm mới xổ ra (anh Vũ 12/11/2026). `summary` hiện cạnh tiêu đề khi đóng. */
+  collapse?: { storageKey: string; summary?: ReactNode };
 }) {
   const tableRef = useTableCardLabels();
+  const fold = useCollapsed(collapse?.storageKey);
+  const shut = !!collapse && !fold.open;
   // Con vật chờ tải: chỉ gắn khi thẻ từng ở trạng thái tải (giữ lại sau đó để con vật làm nhịp kết khi số về).
   const [critter, setCritter] = useState(!!loading);
   if (loading && !critter) setCritter(true);
+  const heading = <>
+    <span className="truncate" title={title}>{title}</span>
+    {(info || (subtitle && subtitle.length > 90)) && !collapse && <InfoTip text={info ?? subtitle} />}
+  </>;
   return (
-    <section id={id} className={`card flex flex-col gap-3 p-5 max-sm:p-4 ${lift ? 'lift' : ''} ${loading ? 'is-loading is-thinking' : ''} ${className}`}>
-      {critter && <CritterSlot kind="card" active={!!loading} />}
+    <section id={id} className={`card flex flex-col ${shut ? 'gap-0 py-3' : 'gap-3 py-5'} px-5 max-sm:px-4 ${shut ? '' : 'max-sm:py-4'} ${lift ? 'lift' : ''} ${loading ? 'is-loading is-thinking' : ''} ${className}`}>
+      {critter && !shut && <CritterSlot kind="card" active={!!loading} />}
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-[min(100%,14rem)] flex-1 items-start gap-2">
-          {Icon && <Icon size={15} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />}
-          {/* Tiêu đề và dòng phụ (kỳ, phạm vi) chung một dòng; lời giải thích dài chỉ nằm trong dấu (i) (anh Vũ 21/10/2026). */}
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h3 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-[1.35] tracking-[-.01em] text-ink">
-              <span className="truncate" title={title}>{title}</span>
-              {(info || (subtitle && subtitle.length > 90)) && <InfoTip text={info ?? subtitle} />}
-            </h3>
-            {subtitle && subtitle.length <= 90 && <p className="line-clamp-1 min-w-0 max-w-[70ch] text-[11.5px] leading-snug text-ink-3" title={subtitle}><Segments text={subtitle} /></p>}
-          </div>
+          {collapse
+            ? <button type="button" onClick={fold.toggle} aria-expanded={fold.open} className="flex min-w-0 flex-1 items-center gap-2 text-left tap">
+                <ChevronRight size={15} className={`shrink-0 text-ink-3 transition-transform ${fold.open ? 'rotate-90' : ''}`} aria-hidden="true" />
+                {Icon && <Icon size={15} className="shrink-0 text-ink-3" aria-hidden="true" />}
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-[1.35] tracking-[-.01em] text-ink">{heading}</span>
+                  {collapse.summary && <span className="num text-[12px] font-medium text-ink-3">{collapse.summary}</span>}
+                </span>
+              </button>
+            : <>
+                {Icon && <Icon size={15} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />}
+                {/* Tiêu đề và dòng phụ (kỳ, phạm vi) chung một dòng; lời giải thích dài chỉ nằm trong dấu (i) (anh Vũ 21/10/2026). */}
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <h3 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-[1.35] tracking-[-.01em] text-ink">{heading}</h3>
+                  {subtitle && subtitle.length <= 90 && <p className="line-clamp-1 min-w-0 max-w-[70ch] text-[11.5px] leading-snug text-ink-3" title={subtitle}><Segments text={subtitle} /></p>}
+                </div>
+              </>}
         </div>
-        {(action || more) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{action}{more && <MoreLink {...more} />}</div>}
+        {!shut && (action || more) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{action}{more && <MoreLink {...more} />}</div>}
       </header>
-      <div className={`card-body min-w-0 ${bodyClassName}`}><div ref={tableRef} className="tbl-wrap">{children}</div></div>
+      {!shut && <div className={`card-body min-w-0 ${bodyClassName}`}><div ref={tableRef} className="tbl-wrap">{children}</div></div>}
     </section>
   );
 }
 
+/** Tên trang đang hiện ở thanh trên (khung mới G2): PageHeader trùng tên thì chỉ giữ h1 cho trình đọc màn hình, không vẽ lần thứ ba. */
+export const PageTitleCtx = createContext<readonly string[]>([]);
+
 export function PageHeader({ eyebrow, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
+  const shown = useContext(PageTitleCtx).includes(title);
+  if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;
   // Gọn một dòng (anh Vũ 21/10/2026: khối tiêu đề + chữ giải thích "chiếm quá nhiều diện tích"): kỳ đứng cạnh tiêu đề, lời giải thích chỉ hiện khi rê/chạm vào tiêu đề.
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-        <h1 className="display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl" title={subtitle}>{title}{badge}</h1>
-        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3">{eyebrow}</p>}
+        <h1 className={shown ? 'sr-only' : 'display flex flex-wrap items-center gap-2 text-lg font-semibold leading-tight tracking-[-.02em] text-ink sm:text-xl'} title={subtitle}>{title}{!shown && badge}</h1>
+        {shown && badge}
+        {eyebrow && <p className="text-[11.5px] font-semibold tabular-nums text-ink-3" title={shown ? subtitle : undefined}>{eyebrow}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -281,7 +322,9 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
   /** Số thô để đếm lên ở tâm (giá trị cuối vẫn in bằng centerValue). */ centerRaw?: number;
   className?: string;
 }) {
-  const total = slices.reduce((a, s) => a + s.value, 0) || 1;
+  const sum = slices.reduce((a, s) => a + s.value, 0), total = sum || 1;
+  // Không có đơn nào: tỷ trọng hiện "–" thay vì "0,0%" (đánh giá giao diện 06/12/2026).
+  const empty = sum === 0;
   const hotW = thickness + 6;
   const r = (size - hotW) / 2, c = 2 * Math.PI * r;
   // Số ở tâm co theo lỗ tròn để không tràn lên vòng (vòng nhỏ ở màn TV + số 5–6 chữ số, lỗi 25/09/2026).
@@ -329,7 +372,7 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
             <i className="size-2 shrink-0 rounded-[2px]" style={{ background: s.color }} />
             <span className="min-w-0 flex-1 truncate">{s.label}</span>
             <span className="num whitespace-nowrap text-ink">{format(s.value)}</span>
-            <span className="num w-11 text-right text-[11px] text-ink-3">{pct(s.value / total * 100)}</span>
+            <span className="num w-11 text-right text-[11px] text-ink-3">{empty ? '–' : pct(s.value / total * 100)}</span>
           </li>
         ))}
       </ul>
@@ -390,11 +433,11 @@ export function heat(v: number | null): CSSProperties {
 }
 
 /** Khối "Cách tính" gập lại, thay cho đoạn giải thích dài ở cuối trang. */
-export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '' }: { items: Record<string, string> | string[]; title?: string; className?: string }) {
+export function Definitions({ items, title = 'Cách tính và nguồn số liệu', className = '', id }: { items: Record<string, string> | string[]; title?: string; className?: string; /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string }) {
   const list = Array.isArray(items) ? items : Object.values(items);
   if (!list.length) return null;
   return (
-    <details className={`defs ${className}`}>
+    <details id={id} className={`defs ${className}`}>
       <summary><Info size={14} className="shrink-0 text-ink-3" aria-hidden="true" />{title}<ChevronDown size={14} className="chev" aria-hidden="true" /></summary>
       <ul className="list-disc space-y-1 px-4 py-3 pl-8 leading-relaxed">{list.map((v, i) => <li key={i}>{v}</li>)}</ul>
     </details>
@@ -429,15 +472,108 @@ export function useSort<K extends string>(initial: K, initialDesc = true) {
 }
 export type SortState = { key: string; desc?: boolean; toggle: (k: never) => void; mark: (k: never) => string };
 /** Tiêu đề cột sắp xếp được: cả ô bấm được, nút bên trong nhận bàn phím; mũi tên hiện mờ khi rê chuột, rõ khi đang sắp xếp (không đổi bề rộng). */
-export function SortTh({ k, label, sort, align = 'right', className = '', title = 'Bấm để sắp xếp' }: { k: string; label: ReactNode; sort: SortState; align?: 'left' | 'right'; className?: string; title?: string }) {
+/** Đọc chữ và title có sẵn trong span; không lấy nội dung của nút giải thích làm tên cột. */
+function headerText(node: ReactNode): string {
+  return Children.toArray(node).map((part) => typeof part === 'string' || typeof part === 'number' ? String(part) : isValidElement<{ children?: ReactNode }>(part) && typeof part.type === 'string' ? headerText(part.props.children) : '').join('').trim();
+}
+function headerHints(node: ReactNode): string[] {
+  return Children.toArray(node).flatMap((part) => isValidElement<{ title?: string; text?: ReactNode; children?: ReactNode }>(part) ? [part.props.title ?? '', typeof part.props.text === 'string' ? part.props.text : '', ...headerHints(part.props.children)].filter(Boolean) : []);
+}
+function shortHeader(node: ReactNode, short: string): ReactNode {
+  if (typeof node === 'string') return short;
+  if (isValidElement<{ children?: ReactNode }>(node) && typeof node.type === 'string') {
+    const decorations = Children.toArray(node.props.children).filter((child) => isValidElement(child) && typeof child.type !== 'string');
+    return cloneElement(node, undefined, short, ...decorations);
+  }
+  return node;
+}
+function columnHeader(label: ReactNode, full?: string, hint?: string, title?: string) {
+  const text = headerText(label);
+  const entry = colLabel(full ?? text);
+  // Quy tắc của plan: hai âm tiết trở xuống giữ nguyên, dù từ điển có chữ tắt.
+  const abbreviate = entry.full.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length >= 3 && entry.short !== entry.full;
+  const name = full ?? entry.full;
+  const details = [...new Set([hint ?? entry.hint, ...headerHints(label), title ?? ''].filter(Boolean))];
+  return {
+    name, label: !full && abbreviate ? shortHeader(label, entry.short) : label, title: [name, ...details].filter(Boolean).join('\n'),
+    /** Cho tiêu đề tự co giãn: chữ đầy đủ và chữ tắt (chỉ khi nhãn là chữ thuần). */ fit: typeof label === 'string' ? { full: full ?? label, short: abbreviate ? entry.short : label } : null,
+  };
+}
+
+/** Đo bề rộng chữ bằng canvas (cùng font với ô tiêu đề). */
+let measureCtx: CanvasRenderingContext2D | null = null;
+function textWidth(text: string, el: Element) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return 0;
+  const cs = getComputedStyle(el);
+  measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return measureCtx.measureText(text).width;
+}
+/**
+ * Tiêu đề cột số tự co giãn (anh Vũ 12/11/2026): bề rộng cột do số trong ô quyết định; tiêu đề hiện tên tắt (luôn đọc được),
+ * và chỉ hiện tên đầy đủ khi số trong cột đã đủ rộng để chứa nó (không vì tiêu đề mà cột rộng thêm). Lần vẽ đầu dùng tên tắt.
+ */
+function cellsWidth(th: HTMLTableCellElement) {
+  const table = th.closest('table');
+  if (!table) return 0;
+  const col = th.cellIndex;
+  let max = 0;
+  const range = document.createRange();
+  for (const row of Array.from(table.tBodies[0]?.rows ?? []).slice(0, 60)) {
+    const td = row.cells[col];
+    if (!td || td.colSpan > 1) continue;
+    range.selectNodeContents(td);
+    max = Math.max(max, range.getBoundingClientRect().width);
+  }
+  return max;
+}
+function useFitLabel(fit: { full: string; short: string } | null, extra = 0) {
+  const ref = useRef<HTMLTableCellElement>(null);
+  const [useFull, setUseFull] = useState(false);
+  useLayoutEffect(() => {
+    const th = ref.current;
+    if (!th || !fit || fit.full === fit.short || typeof ResizeObserver === 'undefined') return;
+    let raf = 0;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        // Chỗ có sẵn = bề rộng số rộng nhất trong cột (không tính chính tiêu đề, nên không tự nuôi chữ dài).
+        const room = cellsWidth(th) - extra;
+        const next = textWidth(fit.full, th) <= room;
+        setUseFull((v) => (v === next ? v : next));
+      });
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(th);
+    check();
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [fit?.full, fit?.short, extra]);
+  return { ref, text: fit ? (useFull ? fit.full : fit.short) : null };
+}
+
+export function SortTh({ k, label, full, hint, sort, align = 'right', className = '', title }: { k: string; label: ReactNode; full?: string; hint?: string; sort: SortState; align?: 'left' | 'right'; className?: string; title?: string }) {
   const on = sort.key === k;
   const asc = on && sort.desc === false;
   const Icon = !on ? ArrowUpDown : asc ? ArrowUp : ArrowDown;
+  const header = columnHeader(label, full, hint, title === 'Bấm để sắp xếp' ? undefined : title);
+  const tooltip = [header.title, 'Bấm để sắp xếp'].filter(Boolean).join('\n');
+  // Cột số (căn phải) tự co giãn: chữ tiêu đề không làm cột rộng thêm.
+  const fitOn = align === 'right' && !!header.fit;
+  const fit = useFitLabel(fitOn ? header.fit : null, 16);
   return (
-    <th className={`sort select-none whitespace-nowrap ${align === 'right' ? 'r text-right' : 'text-left'} ${className}`} aria-sort={on ? (asc ? 'ascending' : 'descending') : undefined} onClick={() => sort.toggle(k as never)}>
-      <button type="button" title={title}>{label}<span className="ar" aria-hidden="true"><Icon size={12} /></span></button>
+    <th ref={fit.ref} data-full={header.name || undefined} title={tooltip} className={`sort select-none whitespace-nowrap ${fitOn ? 'fit' : ''} ${align === 'right' ? 'r text-right' : 'text-left'} ${className}`} aria-sort={on ? (asc ? 'ascending' : 'descending') : undefined} onClick={() => sort.toggle(k as never)}>
+      <button type="button" title={tooltip} aria-label={header.name || undefined}>{fit.text !== null ? <span className="th-label">{fit.text}</span> : header.label}<span className="ar" aria-hidden="true"><Icon size={12} /></span></button>
     </th>
   );
+}
+
+/** Tiêu đề thường: cùng từ điển, giữ nguyên thuộc tính và nội dung tương tác có sẵn. */
+export function Th({ children, full, hint, title, ...props }: React.ComponentProps<'th'> & { full?: string; hint?: string }) {
+  const header = columnHeader(children, full, hint, title);
+  // Cột số (class n) tự co giãn như SortTh.
+  const fitOn = /(^|\s)n(\s|$)/.test(String(props.className ?? '')) && !!header.fit;
+  const fit = useFitLabel(fitOn ? header.fit : null);
+  return <th {...props} ref={fit.ref} className={`${props.className ?? ''} ${fitOn ? 'fit' : ''}`} data-full={header.name || undefined} aria-label={header.name || undefined} title={header.title || undefined}>{fit.text !== null ? <span className="th-label">{fit.text}</span> : header.label}</th>;
 }
 
 /** Gắn tên cột vào ô hiện có để CSS hiển thị dạng thẻ, giữ nguyên nút và dữ liệu. */
@@ -456,7 +592,7 @@ function useTableCardLabels() {
             while (headers[rowIndex][column] !== undefined) column++;
             const copy = cell.cloneNode(true) as HTMLElement;
             copy.querySelectorAll('.ar, [aria-hidden="true"]').forEach((node) => node.remove());
-            const label = copy.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+            const label = cell.dataset.full ?? copy.textContent?.replace(/\s+/g, ' ').trim() ?? '';
             const rowSpan = cell.rowSpan || (table.tHead!.rows.length - rowIndex);
             for (let r = rowIndex; r < rowIndex + rowSpan; r++) {
               headers[r] ??= [];
@@ -486,7 +622,7 @@ function useTableCardLabels() {
     };
     update();
     const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : null;
-    observer?.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['colspan', 'rowspan'] });
+    observer?.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['colspan', 'rowspan', 'data-full'] });
     return () => observer?.disconnect();
   }, []);
   return ref;
@@ -549,7 +685,7 @@ export function Skeleton({ className = '', style }: { className?: string; style?
   return <span className={`skel ${className}`} style={style} aria-hidden="true" />;
 }
 const SLOW_MS = 8000;
-const THINKING = ['Đang tổng hợp số liệu…', 'Đang đối chiếu 6 POS…', 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
+const THINKING = ['Đang tổng hợp số liệu…', `Đang đối chiếu ${POS.length} POS…`, 'Đang tính doanh thu và tỷ lệ chốt…', 'Sắp xong…'];
 /** Dòng chữ đổi dần (tổng hợp → đối chiếu → tính → sắp xong) khi đang tải; hiệu ứng chính là viền đa sắc của các ô (.ai-border). */
 export function ThinkingLine({ className = '', lines = THINKING }: { className?: string; lines?: string[] }) {
   const [i, setI] = useState(0);

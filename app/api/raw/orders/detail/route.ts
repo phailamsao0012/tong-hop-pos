@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
   const who = (v: string | number | null) => v ? nameMap.get(String(v)) ?? `NV ${String(v).slice(0, 8)}` : null;
   const parse = (v: string | number | null) => { try { return v ? JSON.parse(String(v)) : null; } catch { return null; } };
-  const raw = parse(o.raw_json) as Record<string, unknown> | null;
+  const raw = parse(o.raw_json_full) as Record<string, unknown> | null;
   const history = (parse(o.status_history_json) as { old_status: number | null; status: number | null; editor_id: string | null; updated_at: string | null }[] | null) ?? [];
   const shopId = (shops.results as { id: string; shop_id: string | null }[]).find((s) => s.id === o.pos_id)?.shop_id ?? null;
   const pick = (k: string) => (raw?.[k] as string | number | null | undefined) ?? null;

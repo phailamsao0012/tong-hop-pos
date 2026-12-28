@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Công cụ chung cho hiệu ứng logo (màn mở đầu, linh vật, tia chớp): đọc path SVG của web, đo độ dài nét để "vẽ dần",
+// Công cụ chung cho hiệu ứng logo (màn mở đầu, linh vật): đọc path SVG của web, đo độ dài nét để "vẽ dần",
 // các hàm easing và keyframe giống CSS để chuyển động khớp với trang đăng nhập web (app/logo-intro.tsx, app/logo-intro.css).
 
 /// Đọc chuỗi path SVG thành Path. Hỗ trợ M, L, H, V, C, Q, T, Z (viết thường là toạ độ tương đối).

@@ -8,7 +8,7 @@ const m = (month: string, orders: number, net: number, base = 0, closedOfBase = 
 
 void test('huy hiệu: mốc cao nhất, kỷ lục nhanh nhất, quán quân, top 3, bền bỉ, bùng nổ (số ảo)', () => {
   const people: BadgePerson[] = [
-    // A vào 01/2026, 3 tháng đạt 1.000 đơn và 1 tỷ; tỷ lệ chốt ≥42% liền 3 tháng.
+    // A vào 01/2026, 3 tháng đạt 1.000 đơn và 1 tỷ; tỷ lệ chốt ≥40% liền 3 tháng.
     { id: 'A', dept: 'sale', joined: '2026-01-05', months: [m('2026-01', 300, 3e8, 100, 50), m('2026-02', 400, 4e8, 100, 45), m('2026-03', 400, 4e8, 100, 42), m('2026-04', 10, 1e7, 100, 10)] },
     // B vào 06/2025, đạt 1.000 đơn sau lâu hơn.
     { id: 'B', dept: 'sale', joined: '2025-06-01', months: [m('2025-06', 200, 1e8), m('2025-09', 500, 2e8), m('2026-02', 500, 5e8), m('2026-03', 10, 1e6)] },

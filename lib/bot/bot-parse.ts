@@ -1,5 +1,5 @@
 // Phân tích tham số lệnh bot (không phụ thuộc runtime Cloudflare để test được bằng Node).
-import { POS } from '@/lib/shared/report-model';
+import { POS, posTenSo } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { normalizeName } from '@/lib/pancake/shop-map';
 import type { Team } from '@/lib/teams/team';
@@ -73,10 +73,11 @@ export function parseTeam(tokens: string[]): { team: Team | null; rest: string[]
 
 export function parsePos(tokens: string[]): { posIds: string[]; rest: string[] } {
   const posIds: string[] = [], rest: string[] = [];
-  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', apex: 'mgt-apex', mgt: 'mgt-apex', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra' };
+  // "mgt", "apex", "mgtapex" đều là MGT - APEX (02/12/2026: bỏ POS MGT riêng, "mgt" trở lại nghĩa trước 01/12).
+  const aliases: Record<string, string> = { svg: 'sieu-vo-gao', gao: 'sieu-vo-gao', gentadox: 'sieu-vo-gao', mycos: 'oxytetra', mycossuis: 'oxytetra', teamga: 'bio-nano', doxy: 'bio-nano', doxytylo: 'bio-nano', apex: 'mgt-apex', mgtapex: 'mgt-apex', mgt: 'mgt-apex', thuysan: 'thuy-san', ts: 'thuy-san', bio: 'bio-nano', bionano: 'bio-nano', megaroot: 'megaroot', root: 'megaroot', oxy: 'oxytetra', oxytetra: 'oxytetra', hohap: 'ho-hap-combo-2', hohap2: 'ho-hap-combo-2', hh2: 'ho-hap-combo-2' };
   for (const t of tokens) {
     const k = norm(t);
-    const hit = (Object.hasOwn(aliases, k) ? aliases[k] : undefined) ?? POS.find((p) => norm(p.name) === k || (k.length >= 4 && norm(p.name).includes(k)))?.id;
+    const hit = (Object.hasOwn(aliases, k) ? aliases[k] : undefined) ?? POS.find((p) => posTenSo(p).some((n) => norm(n) === k || (k.length >= 4 && norm(n).includes(k))))?.id;
     if (hit) posIds.push(hit); else rest.push(t);
   }
   return { posIds: [...new Set(posIds)], rest };

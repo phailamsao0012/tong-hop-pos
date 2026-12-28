@@ -11,7 +11,11 @@ import type { HrTeamGroup } from '@/lib/teams/hr-teams';
 // ?list=1: chỉ danh sách team của cả Sale và CSKH (mã, tên, chi nhánh, bộ phận, số người) cho ô chọn team trên thanh lọc; tài khoản bị giới hạn
 // một bộ phận chỉ nhận team của bộ phận đó (scopeApi đã ghi ?team=).
 export async function GET(request: Request) {
-  if (!(await getSessionUser())) return unauthorized();
+  const user = await getSessionUser();
+  if (!user) return unauthorized();
+  // Mentor / Leader đã gán team: chỉ nhận đúng các team mình cầm (trang KPI chỉ xem team mình, anh Vũ 07/12/2026).
+  const scope = user.teamScope ? new Set(user.teamScope.ids) : null;
+  const mineOnly = <T extends { id: string }>(list: T[]) => scope ? list.filter((t) => scope.has(t.id)) : list;
   const params = new URL(request.url).searchParams;
   const asked = params.get('team');
   const day = todayVn();
@@ -36,10 +40,10 @@ export async function GET(request: Request) {
       const mkt = await mktTeams(env.DB);
       teams.push(...mkt.teams.map((t) => listTeam(t.id, t.name, t.office ?? null, 'mkt', t.mentor ?? null, t.memberNames ? t.memberNames.map((name) => ({ id: '', name })) : t.memberIds.map((id) => ({ id, name: nameOf.get(id) ?? id })))));
     }
-    return Response.json({ teams }, { headers: { 'Cache-Control': 'private, max-age=60' } });
+    return Response.json({ teams: mineOnly(teams) }, { headers: { 'Cache-Control': 'private, max-age=60' } });
   }
   const team = asked === 'cskh' ? 'cskh' : 'sale';
-  return Response.json({ team, teams: group(team), linked: rows.results.length > 0 || saved.length > 0 }, { headers: { 'Cache-Control': 'private, max-age=60' } });
+  return Response.json({ team, teams: mineOnly(group(team)), linked: rows.results.length > 0 || saved.length > 0 }, { headers: { 'Cache-Control': 'private, max-age=60' } });
 }
 
 type ListTeam = { id: string; name: string; office: string | null; dept: 'sale' | 'cskh' | 'mkt'; people: number; mentor: string | null; members: string[]; memberRefs: { id: string; name: string }[]; group: string | null };

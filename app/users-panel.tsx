@@ -8,16 +8,18 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALL_VIEWS, ROLE_LABELS, VIEW_LABELS, isOwner, type Role } from '@/lib/auth/access';
 import { LEVEL_DEPTS, LEVEL_LABELS, levelsFromViews, teamForLevels, viewsForLevels, type AccessLevel, type DeptKey, type DeptLevels } from '@/lib/auth/access-levels';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_CHON } from '@/lib/shared/report-model';
 import { TEAM_LABELS, type Team } from '@/lib/teams/team';
 import { ownerField, teamsOwnedBy, teamsWithPerson, type PosPerson, type TeamChoice } from '@/lib/teams/account-from-pos';
 import type { SessionUser } from '@/lib/auth/auth';
 import type { TeamZaloState } from '@/lib/zalo/team-link';
-import { StatusChip, TableWrap, dt, scrollToEl, toast } from './ui-kit';
+import { Th, StatusChip, TableWrap, dt, scrollToEl, toast } from './ui-kit';
 import { ZaloButton, ZaloLinkGuide } from './zalo-link-guide';
+import { PendingUsers } from './pending-users';
+import { ChatReports } from './chat-reports';
 
-type User = { employeeId: string | null; id: string; email: string; name: string; role: Role; primary?: boolean; disabled: boolean; createdAt: string; lastLoginAt: string | null; title: string; managerId: string | null; views: string[]; posIds: string[]; team: Team };
-type Draft = { posUserId: string; manageTeams: string[]; employeeId: string; email: string; name: string; password: string; role: Role; title: string; managerId: string; views: string[]; posIds: string[]; team: Team };
+type User = { employeeId: string | null; id: string; email: string; name: string; role: Role; primary?: boolean; disabled: boolean; createdAt: string; lastLoginAt: string | null; title: string; managerId: string | null; views: string[]; posIds: string[]; team: Team; demo?: boolean };
+type Draft = { demo: boolean; posUserId: string; manageTeams: string[]; employeeId: string; email: string; name: string; password: string; role: Role; title: string; managerId: string; views: string[]; posIds: string[]; team: Team };
 type SurfaceComponent = React.ComponentType<{ title: string; description?: string; children: React.ReactNode; action?: React.ReactNode }>;
 
 const VIEW_GROUPS: [string, string[]][] = [
@@ -38,7 +40,7 @@ const PRESETS: Record<Role, string[]> = {
 const listedViews = new Set(VIEW_GROUPS.flatMap(([, ids]) => ids));
 VIEW_GROUPS.push(['Trang khác', ALL_VIEWS.filter((id) => !listedViews.has(id))]);
 const ROLE_TONE: Record<Role, 'green' | 'blue' | 'purple' | 'gray'> = { owner: 'green', director: 'purple', lead: 'blue', mentor: 'blue', staff: 'gray' };
-const emptyDraft = (): Draft => ({ posUserId: '', manageTeams: [], employeeId: '', email: '', name: '', password: '', role: 'staff', title: '', managerId: '', views: PRESETS.staff, posIds: [], team: 'all' });
+const emptyDraft = (): Draft => ({ demo: false, posUserId: '', manageTeams: [], employeeId: '', email: '', name: '', password: '', role: 'staff', title: '', managerId: '', views: PRESETS.staff, posIds: [], team: 'all' });
 const CHECK = 'size-3.5 shrink-0 cursor-pointer rounded-[4px] border-line-2 accent-primary';
 const FIELD_LABEL = 'mb-1 block text-xs font-semibold text-ink-2';
 
@@ -89,7 +91,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
     } catch (e) { toast(e instanceof Error ? e.message : 'Không gửi được yêu cầu.', { kind: 'error' }); return false; }
     finally { setBusy(false); }
   };
-  const startEdit = (u: User) => { setLevels(levelsFromViews(u.views, u.team)); setEditing(u.id); setDraft({ posUserId: '', manageTeams: teamsOwnedBy(posData?.teams ?? [], u.id), employeeId: u.employeeId ?? '', email: u.email, name: u.name, password: '', role: u.role, title: u.title, managerId: u.managerId ?? '', views: u.views, posIds: u.posIds, team: u.team }); scrollToEl(document.getElementById('user-form'), { block: 'start' }); };
+  const startEdit = (u: User) => { setLevels(levelsFromViews(u.views, u.team)); setEditing(u.id); setDraft({ demo: !!u.demo, posUserId: '', manageTeams: teamsOwnedBy(posData?.teams ?? [], u.id), employeeId: u.employeeId ?? '', email: u.email, name: u.name, password: '', role: u.role, title: u.title, managerId: u.managerId ?? '', views: u.views, posIds: u.posIds, team: u.team }); scrollToEl(document.getElementById('user-form'), { block: 'start' }); };
   const cancelEdit = () => { setLevels(levelsFromViews(PRESETS.staff, 'all')); setEditing(null); setDraft(emptyDraft()); };
   const save = async () => {
     const before = editing ? users.find((u) => u.id === editing)?.role : undefined;
@@ -97,7 +99,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
     if (before === 'owner' && draft.role !== 'owner' && !window.confirm(`Bỏ quyền chủ hệ thống của ${draft.name || draft.email}? Người này sẽ bị đăng xuất.`)) return;
     const payload = { employeeId: draft.employeeId, name: draft.name, role: draft.role, title: draft.title, managerId: draft.managerId, views: draft.views, posIds: draft.posIds, team: draft.team, ...(posData ? { manageTeams: ownerField(draft.role) ? draft.manageTeams : [] } : {}) };
     const ok = editing
-      ? await call('PUT', { id: editing, ...payload, ...(draft.password ? { password: draft.password } : {}) }, '', `Đã lưu tài khoản ${draft.name || draft.email}.`)
+      ? await call('PUT', { id: editing, ...payload, ...(draft.role !== 'owner' && !!users.find((u) => u.id === editing)?.demo !== draft.demo ? { demo: draft.demo } : {}), ...(draft.password ? { password: draft.password } : {}) }, '', `Đã lưu tài khoản ${draft.name || draft.email}.`)
       : await call('POST', { ...payload, email: draft.email, password: draft.password }, '', `Đã tạo tài khoản ${draft.email}.`);
     if (ok) cancelEdit();
   };
@@ -196,6 +198,12 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                 </Select>
               </div>
             </div>
+            {editing && !editingOwner && draft.role !== 'owner' && (
+              <label className="flex items-start gap-2 text-[13px] text-ink-2">
+                <input type="checkbox" className={`${CHECK} mt-0.5`} checked={draft.demo} onChange={(e) => setDraft({ ...draft, demo: e.target.checked })} />
+                <span><b className="font-semibold text-ink">Tài khoản dùng thử</b> (cho người duyệt Apple): mọi trang chỉ hiện số ảo, không bao giờ thấy dữ liệu thật.</span>
+              </label>
+            )}
             {!editingOwner && posData && ownerField(draft.role) && (
               <fieldset>
                 <legend className="mb-1.5 text-xs font-semibold text-ink-2">Team người này quản lý <span className="font-normal text-ink-3">({draft.role === 'mentor' ? 'vào ô Mentor' : 'vào ô Leader'} ở trang Chia team)</span></legend>
@@ -255,7 +263,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <fieldset>
                     <legend className="mb-1 text-xs font-semibold text-ink-2">POS được xem <span className="font-normal text-ink-3">(không chọn = tất cả)</span></legend>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1">{POS.map((p) => <label key={p.id} className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] transition-colors duration-[var(--dur)] hover:bg-surface-2"><input type="checkbox" className={CHECK} checked={draft.posIds.includes(p.id)} onChange={() => setDraft({ ...draft, posIds: toggle(draft.posIds, p.id) })} />{p.name}</label>)}</div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">{POS_CHON.map((p) => <label key={p.id} className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] transition-colors duration-[var(--dur)] hover:bg-surface-2"><input type="checkbox" className={CHECK} checked={draft.posIds.includes(p.id)} onChange={() => setDraft({ ...draft, posIds: toggle(draft.posIds, p.id) })} />{p.name}</label>)}</div>
                   </fieldset>
                   <div>
                     <span className={FIELD_LABEL}>Nhóm được xem</span>
@@ -275,16 +283,18 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
           </form>
         )}
       </div>
+      {owner && !currentUser.actingAs && <PendingUsers employees={employees} presetViews={(role) => PRESETS[role]} busy={busy} onDone={load} />}
+      {owner && !currentUser.actingAs && <ChatReports />}
       {owner && users.length > 0 && (
         <TableWrap className="mt-5" minWidth={960}>
           <table className="tbl">
-            <thead><tr><th>Tên</th><th>Email</th><th>Vai trò · chức vụ</th><th>Quản lý</th><th className="n">Trang</th><th>POS</th><th>Nhóm</th><th>Đăng nhập gần nhất</th><th className="n">Thao tác</th></tr></thead>
+            <thead><tr><Th>Tên</Th><Th>Email</Th><Th>Vai trò · chức vụ</Th><Th>Quản lý</Th><Th className="n">Trang</Th><Th>POS</Th><Th>Nhóm</Th><Th>Đăng nhập gần nhất</Th><Th className="n">Thao tác</Th></tr></thead>
             <tbody>
               {users.map((u) => {
                 const me = u.id === currentUser.userId;
                 return (
                   <tr key={u.id} className={editing === u.id ? '[&>td]:bg-tint-2 [&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]' : ''}>
-                    <td className="font-medium">{u.name}{u.disabled && <StatusChip tone="red" className="ml-2">đã khóa</StatusChip>}{me && <span className="ml-2 text-xs text-ink-3">(bạn)</span>}{!u.disabled && <span className="ml-2 inline-block align-middle"><ZaloButton linked={zalo.find((z) => z.userId === u.id)} code={zaloCode[u.id]} disabled={busy} label="tài khoản" hint="Lấy mã nối Zalo cho tài khoản này" onClick={() => void linkZalo(u)} onGuide={() => setGuide({ userId: u.id, code: zaloCode[u.id] })} /></span>}</td>
+                    <td className="font-medium">{u.name}{u.disabled && <StatusChip tone="red" className="ml-2">đã khóa</StatusChip>}{u.demo && <StatusChip tone="blue" className="ml-2">dùng thử · số ảo</StatusChip>}{me && <span className="ml-2 text-xs text-ink-3">(bạn)</span>}{!u.disabled && <span className="ml-2 inline-block align-middle"><ZaloButton linked={zalo.find((z) => z.userId === u.id)} code={zaloCode[u.id]} disabled={busy} label="tài khoản" hint="Lấy mã nối Zalo cho tài khoản này" onClick={() => void linkZalo(u)} onGuide={() => setGuide({ userId: u.id, code: zaloCode[u.id] })} /></span>}</td>
                     <td className="mut text-xs">{u.email}</td>
                     <td className="text-xs"><StatusChip tone={ROLE_TONE[u.role]}>{ROLE_LABELS[u.role]}</StatusChip>{u.primary && <span className="ml-1 text-[10.5px] text-ink-3" title="Chủ hệ thống gốc: người duy nhất cấp / bỏ quyền chủ hệ thống">(gốc)</span>}{u.title ? <span className="ml-1.5 text-ink-2">{u.title}</span> : ''}</td>
                     <td className="mut text-xs">{nameOf(u.managerId) || '—'}</td>

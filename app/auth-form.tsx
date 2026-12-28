@@ -15,7 +15,7 @@ import { MegatechMascot } from './megatech-mascot';
 type Step = { step: 'form'; notice?: string } | { step: 'qr' }
   | { step: 'approve'; requestId: string; pollToken: string; number: number; fallback: 'totp' | 'otp' | null; challengeId?: string } | { step: 'otp'; challengeId: string; to: string; minutes: number } | { step: 'totp'; challengeId: string }
   | { step: 'reset-email' } | { step: 'reset-code'; challengeId: string; to: string; minutes: number };
-type Reply = { error?: string; step?: string; challengeId?: string; to?: string; minutes?: number; options?: unknown; requestId?: string; pollToken?: string; number?: number; fallback?: 'totp' | 'otp' | null; next?: string };
+type Reply = { error?: string; step?: string; challengeId?: string; to?: string; minutes?: number; options?: unknown; requestId?: string; pollToken?: string; number?: number; fallback?: 'totp' | 'otp' | null; next?: string; redirect?: string };
 type Walk = 'idle' | 'walking' | 'entered';
 
 // Sau khi đăng nhập quay về trang được gửi tới (?next=, chỉ đường dẫn nội bộ), vd. /api/hr/handoff khi đi từ web nhân sự.
@@ -24,7 +24,8 @@ const afterLogin = () => safeNext(nextParam());
 type Qr = { id: string; pollToken: string; url: string; img: string; until: number };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export type DemoLogin = { password: string; accounts: { email: string; name: string; title: string; note: string }[] };
+/** password null: bản xem thử trên PC, mật khẩu được cấp riêng, không in ra; bấm vai trò chỉ điền email. */
+export type DemoLogin = { password: string | null; xemThu?: boolean; accounts: { email: string; name: string; title: string; note: string }[] };
 /** Bản demo (số liệu ảo, xem lib/demo/mode.ts). */
 export const DEMO_URL = 'https://demo.tonghopposmegatech.io.vn/login';
 
@@ -45,7 +46,8 @@ const Walker = () => (
 );
 
 /** intro: chạy màn mở đầu logo MEGATECH trước khi hiện thẻ đăng nhập (app/logo-intro.tsx; bật ở trang đăng nhập cả demo và web thật từ 09/10). */
-export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup'; demo?: DemoLogin; google?: boolean; intro?: boolean }) {
+/** notice: thông báo ở trang đăng nhập (THP_LOGIN_NOTICE, anh Vũ 10/11/2026: báo web cũ bảo trì, mời đặt mật khẩu ở web mới). */
+export function AuthForm({ mode, demo, google, intro, notice }: { mode: 'login' | 'setup'; demo?: DemoLogin; google?: boolean; intro?: boolean; notice?: string }) {
   const [introStage, setIntroStage] = useState<'play' | 'reveal' | 'done'>(intro ? 'play' : 'done');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -111,6 +113,8 @@ export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup
   // Kết quả bước một (mật khẩu hoặc Google): vào luôn, hoặc chuyển sang bước duyệt / nhập mã.
   const handle = async (j: Reply, to: string) => {
     if (j.step === 'done') { await welcome(to); return; }
+    // Google mở từ app (12/12/2026): chuyển về app bằng megatech://login?code=… (hoặc ?error=…).
+    if (j.step === 'app' && j.redirect) { window.location.href = j.redirect; return; }
     setWalk('idle'); setStatus(null); setBusy(false); setCode('');
     if (j.step === 'approve') setStep({ step: 'approve', requestId: j.requestId!, pollToken: j.pollToken!, number: j.number!, fallback: j.fallback ?? null, challengeId: j.challengeId });
     else if (j.step === 'otp') setStep({ step: 'otp', challengeId: j.challengeId!, to: j.to ?? '', minutes: j.minutes ?? 10 });
@@ -129,14 +133,15 @@ export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup
     const j = await walkIn(post('/api/auth/login', { email, password, remember }));
     await handle(j, afterLogin());
   }); };
-  const demoLogin = (account: string) => { setEmail(account); setPassword(demo!.password); void run(async () => {
-    const j = await walkIn(post('/api/auth/login', { email: account, password: demo!.password, remember: true }));
+  const demoLogin = (account: string) => { setEmail(account); const pw = demo!.password; if (pw === null) { setPassword(''); return; } setPassword(pw); void run(async () => {
+    const j = await walkIn(post('/api/auth/login', { email: account, password: pw, remember: true }));
     if (j.step === 'done') { await welcome(afterLogin()); return; }
     throw new Error('Không vào được tài khoản demo.');
   }); };
   const submitCode = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
     if (step.step !== 'otp' && step.step !== 'totp') return;
-    await walkIn(post('/api/auth/verify', { challengeId: step.challengeId, code, kind: step.step }));
+    const j = await walkIn(post('/api/auth/verify', { challengeId: step.challengeId, code, kind: step.step }));
+    if (j.step === 'app' && j.redirect) { window.location.href = j.redirect; return; }
     await welcome(googleNext.current ?? afterLogin());
   }); };
   const requestReset = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
@@ -279,7 +284,9 @@ export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup
         </div>
         {demo && step.step === 'form' && (
           <div className="demo-login">
-            <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>
+            {demo.password === null
+              ? <p className="text-[13px] leading-snug"><b className="text-white">{demo.xemThu ? 'Bản xem thử:' : 'Bản demo:'}</b> người và số liệu đều là ảo, công thức tính giống hệt web thật, không chạm số thật. Bấm một vai trò để điền email, rồi gõ mật khẩu được cấp.</p>
+              : <p className="text-[13px] leading-snug"><b className="text-white">Bản demo:</b> người và số liệu đều là ảo, công thức tính giống hệt web thật. Bấm một vai trò để vào ngay, hoặc gõ email bên dưới với mật khẩu <b className="text-white">{demo.password}</b>.</p>}
             <div className="mt-2 grid gap-1.5">
               {demo.accounts.map((a) => (
                 <button key={a.email} type="button" disabled={busy} onClick={() => demoLogin(a.email)} className="demo-account">
@@ -288,6 +295,11 @@ export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        {notice && mode === 'login' && step.step === 'form' && (
+          <div className="demo-login" role="note">
+            <p className="text-[13px] leading-snug whitespace-pre-line">{notice}</p>
           </div>
         )}
         {step.step === 'form' && step.notice && <p role="status" className="den-msg ok"><CheckCircle2 size={15} className="mt-0.5 shrink-0" /><span>{step.notice}</span></p>}
@@ -370,7 +382,10 @@ export function AuthForm({ mode, demo, google, intro }: { mode: 'login' | 'setup
         )}
       </form>
       {mode === 'login' && !demo && <p className="den-below"><a href={DEMO_URL}>Xem bản demo (người và số liệu ảo)</a> · <a href="/privacy">Chính sách bảo mật</a></p>}
-      {demo && <p className="den-below">Bản demo · dữ liệu tách hẳn web thật</p>}
+      {/* Bản xem thử: nút Thoát là form (không đặt trong <p>, trình duyệt không cho form nằm trong p). */}
+      {demo && (demo.xemThu
+        ? <div className="den-below">Bản xem thử · số liệu ảo, tách hẳn web thật · <form action="/thoat-xem-thu" method="get" className="inline"><button type="submit" className="den-link">Thoát</button></form></div>
+        : <p className="den-below">Bản demo · dữ liệu tách hẳn web thật</p>)}
     </main>
   );
 }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { STAFF, dayData, findOrder, hrSnapshot, listCustomers, listOrders, toSourceOrder } from '../lib/demo/world';
 import { fakePancake } from '../lib/demo/fake-pancake';
 import { computePosTeams } from '../lib/teams/hr-copy';
+import { POS } from '../lib/shared/report-model';
+import { matchShops } from '../lib/pancake/shop-map';
 
 const now = Date.parse('2026-10-04T11:00:00Z');
 const sec = (iso: string) => String(Date.parse(iso) / 1000);
@@ -48,8 +50,11 @@ test('customers carry CSKH notes and a holder', () => {
 });
 
 test('fake Pancake answers the shop list and users', () => {
-  const [, shops] = fakePancake('GET', new URL('https://pos.pages.fm/api/v1/shops')) as [number, { shops: unknown[] }];
-  assert.equal(shops.shops.length, 6);
+  const [, shops] = fakePancake('GET', new URL('https://pos.pages.fm/api/v1/shops')) as [number, { shops: { id: number; name: string }[] }];
+  assert.equal(shops.shops.length, POS.length);
+  // Danh sách cửa hàng ảo ghép đủ mọi POS theo tên.
+  const matched = matchShops(shops.shops.map((s) => ({ id: String(s.id), name: s.name })));
+  assert.equal(matched.size, POS.length);
   const [status] = fakePancake('GET', new URL('https://pos.pages.fm/api/v1/shops/999/orders'));
   assert.equal(status, 404);
 });
@@ -63,4 +68,25 @@ test('HR snapshot puts every seller in a team with a Leader and a head', () => {
     if (r.level !== 'Leader') assert.ok(r.leader_name, r.employee_name);
   }
   assert.ok(rows.some((r) => r.status === 'da_nghi'));
+});
+
+void test('demo có đủ 7 POS: POS mới HÔ HẤP - COMBO 2 cũng có đơn và ghi chú ảo', () => {
+  assert.equal(POS.length, 7);
+  for (const p of POS) {
+    const d = dayData(p.id, '2026-10-03');
+    assert.ok(d.orders.length > 0, `${p.id}: không có đơn ảo`);
+    assert.ok(d.orders.every((o) => o.posId === p.id));
+  }
+  assert.ok(dayData('ho-hap-combo-2', '2026-10-03').notes.length > 0);
+});
+
+void test('demo: ghi chú của POS mới nằm khung riêng 7h00–7h59 (không đè giờ ghi chú POS gốc từ 8h)', () => {
+  const day = '2026-10-03', start = Date.parse(`${day}T00:00:00+07:00`);
+  const early = (posId: string) => dayData(posId, day).notes.map((n) => (n.at - start) / 60000).filter((m) => m >= 420 && m < 480);
+  // Ngoài khung 7h chỉ còn 8 ghi chú kịch bản (8h05–19h00, có ở mọi POS), không tính vào khung riêng.
+  const scenario = new Set([485, 492, 520, 530, 550, 550.5, 870, 1140]);
+  const rest = dayData('ho-hap-combo-2', day).notes.map((n) => (n.at - start) / 60000).filter((m) => !scenario.has(m));
+  assert.ok(early('ho-hap-combo-2').length > 0);
+  assert.equal(early('ho-hap-combo-2').length, rest.length, 'mọi ghi chú thường của POS mới trong khung 7h');
+  assert.ok(early('ho-hap-combo-2').every((m) => m % 2 === 0), 'lưới 2 phút');
 });

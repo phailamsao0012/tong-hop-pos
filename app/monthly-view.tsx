@@ -2,6 +2,7 @@
 
 // Báo cáo cuối tháng: tổng kết một tháng (so với tháng trước) từ báo cáo tổng quan theo tuần.
 // Mọi khoản trong thác nước tính theo ngày TẠO đơn (trạng thái lúc đồng bộ) nên cộng dồn khớp nhau.
+import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { usePosIds } from './pos-store';
 import { ICON } from './icons';
 import { METRIC_DEFS, RETURN_BASES, cancelRateOf, closeRateOf, rateTextClass, returnRateOf } from '@/lib/reports/metrics';
@@ -16,13 +17,13 @@ import { Input } from '@/components/ui/input';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { GoalCell, PosChips, type OverviewReport } from './overview-view';
-import {
+import { Th,
   ChartCard, DeltaPill, ErrorBox, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SortTh, STATUS_VARS, StatusChip, TableWrap, Toolbar,
   delta, dmy, dt, money, pct, posColor, posName, posVar, short, shortMoney, toast, useMotionOK, useSort, vi, type TipRows,
 } from './ui-kit';
 
-// Nhãn trục X ngắn gọn cho biểu đồ cột ("Oxytetra - Megatech" → "Oxytetra"), tên đầy đủ vẫn hiện ở tooltip.
-const shortPosName = (n: string) => { const h = n.split(' - ')[0].trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
+// Nhãn trục X ngắn gọn cho biểu đồ cột ("MGT - MYCOS SUIS" → "MYCOS SUIS"), tên đầy đủ vẫn hiện ở tooltip.
+const shortPosName = (n: string) => { const h = n.replace(/^MGT\s*-\s*/, '').trim(); return h.length > 13 ? `${h.slice(0, 12)}…` : h; };
 import { fetchTargets, type TargetItem } from './targets-panel';
 import { useTeam } from './team-store';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
@@ -143,7 +144,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
     const goal = posIds.reduce((a, id) => a + (targets[`pos:${id}`]?.revenue ?? 0), 0);
     const deck: Deck = {
       title: `Báo cáo tháng ${month.slice(5)}/${month.slice(0, 4)}`, subtitle: `Tổng kết hiệu quả kinh doanh · ${dmy(start)} – ${dmy(end)} · so với tháng trước`,
-      meta: [{ label: 'POS', value: posIds.length === POS.length ? 'Tất cả 6 POS' : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
+      meta: [{ label: 'POS', value: posIds.length === POS.length ? `Tất cả ${POS.length} POS` : posIds.map(posName).join(', ') }, { label: 'Đồng bộ lúc', value: dt(report.syncedAt, true) }, { label: 'Doanh thu giao thành công', value: vnMoney(cur.groups.delivered.net) }, { label: 'Đơn chốt', value: vnNum(cur.closedOrders) }],
       slides: [
         { title: 'Chỉ số chính', subtitle: 'So với tháng trước', blocks: [
           { type: 'kpis', columns: 5, items: [
@@ -329,7 +330,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
           <ChartCard icon={PackageCheck} title="Theo POS" subtitle="So với tháng trước">
             <TableWrap minWidth={1040} stickyFirst>
               <table className="tbl">
-                <thead><tr><th>POS</th><th className="n">Đơn tạo</th><th className="n">Đơn chốt</th><th className="n">Doanh thu đơn chốt</th><th className="n">Giao TC</th><th className="n">Doanh thu giao TC</th><th>Tỷ trọng</th><th className="n">Hoàn</th><th className="n">Hủy</th><th>Mục tiêu tháng</th><th className="n">So với tháng trước</th></tr></thead>
+                <thead><tr><Th>POS</Th><Th className="n">Đơn tạo</Th><Th className="n">Đơn chốt</Th><Th className="n">Doanh thu đơn chốt</Th><Th className="n">Giao TC</Th><Th className="n">Doanh thu giao TC</Th><Th>Tỷ trọng</Th><Th className="n">Hoàn</Th><Th className="n">Hủy</Th><Th>Mục tiêu tháng</Th><Th className="n">So với tháng trước</Th></tr></thead>
                 <tbody>
                   {byPos.map(({ id, row, prev: p }, i) => (
                     <tr key={id}>
@@ -359,10 +360,10 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
               <table className="tbl">
                 <thead>
                   <tr>
-                    <SortTh k="name" label="Nhân viên" sort={sort} align="left" /><th>Bộ phận</th>
+                    <SortTh k="name" label="Nhân viên" sort={sort} align="left" />{hasMixedDept(empRows) && <Th>Bộ phận</Th>}
                     {team !== 'cskh' && <><SortTh k="assignedOrders" label="Đơn chia" sort={sort} /><SortTh k="closedOrders" label="Đơn chốt" sort={sort} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={sort} /></>}
                     <SortTh k="closedNet" label="Doanh thu đơn chốt" sort={sort} /><SortTh k="averageOrder" label="GTTB (AOV)" sort={sort} /><SortTh k="deliveredOrders" label="Giao TC" sort={sort} /><SortTh k="deliveredNet" label="Doanh thu giao TC" sort={sort} /><SortTh k="returned" label="Hoàn / Hủy" sort={sort} />
-                    <th>Mục tiêu tháng</th><th className="n">So với tháng trước</th>
+                    <Th>Mục tiêu tháng</Th><Th className="n">So với tháng trước</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -371,7 +372,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
                     const t = targets[`employee:${r.sellerId}`];
                     return (
                       <tr key={r.sellerId || 'none'}>
-                        <td className="font-medium"><span className="num mr-2 inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>{r.name}</td><td className="mut text-xs">{r.department ?? '—'}</td>
+                        <td className="font-medium"><span className="num mr-2 inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>{r.name}</td>{hasMixedDept(empRows) && <td className="mut text-xs">{r.department ?? '—'}</td>}
                         {team !== 'cskh' && <><td className="n">{vi.format(r.assignedOrders)}</td><td className="n">{vi.format(r.closedOrders)}</td><td className={`n ${rateTextClass(closeRateOf(r, ms.rateBase))}`}>{pct(closeRateOf(r, ms.rateBase), 2)}</td></>}
                         <td className="n">{money(r.closedNet)}</td><td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td><td className="n">{vi.format(r.groups.delivered.orders)}</td><td className="n">{money(r.groups.delivered.net)}</td>
                         <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>

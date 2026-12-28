@@ -211,11 +211,13 @@ export function reportTargets(
   ];
 }
 
-/** leaders: người nhận kind 'leader'; bosses: người nhận kind 'boss' (chỉ ai có tài khoản vai trò Giám đốc mới nhận từng team). */
+/** leaders: người nhận kind 'leader'; bosses: người nhận kind 'boss' (mặc định chỉ ai có tài khoản vai trò Giám đốc mới nhận từng team).
+ *  pick (Ai nhận báo cáo nào, 04/12/2026): chọn sếp nào nhận bản từng team; director = sếp đó có vai trò Giám đốc. */
 export async function loadReportTargets(
   db: D1Database,
   leaders: Contact[],
   bosses: Contact[] = [],
+  pick: (boss: Contact, director: boolean) => boolean = (_b, director) => director,
 ) {
   const saved = await db
     .prepare('SELECT value FROM app_settings WHERE key=?')
@@ -237,6 +239,6 @@ export async function loadReportTargets(
   return reportTargets(
     leaders,
     parseWebTeams(saved?.value),
-    bosses.filter((b) => b.user_id && directorIds.has(b.user_id)),
+    bosses.filter((b) => pick(b, !!b.user_id && directorIds.has(b.user_id))),
   );
 }

@@ -10,10 +10,13 @@ import { Button } from '@/components/ui/button';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import type { Customer360 } from '@/lib/reports/customer360';
+type Khach360Response = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string } & Customer360);
+/** "Số tính tới hết đêm qua, lúc hh:mm dd/mm" (giờ VN). */
+const khach360Note = (builtAt: string) => { const vn = new Date(Date.parse(builtAt) + 7 * 3600000).toISOString(); return `Số tính tới hết đêm qua, lúc ${vn.slice(11, 16)} ${vn.slice(8, 10)}/${vn.slice(5, 7)}`; };
 import { ICON } from './icons';
 import { PosChips } from './overview-view';
 import { useApi } from './use-api';
-import { ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, ThinkingLine, dt, pct, shortMoney, useSort, vi } from './ui-kit';
+import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, ThinkingLine, dt, pct, shortMoney, useSort, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 
 const STAGE_COLORS: Record<string, string> = { new: 'var(--ai-3)', repeat: 'var(--primary)', loyal: 'var(--good)', risk: 'var(--warn)', sleep: 'var(--bad)', never: 'var(--ink-4)' };
@@ -22,7 +25,9 @@ export function Customer360View() {
   const [posIds, setPosIds] = usePosIds();
   const [customer, setCustomer] = useState<{ phone: string; posIds: string[]; ref?: string } | null>(null);
   const url = useMemo(() => `/api/reports/customer360?${new URLSearchParams({ posIds: posIds.join(',') })}`, [posIds]);
-  const { data: r, error, reload } = useApi<Customer360>(url);
+  // Bản tính đêm (07/12/2026): trang chỉ đọc bản lưu; chưa có bản hoặc chọn nhiều POS chưa đủ thì báo, không tính sống.
+  const { data: res, error, reload } = useApi<Khach360Response>(url);
+  const r = res?.status === 'ok' ? res : null;
   type K = 'net' | 'orders' | 'since' | 'overdue';
   const sort = useSort<K>('net');
   const due = useMemo(() => sort.apply(r?.due ?? [], (x, k) => x[k]), [r, sort]);
@@ -42,7 +47,7 @@ export function Customer360View() {
   return (
     <div className="space-y-5">
       <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : "closed"} customer={customer} onClose={() => setCustomer(null)} />
-      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle="Khách gộp theo số điện thoại trên cả 6 POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi"
+      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại trên cả ${POS.length} POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi`}
         actions={<><AiPackButton disabled={!r} pack={() => r && ({
           page: 'Khách hàng 360', period: 'toàn bộ lịch sử',
           facts: [['Khách (không trùng)', r.total.unique], ['Đếm riêng từng POS', r.total.perPosRows], ['Đã mua thành công', buyers], ['Mua ở nhiều POS', r.total.multiPos], ['Khoảng cách mua lại trung vị (ngày)', r.medianGap === null ? null : Math.round(r.medianGap)], ['Khách tới hạn gọi lại', r.due.length]],
@@ -55,7 +60,10 @@ export function Customer360View() {
         })} /><Button variant="outline" onClick={() => void exportDue()} disabled={!r?.due.length}><FileDown size={14} />Xuất danh sách gọi lại</Button></>} />
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Vòng đời khách" subtitle="Đang tải…"><ThinkingLine lines={['Đang gộp khách trên 6 POS…', 'Đang tính khoảng cách mua lại…']} /><SkeletonTable rows={4} cols={4} /></ChartCard></>}
+      {res?.status === 'scope' && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-3">Khách hàng 360 chỉ có khi xem tất cả POS hoặc một POS.</p>}
+      {res?.status === 'missing' && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-3">Chưa có số, tính đêm nay.</p>}
+      {r && <p className="text-[12px] text-ink-3">{khach360Note(r.builtAt)} · không đổi theo đồng bộ trong ngày.</p>}
+      {!res && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Vòng đời khách" subtitle="Đang tải…"><ThinkingLine lines={[`Đang gộp khách trên ${POS.length} POS…`, 'Đang tính khoảng cách mua lại…']} /><SkeletonTable rows={4} cols={4} /></ChartCard></>}
       {r && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -104,13 +112,13 @@ export function Customer360View() {
                 <TableWrap minWidth={860} maxHeight="30rem" stickyFirst>
                   <table className="tbl">
                     <thead><tr>
-                      <th className="text-left">Khách</th>
-                      <th className="text-left">POS</th>
+                      <Th className="text-left">Khách</Th>
+                      <Th className="text-left">POS</Th>
                       <SortTh k="orders" label="Số lần mua" sort={sort} />
                       <SortTh k="net" label="Đã mua" sort={sort} />
                       <SortTh k="since" label="Lần gần nhất" sort={sort} />
                       <SortTh k="overdue" label="Hạn gọi" sort={sort} />
-                      <th className="text-left">Người bán</th>
+                      <Th className="text-left">Người bán</Th>
                     </tr></thead>
                     <tbody>{due.map((c) => (
                       <tr key={(c as { phoneRef?: string }).phoneRef ?? c.phone}>

@@ -1,5 +1,5 @@
 // Bậc thang mua lại (yêu cầu 29/09/2026): T0 = đơn ĐẦU TIÊN khách đã nhận hàng (Đã nhận / Đã thu tiền), T1 = lần mua (đã nhận) thứ 2,
-// T2 = lần thứ 3… trên cả 6 POS, ai bán cũng tính. Nhóm của khách = nhóm của đơn T0, chỉ 2 nhóm:
+// T2 = lần thứ 3… trên các POS đang chọn, ai bán cũng tính. Nhóm của khách = nhóm của đơn T0, chỉ 2 nhóm:
 //   Kháng sinh (BIO NANO SHIELD, GENTADOX, OXY + BỔ HUYẾT, thẻ "BIO NANO") · Combo (BIO NANO CLEAN, GODKILL, SK + GK, mua lẻ hay combo);
 //   đơn có cả hai → Kháng sinh; đơn chỉ có sản phẩm khác → không tính.
 // - CSKH: khách đang được phân công cho một nhân viên (Data cầm, hồ sơ khách Pancake).
@@ -11,6 +11,7 @@ import { POS } from '@/lib/shared/report-model';
 import { groupsOf, itemNames } from '@/lib/reports/product-groups';
 import { STATUS_GROUPS } from '@/lib/reports/stats';
 import { teamSubquery } from '@/lib/teams/team';
+import { PRODUCT_SEGMENTS, SEGMENT_RULE_TEXT, isSegment, segmentKeyExpr, segmentsFor, type SegmentKey } from '@/lib/pancake/order-segments';
 
 export const LADDER_GROUPS = ['Kháng sinh', 'Combo'] as const;
 export type LadderGroup = typeof LADDER_GROUPS[number];
@@ -44,9 +45,9 @@ const byRowid = <T>(sql: (ph: string) => string, rids: number[]) => {
   return batched<T>(st);
 };
 
-/** Mọi đơn đã nhận hàng của các SĐT (cả 6 POS), xếp theo thời điểm tạo. */
-async function deliveredHistory(phones: string[]) {
-  const all = POS.map((x) => x.id);
+/** Mọi đơn đã nhận hàng của các SĐT trên các POS đang chọn (quy tắc POS mục D, anh Vũ 12/11/2026; trước 12/11 là cả 6 POS), xếp theo thời điểm tạo. */
+async function deliveredHistory(phones: string[], posIds: string[]) {
+  const all = posIds.length ? posIds : POS.map((x) => x.id);
   const st: D1PreparedStatement[] = [];
   for (let i = 0; i < phones.length; i += 90) {
     const c = phones.slice(i, i + 90);
@@ -106,7 +107,7 @@ const addTo = (l: Line, hist: H[], g: LadderGroup, groups: Map<number, Set<Ladde
 };
 
 export const LADDER_DEFINITIONS = {
-  t: 'T0 = đơn đầu tiên khách đã nhận hàng (Đã nhận / Đã thu tiền); T1 = lần mua đã nhận thứ 2, T2 = lần thứ 3… tới lần mua nhiều nhất của khách, trên cả 6 POS, ai bán cũng tính. % = số khách tới bậc đó ÷ số khách T0; "so bậc trước" = ÷ số khách ở bậc liền trước.',
+  t: 'T0 = đơn đầu tiên khách đã nhận hàng (Đã nhận / Đã thu tiền); T1 = lần mua đã nhận thứ 2, T2 = lần thứ 3… tới lần mua nhiều nhất của khách, trên các POS đang chọn, ai bán cũng tính. % = số khách tới bậc đó ÷ số khách T0; "so bậc trước" = ÷ số khách ở bậc liền trước.',
   groups: 'Nhóm của khách = nhóm của đơn T0: Kháng sinh = BIO NANO SHIELD, GENTADOX, OXY + BỔ HUYẾT, thẻ "BIO NANO"; Combo = BIO NANO CLEAN, GODKILL, SK + GK (mua lẻ hay combo đều tính). Đơn có cả hai → Kháng sinh; đơn chỉ có sản phẩm khác → không tính.',
   cross: 'Up sang nhóm kia = khách T0 Kháng sinh sau đó có mua Combo (hoặc ngược lại) ở một lần mua tiếp.',
   gap: 'Khoảng cách giữa các lần mua (tính theo ngày tạo đơn): trong ô ghi TRUNG VỊ — một nửa số khách quay lại nhanh hơn số này (không bị vài khách rất lâu mới mua kéo lệch như trung bình); rê chuột xem trung bình và khoảng của 25% nhanh nhất / 25% chậm nhất.',
@@ -114,17 +115,18 @@ export const LADDER_DEFINITIONS = {
 };
 
 /** Một khách trong bảng bậc thang: nhóm của đơn T0 và các đơn đã nhận (để mở danh sách khách ở từng bậc). */
-export type LadderMember = { phone: string; group: LadderGroup; orders: H[] };
+export type LadderMember = { phone: string; /** Nhóm (Sale: Kháng sinh / Combo) hoặc tên thẻ sản phẩm (CSKH). */ group: string; orders: H[] };
 const member = (h: H[], group: LadderGroup): LadderMember => ({ phone: h[0].p, group, orders: h });
 
 /** Danh sách khách của một ô: step 0 = mọi khách T0; step k ≥ 1, mode "stopped" = đã tới T(k−1) nhưng chưa mua T(k); "reached" = đã tới T(k). */
-export async function ladderMembers(members: LadderMember[], opts: { group: LadderGroup | null; step: number; mode: 'stopped' | 'reached' }) {
+export async function ladderMembers(members: LadderMember[], opts: { group: string | null; step: number; mode: 'stopped' | 'reached'; posIds: string[] }) {
   const k = opts.step;
   const matched = members.filter((m) => (!opts.group || m.group === opts.group)
     && (k <= 0 ? true : opts.mode === 'reached' ? m.orders.length > k : m.orders.length === k));
   // Mua gần đây trước; tối đa MAX_LIST khách mỗi lần để D1 không quá tải (lọc một Sale / kỳ ngắn hơn nếu cần đủ).
   const picked = [...matched].sort((a, b) => b.orders[b.orders.length - 1].t.localeCompare(a.orders[a.orders.length - 1].t)).slice(0, MAX_LIST);
-  const all = POS.map((x) => x.id);
+  // Tên khách và người đang cầm khách chỉ lấy ở các POS đang chọn (quy tắc POS là lớp tính đầu tiên, anh Vũ 12/11/2026).
+  const all = opts.posIds;
   const phones = picked.map((m) => m.phone);
   const [nets, names, assigned, users] = await Promise.all([
     byRowid<{ rid: number; net: number }>((q) => `SELECT rowid AS rid, ${NET} AS net FROM raw_pos_orders WHERE rowid IN (${q})`, picked.flatMap((m) => m.orders.map((o) => o.rid))),
@@ -154,37 +156,73 @@ export async function ladderMembers(members: LadderMember[], opts: { group: Ladd
 }
 const MAX_LIST = 5000;
 /** Trả bảng bậc thang cho giao diện: bỏ danh sách khách thô; có ?step= thì trả danh sách khách của ô đó. */
-export async function ladderResponse<T extends { members: LadderMember[] }>(res: T, p: URLSearchParams) {
+export async function ladderResponse<T extends { members: LadderMember[] }>(res: T, p: URLSearchParams, posIds: string[]) {
   const { members, ...rest } = res;
   if (!p.has('step')) return rest;
+  // Nhóm của ô: một nhóm có trong danh sách khách (Sale: Kháng sinh / Combo; CSKH: tên thẻ sản phẩm), lạ thì coi như cả bảng.
   const g = p.get('listGroup');
-  const group = (LADDER_GROUPS as readonly string[]).includes(g ?? '') ? g as LadderGroup : null;
+  const group = g && members.some((m) => m.group === g) ? g : null;
   const step = Math.max(0, Math.min(MAX_STEPS, Number(p.get('step')) || 0));
   const mode = p.get('mode') === 'reached' ? 'reached' : 'stopped';
-  return { group, step, mode, ...await ladderMembers(members, { group, step, mode }) };
+  return { group, step, mode, ...await ladderMembers(members, { group, step, mode, posIds }) };
 }
 const chunks = (list: string[]) => { const out: string[][] = []; for (let i = 0; i < list.length; i += 80) out.push(list.slice(i, i + 80)); return out; };
 
-/** CSKH: bậc thang mua lại của khách đang được phân công cho một nhân viên. */
+/** CSKH: bậc thang mua lại của khách đang được phân công cho một nhân viên, theo POS đang chọn.
+ *  Anh Vũ 12/12/2026 thay luật 27/11 ("Tính vào, theo đơn đầu ở POS này"):
+ *  - T0 = đơn đã nhận đầu tiên của khách TẠI các POS đang chọn; khách từng mua ở POS khác trước vẫn tính (trước 12/12 bị loại);
+ *  - T0, T1… chỉ là đơn ở các POS đang chọn;
+ *  - khách từng mua ở POS khác trước chỉ ghi để biết (fromOther, theo POS của đơn đã nhận đầu tiên trên mọi POS), không loại;
+ *  - khách chưa có đơn đã nhận ở POS đang chọn: noDelivered (dòng xám cuối bảng); tổng bảng + noDelivered = data;
+ *  - nhóm của khách = thẻ sản phẩm của đơn T0 theo bộ thẻ mới của POS (lib/pancake/order-segments.ts, có cả "Khác"), không còn "không tính".
+ *  Đọc lịch sử mọi POS như trước (chỉ để biết nguồn), không đọc thêm. */
+export const CSKH_LADDER_DEFINITIONS = {
+  t: 'T0 = đơn đầu tiên khách đã nhận hàng (Đã nhận / Đã thu tiền); T1 = lần mua đã nhận thứ 2, T2 = lần thứ 3… tới lần mua nhiều nhất của khách, chỉ tính đơn ở các POS đang chọn, ai bán cũng tính. % = số khách tới bậc đó ÷ số khách T0; "so bậc trước" = ÷ số khách ở bậc liền trước.',
+  groups: 'Nhóm của khách = thẻ sản phẩm của đơn T0, theo bộ thẻ của POS (như thẻ ở Tổng quan). ' + SEGMENT_RULE_TEXT.replace('Mỗi đơn đúng một nhóm', 'Mỗi khách đúng một nhóm'),
+  // Anh Vũ 12/12/2026 thay luật 27/11: khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này.
+  origin: 'T0 là đơn đã nhận đầu tiên của khách TẠI các POS đang chọn. Khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này; số khách đó ghi theo POS nguồn ở dòng chú thích, chỉ để biết. Khách chưa có đơn đã nhận ở POS đang chọn ghi ở dòng xám cuối bảng; tổng bảng + dòng đó = data đang cầm.',
+  cross: 'Up sang thẻ khác = khách sau đơn T0 có mua một đơn thuộc thẻ khác thẻ của T0.',
+  gap: LADDER_DEFINITIONS.gap,
+  own: LADDER_DEFINITIONS.own,
+};
 export function cskhLadder(opts: { staffId: string; posIds: string[] }) {
-  return remember(`cskh|${opts.staffId}|${opts.posIds.join(',')}`, 15 * 60000, async () => {
+  return remember(`cskh2|${opts.staffId}|${opts.posIds.join(',')}`, 15 * 60000, async () => {
     const custs = (await env.DB.prepare(`SELECT DISTINCT TRIM(phone) AS phone FROM pos_customers WHERE pos_id IN (${opts.posIds.map(() => '?').join(',')}) AND assigned_user_id=? AND phone IS NOT NULL AND TRIM(phone)<>''`)
       .bind(...opts.posIds, opts.staffId).all<{ phone: string }>()).results.map((r) => r.phone);
-    const hist = await deliveredHistory(custs);
-    const t0s = [...hist.values()].map((h) => h[0]);
+    // Lịch sử trên MỌI POS chỉ để biết khách từng mua ở POS khác trước (ghi chú); bậc thang chỉ giữ đơn ở POS đang chọn, T0 = đơn đầu ở đây.
+    const everywhere = await deliveredHistory(custs, POS.map((x) => x.id));
+    const chosen = new Set(opts.posIds);
+    const hist = new Map<string, H[]>();
+    const fromOther = new Map<string, number>();
+    for (const [phone, h] of everywhere) {
+      const here = h.filter((o) => chosen.has(o.pos));
+      if (!here.length) continue;
+      hist.set(phone, here);
+      if (!chosen.has(h[0].pos)) fromOther.set(h[0].pos, (fromOther.get(h[0].pos) ?? 0) + 1);
+    }
+    const all = [...hist.values()].flat();
     const later = [...hist.values()].flatMap((h) => h.slice(1));
-    const groups = await groupsFor([...t0s, ...later]);
-    const extra = new Map((await byRowid<{ rid: number; care: string | null; net: number }>((q) => `SELECT rowid AS rid, NULLIF(care_id,'') AS care, ${NET} AS net FROM raw_pos_orders WHERE rowid IN (${q})`, later.map((o) => o.rid))).map((r) => [r.rid, r]));
+    const [segRows, extraRows] = await Promise.all([
+      byRowid<{ rid: number; seg: string }>((q) => `SELECT o.rowid AS rid, ${segmentKeyExpr('o')} AS seg FROM raw_pos_orders o WHERE o.rowid IN (${q})`, all.map((o) => o.rid)),
+      byRowid<{ rid: number; care: string | null; net: number }>((q) => `SELECT rowid AS rid, NULLIF(care_id,'') AS care, ${NET} AS net FROM raw_pos_orders WHERE rowid IN (${q})`, later.map((o) => o.rid)),
+    ]);
+    const seg = new Map(segRows.map((r) => [r.rid, (isSegment(r.seg) ? r.seg : 'khac') as SegmentKey]));
+    const extra = new Map(extraRows.map((r) => [r.rid, r]));
+    const keys = segmentsFor(opts.posIds);
     const steps = stepsOf([...hist.values()]);
-    const lines = new Map<LadderGroup, Line>(LADDER_GROUPS.map((g) => [g, blank(steps)]));
+    const lines = new Map<SegmentKey, Line>(keys.map((k) => [k, blank(steps)]));
     const members: LadderMember[] = [];
-    let other = 0;
     for (const h of hist.values()) {
-      const g = primary(groups.get(h[0].rid));
-      if (!g) { other++; continue; }
-      const l = lines.get(g)!;
-      addTo(l, h, g, groups);
-      members.push(member(h, g));
+      const k = seg.get(h[0].rid) ?? 'khac';
+      let l = lines.get(k);
+      if (!l) { l = blank(steps); lines.set(k, l); }
+      l.t0++;
+      for (let i = 1; i <= l.ladder.length; i++) if (h.length > i) l.ladder[i - 1]++;
+      if (h.slice(1).some((o) => (seg.get(o.rid) ?? 'khac') !== k)) l.cross++;
+      l.laterOrders += h.length - 1;
+      if (h.length > 1) l.days.push((toMs(h[1].t) - toMs(h[0].t)) / DAY);
+      for (let i = 1; i <= l.ladder.length && i < h.length; i++) l.gaps[i - 1].push((toMs(h[i].t) - toMs(h[i - 1].t)) / DAY);
+      members.push({ phone: h[0].p, group: PRODUCT_SEGMENTS[k], orders: h });
       let own = 0;
       for (const o of h.slice(1)) { const x = extra.get(o.rid); l.laterNet += Number(x?.net ?? 0); if ((x?.care ?? o.s) === opts.staffId) own++; }
       if (own) { l.ownCustomers++; l.ownOrders += own; }
@@ -194,9 +232,11 @@ export function cskhLadder(opts: { staffId: string; posIds: string[] }) {
       total.t0 += l.t0; total.cross += l.cross; total.ownCustomers += l.ownCustomers; total.ownOrders += l.ownOrders; total.laterOrders += l.laterOrders; total.laterNet += l.laterNet; total.days.push(...l.days);
       l.ladder.forEach((n, i) => { total.ladder[i] += n; total.gaps[i].push(...l.gaps[i]); });
     }
+    const posName = (id: string) => POS.find((x) => x.id === id)?.name ?? id;
     return {
-      staffId: opts.staffId, data: custs.length, noDelivered: custs.length - hist.size, other, approx: (groups as { approx?: number }).approx ?? 0,
-      groups: LADDER_GROUPS.map((g) => ({ label: g, ...packLine(lines.get(g)!) })), total: packLine(total), steps, definitions: LADDER_DEFINITIONS, members,
+      staffId: opts.staffId, data: custs.length, noDelivered: custs.length - hist.size, other: 0, approx: 0,
+      fromOther: [...fromOther].sort((a, b) => b[1] - a[1]).map(([posId, customers]) => ({ posId, name: posName(posId), customers })),
+      groups: [...lines].map(([k, l]) => ({ key: k, label: PRODUCT_SEGMENTS[k], ...packLine(l) })), total: packLine(total), steps, definitions: CSKH_LADDER_DEFINITIONS, members,
     };
   });
 }
@@ -211,9 +251,9 @@ export function saleLadder(opts: { posIds: string[]; staffId?: string | null; gr
     const anchors = (await env.DB.prepare(`SELECT DISTINCT o.phone AS p FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_status_phone_tags
       WHERE o.pos_id IN (${ph}) AND o.status_code IN (${DELIVERED}) AND o.created_at>=? AND o.phone IS NOT NULL AND o.phone<>''
         AND o.seller_id IN ${teamSubquery('sale')}${opts.staffId ? ' AND o.seller_id=?' : ''}`).bind(...opts.posIds, startUtc, ...(opts.staffId ? [opts.staffId] : [])).all<{ p: string }>()).results.map((r) => r.p);
-    const hist = await deliveredHistory(anchors);
+    const hist = await deliveredHistory(anchors, opts.posIds);
     const saleIds = new Set((await env.DB.prepare(teamSubquery('sale')!.slice(1, -1)).all<{ user_id: string }>()).results.map((r) => r.user_id));
-    // Khách mới Sale đưa về: T0 (đơn đã nhận đầu tiên, cả 6 POS) trong 6 tháng, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
+    // Khách mới Sale đưa về: T0 (đơn đã nhận đầu tiên trên các POS đang chọn) trong 6 tháng, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
     const cohort = [...hist.values()].filter((h) => h[0].t >= startUtc && opts.posIds.includes(h[0].pos) && (opts.staffId ? h[0].s === opts.staffId : saleIds.size ? saleIds.has(h[0].s ?? '') : true));
     // Chỉ cần nhóm của đơn T0 (lọc theo nhóm); không đọc thêm đơn mua tiếp.
     const groups = opts.group ? await groupsFor(cohort.map((h) => h[0])) : new Map<number, Set<LadderGroup>>();
@@ -231,7 +271,7 @@ export function saleLadder(opts: { posIds: string[]; staffId?: string | null; gr
       months: months.map((mo) => ({ month: mo, followDays: Math.max(0, Math.round((now - Date.parse(`${mo}-01T00:00:00Z`)) / DAY)), ...packLine(byMonth.get(mo)!) })),
       total: packLine(total), steps, group: opts.group ?? null, staffId: opts.staffId ?? null,
       approx: (groups as { approx?: number }).approx ?? 0,
-      definitions: { ...LADDER_DEFINITIONS, cohort: 'Khách mới Sale đưa về = khách có đơn đã nhận ĐẦU TIÊN (trên cả 6 POS) do người bán thuộc bộ phận Sale, xếp theo tháng tạo đơn đó. Tháng gần đây mới theo dõi ít ngày nên các bậc sau còn thấp.' },
+      definitions: { ...LADDER_DEFINITIONS, cohort: 'Khách mới Sale đưa về = khách có đơn đã nhận ĐẦU TIÊN (trên các POS đang chọn) do người bán thuộc bộ phận Sale, xếp theo tháng tạo đơn đó. Tháng gần đây mới theo dõi ít ngày nên các bậc sau còn thấp.' },
     };
   });
 }
@@ -244,9 +284,9 @@ export function saleGroupLadder(opts: { posIds: string[]; staffId?: string | nul
     const anchors = (await env.DB.prepare(`SELECT DISTINCT o.phone AS p FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_status_phone_tags
       WHERE o.pos_id IN (${ph}) AND o.status_code IN (${DELIVERED}) AND o.created_at>=? AND o.created_at<? AND o.phone IS NOT NULL AND o.phone<>''
         AND o.seller_id IN ${teamSubquery('sale')}${opts.staffId ? ' AND o.seller_id=?' : ''}`).bind(...opts.posIds, opts.startUtc, opts.endUtc, ...(opts.staffId ? [opts.staffId] : [])).all<{ p: string }>()).results.map((r) => r.p);
-    const hist = await deliveredHistory(anchors);
+    const hist = await deliveredHistory(anchors, opts.posIds);
     const saleIds = new Set((await env.DB.prepare(teamSubquery('sale')!.slice(1, -1)).all<{ user_id: string }>()).results.map((r) => r.user_id));
-    // T0 (đơn đã nhận đầu tiên, cả 6 POS) nằm trong kỳ, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
+    // T0 (đơn đã nhận đầu tiên trên các POS đang chọn) nằm trong kỳ, ở POS đang chọn, do người bán thuộc Sale (hoặc đúng Sale đang lọc).
     const cohort = [...hist.values()].filter((h) => h[0].t >= opts.startUtc && h[0].t < opts.endUtc && opts.posIds.includes(h[0].pos)
       && (opts.staffId ? h[0].s === opts.staffId : saleIds.size ? saleIds.has(h[0].s ?? '') : true));
     const later = cohort.flatMap((h) => h.slice(1));
@@ -272,7 +312,7 @@ export function saleGroupLadder(opts: { posIds: string[]; staffId?: string | nul
     return {
       customers: cohort.length, other, approx: (groups as { approx?: number }).approx ?? 0, staffId: opts.staffId ?? null,
       groups: LADDER_GROUPS.map((g) => ({ label: g, ...packLine(lines.get(g)!) })), total: packLine(total), steps, members,
-      definitions: { ...LADDER_DEFINITIONS, cohort: 'Khách mới Sale đưa về = khách có đơn đã nhận ĐẦU TIÊN (trên cả 6 POS) tạo trong kỳ đang chọn, do người bán thuộc bộ phận Sale. Kỳ càng gần hôm nay thì khách càng ít thời gian quay lại nên các bậc sau còn thấp.' },
+      definitions: { ...LADDER_DEFINITIONS, cohort: 'Khách mới Sale đưa về = khách có đơn đã nhận ĐẦU TIÊN (trên các POS đang chọn) tạo trong kỳ đang chọn, do người bán thuộc bộ phận Sale. Kỳ càng gần hôm nay thì khách càng ít thời gian quay lại nên các bậc sau còn thấp.' },
     };
   });
 }

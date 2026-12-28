@@ -3,19 +3,21 @@ import { env } from 'cloudflare:workers';
 import { parseCustomerQuery } from '@/lib/bot/bot-guard-core';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
+import { rawJsonJoin } from '@/lib/pancake/raw-json';
+const RJ = rawJsonJoin('o');
 
 export async function customerDetail(posId: string, phone: string) {
   const db = env.DB;
   const [stats, orders, names] = await db.batch([
     db.prepare('SELECT * FROM customer_stats WHERE id=?').bind(`${posId}:${phone}`),
-    db.prepare(`SELECT id,source_order_id,created_at,status_code,seller_id,first_confirmed_at,first_confirmed_by,delivered_at,returned_at,cancelled_at,current_total,total_discount,net_total,shipping_fee,cod,note,tags_json,customer_name,order_source,
-        json_extract(raw_json,'$.order_sources_name') AS source_name, json_extract(raw_json,'$.returned_reason_name') AS returned_reason, json_extract(raw_json,'$.order_link') AS order_link,
-        json_extract(raw_json,'$.shipping_address.full_address') AS address, json_extract(raw_json,'$.shipping_address.province_name') AS province,
-        json_extract(raw_json,'$.customer.gender') AS gender, json_extract(raw_json,'$.customer.date_of_birth') AS dob, json_extract(raw_json,'$.customer.level') AS level,
-        json_extract(raw_json,'$.customer.reward_point') AS reward_point, json_extract(raw_json,'$.customer.tags') AS customer_tags, json_extract(raw_json,'$.customer.notes') AS customer_notes,
-        json_extract(raw_json,'$.customer.inserted_at') AS customer_since, json_extract(raw_json,'$.customer.succeed_order_count') AS pancake_success, json_extract(raw_json,'$.customer.purchased_amount') AS pancake_amount,
-        json_extract(raw_json,'$.bill_email') AS email, json_extract(raw_json,'$.marketer.name') AS marketer_name
-      FROM raw_pos_orders WHERE pos_id=? AND phone=? ORDER BY created_at DESC LIMIT 200`).bind(posId, phone),
+    db.prepare(`SELECT o.id,source_order_id,created_at,status_code,seller_id,first_confirmed_at,first_confirmed_by,delivered_at,returned_at,cancelled_at,current_total,total_discount,net_total,shipping_fee,cod,note,tags_json,customer_name,order_source,
+        json_extract(${RJ.expr},'$.order_sources_name') AS source_name, json_extract(${RJ.expr},'$.returned_reason_name') AS returned_reason, json_extract(${RJ.expr},'$.order_link') AS order_link,
+        json_extract(${RJ.expr},'$.shipping_address.full_address') AS address, json_extract(${RJ.expr},'$.shipping_address.province_name') AS province,
+        json_extract(${RJ.expr},'$.customer.gender') AS gender, json_extract(${RJ.expr},'$.customer.date_of_birth') AS dob, json_extract(${RJ.expr},'$.customer.level') AS level,
+        json_extract(${RJ.expr},'$.customer.reward_point') AS reward_point, json_extract(${RJ.expr},'$.customer.tags') AS customer_tags, json_extract(${RJ.expr},'$.customer.notes') AS customer_notes,
+        json_extract(${RJ.expr},'$.customer.inserted_at') AS customer_since, json_extract(${RJ.expr},'$.customer.succeed_order_count') AS pancake_success, json_extract(${RJ.expr},'$.customer.purchased_amount') AS pancake_amount,
+        json_extract(${RJ.expr},'$.bill_email') AS email, json_extract(${RJ.expr},'$.marketer.name') AS marketer_name
+      FROM raw_pos_orders o ${RJ.join} WHERE o.pos_id=? AND o.phone=? ORDER BY created_at DESC LIMIT 200`).bind(posId, phone),
     db.prepare("SELECT user_id,name FROM pos_users WHERE name<>''"),
   ]);
   const orderRows = orders.results as Record<string, string | number | null>[];

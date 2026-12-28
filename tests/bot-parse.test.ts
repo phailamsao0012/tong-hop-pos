@@ -22,6 +22,14 @@ test('parsePos maps aliases and leaves other words', () => {
   assert.deepEqual(rest, ['Huong']);
 });
 
+void test('parsePos: "mgt" là MGT - APEX (02/12/2026 bỏ POS MGT riêng), "apex" / "mgtapex" vẫn dùng được', () => {
+  assert.deepEqual(parsePos(['mgt']).posIds, ['mgt-apex']);
+  assert.deepEqual(parsePos(['MGT']).posIds, ['mgt-apex']);
+  assert.deepEqual(parsePos(['apex']).posIds, ['mgt-apex']);
+  assert.deepEqual(parsePos(['mgtapex']).posIds, ['mgt-apex']);
+  assert.deepEqual(parsePos(['hohap']).posIds, ['ho-hap-combo-2']);
+});
+
 test('parseTeam picks sale/cskh/all tokens and leaves the rest untouched', () => {
   assert.deepEqual(parseTeam(['thang', 'CSKH', 'gao']), { team: 'cskh', rest: ['thang', 'gao'] });
   assert.deepEqual(parseTeam(['Sale']), { team: 'sale', rest: [] });

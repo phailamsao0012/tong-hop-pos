@@ -4,6 +4,7 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { countedFilter } from '@/lib/teams/team';
 import { addDays, vnRangeUtc } from '@/lib/shared/report-time';
 import { pruneAiRows } from '@/lib/ai/claude';
+import { runHeavy } from '@/lib/ops/lich-nang';
 import { baselineOf, forecastToday, forecastWeek, hourShares, personExpected, shareAt, type Parts } from '@/lib/kpi/forecast-day';
 
 type Person = { id: string; dept: string; team: string } & Parts;
@@ -38,9 +39,10 @@ export async function runForecast(db: D1Database, now: Date) {
   totals.set(date, actual);
   const dates = [date, ...[7, 14, 21, 28].map((n) => addDays(date, -n))];
   const ranges = dates.map((d) => vnRangeUtc(d, d));
-  const hourly = await db.batch<{ dh: string; net: number }>(ranges.map(range => db.prepare(`SELECT strftime('%Y-%m-%d %H',first_closed_at,'+7 hours') AS dh,
+  const hourly = await db.batch<{ dh: string; net: number }>(ranges.map(range => // Đường giờ theo giờ TẠO đơn trong các đơn đã chốt (doanh thu theo ngày tạo, 27/11/2026), cùng cơ sở với ô Doanh thu hôm nay.
+    db.prepare(`SELECT strftime('%Y-%m-%d %H',created_at,'+7 hours') AS dh,
     COALESCE(SUM(CASE WHEN status_code<>6 THEN COALESCE(net_total,COALESCE(current_total,0)-COALESCE(total_discount,0)) END),0) AS net
-    FROM raw_pos_orders WHERE pos_id IN (${POS.map(() => '?').join(',')}) AND first_closed_at>=? AND first_closed_at<?
+    FROM raw_pos_orders WHERE pos_id IN (${POS.map(() => '?').join(',')}) AND created_at>=? AND created_at<? AND first_closed_at IS NOT NULL
     AND status_code NOT IN (0,7)${countedFilter('seller_id')} GROUP BY dh`)
     .bind(...POS.map(p => p.id), range.startUtc, range.endUtc)));
   const hours = new Map(dates.map((d) => [d, Array<number>(24).fill(0)]));
@@ -104,6 +106,7 @@ export async function runForecast(db: D1Database, now: Date) {
 export async function maybeForecastTick(now = new Date()) {
   const local = new Date(now.getTime() + 7 * 3600_000);
   if (now.getUTCMinutes() % 30 !== 0 || local.getUTCHours() < 7) return;
-  try { await runForecast(env.DB, now); }
+  // Lịch tính nặng (việc 4, 09/12/2026): giờ cao điểm hoặc thiếu RAM thì bỏ lượt này, đường trong ngày hở ở giờ đó.
+  try { await runHeavy(env.DB, 'forecast', now, () => runForecast(env.DB, now)); }
   catch { console.error('forecast tick failed'); }
 }

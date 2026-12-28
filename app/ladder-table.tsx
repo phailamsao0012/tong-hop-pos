@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { FileDown, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from './use-api';
-import { EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, TipContent, Tooltip, dt, money, pct, shortMoney, toast, vi } from './ui-kit';
+import { Th, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, TipContent, Tooltip, dt, money, pct, shortMoney, toast, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Gap = { n: number; avg: number | null; median: number | null; p25: number | null; p75: number | null };
@@ -20,12 +20,18 @@ const prevLabel = (i: number) => i === 0 ? 'T0' : `T${i}`;
 /** Ô đang mở danh sách khách: dòng (key, hoặc null = tổng) và bậc (0 = T0, k = Tk). */
 export type LadderPick = { row: string | null; label: string; step: number };
 
-export function LadderTable({ rows, steps, first, extra = [], total, onPick, picked }: {
+/** Dòng không có khách nào (T0 và mọi bậc đều 0): ẩn khỏi bảng (anh Vũ 09/12/2026, plan 14 việc, việc 9). */
+export const emptyLadderLine = (l: LadderLine) => !l.t0 && l.ladder.every((c) => !c.n) && !l.cross && !l.ownCustomers && !l.laterOrders;
+
+export function LadderTable({ rows: allRows, steps, first, extra = [], total, after, onPick, picked }: {
   rows: { key: string; label: ReactNode; sub?: ReactNode; line: LadderLine }[]; steps: number; first: string;
   /** Cột thêm sau các bậc: tiêu đề + cách lấy giá trị. */ extra?: { head: string; cell: (l: LadderLine) => ReactNode }[];
   total?: { label: string; line: LadderLine };
+  /** Dòng xám dưới dòng tổng, số ở cột T0 (CSKH: "Chưa có đơn đã nhận ở POS này", anh Vũ 12/12/2026). */ after?: { label: string; n: number };
   /** Bấm số T0 / Tk để xem danh sách khách của ô đó. */ onPick?: (p: LadderPick) => void; picked?: LadderPick | null;
 }) {
+  const rows = allRows.filter((r) => !emptyLadderLine(r.line));
+  const hidden = allRows.length - rows.length;
   const isOn = (row: string | null, step: number) => !!picked && picked.row === row && picked.step === step;
   const pickable = (row: string | null, label: string, step: number, n: number, child: ReactNode) => onPick && n > 0
     ? <button type="button" className={`block w-full cursor-pointer rounded-md text-right tap hover:underline ${isOn(row, step) ? 'outline-2 outline-primary' : ''}`} aria-pressed={isOn(row, step)}
@@ -42,6 +48,7 @@ export function LadderTable({ rows, steps, first, extra = [], total, onPick, pic
     </td>
   ));
   return (
+    <>
     <TableWrap minWidth={176 + 96 + steps * 112 + extra.length * 136} stickyFirst>
       {/* Cột cố định bề rộng, tiêu đề và số cùng căn phải, ô nào cũng 3 dòng để các hàng thẳng nhau. */}
       <table className="tbl" style={{ tableLayout: 'fixed' }}>
@@ -51,10 +58,10 @@ export function LadderTable({ rows, steps, first, extra = [], total, onPick, pic
           {extra.map((x) => <col key={x.head} style={{ width: 136 }} />)}
         </colgroup>
         <thead><tr>
-          <th className="text-left">{first}</th>
-          <th className="n">T0 · khách</th>
-          {Array.from({ length: steps }, (_, i) => <th key={i} className="n">T{i + 1}<span className="block text-[11px] font-normal normal-case tracking-normal text-ink-3">lần {i + 2}</span></th>)}
-          {extra.map((x) => <th key={x.head} className="n whitespace-normal">{x.head}</th>)}
+          <Th className="text-left">{first}</Th>
+          <Th className="n">T0 · khách</Th>
+          {Array.from({ length: steps }, (_, i) => <Th key={i} className="n">T{i + 1}<span className="block text-[11px] font-normal normal-case tracking-normal text-ink-3">lần {i + 2}</span></Th>)}
+          {extra.map((x) => <Th key={x.head} className="n whitespace-normal">{x.head}</Th>)}
         </tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -72,10 +79,20 @@ export function LadderTable({ rows, steps, first, extra = [], total, onPick, pic
             <td className="n">{pickable(null, total.label, 0, total.line.t0, vi.format(total.line.t0))}</td>
             {total.line.ladder.map((c, i) => <td key={i} className="n">{pickable(null, total.label, i + 1, i ? total.line.ladder[i - 1].n : total.line.t0, vi.format(c.n))}<span className="block text-[11px] font-normal text-ink-3">{pct(c.rate, 1)}</span>{c.gap?.n ? <span className="block text-[10.5px] font-normal text-ink-3">sau {days(c.gap.median)}</span> : null}</td>)}
             {extra.map((x) => <td key={x.head} className="n">{x.cell(total.line)}</td>)}
-          </tr></tfoot>
+          </tr>
+          {after && (
+            <tr className="text-ink-3">
+              <td className="text-left font-normal">{after.label}</td>
+              <td className="n font-normal">{vi.format(after.n)}</td>
+              <td colSpan={steps + extra.length} className="text-left text-[11px] font-normal">chưa có T0 ở POS này nên không có bậc</td>
+            </tr>
+          )}
+          </tfoot>
         )}
       </table>
     </TableWrap>
+    {hidden > 0 && <p className="m-0 mt-1 text-[12px] text-ink-3">Ẩn {hidden} nhóm không có khách nào.</p>}
+    </>
   );
 }
 
@@ -122,7 +139,7 @@ export function LadderMembers({ baseUrl, pick, onClose, title }: { baseUrl: stri
       {api.error && !list ? <ErrorBox error={api.error} onRetry={api.reload} /> : !list ? <SkeletonTable rows={5} cols={7} /> : !list.length ? <EmptyState text="Không có khách nào." /> : (
         <TableWrap maxHeight="28rem" minWidth={860} sticky>
           <table className="tbl">
-            <thead><tr><th>Khách</th><th>Nhóm · POS</th><th className="n">Lần đã nhận</th><th>Ngày T0 · người bán</th><th>Lần nhận gần nhất</th><th className="n">Tổng đã nhận</th><th>Đang cầm</th></tr></thead>
+            <thead><tr><Th>Khách</Th><Th>Nhóm · POS</Th><Th className="n">Lần đã nhận</Th><Th>Ngày T0 · người bán</Th><Th>Lần nhận gần nhất</Th><Th className="n">Tổng đã nhận</Th><Th>Đang cầm</Th></tr></thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.phone}>

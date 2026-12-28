@@ -14,7 +14,7 @@ export function DevicePairPanel() {
       reload();
     } catch { setMessage('Chưa kết nối được, thử lại.'); } finally { setBusy(false); }
   }
-  return <section className="rounded-2xl border border-line bg-white p-4 space-y-3">
+  return <section className="rounded-2xl border border-line bg-surface p-4 space-y-3">
     <h2 className="font-semibold">Máy phân tích</h2>
     <p className="text-sm">Đối chiếu mã trên PC trước khi duyệt. Thu hồi sẽ vô hiệu hóa khóa của máy.</p>
     {(message || error) && <output>{message || 'Chưa tải được danh sách máy.'}</output>}

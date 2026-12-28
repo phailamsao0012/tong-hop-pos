@@ -153,7 +153,7 @@ export const HELP = [
   '<b>/tuyendung</b> bat|tat — nhận / tắt tin tuyển dụng (ứng viên mới, CV, sửa) ở chat này',
   '',
   '<b>Kỳ</b>: homnay · homqua · tuan · tuantruoc · thang · thangtruoc · 7ngay · 30ngay · t8 · 15/9 · 1/9-15/9',
-  '<b>POS</b>: gao · apex · thuysan · bio · megaroot · oxy',
+  '<b>POS</b>: gao · apex · thuysan · bio · megaroot · oxy · hohap',
   '<b>Bộ phận</b>: thêm <code>sale</code>, <code>cskh</code> hoặc <code>tatca</code> vào bất kỳ lệnh nào để xem riêng một lần, không đổi mặc định',
   'Ví dụ: <code>/baocao thang gao</code> · <code>/nhanvien Huong tuan</code> · <code>/top thangtruoc cskh</code> · <code>/chotnong sale</code>',
 ].join('\n');

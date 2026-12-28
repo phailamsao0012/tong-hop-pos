@@ -84,13 +84,13 @@ void test('notify/origin: mặc định tên miền chính, biến WEB_ORIGIN th
   try { assert.equal(webOrigin(), 'https://web.example'); } finally { Object.assign(env as object, { WEB_ORIGIN: undefined }); }
 });
 
-void test('hot-close: số nhận, số chốt theo SĐT, đơn chốt nóng và đơn hoạt động trong khung', async () => {
+void test('hot-close: số nhận, số chốt theo SĐT của đơn TẠO trong khung, đơn chốt nóng và đơn hoạt động trong khung', async () => {
   const { raw, db } = emptyDb();
   const S = '2026-11-05T01:00:00', E = '2026-11-05T11:00:00';
   const order = raw.prepare(`INSERT INTO raw_pos_orders (id,pos_id,shop_id,source_order_id,phone,seller_id,seller_assigned_at,first_closed_at,first_confirmed_by,status_code,net_total,created_at,fetched_at)
     VALUES (?,?,'1',?,?,?,?,?,?,?,?,?,'x')`);
   order.run('o1', 'p1', 'o1', '0900000001', 'e1', '2026-11-05T02:00:00', '2026-11-05T03:00:00', null, 1, 100, '2026-11-05T02:00:00');
-  order.run('o2', 'p1', 'o2', '0900000002', 'e1', '2026-11-05T02:30:00', null, null, 17, 50, '2026-11-05T02:30:00');
+  order.run('o2', 'p1', 'o2', '0900000002', 'e1', '2026-11-05T02:30:00', null, null, 0, 50, '2026-11-05T02:30:00');
   order.run('o3', 'p1', 'o3', '0900000003', 'e2', '2026-11-04T09:00:00', '2026-11-05T04:00:00', null, 1, 70, '2026-11-04T09:00:00');
   order.run('o4', 'p1', 'o4', '0900000001', 'e1', '2026-11-05T05:00:00', '2026-11-05T05:30:00', null, 1, 40, '2026-11-05T05:00:00');
   order.run('o5', 'p1', 'o5', '0900000004', 'e1', '2026-11-05T06:00:00', '2026-11-05T06:30:00', null, 7, 999, '2026-11-05T06:00:00');
@@ -98,7 +98,7 @@ void test('hot-close: số nhận, số chốt theo SĐT, đơn chốt nóng và
   assert.deepEqual(rows.map((r) => r.employeeId), ['e1', 'e2']);
   // e1: nhận 2 SĐT (đơn xoá o5 không tính), chốt 1 SĐT qua 2 đơn (o1, o4).
   assert.deepEqual(rows[0], { employeeId: 'e1', received: 2, closed: 1, rate: 50, hotOrders: 2, hotValue: 140, activityOrders: 2, activityValue: 140 });
-  // e2: số được chia trước khung, chốt trong khung → chỉ là đơn hoạt động.
+  // e2: đơn tạo trước khung (chốt trong khung) → không vào số nhận / số chốt, chỉ là đơn hoạt động.
   assert.deepEqual(rows[1], { employeeId: 'e2', received: 0, closed: 0, rate: null, hotOrders: 0, hotValue: 0, activityOrders: 1, activityValue: 70 });
   // Lọc nhân viên và ca riêng: e1 chỉ tính 01:00–03:30 thì o4 (05:30) ra ngoài ca.
   const e1 = await hotCloseByEmployee(db, ['p1'], S, E, ['e1'], '', (id) => id === 'e1' ? [S, '2026-11-05T03:30:00'] : null);

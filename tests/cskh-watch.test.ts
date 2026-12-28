@@ -9,7 +9,7 @@ const at = '2026-10-28T03:00:00.000Z';
 const t0 = Date.parse('2026-10-28T02:00:00Z') / 1000;
 const shop = { id: 'p', shop_id: '1' };
 const note = (id: string, n: number): SourceNote => ({ id: `${id}-${n}`, message: 'Ghi chú ảo', created_at: t0 + n * 60 });
-const cust = (id: string, owner: string, notes: number): SourceCustomer => ({ id, name: 'Khách ảo', assigned_user_id: owner, notes: Array.from({ length: notes }, (_, i) => note(id, i)) });
+const cust = (id: string, owner: string, notes: number): SourceCustomer => ({ id, customer_id: `${id}-src`, name: 'Khách ảo', assigned_user_id: owner, notes: Array.from({ length: notes }, (_, i) => note(id, i)) });
 
 function fixture(t: { after: (fn: () => void) => void }) {
   const f = emptyDb();
@@ -23,8 +23,9 @@ void test('canh CSKH: hỏi theo customer_ids, xếp khách có ghi chú mới v
   const stored = [...Array.from({ length: 150 }, (_, i) => cust(`a${i}`, 'cs1', 1)), ...Array.from({ length: 30 }, (_, i) => cust(`b${i}`, 'cs2', 1)), ...Array.from({ length: 20 }, (_, i) => cust(`s${i}`, 'sale1', 1))];
   for (const c of stored) await f.db.batch(customerStatements(f.db, 'p', c, at));
   // Trên Pancake: a5, a120, b7 có thêm ghi chú mà updated_at không đổi.
-  const live = new Map(stored.map((c) => [String(c.id), c]));
-  for (const id of ['a5', 'a120', 'b7']) live.set(id, cust(id, id.startsWith('b') ? 'cs2' : 'cs1', 2));
+  // Pancake lọc customer_ids theo trường customer_id (mã nguồn), không theo id.
+  const live = new Map(stored.map((c) => [String(c.customer_id), c]));
+  for (const id of ['a5', 'a120', 'b7']) live.set(`${id}-src`, cust(id, id.startsWith('b') ? 'cs2' : 'cs1', 2));
   const asked: string[][] = [];
   setPancakeTransport(async (url) => {
     const ids = (url.searchParams.get('customer_ids') ?? '').split(',').filter(Boolean);

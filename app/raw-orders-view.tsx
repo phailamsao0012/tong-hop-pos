@@ -1,6 +1,8 @@
 'use client';
 
 // Đơn nguồn Pancake POS: kiểm tra, đối soát và đánh giá độ đầy đủ dữ liệu đơn đã đồng bộ.
+import { useLocParam } from './loc-store';
+import { useBarOwns, useKhiDoi } from './dang-xem-bar';
 import { usePosIds, useStaffInPos } from './pos-store';
 import { usePeriod } from './period-store';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -10,11 +12,11 @@ import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, Da
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { setOrderOrigin, useOrderOrigin } from './order-origin-filter';
-import { POS } from '@/lib/shared/report-model';
+import { POS_CHON } from '@/lib/shared/report-model';
 import { PeriodFields } from './overview-view';
 import { useTeam } from './team-store';
 import { takeNavHint } from './nav-focus';
-import { ChartCard, ErrorBox, EmptyState, KpiCard, PageHeader, STATUS_VARS, SkeletonTable, StatusChip, TableWrap, orderStatusTone, Toolbar, dt, money, pct, posName, posVar, scrollToEl, timeOnly, toast, vi } from './ui-kit';
+import { Th, ChartCard, ErrorBox, EmptyState, KpiCard, PageHeader, STATUS_VARS, SkeletonTable, StatusChip, TableWrap, orderStatusTone, Toolbar, dt, money, pct, posName, posVar, scrollToEl, timeOnly, toast, vi } from './ui-kit';
 
 type SyncRow = { posId: string; records: number; withConfirmation: number; withSeller: number; withAssignmentTime: number; lastSyncAt: string | null; lastError: string | null; status: string; errors24h: number; backfillCursor: { month: string; completed?: boolean } | null; earliestCreatedAt: string | null; latestCreatedAt: string | null };
 type Order = { marketerId: string | null; marketerName: string | null; orderOrigin: 'self' | 'mkt'; id: string; orderId: string; posId: string; posName: string; phone: string | null; customer: string | null; createdAt: string | null; updatedAt: string | null; fetchedAt: string; statusCode: number | null; statusName: string; sellerName: string | null; sellerAssignedAt: string | null; currentTotal: number | null; net: number | null; firstConfirmedAt: string | null; closerName: string | null; deliveredAt: string | null; historyLimited: boolean; hasRaw: boolean; source: string | null };
@@ -61,8 +63,9 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   const start = day ?? period.start, end = day ?? period.end;
   const [group, setGroup] = useState(() => { const g = takeNavHint('raw.group'); return g && g in GROUPS ? g : ''; });
   const [sellerId, setSellerId] = useState('');
-  const [q, setQ] = useState('');
-  const [qDraft, setQDraft] = useState('');
+  const [hintQ] = useState(() => takeNavHint('raw.q') ?? '');
+  const [q, setQ] = useState(hintQ);
+  const [qDraft, setQDraft] = useState(hintQ);
   const [groupBy, setGroupBy] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
@@ -78,7 +81,8 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   const [error, setError] = useState<string | null>(null);
   const reqRef = useRef<AbortController | null>(null);
   const detailReq = useRef<AbortController | null>(null);
-  useEffect(() => { setPage(1); setList(null); }, [orderOrigin, marketerId, team]);
+  const loc = useLocParam();
+  useEffect(() => { setPage(1); setList(null); }, [orderOrigin, marketerId, team, loc]);
 
   useEffect(() => { void fetch(`/api/employees?team=${team}`).then((r) => r.ok ? r.json() as Promise<Employee[]> : []).then((rows) => setEmployees(rows)).catch(() => undefined); }, [team]);
   const loadSync = useCallback(async () => { try { const r = await fetch('/api/sync/pos', { cache: 'no-store' }); if (r.ok) setSync(await r.json() as SyncRow[]); } catch { /* bỏ qua */ } }, []);
@@ -92,6 +96,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
       const params = searchParams({ posIds: posIds.join(','), page: String(page), size: String(size), group, sellerId, q, team, orderOrigin, marketerId });
       if (start) params.set('start', start);
       if (end) params.set('end', end);
+      if (loc) params.set('loc', loc);
       const r = await fetch(`/api/raw/orders?${params}`, { cache: 'no-store', signal: ctrl.signal });
       const body = await r.json() as List & { error?: string };
       if (ctrl.signal.aborted) return;
@@ -103,7 +108,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
       setError(e instanceof Error ? e.message : 'Không đọc được đơn nguồn.');
       if (manual) toast('Không tải lại được đơn nguồn.', { kind: 'error' });
     } finally { if (!ctrl.signal.aborted) setLoading(false); }
-  }, [posIds, page, size, group, sellerId, q, start, end, team, orderOrigin, marketerId]);
+  }, [posIds, page, size, group, sellerId, q, start, end, team, orderOrigin, marketerId, loc]);
   useEffect(() => { void load(); return () => reqRef.current?.abort(); }, [load]);
   useEffect(() => { void loadSync(); }, [loadSync]);
   const open = async (id: string) => {
@@ -125,6 +130,9 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   const close = () => { detailReq.current?.abort(); setDetail(null); setDetailId(null); setDetailError(null); };
   const rowKey = (id: string) => (e: KeyboardEvent<HTMLTableRowElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void open(id); } };
   const reset = () => setPage(1);
+  // Đổi kỳ ở hàng Đang xem cũng về trang 1 và bỏ ngày đang xem riêng, như đổi kỳ trong trang.
+  useKhiDoi(`${period.preset}|${period.start}|${period.end}`, () => { reset(); setDay(null); });
+  const barKy = useBarOwns('ky');
   const scoped = sync.filter((s) => posIds.includes(s.posId));
   const tot = scoped.reduce((a, s) => ({ records: a.records + s.records, assigned: a.assigned + s.withAssignmentTime, confirmed: a.confirmed + s.withConfirmation, errors: a.errors + s.errors24h }), { records: 0, assigned: 0, confirmed: 0, errors: 0 });
   const lastSync = scoped.map((s) => s.lastSyncAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b))).at(-1) ?? null;
@@ -149,10 +157,10 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
         <KpiCard icon={AlertTriangle} tone={tot.errors ? 'red' : 'gray'} label="Lỗi đồng bộ 24 giờ" value={vi.format(tot.errors)} note={scoped.filter((s) => s.lastError).map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 40)}`).join(' · ') || 'Không có lỗi đang treo'}
           tooltip={{ current: `${vi.format(tot.errors)} lỗi`, definition: 'Số lượt đồng bộ lỗi trong 24 giờ qua của các POS đang chọn; ghi chú là lỗi gần nhất còn treo.' }} />
       </div>
-      <Toolbar>
+      {!barKy && <Toolbar>
         <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }}
           onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />
-      </Toolbar>
+      </Toolbar>}
       {day && <p className="notice flex flex-wrap items-center gap-2">Đang xem đơn tạo ngày {dt(`${day}T00:00:00+07:00`)}{group ? ` · ${GROUPS[group]}` : ''} (mở từ biểu đồ Trạng thái đơn).
         <button type="button" className="btn sm" onClick={() => { reset(); setDay(null); setGroup(''); }}>Về kỳ {dt(`${period.start}T00:00:00+07:00`)} – {dt(`${period.end}T00:00:00+07:00`)}</button></p>}
       <SearchBar onGroupChange={setGroupBy} pageKey="raw-orders" placeholder="Tìm theo mã đơn, SĐT hoặc tên khách" onTextChange={setQDraft} onSearch={() => { reset(); setQ(qDraft.trim()); }} value={{ text: qDraft, filters: { group, sellerId, posIds: posIds.join(','), orderOrigin: orderOrigin === 'all' ? '' : orderOrigin, marketerId }, groupBy }}
@@ -160,7 +168,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
         filters={[
           { key: 'group', label: 'Trạng thái', options: Object.entries(GROUPS).filter(([key]) => key).map(([value, label]) => ({ value, label })) },
           { key: 'sellerId', label: 'Nhân viên', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS.map(p => ({ value: p.id, label: p.name })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
           ...(team === 'cskh' ? [{ key: 'orderOrigin', label: 'Nguồn đơn CSKH', options: [{ value: 'self', label: 'Tự ups' }, { value: 'mkt', label: 'Từ MKT' }] }, { key: 'marketerId', label: 'Marketer', options: (list?.marketers ?? []).map(m => ({ value: m.marketerId, label: m.marketerName })) }] : []),
         ]}
         onChange={v => { reset(); setQDraft(v.text); setQ(v.text.trim()); setGroup(v.filters.group || ''); setSellerId(v.filters.sellerId || ''); if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); if (team === 'cskh' && ((v.filters.orderOrigin || 'all') !== orderOrigin || (v.filters.marketerId || '') !== marketerId)) setOrderOrigin(v.filters.orderOrigin === 'mkt' ? 'mkt' : v.filters.orderOrigin === 'self' ? 'self' : 'all', v.filters.marketerId); setGroupBy(v.groupBy); }} />
@@ -180,7 +188,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
           {list && !list.orders.length && !loading ? <EmptyState text="Không có đơn phù hợp bộ lọc." /> : !list && loading ? <SkeletonTable rows={8} cols={8} /> : (
             <TableWrap minWidth={960} className="transition-opacity duration-[var(--dur)]">
               <table className="tbl" aria-busy={loading || undefined}>
-                <thead><tr><th className="n">#</th><th>Mã đơn</th><th>POS</th><th>Khách</th><th>Thời gian tạo</th><th>Nhân viên bán</th>{team === 'cskh' && <th>Nguồn / Marketer</th>}<th>Xác nhận lúc</th><th>Trạng thái</th><th className="n">Tổng tiền</th><th>Độ đầy đủ</th></tr></thead>
+                <thead><tr><Th className="n">#</Th><Th>Mã đơn</Th><Th>POS</Th><Th>Khách</Th><Th>Thời gian tạo</Th><Th>Nhân viên bán</Th>{team === 'cskh' && <Th>Nguồn / Marketer</Th>}<Th>Xác nhận lúc</Th><Th>Trạng thái</Th><Th className="n">Tổng tiền</Th><Th>Độ đầy đủ</Th></tr></thead>
                 <tbody>
                   {<GroupedRows rows={list?.orders ?? []} columns={team === 'cskh' ? 11 : 10} keyOf={groupBy ? o => groupBy === 'status' ? o.statusName : o.posName : undefined} summary={rows => <>{vi.format(rows.length)} đơn · {money(rows.reduce((sum, o) => sum + (o.net ?? 0), 0))}</>}>{(o, i) => {
                     const full = !!o.sellerAssignedAt && (!!o.firstConfirmedAt || groupOf(o.statusCode) === 'new' || groupOf(o.statusCode) === 'cancelled') && !o.historyLimited && o.hasRaw;

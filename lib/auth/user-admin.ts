@@ -1,13 +1,14 @@
 // Tài khoản & phân quyền (trang Tài khoản, chỉ chủ hệ thống). Tách khỏi app/api/users/route.ts (cải tổ B5, 05/11/2026): chỉ dời chỗ, câu SQL giữ nguyên.
 import { env } from 'cloudflare:workers';
 import { hashPassword } from '@/lib/auth/auth';
+import { ensureAuthSchema } from '@/lib/auth/auth-schema';
 import { ALL_VIEWS, type Role } from '@/lib/auth/access';
 import { POS } from '@/lib/shared/report-model';
 import { setOwnedTeams } from '@/lib/teams/account-from-pos';
 import { MARKETING_TEAMS_KEY, parseMarketingTeams } from '@/lib/teams/marketing-teams';
 import { WEB_TEAMS_BACKUP_KEY, WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 
-export type UserRow = { id: string; email: string; name: string; role: string; disabled: number; created_at: string; last_login_at: string | null; title: string; manager_id: string | null; views_json: string; pos_ids_json: string; team: string };
+export type UserRow = { id: string; email: string; name: string; role: string; disabled: number; created_at: string; last_login_at: string | null; title: string; manager_id: string | null; views_json: string; pos_ids_json: string; team: string; is_demo?: number };
 
 export async function employeeLink(userId: string, value: unknown): Promise<D1PreparedStatement | Response | null> {
   if (value === undefined) return null;
@@ -58,9 +59,19 @@ export const posPeopleSources = () => env.DB.batch([
 /** Hồ sơ nhân sự nối với từng tài khoản (chính thức từ web nhân sự, hoặc nối tay). */
 export const userEmployeeLinks = () => env.DB.prepare("SELECT u.id,COALESCE((SELECT e.id FROM hr_employees e WHERE e.main_user_id=u.id LIMIT 1),(SELECT value FROM app_settings WHERE key='user_employee:'||u.id)) AS employeeId FROM users u").all<{ id: string; employeeId: string | null }>();
 /** Mọi tài khoản, theo thứ tự tạo. */
-export const userRows = () => env.DB.prepare('SELECT id,email,name,role,disabled,created_at,last_login_at,title,manager_id,views_json,pos_ids_json,team FROM users ORDER BY created_at').all<UserRow>();
+/** Tài khoản Chờ duyệt (12/12/2026) không nằm trong danh sách này: có bảng "Chờ duyệt" riêng (pendingRows). */
+export const userRows = async () => { await ensureAuthSchema(); return env.DB.prepare("SELECT id,email,name,role,disabled,created_at,last_login_at,title,manager_id,views_json,pos_ids_json,team,is_demo FROM users WHERE status<>'cho_duyet' ORDER BY created_at").all<UserRow>(); };
 
-export const userCount = () => env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>();
+export const userCount = async () => { await ensureAuthSchema(); return env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE status<>'cho_duyet'").first<{ n: number }>(); };
+
+// ---- tài khoản Chờ duyệt (12/12/2026, plan app iOS S5) ----
+export type PendingRow = { id: string; email: string; name: string; signup_via: string | null; created_at: string; last_login_at: string | null };
+export const pendingRows = async () => { await ensureAuthSchema(); return env.DB.prepare("SELECT id,email,name,signup_via,created_at,last_login_at FROM users WHERE status='cho_duyet' ORDER BY created_at DESC").all<PendingRow>(); };
+export const pendingUser = async (id: string) => { await ensureAuthSchema(); return env.DB.prepare("SELECT id,email,name FROM users WHERE id=? AND status='cho_duyet'").bind(id).first<{ id: string; email: string; name: string }>(); };
+/** Duyệt: chuyển sang hoat_dong cùng vai trò, trang, POS, nhóm và cờ dùng thử (chỉ khi vẫn đang chờ duyệt). */
+export const approveStatement = (id: string, a: { role: Role; views: string[]; posIds: string[]; team: string; demo: boolean }, now: string) =>
+  env.DB.prepare("UPDATE users SET status='hoat_dong',role=?,views_json=?,pos_ids_json=?,team=?,is_demo=?,updated_at=? WHERE id=? AND status='cho_duyet'")
+    .bind(a.role, JSON.stringify(a.views), JSON.stringify(a.posIds), a.team, a.demo ? 1 : 0, now, id);
 export const emailTaken = (email: string) => env.DB.prepare('SELECT 1 AS x FROM users WHERE email=?').bind(email).first();
 /** Tạo tài khoản cùng liên kết hồ sơ và team phụ trách (một lượt ghi). */
 export async function createUser(id: string, email: string, name: string, body: { password: string; title?: unknown; managerId?: unknown; views?: unknown; posIds?: unknown; team?: unknown }, role: Role, now: string, link: D1PreparedStatement | null, owned: D1PreparedStatement[]) {

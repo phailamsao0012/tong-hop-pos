@@ -79,9 +79,9 @@ export function toRequest(req: IncomingMessage, port: number): Request {
   } as RequestInit);
 }
 
-export async function writeResponse(res: ServerResponse, r: Response, head: boolean) {
+export async function writeResponse(res: ServerResponse, r: Response, head: boolean, extraCookies: readonly string[] = []) {
   res.statusCode = r.status;
-  const cookies = r.headers.getSetCookie();
+  const cookies = [...r.headers.getSetCookie(), ...extraCookies];
   r.headers.forEach((v, k) => { if (k !== 'set-cookie') res.setHeader(k, v); });
   if (cookies.length) res.setHeader('set-cookie', cookies);
   if (!r.body || head) { res.end(); return; }

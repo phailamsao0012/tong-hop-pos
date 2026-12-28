@@ -84,7 +84,10 @@ export const HIDDEN_STAFF_SQL = `${LEFT_STAFF_SQL} UNION ${REMOVED_STAFF_SQL}`;
  */
 export const COUNTED_STAFF_KEY = 'counted_staff_extra';
 // Tên Xuân Nghĩa ghi cả dạng dựng sẵn (NFC) lẫn dạng tách dấu (NFD) để không lệch theo cách Pancake lưu.
-export const COUNTED_NAME = `(${nameSuffix('sale', 'sales', 'cskh', 'mkt')} OR name LIKE '%Xuân Nghĩa%' OR name LIKE '%XUÂN NGHĨA%' OR name LIKE '%${'Xuân Nghĩa'.normalize('NFD')}%')`;
+// So trên tên đã gộp dấu cách thừa (plan việc tồn 04/12/2026 phần B): một tài khoản ghi "Xuân  Nghĩa" (2 dấu cách) từng bị rơi khỏi số đơn,
+// số chia, tỉ lệ chốt. Ba lượt replace gộp được tới 8 dấu cách liền nhau. Hậu tố MKT / CSKH / SALE giữ nguyên cách nhận.
+const ONE_SPACE_NAME = "replace(replace(replace(name,'  ',' '),'  ',' '),'  ',' ')";
+export const COUNTED_NAME = `(${nameSuffix('sale', 'sales', 'cskh', 'mkt')} OR ${['Xuân Nghĩa', 'XUÂN NGHĨA', 'Xuân Nghĩa'.normalize('NFD')].map((w) => `${ONE_SPACE_NAME} LIKE '%${w}%'`).join(' OR ')})`;
 const COUNTED_EXTRA = `user_id IN (SELECT value FROM json_each((SELECT CASE WHEN json_valid(value) THEN value ELSE '[]' END FROM app_settings WHERE key='${COUNTED_STAFF_KEY}')))`;
 // Người đã xếp vào một team ở Cài đặt → Chia team (Sale/CSKH lẫn MKT) luôn được tính, kể cả lead, mentor có tên không mang hậu tố
 // (anh Vũ 03/11/2026: "anh đắc đạt làm lead thì mặc định ... vẫn tính doanh thu, vẫn tính mọi thứ phát sinh từ tài khoản pos").
@@ -92,6 +95,26 @@ const COUNTED_IN_TEAM = `user_id IN (SELECT m.value FROM app_settings s, json_ea
 /** Điều kiện trên một dòng pos_users: người này được tính doanh số. */
 export const COUNTED = `(${COUNTED_NAME} OR ${COUNTED_EXTRA} OR ${COUNTED_IN_TEAM})`;
 export const COUNTED_STAFF = `(SELECT DISTINCT user_id FROM pos_users WHERE ${COUNTED})`;
+/** Tài khoản bộ phận Sàn (anh Vũ 16/11/2026: "<tên> sàn là bộ phận sàn, không liên quan tới mkt, bỏ hết mọi thứ liên quan tới sàn"):
+ *  tên có nguyên từ "Sàn" (dựng sẵn hoặc tách dấu, không bắt "Sàng"). Luôn bị loại khỏi mọi số Marketing (số về, đơn, doanh thu, chi phí). */
+export const SAN_WORDS = ['sàn', 'Sàn', 'SÀN'].flatMap((w) => [w, w.normalize('NFD')]);
+/** Nguyên từ "Sàn" ở bất kỳ vị trí nào trong tên (tách từ như nhận hậu tố MKT / CSKH / SALE: bỏ phần trong ngoặc, '-' '_' là khoảng trắng). "Sàng" không tính. */
+export const SAN_ACCOUNTS = `(SELECT DISTINCT user_id FROM pos_users WHERE ${SAN_WORDS.map((w) => `${NAME_WORDS} LIKE '% ${w} %'`).join(' OR ')})`;
+/** Người chỉ mang hậu tố SALE / CSKH (không có hậu tố MKT ở POS nào, không thuộc team MKT trên web tổng hay web nhân sự): không thuộc Marketing
+ *  dù đứng ô Marketer trên đơn (anh Vũ 19/11/2026). */
+const SALE_CSKH_ONLY = `(SELECT user_id FROM pos_users GROUP BY user_id HAVING MAX(${nameSuffixDept(['sale', 'cskh'])} IS NOT NULL)=1 AND MAX(${nameSuffix('mkt')})=0
+  AND user_id NOT IN (SELECT m.value FROM app_settings s, json_each(s.value) t, json_each(t.value, '$.memberIds') m WHERE s.key='marketing_teams_v1' AND json_valid(s.value))
+  AND user_id NOT IN (SELECT pos_user_id FROM hr_pos_team WHERE team='mkt'))`;
+/** ` AND <cột marketer> không phải tài khoản Sàn, không phải người Sale / CSKH, không phải tên trên sheet chi phí chưa ghép tài khoản POS
+ *  ("sheet:<tên>"; vẫn nhắc ở dòng "Tên trên sheet chưa ghép với POS" để ghép sau)` (đơn chưa có marketer giữ nguyên). Loại khỏi mọi số Marketing:
+ *  số về, đơn, doanh thu, chi phí (anh Vũ 19/11/2026 "bỏ hẳn đi, có liên quan gì đến mkt đâu"). */
+export const notSan = (column: string) => ` AND COALESCE(${column},'') NOT IN ${SAN_ACCOUNTS} AND COALESCE(${column},'') NOT IN ${SALE_CSKH_ONLY} AND COALESCE(${column},'') NOT LIKE 'sheet:%'`;
+/**
+ * Người được tính số MKT ở ô Marketer (anh Vũ 19/11/2026 "bỏ hẳn đi, có liên quan gì đến mkt đâu"): người được tính doanh số, trừ người
+ * mang hậu tố SALE / CSKH mà không có hậu tố MKT ở POS nào (người CSKH, Sale đứng nhầm ô Marketer trên đơn). Lead, Marketer không hậu tố
+ * đã xếp team hoặc bật "Vẫn tính" vẫn giữ. Tài khoản Sàn luôn bị loại (cùng luật notSan).
+ */
+export const MKT_STAFF = `(SELECT user_id FROM ${COUNTED_STAFF} AS c WHERE user_id NOT IN ${SALE_CSKH_ONLY} AND user_id NOT IN ${SAN_ACCOUNTS})`;
 /** ` AND <cột người> được tính` (đơn chưa có người giữ nguyên, vì không thuộc ai). Dùng cho số doanh thu khi xem tất cả. */
 export const countedFilter = (column: string) => ` AND (NULLIF(${column},'') IS NULL OR ${column} IN ${COUNTED_STAFF})`;
 /** Biểu thức 1/0: người trên cột này được tính doanh số (chưa có người = 1). */

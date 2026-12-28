@@ -68,7 +68,7 @@ export function MarketingTeamsPanel() {
     finally { setSaving(false); }
   };
 
-  return <ChartCard icon={UsersRound} title="Team Marketing" subtitle="Phân nhóm theo tài khoản Marketer trên Pancake. Một nhân viên thuộc một team; đổi nhóm tại đây sẽ áp dụng cho mọi báo cáo MKT."
+  return <ChartCard id="team-marketing" icon={UsersRound} title="Team Marketing" subtitle="Phân nhóm theo tài khoản Marketer trên Pancake. Một nhân viên thuộc một team; đổi nhóm tại đây sẽ áp dụng cho mọi báo cáo MKT."
     action={!readOnly && <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={addTeam}><Plus size={14} /> Thêm team</button><button type="button" className="btn primary" onClick={() => void save()} disabled={!dirty || saving}><Save size={14} /> {saving ? 'Đang lưu…' : 'Lưu team'}</button></div>}>
     {readOnly && <p className="mb-3 text-sm text-ink-2">Đang dùng team từ web nhân sự. Chỉnh sửa team và thành viên ở web nhân sự.</p>}
     {error && <ErrorBox error={error} onRetry={() => setError(null)} className="mb-3" />}

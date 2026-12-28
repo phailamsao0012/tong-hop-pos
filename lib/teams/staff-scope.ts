@@ -1,12 +1,13 @@
-import { allowedPos, MENTOR_REPORTS, scopeApi, type Access } from '@/lib/auth/access';
+import { allowedPos, MENTOR_REPORTS, mentorPage, scopeApi, type Access } from '@/lib/auth/access';
 import { MENTOR_SQL } from '@/lib/teams/hr-teams';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
 import { maskPhonesIn } from '@/lib/ops/audit';
 import { DATE_RE, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED } from '@/lib/reports/stats';
+import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { COUNTED_STAFF, WORKING, teamFilter, webTeamMembers } from '@/lib/teams/team';
 import { WEB_TEAM_ID } from '@/lib/teams/web-teams';
 import { POS } from '@/lib/shared/report-model';
+import { HEAVY_TIMEOUT_MS, heavyQuery, singleFlight, withTimeout } from '@/lib/shared/heavy-query';
 
 type ScopeUser = Access & { userId: string };
 const ph = (ids: readonly string[]) => ids.map(() => '?').join(',');
@@ -52,21 +53,71 @@ export type MentorCustomer = { id: string; name: string; phone: string | null; p
 export type MentorOrder = { id: string; code: string; posId: string; at: string; net: number };
 export type MentorReport = { start: string; end: string; month: string; posOptions: { id: string; name: string }[]; staff: MentorStaff[]; customers: MentorCustomer[]; orderRows?: MentorOrder[]; page: number; hasMore: boolean; definitions: string };
 
-export const MENTOR_DEFINITION = 'Doanh thu và đơn chốt theo ngày chốt trong kỳ, cùng định nghĩa Sale/CSKH. AOV = doanh thu ÷ đơn chốt. Tỷ lệ chốt = đơn tạo trong kỳ đã chốt ÷ đơn tạo trong kỳ (bỏ đơn xóa). Tỷ lệ hoàn = đơn hoàn ÷ đơn chuyển đi của nhóm đơn tạo trong kỳ. KPI là doanh thu tháng hiện tại trong POS được cấp. Khách gồm người được team phân công hoặc có đơn chốt do team bán/chăm sóc trong kỳ; số tiền chỉ cộng các đơn trong phạm vi. SĐT được che.';
+export const MENTOR_DEFINITION = 'Doanh thu và đơn chốt theo ngày tạo đơn trong kỳ, cùng định nghĩa Sale/CSKH. AOV = doanh thu ÷ đơn chốt. Tỷ lệ chốt = đơn tạo trong kỳ đã chốt ÷ đơn tạo trong kỳ (bỏ đơn xóa). Tỷ lệ hoàn = đơn hoàn ÷ đơn chuyển đi của nhóm đơn tạo trong kỳ. KPI là doanh thu tháng hiện tại trong POS được cấp. Khách gồm người được team phân công hoặc có đơn chốt do team bán/chăm sóc trong kỳ; số tiền chỉ cộng các đơn trong phạm vi. SĐT được che.';
 
 /** Câu đọc đơn của riêng giao diện Mentor: không thay số hay hợp đồng API của vai trò cũ. */
 export function mentorOrdersQuery(posIds: string[], ids: string[], start: string, end: string) {
   const range = vnRangeUtc(start, end), filter = staffOrderFilter(ids);
   return {
     sql: `SELECT o.id,o.source_order_id,o.pos_id,o.customer_id,o.phone,o.customer_name,o.seller_id,o.care_id,o.first_closed_at,o.status_code,COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0)) AS net
-      FROM raw_pos_orders o INDEXED BY idx_raw_orders_pos_closed_status_money
-      WHERE o.pos_id IN (${ph(posIds)}) AND o.first_closed_at>=? AND o.first_closed_at<? AND o.${CLOSED} AND o.seller_id IN ${COUNTED_STAFF}${filter.sql}`,
+      FROM raw_pos_orders o
+      WHERE o.pos_id IN (${ph(posIds)}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED} AND o.seller_id IN ${COUNTED_STAFF}${filter.sql}`,
     binds: [...posIds, range.startUtc, range.endUtc, ...filter.binds],
   };
 }
 
+/** Khách của Team của tôi: được team phân công, hoặc có đơn chốt trong kỳ do team bán/chăm sóc (khớp mã khách hoặc SĐT).
+ *  Đợt D (09/12/2026): câu cũ nối pos_customers với đơn bằng điều kiện OR nên quét mọi khách × mọi đơn (307–321 s trên PC).
+ *  Câu mới đi từ đơn trong phạm vi (ít) sang khách qua chỉ mục mã khách và chỉ mục SĐT, cộng khách được phân công qua chỉ mục
+ *  người phụ trách. Cùng khách, cùng số đơn, cùng tiền, cùng thứ tự (tests/staff-scope.test.ts so với câu cũ). */
+export function mentorCustomersQuery(orders: { sql: string; binds: (string | number)[] }, posIds: string[], visibleIds: string[], customerId: string | null, q: string, page: number) {
+  return {
+    sql: `WITH scoped_orders AS MATERIALIZED (${orders.sql}),
+    matches AS MATERIALIZED (
+      SELECT c.id AS cid, o.id AS oid, o.net AS net FROM scoped_orders o JOIN pos_customers c ON c.pos_id=o.pos_id AND c.customer_id=o.customer_id
+      UNION
+      SELECT c.id, o.id, o.net FROM scoped_orders o JOIN pos_customers c ON c.pos_id=o.pos_id AND c.phone=o.phone WHERE c.phone IS NOT NULL
+    ),
+    cand AS (
+      SELECT c.id FROM pos_customers c WHERE c.pos_id IN (${ph(posIds)}) AND c.assigned_user_id IN (${ph(visibleIds)})
+      UNION SELECT cid FROM matches
+    )
+    SELECT c.id,c.name,c.phone,c.pos_id AS posId,c.last_note_at AS lastNoteAt,
+      COUNT(m.oid) AS orders,COALESCE(SUM(m.net),0) AS net
+    FROM cand JOIN pos_customers c ON c.id=cand.id LEFT JOIN matches m ON m.cid=c.id
+    WHERE c.pos_id IN (${ph(posIds)})
+      ${customerId ? 'AND c.id=?' : ''}${q ? "AND instr(lower(c.name),lower(?))>0" : ''}
+    GROUP BY c.id ORDER BY c.last_note_at DESC,c.id LIMIT 51 OFFSET ?`,
+    binds: [...orders.binds, ...posIds, ...visibleIds, ...posIds, ...(customerId ? [customerId] : []), ...(q ? [q] : []), (page - 1) * 50],
+  };
+}
+
+/** Báo cáo này trả bảng riêng của trang Team của tôi: Mentor cũ (chưa gán team), hoặc Mentor / Leader đã gán team mở trang Team của tôi
+ *  (?mentorView=1, cần được xem trang 'mentor'; anh Vũ 07/12/2026 tick trang nào xem được trang đó). */
+export const isMentorRequest = (user: Access, request: Request) => (user.role === 'mentor' && !user.teamScope) || mentorPage(user, request.method, new URL(request.url));
+
+// Đợt D (09/12/2026): nhánh khách của Team của tôi (customers, care, customer-detail…) từng chạy 307–321 s trên luồng đọc thường,
+// mọi câu khác xếp hàng sau nó. Chạy trên luồng đọc nặng của PC, quá HEAVY_TIMEOUT_MS thì trả 503; cùng người cùng URL đang tính
+// thì chờ chung. Bảng nhân viên (staff-compare / staff-detail) đọc stats_daily, nhẹ, giữ luồng thường.
+const mentorFlights = singleFlight<Response>();
+const MENTOR_LIGHT = new Set(['/api/reports/staff-compare', '/api/reports/staff-detail']);
+
 /** Route Mentor có hợp đồng riêng, chỉ được dùng bởi Team của tôi. Không cache phạm vi HR. */
 export async function mentorReport(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  if (MENTOR_LIGHT.has(url.pathname)) return mentorReportRun(db, user, request);
+  const key = `${user.userId}|${request.method}|${url.pathname}?${url.searchParams}`;
+  try {
+    const shared = await withTimeout(mentorFlights.run(key, () => heavyQuery(() => mentorReportRun(db, user, request))), HEAVY_TIMEOUT_MS, 'mentor timeout');
+    return shared.clone();
+  } catch (e) {
+    if ((e as Error)?.message !== 'mentor timeout') throw e;
+    console.warn('mentor quá 60 s', url.pathname);
+    return Response.json({ error: 'Danh sách đang tính lâu, thử lại sau ít phút.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
+
+async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request): Promise<Response> {
   const scoped = scopeApi(user, request.method, new URL(request.url));
   if (scoped.blocked || !MENTOR_REPORTS.includes(scoped.url.pathname)) return Response.json({ error: scoped.blocked ?? 'Không có quyền.' }, { status: 403 });
   const p = scoped.url.searchParams, today = todayVn(), month = today.slice(0, 7);
@@ -119,15 +170,8 @@ export async function mentorReport(db: D1Database, user: ScopeUser, request: Req
   // vì số ở đó có thể cộng cả đơn của nhân viên ngoài team.
   const customerId = p.get('customerId');
   const q = (p.get('q') ?? '').trim().slice(0, 60);
-  const customers = await db.prepare(`WITH scoped_orders AS (${orders.sql})
-    SELECT c.id,c.name,c.phone,c.pos_id AS posId,c.last_note_at AS lastNoteAt,
-      COUNT(o.id) AS orders,COALESCE(SUM(o.net),0) AS net
-    FROM pos_customers c LEFT JOIN scoped_orders o ON o.pos_id=c.pos_id AND (o.customer_id=c.customer_id OR (o.phone=c.phone AND c.phone IS NOT NULL))
-    WHERE c.pos_id IN (${ph(posIds)}) AND (c.assigned_user_id IN (${ph(visibleIds)}) OR o.id IS NOT NULL)
-      ${customerId ? 'AND c.id=?' : ''}${q ? "AND instr(lower(c.name),lower(?))>0" : ''}
-    GROUP BY c.id ORDER BY c.last_note_at DESC,c.id LIMIT 51 OFFSET ?`)
-    .bind(...orders.binds, ...posIds, ...visibleIds, ...(customerId ? [customerId] : []), ...(q ? [q] : []), (page - 1) * 50)
-    .all<MentorCustomer>();
+  const cq = mentorCustomersQuery(orders, posIds, visibleIds, customerId, q, page);
+  const customers = await db.prepare(cq.sql).bind(...cq.binds).all<MentorCustomer>();
   if (path === '/api/reports/customer-detail') {
     if (!customerId || !customers.results.length) return json({ error: 'Không tìm thấy khách trong phạm vi.' }, 404);
     const customer = customers.results[0];

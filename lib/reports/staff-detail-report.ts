@@ -32,16 +32,19 @@ export async function staffDetailReport(user: { role: Role }, p: URLSearchParams
     : '';
   const assignedHidden = !assignedVisible && (row ? Boolean(row.assignedHidden) : /cskh|chăm sóc/i.test(hideDept));
   const kind = ms.rateBase === 'assigned' && !assignedHidden ? 'assigned' : 'created';
-  const at = kind === 'assigned' ? 'o.seller_assigned_at' : 'o.created_at';
+  // Số được chia theo NGÀY TẠO đơn (plan việc tồn 04/12/2026 phần C): danh sách mở từ "Số được chia" lọc đơn đã giao sale tạo trong kỳ,
+  // khớp con số trên bảng (stats_daily.assigned_orders).
+  const at = 'o.created_at';
+  const assignedOnly = kind === 'assigned' ? ' AND o.seller_assigned_at IS NOT NULL' : '';
   const {startUtc, endUtc} = vnRangeUtc(start,end), f = orderFilterSql(filters,team,'o');
   const common = `o.pos_id IN (${posIds.map(() => '?').join(',')}) AND o.seller_id=? AND o.status_code<>7${f.sql}${teamFilter('o.seller_id',team,true,unit)}`;
   const binds = [...posIds,sellerId,...f.binds,startUtc,endUtc];
-  const where = `${common} AND ${at}>=? AND ${at}<?`, closed = closedWhere(filters,'o.');
+  const where = `${common}${assignedOnly} AND ${at}>=? AND ${at}<?`, closed = closedWhere(filters,'o.');
   const db = env.DB;
   const [counts, createdPhones, assignedPhones, open] = await db.batch([
     db.prepare(`SELECT o.status_code, COUNT(*) AS n, CASE WHEN ${closed} THEN 1 ELSE 0 END AS closed FROM raw_pos_orders o WHERE ${where} GROUP BY o.status_code`).bind(...binds),
     db.prepare(`SELECT COUNT(DISTINCT NULLIF(o.phone,'')) AS n FROM raw_pos_orders o WHERE ${common} AND o.created_at>=? AND o.created_at<?`).bind(...binds),
-    db.prepare(`SELECT COUNT(DISTINCT NULLIF(o.phone,'')) AS n FROM raw_pos_orders o WHERE ${common} AND o.seller_assigned_at>=? AND o.seller_assigned_at<?`).bind(...binds),
+    db.prepare(`SELECT COUNT(DISTINCT NULLIF(o.phone,'')) AS n FROM raw_pos_orders o WHERE ${common} AND o.seller_assigned_at IS NOT NULL AND o.created_at>=? AND o.created_at<?`).bind(...binds),
     db.prepare(`SELECT o.id,o.source_order_id,o.pos_id,o.phone,o.customer_id,o.status_code,o.tags_json,o.note,COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0)) AS net, ${at} AS at, (SELECT MAX(name) FROM pos_users WHERE user_id=o.marketer_id) AS marketer_name FROM raw_pos_orders o WHERE ${where} AND NOT (${closed}) ORDER BY ${at} DESC,o.id DESC LIMIT 2000`).bind(...binds),
   ]);
   const rows = counts.results as {status_code: number; n: number; closed: number}[];

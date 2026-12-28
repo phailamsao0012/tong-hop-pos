@@ -34,3 +34,22 @@ export const resetMail = (code: string, minutes: number) => ({
     <p style="font-size:32px;letter-spacing:8px;font-weight:700;color:#17684b;margin:16px 0">${code}</p>
     <p style="color:#7d9184;font-size:12px">Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua thư này và báo quản trị viên.</p></div>`,
 });
+
+/** Mã tạo tài khoản trên app (12/12/2026). */
+export const signupMail = (code: string, minutes: number) => ({
+  subject: `${code} là mã tạo tài khoản MEGATECH POS`,
+  html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e3e8e4;border-radius:12px">
+    <h2 style="margin:0 0 8px;color:#17342b">Tạo tài khoản</h2>
+    <p style="color:#4c5f55">Nhập mã sau vào app MEGATECH để tạo tài khoản. Mã có hiệu lực ${minutes} phút, chỉ dùng một lần.</p>
+    <p style="font-size:32px;letter-spacing:8px;font-weight:700;color:#17684b;margin:16px 0">${code}</p>
+    <p style="color:#4c5f55">Tài khoản mới cần chủ hệ thống duyệt rồi mới xem được số liệu.</p>
+    <p style="color:#7d9184;font-size:12px">Nếu bạn không tạo tài khoản, hãy bỏ qua thư này.</p></div>`,
+});
+/** Có người tạo tài khoản bằng email đã có tài khoản: báo chủ email, không lộ cho người gõ. */
+export const signupTakenMail = () => ({
+  subject: 'Email của bạn đã có tài khoản MEGATECH POS',
+  html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e3e8e4;border-radius:12px">
+    <h2 style="margin:0 0 8px;color:#17342b">Đã có tài khoản</h2>
+    <p style="color:#4c5f55">Vừa có yêu cầu tạo tài khoản mới bằng email này, nhưng email đã có tài khoản. Nếu quên mật khẩu, chọn "Quên mật khẩu" ở màn đăng nhập.</p>
+    <p style="color:#7d9184;font-size:12px">Nếu không phải bạn, hãy bỏ qua thư này.</p></div>`,
+});

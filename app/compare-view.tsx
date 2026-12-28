@@ -19,7 +19,7 @@ import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
 import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
 import { posName } from './ui-kit-pos';
-import { Avatar, ChartCard, ContextLine, Definitions, DeltaPill, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, ProgressBar, SkeletonKpis, SortTh, Sparkline, StatusChip, TableWrap, Toolbar, Tooltip, delta, dmy, money, pct, posVar, short, toast, useMotionOK, useSort, vi } from './ui-kit';
+import { Th, Avatar, ChartCard, ContextLine, Definitions, DeltaPill, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, ProgressBar, SkeletonKpis, SortTh, Sparkline, StatusChip, TableWrap, Toolbar, Tooltip, delta, dmy, money, pct, posVar, short, toast, useMotionOK, useSort, vi } from './ui-kit';
 import { daysInMonth, fetchTargets, type TargetItem } from './targets-panel';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import { useTeam } from './team-store';
@@ -28,12 +28,14 @@ import { StaleChip } from './stale-chip';
 import { downloadDeck, pctText, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { saveXlsx } from '@/app/save-xlsx';
 
-type CallsStaff = { authorId: string; notes: number; customers: number; activeDays: number; orders: number; net: number };
+// cuoc = số cuộc theo luật 30/11/2026 (lib/reports/calls-rules.ts); số lưu trên trình duyệt từ bản cũ chưa có thì lấy số ghi chú.
+type CallsStaff = { authorId: string; notes: number; cuoc?: number; customers: number; activeDays: number; orders: number; net: number };
+const callsOf = (c: CallsStaff | undefined) => c ? c.cuoc ?? c.notes : 0;
 
 type Report = OverviewReport & { current: OverviewReport['current'] & { byEmployeeDay: { sellerId: string; day: string; closedOrders: number; assignedOrders: number; closedNet: number }[] } };
 type Emp = Report['current']['byEmployeePos'][number] & { spark: number[]; prevRate: number | null; prevClosed: number | null; tag: { tone: 'green' | 'red' | 'orange' | 'blue' | 'gray'; label: string } };
 type SortKey = 'name' | 'department' | 'assigned' | 'closed' | 'rate' | 'prev' | 'aov' | 'net' | 'delivered' | 'returned' | 'customers' | 'notes' | 'perDay' | 'goal';
-const TARGET = RATE_THRESHOLDS.good; // 42% (anh Vũ 07/11/2026)
+const TARGET = RATE_THRESHOLDS.good; // 40% (anh Vũ 06/12/2026)
 /** Bỏ dấu để tìm tên không phân biệt dấu / hoa thường. */
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 /** Chênh lệch "+963 · +3,8%" cho tooltip KPI. */
@@ -141,7 +143,7 @@ export function CompareView() {
         case 'delivered': return r.groups.delivered.orders;
         case 'returned': return r.groups.returned.orders + r.groups.cancelled.orders;
         case 'customers': return c?.customers ?? 0;
-        case 'notes': return c?.notes ?? 0;
+        case 'notes': return callsOf(c);
         case 'perDay': return c && c.activeDays ? c.customers / c.activeDays : 0;
         case 'goal': return goalOf(r).done;
         default: return null;
@@ -247,10 +249,11 @@ export function CompareView() {
       {report && (
         <Toolbar>
           <span className="px-1 text-[12.5px] font-semibold text-ink-2">Bộ phận</span>
-          <Select value={department} items={{ all: 'Tất cả bộ phận', ...Object.fromEntries(report.departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => { setDepartment(String(v)); setSelected([]); }}>
-            <SelectTrigger className="min-w-40"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">Tất cả bộ phận</SelectItem>{report.departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}<SelectItem value="__none">Chưa có bộ phận</SelectItem></SelectContent>
-          </Select>
+          {/* Bộ phận là viên bấm thẳng, không menu thả (bộ nút C, anh Vũ 11/12/2026: POS, bộ phận, kỳ luôn là viên bấm). */}
+          <fieldset className="vien-c sm"><legend className="sr-only">Bộ phận</legend>
+            {[['all', 'Tất cả'] as const, ...report.departments.map((d) => [d, d] as const), ['__none', 'Chưa có bộ phận'] as const].map(([v, label]) =>
+              <button key={v} type="button" aria-pressed={department === v} onClick={() => { setDepartment(v); setSelected([]); }}>{label}</button>)}
+          </fieldset>
           <label className="relative flex min-w-0 flex-1 basis-52 items-center sm:max-w-72">
             <Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
             <input type="search" className="field pl-8" placeholder="Tìm tên nhân viên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -275,11 +278,11 @@ export function CompareView() {
         <>
           <SkeletonKpis count={5} className="xl:grid-cols-5" />
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
-            <ChartCard icon={BarChart3} title="Hiệu suất đội ngũ" loading><div className="h-56" /></ChartCard>
-            <ChartCard icon={Scale} title="Đơn chia vs. tỷ lệ chốt" loading><div className="h-56" /></ChartCard>
+            <ChartCard id="hieu-suat-doi-ngu" icon={BarChart3} title="Hiệu suất đội ngũ" loading><div className="h-56" /></ChartCard>
+            <ChartCard id="don-chia-ty-le-chot" icon={Scale} title="Đơn chia vs. tỷ lệ chốt" loading><div className="h-56" /></ChartCard>
             <ChartCard icon={Award} title="Góc nhìn nhanh" loading><div className="h-56" /></ChartCard>
           </div>
-          <ChartCard icon={Users} title="So sánh chi tiết nhân viên" loading><div className="h-64" /></ChartCard>
+          <ChartCard id="so-sanh-chi-tiet" icon={Users} title="So sánh chi tiết nhân viên" loading><div className="h-64" /></ChartCard>
         </>
       )}
       {report && (
@@ -290,7 +293,7 @@ export function CompareView() {
             <KpiCard icon={ClipboardList} tone="blue" label="Tổng đơn chia" value={vi.format(totals.assigned)} countUp rawValue={totals.assigned} format={(n) => vi.format(Math.round(n))} delta={delta(totals.assigned, totals.prevAssigned)} deltaLabel={cmpLabel} note={`Trung bình ${vi.format(Math.round(totals.avgAssigned))} đơn/người`}
               tooltip={{ period: periodText, current: vi.format(totals.assigned), previous: hasCmp ? vi.format(totals.prevAssigned) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.assigned, totals.prevAssigned) : undefined, definition: 'Số đơn được chia cho nhân viên trong kỳ (Pancake "Phân công cho NV").' }} />
             <KpiCard icon={CheckCircle2} tone="teal" label="Tổng đơn chốt" value={vi.format(totals.closed)} countUp rawValue={totals.closed} format={(n) => vi.format(Math.round(n))} delta={delta(totals.closed, totals.prevClosed)} deltaLabel={cmpLabel} note={`Tỷ lệ chốt chung ${pct(totals.rate)}`} sparkline={closedByDay}
-              tooltip={{ period: periodText, current: vi.format(totals.closed), previous: hasCmp ? vi.format(totals.prevClosed) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.closed, totals.prevClosed) : undefined, definition: 'Đơn đã xác nhận trong kỳ (như Pancake, không tính hủy/xóa). Tỷ lệ chốt chung = số chia đã chốt ÷ số chia. Cột Đơn chốt đếm theo ngày chốt nên có cả đơn chia từ trước.' }} />
+              tooltip={{ period: periodText, current: vi.format(totals.closed), previous: hasCmp ? vi.format(totals.prevClosed) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.closed, totals.prevClosed) : undefined, definition: 'Đơn đã xác nhận trong kỳ (như Pancake, không tính hủy/xóa). Tỷ lệ chốt chung = số chia đã chốt ÷ số chia. Cột Đơn chốt đếm theo ngày tạo đơn (đơn tạo trong kỳ đã chốt).' }} />
             <KpiCard icon={BarChart3} tone="orange" label="Trung vị tỷ lệ chốt" value={pct(totals.median)} countUp rawValue={totals.median ?? undefined} format={(n) => pct(n)} delta={totals.median !== null && totals.prevMedian !== null ? totals.median - totals.prevMedian : null} deltaLabel={`điểm % ${cmpLabel}`} note={`Mục tiêu tham chiếu ${TARGET}%`}
               tooltip={{ period: periodText, current: pct(totals.median), previous: hasCmp ? pct(totals.prevMedian) : undefined, previousLabel: prevLabel, diff: totals.median !== null && totals.prevMedian !== null ? `${totals.median - totals.prevMedian >= 0 ? '+' : '−'}${Math.abs(totals.median - totals.prevMedian).toFixed(1).replace('.', ',')} điểm` : undefined, definition: `Trung vị tỷ lệ chốt của từng nhân viên (số chia đã chốt ÷ số chia); mục tiêu tham chiếu ${TARGET}%.` }} />
             <KpiCard icon={Trophy} tone="lime" label="Nhân viên nổi bật" className="max-xl:col-span-2" value={totals.best ? pct(closeRateOf(totals.best, ms.rateBase)) : '—'} countUp rawValue={(totals.best ? closeRateOf(totals.best, ms.rateBase) : null) ?? undefined} format={(n) => pct(n)}
@@ -298,7 +301,7 @@ export function CompareView() {
               tooltip={{ period: periodText, current: totals.best?.name ?? '—', definition: 'Người có tỷ lệ chốt cao nhất trong số nhân viên có ≥ 10 đơn chia (không đủ thì lấy cao nhất chung).' }} />
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
-            <ChartCard icon={BarChart3} title="Hiệu suất đội ngũ" subtitle={`Tỷ lệ chốt (%) của ${chartRows.length} nhân viên cao nhất · vạch xám: trung vị ${pct(totals.median)} · vạch xanh: mục tiêu ${TARGET}%`}>
+            <ChartCard id="hieu-suat-doi-ngu" icon={BarChart3} title="Hiệu suất đội ngũ" subtitle={`Tỷ lệ chốt (%) của ${chartRows.length} nhân viên cao nhất · vạch xám: trung vị ${pct(totals.median)} · vạch xanh: mục tiêu ${TARGET}%`}>
               {chartRows.length ? (
                 <ChartContainer className="w-full aspect-auto" style={{ height: Math.max(220, chartRows.length * 30) }} config={{ rate: { label: 'Tỷ lệ chốt %', color: 'var(--primary)' } }}>
                   <BarChart data={chartRows} layout="vertical" margin={{ left: 8, right: 36 }}>
@@ -318,7 +321,7 @@ export function CompareView() {
                 </ChartContainer>
               ) : <EmptyState text="Không có nhân viên có đơn trong kỳ." />}
             </ChartCard>
-            <ChartCard icon={Scale} title="Đơn chia vs. tỷ lệ chốt" subtitle="Mỗi chấm một người · cỡ chấm theo doanh thu · bấm chấm để so sánh">
+            <ChartCard id="don-chia-ty-le-chot" icon={Scale} title="Đơn chia vs. tỷ lệ chốt" subtitle="Mỗi chấm một người · cỡ chấm theo doanh thu · bấm chấm để so sánh">
               {scatterRows.length ? (
                 <ChartContainer className="h-72 w-full aspect-auto" config={{ y: { label: 'Tỷ lệ chốt', color: 'var(--primary)' } }}>
                   <ScatterChart margin={{ top: 10, right: 16, bottom: 8, left: 0 }}>
@@ -365,13 +368,13 @@ export function CompareView() {
               ))}
             </div>
           </div>
-          <ChartCard icon={Users} title={`So sánh chi tiết nhân viên (${rows.length} nhân viên)`} subtitle="Bấm tên để so sánh · bấm tiêu đề cột để sắp xếp · rê chuột vào dòng xem 7 ngày đơn chốt gần nhất"
+          <ChartCard id="so-sanh-chi-tiet" icon={Users} title={`So sánh chi tiết nhân viên (${rows.length} nhân viên)`} subtitle="Bấm tên để so sánh · bấm tiêu đề cột để sắp xếp · rê chuột vào dòng xem 7 ngày đơn chốt gần nhất"
             action={team === 'cskh' ? <Button size="sm" variant="outline" onClick={() => setShowClose(!showClose)} aria-pressed={showClose}>{showClose ? 'Ẩn cột chốt' : 'Hiện cột chốt'}</Button> : undefined}>
             <TableWrap maxHeight="36rem" sticky minWidth={720}>
               <table className="tbl sticky-first">
                 <thead><tr>
                   <SortTh k="name" label="Nhân viên" sort={sort} align="left" />
-                  {splitPos && <th>POS</th>}
+                  {splitPos && <Th>POS</Th>}
                   <SortTh k="department" label="Bộ phận" sort={sort} align="left" />
                   {compact ? <>
                     <SortTh k="customers" label="Khách đã gọi" sort={sort} />
@@ -387,8 +390,8 @@ export function CompareView() {
                   <SortTh k="net" label="Doanh thu đơn chốt" sort={sort} />
                   <SortTh k="delivered" label="Giao TC" sort={sort} />
                   <SortTh k="returned" label="Hoàn / Hủy" sort={sort} />
-                  <th>7 ngày</th>
-                  {!compact && <>{!splitPos && <SortTh k="goal" label="Hoàn thành mục tiêu" sort={sort} align="left" />}<th>Nhận xét</th></>}
+                  <Th>7 ngày</Th>
+                  {!compact && <>{!splitPos && <SortTh k="goal" label="Hoàn thành mục tiêu" sort={sort} align="left" />}<Th>Nhận xét</Th></>}
                 </tr></thead>
                 <tbody>
                   {rows.map((r, i) => {
@@ -404,7 +407,7 @@ export function CompareView() {
                             <span className="num w-5 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>
                             <button type="button" aria-pressed={picked} onClick={() => toggle(r.sellerId)}
                               className={`flex min-w-0 items-center gap-2 rounded-md text-[13px] tap font-medium transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:text-primary ${picked ? 'text-primary' : 'text-ink'}`}>
-                              <Avatar name={r.name} size="sm" /><span className="truncate"><StaffName id={r.sellerId} name={r.name} tenure={false} link={false} /></span>
+                              <Avatar name={r.name} size="sm" /><span className="text-left leading-snug [overflow-wrap:anywhere]"><StaffName id={r.sellerId} name={r.name} tenure={false} link={false} /></span>
                             </button>
                             <HoverReveal>
                               <Tooltip content={picked ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh (tối đa 8 người)'}>
@@ -420,12 +423,12 @@ export function CompareView() {
                         <td className="mut text-xs">{r.department ?? '—'}</td>
                         {compact ? <>
                           <td className="n">{c ? vi.format(c.customers) : '—'}</td>
-                          <td className="n">{c ? vi.format(c.notes) : '—'}</td>
+                          <td className="n">{c ? vi.format(callsOf(c)) : '—'}</td>
                           <td className="n">{c && c.activeDays ? vi.format(Math.round(c.customers / c.activeDays)) : '—'}</td>
                         </> : <>
                           <td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
                           <td className="n">{vi.format(r.closedOrders)}</td>
-                          <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày chốt nên có cả đơn chia từ trước)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))} đã chốt</span>}</td>
+                          <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày tạo đơn nên có thể khác số đơn chia)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))} đã chốt</span>}</td>
                           <td className="n mut text-xs"><span className="inline-flex items-center gap-1.5">{pct(r.prevRate)}{closeRateOf(r, ms.rateBase) !== null && r.prevRate !== null && <DeltaPill value={(closeRateOf(r, ms.rateBase) ?? 0) - r.prevRate} suffix=" điểm" />}</span></td>
                         </>}
                         <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
@@ -439,7 +442,7 @@ export function CompareView() {
                             <span className="num block text-[11px] font-semibold text-ink-3">{goalText}</span>
                             {(() => {
                               if (!t?.revenue || today < start || today > end) return null;
-                              const days = t.workingDays || daysInMonth(start.slice(0, 7));
+                              const days = daysInMonth(start.slice(0, 7));
                               const daily = t.revenue / days;
                               const todayNet = report.current.byEmployeeDay.filter((d) => d.sellerId === r.sellerId && d.day === today).reduce((a, d) => a + d.closedNet, 0);
                               const dp = todayNet / daily * 100;
@@ -458,7 +461,7 @@ export function CompareView() {
                   {!rows.length && <tr><td colSpan={colCount} className="py-6 text-center text-xs text-ink-3">{q ? `Không có nhân viên tên "${query.trim()}".` : 'Không có nhân viên có đơn trong kỳ.'}</td></tr>}
                 </tbody>
                 {rows.length > 0 && (() => {
-                  const T = rows.reduce((a, r) => ({ assigned: a.assigned + r.assignedOrders, closed: a.closed + r.closedOrders, net: a.net + r.closedNet, delivered: a.delivered + r.groups.delivered.orders, returned: a.returned + r.groups.returned.orders, cancelled: a.cancelled + r.groups.cancelled.orders, calls: a.calls + (calls[r.sellerId]?.notes ?? 0), customers: a.customers + (calls[r.sellerId]?.customers ?? 0), top: a.top + closeRateTop(r, ms.rateBase), den: a.den + closeRateBase(r, ms.rateBase) }), { top: 0, den: 0, assigned: 0, closed: 0, net: 0, delivered: 0, returned: 0, cancelled: 0, calls: 0, customers: 0 });
+                  const T = rows.reduce((a, r) => ({ assigned: a.assigned + r.assignedOrders, closed: a.closed + r.closedOrders, net: a.net + r.closedNet, delivered: a.delivered + r.groups.delivered.orders, returned: a.returned + r.groups.returned.orders, cancelled: a.cancelled + r.groups.cancelled.orders, calls: a.calls + callsOf(calls[r.sellerId]), customers: a.customers + (calls[r.sellerId]?.customers ?? 0), top: a.top + closeRateTop(r, ms.rateBase), den: a.den + closeRateBase(r, ms.rateBase) }), { top: 0, den: 0, assigned: 0, closed: 0, net: 0, delivered: 0, returned: 0, cancelled: 0, calls: 0, customers: 0 });
                   const hidden = rows.some((r) => r.assignedHidden);
                   return (
                     <tfoot><tr>
@@ -479,7 +482,7 @@ export function CompareView() {
           <Definitions items={[
             `Hoàn thành mục tiêu = doanh thu đơn chốt so với mục tiêu tháng đã đặt trong Cấu hình (chưa đặt thì dùng tỷ lệ chốt so với ${TARGET}%).`,
             `Nhận xét dựa trên trung vị đội ngũ và mục tiêu tham chiếu ${TARGET}%: Hiệu suất cao = tỷ lệ ≥ mục tiêu với lượng đơn chia từ trung vị trở lên; Cần hỗ trợ = ≥ 10 đơn chia nhưng tỷ lệ dưới 80% trung vị; Cân bằng data = nhận nhiều hơn 150% trung vị mà tỷ lệ dưới trung vị.`,
-            'Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%). Cột Đơn chốt đếm theo ngày chốt (như Pancake) nên có cả đơn chia từ trước. Đơn chốt = đơn đã xác nhận trở đi, không tính hủy/xóa; doanh thu sau giảm giá và quà.',
+            'Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%). Cột Đơn chốt đếm theo ngày tạo đơn (từ 27/11/2026) nên có thể khác số đơn chia. Đơn chốt = đơn đã xác nhận trở đi, không tính hủy/xóa; doanh thu sau giảm giá và quà.',
             'Ô tìm tên chỉ lọc bảng chi tiết; thẻ số, biểu đồ và file xuất theo lựa chọn so sánh (tối đa 8 người).',
           ]} />
         </>

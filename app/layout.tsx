@@ -9,7 +9,7 @@ const THEME_SCRIPT = "(function(){try{var t=localStorage.getItem('thp_theme');va
 
 export const metadata: Metadata = {
   title: 'MEGATECH · Tổng hợp POS',
-  description: 'Điều hành chốt nóng, doanh số và khách hàng của 6 POS.',
+  description: 'Điều hành chốt nóng, doanh số và khách hàng của các POS.',
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
 };
 

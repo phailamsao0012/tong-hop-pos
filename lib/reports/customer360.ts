@@ -2,9 +2,10 @@
 // vòng đời khách, khoảng cách giữa hai lần mua, và danh sách khách tới hạn gọi lại.
 // Đọc bảng tổng hợp theo khách (customer_stats: một dòng mỗi POS × SĐT), không quét đơn gốc.
 // Mua thành công theo bảng này = đang giao, đã nhận, đã thu tiền (2, 3, 16).
-import { env } from 'cloudflare:workers';
+// Từ 07/12/2026 chỉ TÍNH BAN ĐÊM (lib/reports/khach-360-dem.ts, anh Vũ "tính nặng không chạy ban ngày"); ban ngày trang đọc bản lưu.
+// Gộp theo SĐT trên ~255 nghìn dòng chỉ chạy 2 lần (WITH … MATERIALIZED) thay cho 4 lần như trước; số giống hệt (test so bản cũ).
 import { POS } from '@/lib/shared/report-model';
-import { todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
+import { vnDayStartUtc } from '@/lib/shared/report-time';
 
 export const STAGES = [
   { key: 'new', label: 'Khách mới', hint: 'Mua thành công 1 lần, lần gần nhất trong 60 ngày' },
@@ -21,10 +22,10 @@ export const GAP_BUCKETS = [
 
 export type Customer360 = Awaited<ReturnType<typeof customer360>>;
 
-export async function customer360(opts: { posIds: string[] }) {
-  const db = env.DB;
+/** Tính Khách hàng 360 cho các POS `posIds`, mốc "hôm nay" = `today` (YYYY-MM-DD giờ VN). Chỉ việc đêm gọi. */
+export async function customer360(db: D1Database, opts: { posIds: string[] }, today: string) {
   const ph = opts.posIds.map(() => '?').join(',');
-  const now = vnDayStartUtc(todayVn()); // mốc "hôm nay" theo giờ VN
+  const now = vnDayStartUtc(today); // mốc "hôm nay" theo giờ VN
   // Một dòng mỗi SĐT: gộp mọi POS đang chọn.
   const merged = `SELECT phone, COUNT(*) AS pos_n, MAX(name) AS name, SUM(orders) AS orders, SUM(success_orders) AS so, SUM(success_net) AS net,
       MIN(first_success_at) AS fs, MAX(last_success_at) AS ls, MAX(seller_id) AS seller_id, GROUP_CONCAT(pos_id) AS pos_list
@@ -32,18 +33,20 @@ export async function customer360(opts: { posIds: string[] }) {
   const days = `(julianday(?) - julianday(ls))`;
   const stage = `CASE WHEN so=0 OR ls IS NULL THEN 'never' WHEN ${days}>90 THEN 'sleep' WHEN ${days}>60 THEN 'risk' WHEN so>=4 THEN 'loyal' WHEN so>=2 THEN 'repeat' ELSE 'new' END`;
   const gap = `((julianday(ls) - julianday(fs)) / (so - 1))`;
-  const [stages, rows, gaps] = await db.batch([
-    db.prepare(`SELECT ${stage} AS stage, COUNT(*) AS n, COALESCE(SUM(net),0) AS net, SUM(pos_n>1) AS multi FROM (${merged}) GROUP BY 1`).bind(now, now, ...opts.posIds),
-    db.prepare(`SELECT COUNT(*) AS n FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>''`).bind(...opts.posIds),
-    db.prepare(`SELECT CASE ${GAP_BUCKETS.map((b) => `WHEN ${gap}<=${b.max} THEN '${b.key}'`).join(' ')} END AS b, COUNT(*) AS n FROM (${merged}) WHERE so>=2 AND fs IS NOT NULL AND ls>fs GROUP BY 1`).bind(...opts.posIds),
-  ]);
-  const gapRows = gaps.results as { b: string; n: number }[];
-  const gapTotal = gapRows.reduce((t, r) => t + Number(r.n), 0);
-  // Trung vị khoảng cách mua lại: lấy đúng khách ở giữa.
-  const med = gapTotal ? await db.prepare(`SELECT ${gap} AS g FROM (${merged}) WHERE so>=2 AND fs IS NOT NULL AND ls>fs ORDER BY g LIMIT 1 OFFSET ?`)
-    .bind(...opts.posIds, Math.floor(gapTotal / 2)).first<{ g: number }>() : null;
-  const medianGap = med?.g ?? null;
-  // Tới hạn gọi lại: đã mua, chưa mua lại, hôm nay đã qua (khoảng cách riêng của khách, khách mua 1 lần lấy trung vị) − 3 ngày,
+  // Câu 1 (một lượt gộp): vòng đời, khoảng cách mua lại, trung vị khoảng cách (khách ở giữa), số dòng theo POS.
+  const sums = await db.prepare(`WITH m AS MATERIALIZED (${merged}), g AS (SELECT ${gap} AS g FROM m WHERE so>=2 AND fs IS NOT NULL AND ls>fs)
+    SELECT 'stage' AS kind, ${stage} AS k, COUNT(*) AS n, COALESCE(SUM(net),0) AS net, SUM(pos_n>1) AS multi FROM m GROUP BY 2
+    UNION ALL SELECT 'gap', CASE ${GAP_BUCKETS.map((b) => `WHEN g<=${b.max} THEN '${b.key}'`).join(' ')} END, COUNT(*), 0, 0 FROM g GROUP BY 2
+    UNION ALL SELECT 'median', NULL, g, 0, 0 FROM (SELECT g FROM g ORDER BY g LIMIT 1 OFFSET (SELECT COUNT(*) / 2 FROM g))
+    UNION ALL SELECT 'rows', NULL, (SELECT COUNT(*) FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>''), 0, 0`)
+    .bind(...opts.posIds, now, now, ...opts.posIds).all<{ kind: string; k: string | null; n: number; net: number; multi: number }>();
+  const of = (kind: string) => sums.results.filter((r) => r.kind === kind);
+  const stages = { results: of('stage').map((r) => ({ stage: String(r.k), n: r.n, net: r.net, multi: r.multi })) };
+  const gaps = { results: of('gap').map((r) => ({ b: String(r.k), n: r.n })) };
+  const rows = { results: [{ n: of('rows')[0]?.n ?? 0 }] };
+  const gapRows = gaps.results;
+  const medianGap = of('median')[0] ? Number(of('median')[0].n) : null;
+  // Tới hạn gọi lại (câu 2, lượt gộp thứ hai): đã mua, chưa mua lại, hôm nay đã qua (khoảng cách riêng của khách, khách mua 1 lần lấy trung vị) − 3 ngày,
   // và chưa quá 30 ngày sau hạn (quá nữa thì thuộc nhóm nguy cơ / ngủ, xem ở Khách lâu chưa mua).
   const due = `CASE WHEN so>=2 AND ls>fs THEN ${gap} ELSE ? END`;
   const dueList = medianGap === null ? { results: [] } : await db.prepare(`SELECT phone, name, pos_n, pos_list, so, net, ls, seller_id, ${due} AS gap, ${days} AS since FROM (${merged})

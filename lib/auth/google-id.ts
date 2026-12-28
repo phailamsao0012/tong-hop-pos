@@ -9,11 +9,11 @@ export type GoogleClaims = { iss: string; aud: string; sub: string; email: strin
 type Jwk = JsonWebKey & { kid?: string };
 export type FetchKeys = () => Promise<{ keys: Jwk[]; maxAge: number }>;
 
-const b64url = (s: string) => {
+export const b64url = (s: string) => {
   const b = atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '='));
   return Uint8Array.from(b, (c) => c.charCodeAt(0));
 };
-const json = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
+export const json = (s: string) => JSON.parse(new TextDecoder().decode(b64url(s))) as Record<string, unknown>;
 
 export const fetchGoogleKeys: FetchKeys = async () => {
   const r = await fetch(JWKS_URL);

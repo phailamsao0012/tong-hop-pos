@@ -5,13 +5,15 @@ import { maybeDailySummary } from '@/lib/ai/ai-summary';
 import { maybeForecastTick } from '@/lib/kpi/forecast-run';
 import { maybeDailyTrendNotes } from '@/lib/ai/ai-trends';
 import { SyncScheduler } from '@/lib/ops/scheduler';
+import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParams } from '@/lib/ops/view-log';
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
-import { MFA_BLOCKED_ERROR, mfaBlocks } from '@/lib/auth/mfa-gate';
+import { sessionGate } from '@/lib/auth/mfa-gate';
+import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
 import { AUDIT_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
 import type { SessionUser } from '@/lib/auth/auth';
-import { pullHr } from '@/lib/teams/hr-sync';
+import { maybeNightlyHr } from '@/lib/teams/hr-sync';
 import { COUNTED_STAFF_KEY, usingHrTeams } from '@/lib/teams/team';
 import { SENT_AT_READY_KEY } from '@/lib/reports/stats';
 import { refreshTeamSource } from '@/lib/teams/team-source';
@@ -20,8 +22,12 @@ import { maybeNightlyBackup } from '@/lib/ops/backup';
 import { demoBlocked, installDemo, isDemo } from '@/lib/demo/mode';
 import { isReadOnly, readOnlyBlocked } from '@/lib/ops/read-only';
 import { checkScheduler } from '@/lib/bot/watch';
-import { WARM_BUDGET_MS, WARM_PATHS, pickWarm, warmBody, type RecentReport } from '@/lib/reports/report-warm';
+import { WARM_BUDGET_MS, WARM_PATHS, WARM_RECENT_MS, WARM_ROUTE_PATHS, pickWarm, recentKey, warmBody, type RecentReport } from '@/lib/reports/report-warm';
+import { heavyQuery } from '@/lib/shared/heavy-query';
+import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
+import { isLongPending } from '@/lib/ops/long-response';
 import { readDataVersion } from '@/lib/ops/data-version';
+import { onPc } from '@/lib/shared/pc-runtime';
 
 export { SyncScheduler };
 // Bản demo (Worker riêng, DEMO_MODE=1): nối Pancake POS giả (người và số ảo); ở web thật lệnh này không làm gì.
@@ -95,6 +101,8 @@ function remember(key: string, staleKey: string, entry: CachedResponse) {
   staleCache.set(staleKey, entry);
 }
 async function capture(response: Response): Promise<CachedResponse | null> {
+  // Báo cáo kỳ dài đang tính nền (202, lib/ops/long-response.ts): không nhớ vào tầng nào, lần hỏi sau phải chạy lại route.
+  if (isLongPending(response)) return null;
   if (!response.ok || !(response.headers.get('content-type') ?? '').includes('application/json')) return null;
   const body = await response.clone().arrayBuffer();
   if (body.byteLength > REPORT_CACHE_MAX_BYTES) return null;
@@ -151,6 +159,11 @@ const cacheKeys = (role: string, version: string, url: string, scope = '') => {
   const who = scope ? `${role}~${scope}` : role;
   return { key: `${CACHE_GEN}|${who}|${source}|${version}|${url}`, staleKey: `stale|${CACHE_GEN}|${who}|${source}|${url}` };
 };
+/** Route có câu nặng (lib/shared/heavy-route.ts, đợt E 09/12/2026): chạy trên luồng nặng, quá giờ trả 503, cùng người cùng URL tính một lần. */
+function heavyRun(request: Request, pathname: string, user: SessionUser | null, run: () => Promise<Response>) {
+  if (!user || !isHeavyRoute(request.method, pathname, new URL(request.url).searchParams)) return run();
+  return heavyRoute(`${user.userId}>${user.actingAs?.ownerId ?? ''}|${request.url}`, run);
+}
 async function cachedReport(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, pathname: string, run: () => Promise<Response>, user: SessionUser | null = null) {
   if (request.method !== 'GET' || !cacheable(pathname) || !user) return run();
   const wrote = recentWrite(request);
@@ -162,9 +175,10 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
   // Khóa gồm cả vai trò và nguồn team (Pancake / web nhân sự): một số báo cáo che bớt số theo vai trò (vd. đơn chia CSKH chỉ chủ hệ thống / giám đốc thấy).
   // URL đã được phân quyền thu hẹp (POS/nhóm của tài khoản) trước khi tới đây.
   // CACHE_GEN: đổi khi đổi dạng / phạm vi dữ liệu trả về (vd. che SĐT 11/10/2026) để bản lưu từ trước khi lên bản không còn được trả (QA L5).
-  const { key, staleKey } = cacheKeys(user.role, version, request.url, cacheScopeFor(user, pathname));
+  const scope = cacheScopeFor(user, pathname);
+  const { key, staleKey } = cacheKeys(user.role, version, request.url, scope);
   const { origin } = new URL(request.url);
-  if (WARM_PATHS.has(pathname)) rememberRecent(request.url, user.role);
+  if (WARM_PATHS.has(pathname)) rememberRecent(request, user.role, scope, pathname);
   const hit = reportCache.get(key);
   if (hit && Date.now() - hit.at < REPORT_CACHE_TTL_MS) return replay(hit, 'hit');
   const waiting = inflight.get(key);
@@ -225,10 +239,27 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
 // Trên PC (một tiến trình) hiệu quả trọn vẹn; trên Cloudflare chỉ giúp khi cron chạy cùng trạm với người xem.
 const RECENT_MAX = 100;
 const recentReports = new Map<string, RecentReport>();
-function rememberRecent(url: string, role: string) {
-  recentReports.delete(url);
-  if (recentReports.size >= RECENT_MAX) recentReports.delete(recentReports.keys().next().value!);
-  recentReports.set(url, { url, role, at: Date.now() });
+// Báo cáo làm nóng bằng route (WARM_ROUTE_PATHS, A2 09/12/2026): giữ cookie phiên của lượt xem gần nhất, chỉ trong bộ nhớ tiến trình,
+// xoá cùng mục khi quá WARM_RECENT_MS hoặc bị đẩy ra. Lượt có ghi nhật ký (xuất, xem toàn bộ) không làm nóng.
+const recentCookies = new Map<string, string>();
+function rememberRecent(request: Request, role: string, scope: string, pathname: string) {
+  const url = request.url;
+  const key = recentKey(role, scope, url);
+  recentReports.delete(key);
+  if (recentReports.size >= RECENT_MAX) { const old = recentReports.keys().next().value!; recentReports.delete(old); recentCookies.delete(old); }
+  recentReports.set(key, { key, url, role, scope, at: Date.now() });
+  const cookie = request.headers.get('cookie');
+  if (WARM_ROUTE_PATHS.has(pathname) && cookie && !classifyApi('GET', pathname, new URL(url).searchParams)) recentCookies.set(key, cookie);
+  else recentCookies.delete(key);
+}
+/** Tính lại một báo cáo bằng đúng route, với phiên người vừa xem, trên luồng đọc nặng của PC. Không phải 200 thì bỏ. */
+async function warmByRoute(env: Cloudflare.Env, ctx: ExecutionContext, e: RecentReport): Promise<CachedResponse | null> {
+  const cookie = recentCookies.get(e.key);
+  if (!cookie) return null;
+  const req = new Request(e.url, { method: 'GET', headers: { cookie, accept: 'application/json' } });
+  const res = await heavyQuery(() => withSegLens(new URL(e.url), () => handler.fetch(req, env, ctx)));
+  if (res.status !== 200 || isLongPending(res)) { if (res.status === 401 || res.status === 403) recentCookies.delete(e.key); return null; }
+  return capture(res);
 }
 let warmedVersion = '';
 async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -238,14 +269,18 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   warmedVersion = version;
   const started = Date.now();
   let done = 0;
+  // Bỏ mục quá hạn (cùng cookie) trước khi chọn.
+  for (const [k, e] of recentReports) if (started - e.at >= WARM_RECENT_MS) { recentReports.delete(k); recentCookies.delete(k); }
   for (const e of pickWarm([...recentReports.values()], started)) {
     if (Date.now() - started > WARM_BUDGET_MS) break;
-    const { key, staleKey } = cacheKeys(e.role, version, e.url);
+    const { key, staleKey } = cacheKeys(e.role, version, e.url, e.scope);
     if (reportCache.has(key) || inflight.has(key)) continue;
     try {
       const body = await warmBody(new URL(e.url));
-      if (!body) continue;
-      const entry: CachedResponse = { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer };
+      const entry: CachedResponse | null = body
+        ? { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer }
+        : await warmByRoute(env, ctx, e);
+      if (!entry) continue;
       remember(key, staleKey, entry);
       ctx.waitUntil(Promise.all([sharedPut(new URL(e.url).origin, key, entry), sharedPut(new URL(e.url).origin, staleKey, entry, STALE_MAX_MS / 1000)]).catch((error) => console.error('warm cache put failed', error)));
       done += 1;
@@ -254,6 +289,8 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   if (done) console.log(`warmed ${done} report(s) in ${Date.now() - started}ms`);
 }
 
+/** API báo cáo ghi vào sổ lượt xem: báo cáo, Marketing, cuộc gọi. */
+const VIEW_LOG_API = /^\/api\/(reports\/|marketing\/|calls(\/|$))/;
 const BATCH_MAX = 12;
 const batchable = (path: string) => (path.startsWith('/api/reports/') && path !== '/api/reports/batch') || path === '/api/sync/pos' || path === '/api/employees';
 async function batchReports(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, user: SessionUser) {
@@ -274,12 +311,18 @@ async function batchReports(request: Request, env: Cloudflare.Env, ctx: Executio
     // Chỉ chuyển cookie/accept: giữ nguyên header của POST (content-type, content-length) cho một GET làm handler chờ body mãi.
     const h = new Headers(); const ck = request.headers.get('cookie'); if (ck) h.set('cookie', ck); h.set('accept', 'application/json');
     const sub = new Request(r.url.toString(), { method: 'GET', headers: h });
+    const subStarted = Date.now();
     try {
-      const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx)), user);
+      const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user);
+      // Sổ lượt xem cho từng URL con (Đợt C 09/12/2026: trước đây lượt đi qua gộp báo cáo không vào sổ, vd. /api/reports/care).
+      if (VIEW_LOG_API.test(subUrl.pathname)) {
+        const sp = r.url.searchParams;
+        ctx.waitUntil(logView(env.DB, { at: new Date().toISOString(), userId: user.userId, kind: 'api', view: cleanApiPath(subUrl.pathname), period: periodOfParams(sp), pos: cleanPos(sp.get('posIds') ?? ''), team: cleanTeam(sp.get('team') ?? ''), dept: '', metric: '', ms: Date.now() - subStarted }));
+      }
       // Lượt xuất / mở hồ sơ đi qua gộp báo cáo cũng phải vào nhật ký như gọi riêng.
       const kind = classifyApi('GET', subUrl.pathname, subUrl.searchParams);
       if (kind) ctx.waitUntil(audit({ ...kind, userId: user.userId, email: user.email, name: user.displayName, detail: scrubSearch(subUrl.search), status: res.status, request }));
-      return { url: u, status: res.status, body: await res.text() };
+      return { url: u, status: res.status, body: await res.text(), ...(isLongPending(res) ? { long: true } : {}) };
     } catch (error) {
       console.error('batch item failed', u, error);
       return { url: u, status: 500, body: JSON.stringify({ error: 'Lỗi máy chủ.' }) };
@@ -328,6 +371,9 @@ export default {
     if (pathname === '/')
       ctx.waitUntil(scheduler(env).ensure().catch((error) => console.error('scheduler ensure failed', error)));
     const started = Date.now();
+    // Nút Demo của app iPhone (16/12/2026, S15): không cần đăng nhập, không đọc phiên hay DB thật, chuyển thẳng sang tiến trình số ảo.
+    // Đứng trước mọi đọc DB (nguồn team), kiểm phiên, phân quyền, cache. Chính tiến trình số ảo thì không mở đường này (tránh tự chuyển cho mình).
+    if (pathname.startsWith(DEMO_APP_PREFIX)) return isDemo() ? Response.json({ error: 'Không có.' }, { status: 404 }) : handleDemoApp(request);
     if (isDemo() && pathname.startsWith('/api/')) {
       const blocked = demoBlocked(request.method, pathname);
       if (blocked) return Response.json({ error: blocked }, { status: 403 });
@@ -348,7 +394,8 @@ export default {
     let auditBody = '';
     // /api/hr/* do web nhân sự gọi bằng bí mật HR_SHARED_SECRET, không có phiên đăng nhập. Riêng handoff là trình duyệt mở:
     // tự kiểm tra phiên và chuyển sang trang đăng nhập khi chưa đăng nhập (không trả JSON 401 ở đây).
-    const hrInternal = pathname.startsWith('/api/hr/');
+    // /api/chat-noi-bo/* do máy chủ chat gọi bằng khoá CHAT_SHARED_SECRET (12/12/2026, plan nhắn tin), cũng không có phiên.
+    const hrInternal = pathname.startsWith('/api/hr/') || pathname.startsWith('/api/chat-noi-bo/');
     if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/') && pathname !== '/api/telegram/webhook' && pathname !== '/api/zalo/webhook' && !pathname.startsWith('/api/zalo/anh/') && pathname !== '/api/recruit/webhook' && pathname !== '/api/marketing/sheet-webhook' && !hrInternal && !deviceRoute(request.method, pathname, request.headers.get('Authorization'))) {
       let user: SessionUser | null;
       try { user = await getSessionUserFromRequest(request); }
@@ -359,7 +406,17 @@ export default {
       }
       if (!user) return Response.json({ error: 'Đăng nhập để tiếp tục.' }, { status: 401 });
       // MFA bắt buộc mà chưa bật: chặn mọi API dữ liệu (phần /api/auth/* để bật MFA không đi qua đây).
-      if (mfaBlocks(user)) return Response.json({ error: MFA_BLOCKED_ERROR, mfaRequired: true }, { status: 403 });
+      // Tài khoản Chờ duyệt (12/12/2026): không API dữ liệu nào, kể cả trang "mọi người đăng nhập đều gọi được".
+      const gate = sessionGate(user);
+      if (gate) return Response.json(gate.body, { status: gate.status });
+      // Tài khoản dùng thử cho người duyệt Apple (12/12/2026, plan app iOS S7): mọi API số liệu sang tiến trình số ảo, trước phân quyền,
+      // gộp báo cáo và cache báo cáo (để số ảo không lẫn vào cache của web thật và ngược lại).
+      // Riêng vé nhắn tin: tài khoản dùng thử lấy vé ở web thật (vé demo:true, máy chủ chat cho vào không gian thử riêng).
+      if (user.demo && pathname !== '/api/chat/ve') {
+        // Bản Demo chỉ xem (16/12/2026, S15): ghi gì cũng 403, kể cả bên số ảo.
+        const ro = demoReadOnly(request.method, pathname);
+        return ro ? Response.json({ error: ro }, { status: 403, headers: { 'cache-control': 'no-store', 'x-thp-so-ao': '1' } }) : forwardToDemo(request);
+      }
       sessionUser = user;
       // Gộp nhiều API báo cáo trong một request (trình duyệt gom các lời gọi song song lại): giảm số vòng đi–về trên mạng chậm.
       // Từng URL con vẫn qua đúng phân quyền và cache như gọi riêng.
@@ -379,7 +436,7 @@ export default {
       if (r.url.toString() !== request.url) scoped = new Request(r.url.toString(), request);
     }
     try {
-      const upstream = await cachedReport(scoped, env, ctx, pathname, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx)), sessionUser);
+      const upstream = await cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {
@@ -397,23 +454,35 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/')) forgetVersion();
       // Ghi lại request chậm (kèm đường dẫn) để tra trong Workers Logs khi web "treo".
       const ms = Date.now() - started;
-      if (ms > 3000) console.warn(`slow ${request.method} ${pathname} ${ms}ms`);
+      if (ms > 3000) console.warn(`slow ${new Date().toISOString()} ${request.method} ${pathname} ${ms}ms`);
+      // Sổ lượt xem (sổ đêm bước 2, 06/12/2026): báo cáo nào, kỳ nào, POS nào, mất bao lâu; ghi gom, không làm chậm trả lời.
+      if (sessionUser && request.method === 'GET' && VIEW_LOG_API.test(pathname)) {
+        const sp = new URL(request.url).searchParams;
+        ctx.waitUntil(logView(env.DB, { at: new Date().toISOString(), userId: sessionUser.userId, kind: 'api', view: cleanApiPath(pathname), period: periodOfParams(sp), pos: cleanPos(sp.get('posIds') ?? ''), team: cleanTeam(sp.get('team') ?? ''), dept: '', metric: '', ms }));
+      }
     }
   },
   // Cron Trigger chỉ "đánh thức" bộ hẹn giờ DO; DO là nơi duy nhất chạy đồng bộ (không chạy chồng hai lượt lên D1).
   // Cron chạy mỗi phút cho báo đơn kẹt; các việc cũ vẫn giữ nhịp 5 phút. Chia số đã bỏ 21/10/2026 (dữ liệu cũ giữ nguyên).
   async scheduled(controller: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+    // Đẩy sổ lượt xem còn trong hàng chờ (trang không ai mở thêm thì hàng chờ không tự đẩy).
+    ctx.waitUntil(flushViewLog(env.DB));
+    // Làm nóng sau đồng bộ (A2, anh Vũ duyệt 09/12/2026 "ok plan nhanh như pancake"): chạy trên PC và bản chỉ xem. Trên Cloudflare
+    // vẫn tắt (vá nóng 09/11/2026, bớt tải D1). Mỗi phút chỉ đọc mốc phiên bản dữ liệu; chỉ tính khi đồng bộ vừa đổi dữ liệu.
+    if (isReadOnly() || onPc()) ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
     // Bản PC chỉ xem: chỉ đồng bộ Pancake, kéo web nhân sự và làm nóng báo cáo. Nhắn tin, AI, sao lưu R2 để web chính làm (tránh trùng).
     if (isReadOnly()) {
-      ctx.waitUntil(warmRecentReports(env, ctx).catch((error) => console.error('warm reports failed', error)));
       if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
       await refreshTeamSource();
       ctx.waitUntil(scheduler(env).kick().catch((error) => console.error('scheduler kick failed', error)));
-      if (env.HR_SHARED_SECRET) ctx.waitUntil(pullHr());
+      // Web nhân sự: một lần mỗi đêm 02:00–02:30 (11/12/2026; trước đây mỗi 5 phút). Web nhân sự đổi gì thì vẫn tự báo sang (/api/hr/changed).
+      if (env.HR_SHARED_SECRET) ctx.waitUntil(maybeNightlyHr(controller.scheduledTime));
       return;
     }
     ctx.waitUntil(import('@/lib/zalo/zalo-poll').then((m) => m.maybeZaloPoll()).catch(() => console.error('zalo poll failed')));
     ctx.waitUntil(import('@/lib/zalo/zalo-tick').then((m) => m.maybeZaloTick(controller.scheduledTime)).catch(() => console.error('zalo tick failed')));
+    // Dynamic Island trên app iPhone: số mọi POS mỗi 15 phút 7h–23h (giao diện 2.0 đợt 5).
+    ctx.waitUntil(import('@/lib/chat/dao').then((m) => m.maybeIslandTick(controller.scheduledTime)).catch(() => console.error('island tick failed')));
     ctx.waitUntil(import('@/lib/bot/stuck-alert').then((m) => m.maybeStuckAlert(controller.scheduledTime)).catch((error) => console.error('stuck alert failed', error)));
     // Vá nóng 09/11/2026: tắt làm nóng báo cáo trên web chính (cron mỗi phút) để bớt tải D1; người mở báo cáo vẫn tính đúng số mới nhất.
     if (new Date(controller.scheduledTime).getUTCMinutes() % 5 !== 0) return;
@@ -421,15 +490,16 @@ export default {
     ctx.waitUntil(checkScheduler(env, () => scheduler(env).status()).catch((error) => console.error('watch sched failed', error)));
     await refreshTeamSource();
     ctx.waitUntil(scheduler(env).kick().catch((error) => console.error('scheduler kick failed', error)));
-    // Tóm tắt sáng bằng Workers AI: một lần mỗi ngày sau 7h30 giờ VN.
-    ctx.waitUntil(maybeDailySummary().catch((error) => console.error('ai summary failed', error)));
+    // Tóm tắt sáng bằng AI (nguồn cắm được, lib/ai/ai-provider.ts): một lần mỗi ngày từ 6h giờ VN, theo lịch tính nặng (lib/ops/lich-nang.ts).
+    ctx.waitUntil(maybeDailySummary(new Date(controller.scheduledTime)).catch((error) => console.error('ai summary failed', error)));
     ctx.waitUntil(maybeReviewTick(new Date(controller.scheduledTime)).catch(logReviewError));
     ctx.waitUntil(maybeForecastTick(new Date(controller.scheduledTime)).catch(() => console.error('forecast tick failed')));
-    // Nhận xét xu hướng theo bộ phận: cũng một lần mỗi ngày sau 7h30.
-    ctx.waitUntil(maybeDailyTrendNotes().catch((error) => console.error('ai trend notes failed', error)));
+    // Nhận xét xu hướng theo bộ phận: cũng một lần mỗi ngày từ 6h, theo lịch tính nặng.
+    ctx.waitUntil(maybeDailyTrendNotes(new Date(controller.scheduledTime)).catch((error) => console.error('ai trend notes failed', error)));
     // Sao lưu đêm nhóm bảng không lấy lại được ra R2: một lần mỗi ngày từ 02:00 giờ VN (chưa gắn kho R2 thì chỉ ghi "chưa cấu hình").
     ctx.waitUntil(maybeNightlyBackup(new Date(controller.scheduledTime)).catch((error) => console.error('backup failed', error)));
-    // Bản sao web nhân sự: kéo mỗi lượt Cron (chỉ ghi khi dữ liệu đổi).
-    if (env.HR_SHARED_SECRET || isDemo()) ctx.waitUntil(pullHr());
+    // Bản sao web nhân sự (anh Vũ 11/12/2026): trước đây kéo mỗi lượt Cron; nay một lần mỗi đêm 02:00–02:30 giờ VN.
+    // Web nhân sự đổi gì thì vẫn tự báo sang (/api/hr/changed, kéo ngay); cần gấp bấm "Đồng bộ nhân sự ngay" ở Cài đặt.
+    if (env.HR_SHARED_SECRET || isDemo()) ctx.waitUntil(maybeNightlyHr(controller.scheduledTime));
   },
 } satisfies ExportedHandler<Cloudflare.Env>;

@@ -1,4 +1,4 @@
-import { mentorReport } from '@/lib/teams/staff-scope';
+import { isMentorRequest, mentorReport } from '@/lib/teams/staff-scope';
 import { resolveMktLens, lensDatabase } from '@/lib/shared/scope-filter';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
@@ -16,7 +16,7 @@ const memo = new Map<string, { at: number; body: string }>();
 export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (user.role === 'mentor' && !user.teamScope) return mentorReport(env.DB, user, request);
+  if (isMentorRequest(user, request)) return mentorReport(env.DB, user, request);
   const memoKey = reportMemoKey(
     user.role,
     usingHrTeams() ? 'hr' : 'pc',

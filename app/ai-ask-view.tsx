@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Plus } from 'lucide-react';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { useApi } from './use-api';
-import { takeNavHint } from './nav-focus';
+import { takeNavHint, takeNavHintOnce } from './nav-focus';
 import { AiMarkdown, ForecastReview } from './forecast-card';
 import { AiBot, type BotMood } from './ai-bot';
 
@@ -61,7 +61,7 @@ function Bubbles({ turn, onRetry, mood }: { turn: Turn & { error?: string; pendi
 export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }) {
   const api = useApi<History>('/api/ai/ask');
   const [tab, setTab] = useState<Tab>(() => (takeNavHint('ai-tab') as Tab | undefined) ?? 'chat');
-  const [question, setQuestion] = useState(''), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
+  const [question, setQuestion] = useState(() => takeNavHint('ai-question') ?? ''), [busy, setBusy] = useState(false), [pending, setPending] = useState('');
   const [local, setLocal] = useState<(Turn & { error?: string })[]>([]);
   const [latest, setLatest] = useState<{ spend: Spend; used: number; cap: number } | null>(null);
   const [start, setStart] = useState(readStart), [showOld, setShowOld] = useState(false);
@@ -111,6 +111,10 @@ export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }
       setLatest(null); api.reload();
     } finally { setBusy(false); setPending(''); input.current?.focus(); }
   }
+  // Đến từ Ô Tìm mọi thứ (Tab / "Hỏi AI"): câu đã điền sẵn, tự gửi một lần khi lịch sử đã tải (anh Vũ chốt 04/12/2026).
+  const autoSend = useRef(false);
+  useEffect(() => { if (takeNavHintOnce('ai-send') === '1') autoSend.current = true; }, []);
+  useEffect(() => { if (autoSend.current && (api.data || api.error)) { autoSend.current = false; void ask(); } }); // eslint-disable-line react-hooks/exhaustive-deps
   function newThread() {
     // Mốc là giờ máy chủ của câu mới nhất, không lấy giờ điện thoại (lệch giờ thì câu mới bị giấu).
     const at = [...thread, ...older].reduce((max, t) => t.at > max ? t.at : max, '') || new Date().toISOString();
@@ -127,9 +131,9 @@ export function AiAskView({ onNavigate }: { onNavigate: (view: string) => void }
     <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="tablist" aria-label="Hỏi AI">
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={`flex-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm ${tab === id ? 'bg-surface font-semibold shadow-sm' : 'text-ink-3'}`} onClick={() => setTab(id)}>{label}</button>)}
     </div>
-    {tab === 'day' && <ForecastReview onNavigate={onNavigate} />}
-    {tab === 'week' && <ForecastReview week={lastMonday} title="Tuần trước dự báo lệch bao nhiêu" onNavigate={onNavigate} />}
-    {tab === 'chat' && <section className="card mx-auto flex w-full min-w-0 max-w-3xl flex-col p-0">
+    {tab === 'day' && <div id="ai-hom-qua-lech"><ForecastReview onNavigate={onNavigate} /></div>}
+    {tab === 'week' && <div id="ai-tuan-truoc-lech"><ForecastReview week={lastMonday} title="Tuần trước dự báo lệch bao nhiêu" onNavigate={onNavigate} /></div>}
+    {tab === 'chat' && <section id="ai-chat" className="card mx-auto flex w-full min-w-0 max-w-3xl flex-col p-0">
       <div className="border-b border-line p-3"><Budget spend={spend} used={used} cap={cap} /></div>
       {api.error && <p role="alert" className="px-4 pt-3 text-sm">{api.error} <button className="link" onClick={api.reload}>Thử lại</button></p>}
       <ol className="min-h-[45vh] space-y-3 p-4" aria-live="polite">

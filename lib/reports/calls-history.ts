@@ -3,7 +3,8 @@ import { env } from 'cloudflare:workers';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
-import { CLOSED } from '@/lib/reports/stats';
+import { CLOSED, revenueDate } from '@/lib/reports/stats';
+import { DAI_GIO_SO_O, hetCaPhut, khoaKhach, luatNgay, ngayVn, type DongCuoc, type TongNgay } from '@/lib/reports/calls-rules';
 
 // Lịch sử cuộc gọi (ghi chú) của một nhân viên trong kỳ, kèm đơn chốt cùng ngày của khách đó (để xuất Excel).
 const VN_DAY = (col: string) => `date(datetime(${col},'+7 hours'))`;
@@ -21,8 +22,8 @@ export async function callsHistory(authorId: string, start: string, end: string,
       WHERE n.pos_id IN (${ph}) AND n.author_id=? AND n.created_at>=? AND n.created_at<? ORDER BY n.created_at DESC LIMIT 5000`).bind(...posIds, authorId, startUtc, endUtc),
     env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id"),
     // Đơn chốt theo người bán (cùng cách tính với bảng nhân viên và Tổng quan).
-    env.DB.prepare(`SELECT ${VN_DAY('o.first_closed_at')} AS day, COUNT(*) AS orders, SUM(${NET}) AS net FROM raw_pos_orders o
-      WHERE o.pos_id IN (${ph}) AND o.seller_id=? AND o.first_closed_at>=? AND o.first_closed_at<? AND o.${CLOSED} GROUP BY 1`).bind(...posIds, authorId, startUtc, endUtc),
+    env.DB.prepare(`SELECT ${VN_DAY(revenueDate('o.'))} AS day, COUNT(*) AS orders, SUM(${NET}) AS net FROM raw_pos_orders o
+      WHERE o.pos_id IN (${ph}) AND o.seller_id=? AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED} GROUP BY 1`).bind(...posIds, authorId, startUtc, endUtc),
   ]);
   const rows = notes.results as Note[];
   const soldMap = new Map((sold.results as { day: string; orders: number; net: number }[]).map((r) => [r.day, { orders: Number(r.orders), net: Number(r.net ?? 0) }]));
@@ -35,9 +36,9 @@ export async function callsHistory(authorId: string, start: string, end: string,
     const list = [...phones];
     for (let i = 0; i < list.length; i += 80) {
       const chunk = list.slice(i, i + 80);
-      const r = await env.DB.prepare(`SELECT o.id, o.source_order_id, o.pos_id, o.phone, o.status_code, o.created_at, o.first_closed_at AS first_confirmed_at, ${NET} AS net, o.seller_id, ${VN_DAY('o.first_closed_at')} AS day,
+      const r = await env.DB.prepare(`SELECT o.id, o.source_order_id, o.pos_id, o.phone, o.status_code, o.created_at, o.first_closed_at AS first_confirmed_at, ${NET} AS net, o.seller_id, ${VN_DAY(revenueDate('o.'))} AS day,
           (SELECT GROUP_CONCAT(i.name||' ×'||i.quantity, ', ') FROM raw_pos_order_items i WHERE i.order_id=o.id) AS items
-        FROM raw_pos_orders o WHERE o.pos_id=? AND o.phone IN (${chunk.map(() => '?').join(',')}) AND o.first_closed_at>=? AND o.first_closed_at<? AND o.${CLOSED}`)
+        FROM raw_pos_orders o WHERE o.pos_id=? AND o.phone IN (${chunk.map(() => '?').join(',')}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED}`)
         .bind(posId, ...chunk, startUtc, endUtc).all<Order>();
       orders.push(...r.results);
     }
@@ -45,8 +46,21 @@ export async function callsHistory(authorId: string, start: string, end: string,
   const byKey = new Map<string, Order[]>();
   for (const o of orders) { const k = `${o.pos_id}:${o.phone}:${o.day}`; byKey.set(k, [...(byKey.get(k) ?? []), o]); }
   const seenOrder = new Set<string>();
+  // Luật đếm cuộc (lib/reports/calls-rules.ts) chạy trên chính các dòng ghi chú vừa đọc, theo từng ngày VN; không thêm câu đọc.
+  const byDay = new Map<string, Note[]>();
+  for (const n of rows) { const d = ngayVn(n.created_at); const l = byDay.get(d); if (l) l.push(n); else byDay.set(d, [n]); }
+  const rule = new Map<string, DongCuoc>();
+  const ruleDay = new Map<string, TongNgay>();
+  const now = Date.now();
+  for (const [d, list] of byDay) {
+    const r = luatNgay(list.map((n) => ({ id: n.id, at: n.created_at, khach: khoaKhach(n.pos_id, n.customer_id, n.phone), text: n.message })), { hetCa: hetCaPhut(d, now) });
+    for (const x of r.dong) rule.set(x.id, x);
+    ruleDay.set(d, r.tong);
+  }
+  const atOf = new Map(rows.map((n) => [n.id, n.created_at]));
   const items = rows.map((n) => {
     const day = new Date(Date.parse(`${n.created_at}Z`) + 7 * 3600000).toISOString().slice(0, 10);
+    const r = rule.get(n.id);
     const same = n.phone ? (byKey.get(`${n.pos_id}:${n.phone}:${day}`) ?? []) : [];
     // Mỗi đơn chỉ gắn vào ghi chú đầu tiên (theo thời gian) của khách trong ngày để không đếm trùng khi cộng.
     const own = same.filter((o) => !seenOrder.has(o.id));
@@ -56,6 +70,8 @@ export async function callsHistory(authorId: string, start: string, end: string,
       customer: n.customer_name ?? '', phone: n.phone, customerId: n.customer_id, message: n.message, source: n.source,
       assignedTo: n.assigned_user_id ? nameMap.get(n.assigned_user_id) ?? null : null, customerSuccessOrders: n.succeed_order_count, customerPurchased: n.purchased_amount,
       orders: own.map((o) => ({ id: o.id, orderId: o.source_order_id, statusName: ORDER_STATUS[Number(o.status_code)] ?? String(o.status_code), net: Number(o.net), confirmedAt: o.first_confirmed_at, items: o.items ?? '', seller: o.seller_id ? nameMap.get(o.seller_id) ?? null : null })),
+      // Thêm 30/11/2026: nhãn cần soi, số lần không nghe máy, dòng này gộp vào cuộc nào (id + giờ ghi chú đầu cuộc), giờ VN để lọc theo ô giờ.
+      nhan: r?.nhan ?? [], khongNgheMayLan: r?.khongNgheMayLan ?? null, gopVao: r?.gopVao ?? null, gopVaoLuc: r?.gopVao ? atOf.get(r.gopVao) ?? null : null, gio: r?.gio ?? null,
     };
   });
   // Tổng theo ngày: cuộc gọi/khách từ ghi chú; đơn chốt/doanh thu theo người bán trên đơn.
@@ -71,7 +87,15 @@ export async function callsHistory(authorId: string, start: string, end: string,
   }
   return {
     authorId, author: nameMap.get(authorId) ?? rows[0]?.author_name ?? authorId, period: { start, end },
-    days: [...daysMap.values()].sort((a, b) => b.day.localeCompare(a.day)).map((d) => ({ day: d.day, calls: d.calls, customers: d.customers.size, orders: d.orders, net: d.net, aov: d.orders ? d.net / d.orders : null })),
+    // calls = số ghi chú (giữ như cũ); cuoc… theo luật đếm cuộc 30/11/2026.
+    days: [...daysMap.values()].sort((a, b) => b.day.localeCompare(a.day)).map((d) => {
+      const t = ruleDay.get(d.day);
+      return {
+        day: d.day, calls: d.calls, customers: d.customers.size, orders: d.orders, net: d.net, aov: d.orders ? d.net / d.orders : null,
+        cuoc: t?.cuoc ?? 0, khongNgheMay: t?.khongNgheMay ?? 0, goiDuoc: t?.goiDuoc ?? 0, theoGio: t?.theoGio ?? Array.from({ length: DAI_GIO_SO_O }, () => 0),
+        gioCoGhi: t?.gioCoGhi ?? 0, quangTrongPhut: t?.quangTrongPhut ?? null, canSoi: t?.canSoi ?? 0,
+      };
+    }),
     items,
   };
 }

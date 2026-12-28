@@ -1,4 +1,4 @@
-// Cuộc gọi CSKH: mỗi ghi chú trên hồ sơ khách Pancake = một lần chăm sóc (cuộc gọi).
+// Cuộc gọi CSKH: đếm theo ghi chú trên hồ sơ khách Pancake (không có nhật ký cuộc gọi); luật gộp cuộc ở calls-rules.ts (30/11/2026).
 // Theo nhân viên (người viết ghi chú) và theo ngày (giờ VN): số ghi chú, số khách khác nhau, đơn chốt của khách đó trong ngày.
 // Tách khỏi app/api/reports/calls/route.ts (01/11/2026) để cache và làm nóng được từ bộ hẹn giờ; số liệu giữ nguyên.
 import { env } from 'cloudflare:workers';
@@ -8,7 +8,9 @@ import { resolveBranchUnit } from '@/lib/shared/scope-filter';
 import { parseTeam, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { countPendingNotes } from '@/lib/pancake/notes-pending';
-import { CLOSED } from '@/lib/reports/stats';
+import { CLOSED, revenueDate } from '@/lib/reports/stats';
+import { demCuocNhanh } from '@/lib/reports/calls-daily';
+import { gopKy, tongKyRong, type TongKy, type TongNgay } from '@/lib/reports/calls-rules';
 
 const VN_DAY = (col: string) => `date(datetime(${col},'+7 hours'))`;
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
@@ -70,13 +72,14 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const ph = posIds.map(() => '?').join(',');
   const tf = teamFilter('n.author_id', team, false, unit);
-  const [[daily, orders, names, assigned, cursors, unknownAuthors], pendingCustomers, cov] = await Promise.all([env.DB.batch([
-    // Ghi chú theo người viết × ngày.
-    env.DB.prepare(`SELECT n.author_id, MAX(n.author_name) AS author_name, ${VN_DAY('n.created_at')} AS day, COUNT(*) AS notes, COUNT(DISTINCT n.pos_id||':'||COALESCE(n.customer_id,n.phone)) AS customers
-      FROM customer_notes n WHERE n.pos_id IN (${ph}) AND n.created_at>=? AND n.created_at<?${tf} GROUP BY 1,3`).bind(...posIds, startUtc, endUtc),
-    // Đơn chốt / doanh thu theo NGƯỜI BÁN trên đơn, ngày chốt (từ Chờ xác nhận) — cùng cách tính với Tổng quan POS.
-    env.DB.prepare(`SELECT o.seller_id AS author_id, ${VN_DAY('o.first_closed_at')} AS day, COUNT(*) AS orders, SUM(${NET}) AS net
-      FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND o.first_closed_at>=? AND o.first_closed_at<? AND o.${CLOSED} AND o.seller_id IS NOT NULL${teamFilter('o.seller_id', team, true, unit)}
+  const [daily, [orders, names, assigned, cursors, unknownAuthors], pendingCustomers, cov] = await Promise.all([
+    // Ghi chú theo người viết × ngày: số ghi chú, số khách (như cũ) và số cuộc theo luật 30/11/2026 (calls-count.ts, đọc từng ngày, gộp ngay).
+    // Sổ đêm (06/12/2026): ngày đã qua có sổ sạch đọc calls_daily, hôm nay và ngày chưa có sổ đọc ghi chú gốc; cùng số (calls-daily.ts).
+    demCuocNhanh(env.DB, { posIds, start, end, authorSql: tf }),
+    env.DB.batch([
+    // Đơn chốt / doanh thu theo NGƯỜI BÁN trên đơn, ngày tạo đơn (từ 27/11/2026; đơn từ Chờ xác nhận) — cùng cách tính với Tổng quan POS.
+    env.DB.prepare(`SELECT o.seller_id AS author_id, ${VN_DAY(revenueDate('o.'))} AS day, COUNT(*) AS orders, SUM(${NET}) AS net
+      FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED} AND o.seller_id IS NOT NULL${teamFilter('o.seller_id', team, true, unit)}
       GROUP BY 1,2`).bind(...posIds, startUtc, endUtc),
     env.DB.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id"),
     // Data đang cầm: số khách đang được phân công cho từng nhân viên (từ mục Khách hàng Pancake).
@@ -90,29 +93,37 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
   const orderMap = new Map((orders.results as { author_id: string | null; day: string; orders: number; net: number }[]).map((r) => [`${r.author_id ?? ''}|${r.day}`, { orders: Number(r.orders), net: Number(r.net ?? 0) }]));
   const days: string[] = [];
   for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
-  const staff = new Map<string, { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, { notes: number; customers: number; orders: number; net: number }> }>();
-  for (const r of daily.results as { author_id: string | null; author_name: string | null; day: string; notes: number; customers: number }[]) {
-    const id = r.author_id ?? '';
-    if (!staff.has(id)) staff.set(id, { authorId: id, name: nameMap.get(id)?.name ?? r.author_name ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {} });
+  type DayStat = { notes: number; customers: number; orders: number; net: number; cuoc: number; khongNgheMay: number; goiDuoc: number };
+  type StaffRow = { authorId: string; name: string; department: string | null; assigned: number; notes: number; customers: number; orders: number; net: number; activeDays: number; byDay: Record<string, DayStat> } & TongKy;
+  const staff = new Map<string, StaffRow>();
+  const perDay = new Map<string, { day: string; tong: TongNgay }[]>();
+  const newStaff = (id: string, fallbackName: string | null): StaffRow => ({ authorId: id, name: nameMap.get(id)?.name ?? fallbackName ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {}, ...tongKyRong() });
+  for (const r of daily) {
+    const id = r.authorId;
+    if (!staff.has(id)) staff.set(id, newStaff(id, r.authorName));
     const s = staff.get(id)!;
     const o = orderMap.get(`${id}|${r.day}`) ?? { orders: 0, net: 0 };
-    s.byDay[r.day] = { notes: Number(r.notes), customers: Number(r.customers), orders: o.orders, net: o.net };
-    s.notes += Number(r.notes); s.customers += Number(r.customers); s.orders += o.orders; s.net += o.net; s.activeDays += 1;
+    s.byDay[r.day] = { notes: r.notes, customers: r.customers, orders: o.orders, net: o.net, cuoc: r.tong.cuoc, khongNgheMay: r.tong.khongNgheMay, goiDuoc: r.tong.goiDuoc };
+    s.notes += r.notes; s.customers += r.customers; s.orders += o.orders; s.net += o.net; s.activeDays += 1;
+    const list = perDay.get(id); if (list) list.push({ day: r.day, tong: r.tong }); else perDay.set(id, [{ day: r.day, tong: r.tong }]);
   }
+  // Số cả kỳ theo luật cuộc: tổng cuộc, dải giờ cả kỳ, TB giờ có ghi trên ngày có ghi chú, quãng trống ngày tệ nhất, số ngày đỏ.
+  for (const [id, list] of perDay) Object.assign(staff.get(id)!, gopKy(list));
   // Ngày có đơn chốt nhưng không có ghi chú: vẫn cộng vào tổng để khớp Tổng quan.
   for (const [key, o] of orderMap) {
     const [id, day] = key.split('|');
     if (!nameMap.has(id) && !staff.has(id)) continue;
-    if (!staff.has(id)) staff.set(id, { authorId: id, name: nameMap.get(id)?.name ?? 'Không rõ', department: nameMap.get(id)?.department ?? null, assigned: assignedMap.get(id) ?? 0, notes: 0, customers: 0, orders: 0, net: 0, activeDays: 0, byDay: {} });
+    if (!staff.has(id)) staff.set(id, newStaff(id, null));
     const s = staff.get(id)!;
     if (s.byDay[day]) continue;
-    s.byDay[day] = { notes: 0, customers: 0, orders: o.orders, net: o.net };
+    s.byDay[day] = { notes: 0, customers: 0, orders: o.orders, net: o.net, cuoc: 0, khongNgheMay: 0, goiDuoc: 0 };
     s.orders += o.orders; s.net += o.net;
   }
   const unknown = unknownAuthors.results[0] as { n: number; authors: number } | undefined;
   return {
     period: { start, end, days },
-    staff: [...staff.values()].sort((a, b) => b.notes - a.notes),
+    // Xếp theo số cuộc (sau gộp), bằng nhau thì theo số ghi chú.
+    staff: [...staff.values()].sort((a, b) => b.cuoc - a.cuoc || b.notes - a.notes),
     coverage: {
       customers: Number(cov?.customers ?? 0), notes: Number(cov?.notes ?? 0), firstNote: cov?.first_note ?? null, lastFetch: cov?.last_fetch ?? null,
       backfill: customerBackfillProgress(cursors.results as { id: string; customer_cursor: string | null }[]),
@@ -120,8 +131,11 @@ export async function callsReport({ posIds, start, end, team, unit }: CallsOpts)
       unknownAuthorNotes: Number(unknown?.n ?? 0), unknownAuthors: Number(unknown?.authors ?? 0),
     },
     definitions: {
-      call: 'Cuộc gọi = một ghi chú nhân viên viết trên hồ sơ khách ở Pancake (mục Khách hàng), tính theo người viết và giờ viết (giờ VN). "Số khách" = số khách khác nhau được ghi chú trong ngày.',
-      orders: 'Đơn chốt / Doanh thu = đơn có người bán là nhân viên đó, tính theo ngày chốt (từ Chờ xác nhận trở đi), cùng cách tính với Tổng quan POS (không tính Mới/Hủy). AOV = doanh thu ÷ số đơn.',
+      call: 'Đếm theo ghi chú Pancake, không phải nhật ký cuộc gọi. Một cuộc = các ghi chú liền nhau của cùng nhân viên cho cùng một khách, mỗi ghi chú cách ghi chú trước dưới 30 phút, trong cùng ngày (giờ VN). Có ghi chú cho khách khác chen giữa, hoặc cách từ 30 phút trở lên (sáng gọi, chiều gọi lại), là cuộc mới. "Số khách" = số khách khác nhau được ghi chú trong ngày.',
+      knm: 'Không nghe máy = cuộc mà mọi ghi chú chỉ ghi "knm" hoặc "knm x N" (có thể có ngày ở đầu, như "31/10 knm"). Ghi "knm" kèm nội dung khác là gọi được. "knmx2" vẫn là 1 cuộc. Không nghe máy vẫn tính là cuộc gọi; chỉ tiêu và lọc "dưới N/ngày" dùng tổng cuộc. % nghe máy = gọi được ÷ tổng cuộc.',
+      hours: 'Theo giờ: số cuộc bắt đầu trong từng giờ 7h–17h (cả kỳ cộng lại). Giờ có ghi = số giờ làm (8h–11h, 13h–17h) có ít nhất một cuộc, trên 9; kỳ nhiều ngày lấy trung bình các ngày có ghi chú. Quãng trống dài nhất = khoảng dài nhất trong giờ làm (8h–12h, 13h30–17h30, trừ nghỉ trưa) không có ghi chú nào, lấy ngày tệ nhất; vàng từ 60 phút, đỏ từ 120 phút. Hôm nay chỉ tính tới 3 giờ trước (ghi chú về web chậm).',
+      flags: 'Cần soi (chỉ để xem, không trừ khỏi tổng): nội dung trùng ghi chú trước trong ngày (không tính knm), hai khách khác nhau cách nhau dưới 1 phút, ghi ngoài giờ (trước 7h, từ 18h).',
+      orders: 'Đơn chốt / Doanh thu = đơn có người bán là nhân viên đó, tính theo ngày tạo đơn (từ Chờ xác nhận trở đi), cùng cách tính với Tổng quan POS (không tính Mới/Hủy). AOV = doanh thu ÷ số đơn.',
       assigned: 'Data đang cầm = số khách đang được phân công cho nhân viên trong mục Khách hàng Pancake (cập nhật theo đồng bộ khách hàng).',
       coverage: 'Ghi chú được gom từ API khách hàng (khách vừa thay đổi vài phút một lần, và duyệt lại toàn bộ danh sách vài giờ một vòng vì khoảng 1/5 ghi chú mới không làm đổi thời điểm cập nhật của khách trên Pancake) và từ dữ liệu khách kèm trong đơn hàng. Những ngày trước khi bật đồng bộ chỉ có ghi chú mà Pancake còn trả về trong hồ sơ khách.',
     },

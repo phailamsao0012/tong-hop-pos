@@ -3,7 +3,7 @@
 // đều chạy bằng đúng mã của web thật trên dữ liệu này, nên công thức giữ nguyên. Hàm thuần, không phụ thuộc runtime Cloudflare.
 import type { SourceCustomer, SourceItem, SourceNote, SourceOrder, SourceUser, SourceVariation } from '@/lib/pancake/pancake';
 import type { HrSnapshot } from '@/lib/teams/hr-copy';
-import { POS } from '@/lib/shared/report-model';
+import { POS, POS_GOC } from '@/lib/shared/report-model';
 
 /** Ngày (giờ VN) bắt đầu có dữ liệu ảo. */
 export const DEMO_START = '2026-06-01';
@@ -154,6 +154,8 @@ export const PRODUCTS: Product[] = [
   { key: 'vogao', name: 'Siêu Vỏ Gạo men vi sinh 1kg', price: 240000, tag: 'SIÊU VỎ GẠO' },
   { key: 'vitc', name: 'Vitamin C tạt 1kg', price: 180000, tag: null },
   { key: 'men', name: 'Men tiêu hóa đường ruột 500g', price: 220000, tag: null },
+  // Thẻ mới 27/11/2026 (lib/pancake/order-segments.ts): thêm Doxytylo cho POS BIO NANO, bán từ 01/11/2026 (MIX_FROM bên dưới).
+  { key: 'doxytylo', name: 'Thuốc thú y Doxytylo 10g', price: 350000, tag: null },
   { key: 'gift', name: 'Quà tặng: găng tay cao su', price: 0, tag: null, bonus: true },
 ];
 const productOf = (key: string) => PRODUCTS.find((p) => p.key === key)!;
@@ -165,9 +167,16 @@ const POS_MIX: Record<string, [string, number][]> = {
   'bio-nano': [['shield', 4], ['clean', 3], ['skgk', 1], ['men', 1]],
   'megaroot': [['megaroot', 5], ['apex', 2], ['vogao', 1]],
   'oxytetra': [['oxy', 5], ['gentadox', 3], ['vitc', 1]],
+  // 01/12/2026: POS mới HÔ HẤP - COMBO 2, sản phẩm ảo lấy từ danh mục sẵn có.
+  'ho-hap-combo-2': [['gentadox', 4], ['oxy', 3], ['vitc', 2], ['men', 1]],
 };
+/** Mix đổi theo ngày (27/11/2026): BIO NANO bán Doxytylo từ 01/11/2026. Đơn ảo trước đó giữ mix cũ nên các bản lưu của test (kỳ tháng 10) không đổi. */
+const MIX_FROM: Record<string, { from: string; mix: [string, number][] }> = {
+  'bio-nano': { from: '2026-11-01', mix: [['doxytylo', 5], ['shield', 2], ['clean', 1], ['men', 1]] },
+};
+const mixOf = (posId: string, day: string) => { const m = MIX_FROM[posId]; return m && day >= m.from ? m.mix : POS_MIX[posId]; };
 /** Số data (đơn mới từ quảng cáo) mỗi ngày của từng POS. */
-const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20 };
+const POS_VOLUME: Record<string, number> = { 'sieu-vo-gao': 30, 'mgt-apex': 22, 'thuy-san': 40, 'bio-nano': 28, 'megaroot': 18, 'oxytetra': 20, 'ho-hap-combo-2': 14 };
 const variationId = (posId: string, key: string) => uuidOf(`variation:${posId}:${key}`);
 const productId = (key: string) => uuidOf(`product:${key}`);
 
@@ -177,18 +186,21 @@ const GIVEN = ['An', 'Bình', 'Cường', 'Dũng', 'Giang', 'Hải', 'Hiếu', '
 const PREFIX = ['086', '096', '097', '098', '032', '033', '034', '035', '036', '037', '038', '039', '088', '091', '094', '083', '084', '085', '070', '076', '077', '078', '079', '089', '090', '093'];
 const SOURCES: [string, number][] = [['Facebook', 6], ['TikTok', 3], ['Zalo', 1], ['Website', 1]];
 const ASK_TAGS = ['Không nghe máy', 'Hẹn gọi lại', 'Chưa tiếp cận', 'Giá đắt'];
-const NOTE_TEXTS = [
-  'Gọi hỏi thăm sau khi dùng sản phẩm, khách phản hồi tôm khỏe, ăn tốt.',
-  'Khách hẹn gọi lại sau 3 ngày khi xử lý xong ao.',
-  'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.',
-  'Không nghe máy, nhắn Zalo hẹn gọi lại.',
-  'Khách đang thả lứa mới, tư vấn combo xử lý nước đầu vụ.',
-  'Khách hỏi giá sỉ cho đại lý, đã báo leader.',
-  'Nhắc khách đơn sắp hết, khách hẹn tuần sau đặt tiếp.',
-  'Khách phản ánh giao chậm, đã xin lỗi và theo dõi đơn.',
-  'Tư vấn thêm men tiêu hóa đi kèm, khách cân nhắc.',
-  'Khách hài lòng, giới thiệu thêm người quen nuôi cùng xã.',
+// Nội dung ghi chú ảo ghép từ 3 phần + số ao / số ngày (30/11/2026): 10 câu cố định làm gần như mọi ghi chú bị nhãn "trùng nội dung".
+const NOTE_OPEN = ['Gọi hỏi thăm', 'Gọi chăm sóc sau mua', 'Gọi nhắc lịch dùng', 'Gọi theo hẹn', 'Gọi tư vấn', 'Gọi xác nhận đơn', 'Gọi lại', 'Gọi kiểm tra ao', 'Gọi báo chương trình', 'Gọi hỏi tình hình'];
+const NOTE_BODY = [
+  'khách báo tôm khỏe, ăn tốt', 'khách đang xử lý nước đầu vụ', 'khách hỏi liều dùng và thời điểm tạt', 'khách mới thả lứa mới', 'khách hỏi giá sỉ cho đại lý',
+  'khách nói đơn sắp hết', 'khách phản ánh giao chậm', 'khách muốn thêm men tiêu hóa', 'khách giới thiệu người quen cùng xã', 'khách báo ao hơi đục',
+  'khách hỏi cách bảo quản', 'khách đang đi vắng, người nhà nghe',
 ];
+const NOTE_END = ['hẹn gọi lại sau {n} ngày', 'đã gửi hướng dẫn qua Zalo', 'đã báo leader', 'khách hẹn tuần sau đặt tiếp', 'khách cân nhắc thêm', 'đã ghi lịch nhắc', 'khách đồng ý thử combo', 'đã xin lỗi và theo dõi đơn'];
+const noteText = (r: R) => {
+  if (r() < 0.06) return 'knm';
+  const end = pick(r, NOTE_END).replace('{n}', String(2 + Math.floor(r() * 6)));
+  return `${pick(r, NOTE_OPEN)} ao ${1 + Math.floor(r() * 12)}, ${pick(r, NOTE_BODY)}, ${end}.`;
+};
+// Thứ tự POS cố định để chia phần giờ ghi trong khung 10 phút.
+const POS_ORDER = Object.keys(POS_VOLUME);
 
 // ---- đơn ----
 type Ev = { status: number; at: number; by: string | null };
@@ -210,8 +222,8 @@ function holderOf(customerId: string, branch: 'HN' | 'TN', day: string) {
   return all.length ? all[hash(customerId) % all.length] : null;
 }
 
-function itemsFor(r: R, posId: string, rich: boolean) {
-  const mix = POS_MIX[posId];
+function itemsFor(r: R, posId: string, rich: boolean, day: string) {
+  const mix = mixOf(posId, day);
   const lines = 1 + (r() < (rich ? 0.45 : 0.3) ? 1 : 0) + (r() < 0.08 ? 1 : 0);
   const keys = new Set<string>();
   while (keys.size < lines) keys.add(weighted(r, mix, ([, w]) => w)[0]);
@@ -330,7 +342,7 @@ function leadDay(posId: string, day: string): DemoOrder[] {
     const phone = phoneOf(lr);
     const customerId = uuidOf(`customer:${posId}:${phone}`);
     const events: Ev[] = [{ status: 0, at: t0, by: marketer.id }];
-    const items = itemsFor(lr, posId, false);
+    const items = itemsFor(lr, posId, false, day);
     const tags: string[] = [];
     const laterTags: { name: string; at: number }[] = [];
     // Người mới vào (dưới 45 ngày) chốt kém hơn; leader chốt tốt hơn.
@@ -388,7 +400,7 @@ export function dayData(posId: string, day: string): DayData {
     const fromMkt = cr() < 0.33;
     const marketer = fromMkt ? pick(cr, mkts.length ? mkts : STAFF.filter((s) => s.dept === 'mkt')) : null;
     const events: Ev[] = [{ status: 0, at: t0, by: fromMkt ? marketer!.id : holder.id }];
-    const items = itemsFor(cr, posId, true);
+    const items = itemsFor(cr, posId, true, day);
     const tags: string[] = [];
     const laterTags: { name: string; at: number }[] = [];
     if (cr() < (fromMkt ? 0.52 : 0.9) * (0.75 + holder.skill * 0.6)) laterTags.push(...lifecycle(cr, t0 + between(cr, fromMkt ? 10 : 2, fromMkt ? 300 : 40) * MIN, holder, events));
@@ -423,19 +435,58 @@ export function dayData(posId: string, day: string): DayData {
     });
   }
   // 3) Ghi chú CSKH (mỗi ghi chú = một cuộc gọi chăm sóc).
-  const notes = Math.round(POS_VOLUME[posId] * 1.2 * factor);
+  // 6 POS gốc: giữ nguyên cách sinh trước 01/12/2026 (cùng số ghi chú, cùng giờ, cùng lượt rút ngẫu nhiên).
+  // POS thêm sau (HÔ HẤP - COMBO 2): ghi chú ở khung riêng 7h00–7h59 (trước khung 8h–18h của POS gốc), lưới 2 phút,
+  // POS thứ j lệch j phút: ghi chú của một người ở các POS luôn cách nhau ít nhất 1 phút. Tối đa 30 ghi chú / ngày (30 ô lưới).
+  const goc = POS_GOC.indexOf(posId);
+  const extra = goc >= 0 ? -1 : POS.filter((p) => !POS_GOC.includes(p.id)).findIndex((p) => p.id === posId);
+  const notes = goc >= 0 ? Math.round(POS_VOLUME[posId] * 1.2 * factor) : Math.min(30, Math.round(POS_VOLUME[posId] * 1.2 * factor));
+  const posSlot = Math.max(0, POS_ORDER.indexOf(posId)) % 6;
   for (let i = 0; i < notes && di > 3; i++) {
     const nr = rng(`note:${posId}:${day}:${i}`);
     const base = pastCustomer(nr, posId, day, start, 2);
     if (!base) continue;
     const holder = holderOf(base.customerId, branchOf(base.sellerId), day);
     if (!holder) continue;
-    const at = start + between(nr, 8, 18) * HOUR;
+    // Giờ ghi rải đều 8h–18h theo thứ tự ghi chú của POS (khung 10 phút), mỗi POS một phần riêng trong khung (cách nhau 1,6 phút,
+    // lệch ngẫu nhiên tối đa 30 giây): ghi chú của một người ở các POS khác nhau không rơi sát nhau dưới 1 phút như giờ ngẫu nhiên trước đây.
+    const cycle = Math.min(59, Math.floor((i * 60) / Math.max(1, notes)));
+    const at = goc >= 0
+      ? start + 8 * HOUR + cycle * 10 * MIN + Math.round((posSlot * 1.6 + between(nr, 0, 0.5)) * MIN)
+      : start + 7 * HOUR + (Math.min(29, Math.floor((i * 30) / Math.max(30, notes))) * 2 + Math.max(0, extra)) * MIN;
     out.notes.push({
       posId, customer: base, at,
-      note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: pick(nr, NOTE_TEXTS), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
+      note: { id: uuidOf(`note:${posId}:${day}:${i}`), message: noteText(nr), created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
         created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
     });
+  }
+  // 4) Ghi chú ảo đủ các trường hợp của luật đếm cuộc (30/11/2026, lib/reports/calls-rules.ts), khoảng cách ngày một lần:
+  //    knm, "dd/mm knm x2" liền sau cùng khách (cùng cuộc, không nghe máy), khách khác chen giữa, sáng gọi chiều gọi lại,
+  //    trùng nội dung, hai khách sát nhau dưới 1 phút, ghi ngoài giờ. Luồng số ngẫu nhiên riêng nên các ghi chú ở trên không đổi.
+  const sr = rng(`note-scenario:${posId}:${day}`);
+  if (di > 3 && sr() < 0.5) {
+    const x = pastCustomer(sr, posId, day, start, 2), y = pastCustomer(sr, posId, day, start, 2), z = pastCustomer(sr, posId, day, start, 2);
+    const holder = x ? holderOf(x.customerId, branchOf(x.sellerId), day) : null;
+    if (x && y && z && holder && y.customerId !== x.customerId && z.customerId !== x.customerId && z.customerId !== y.customerId) {
+      const script: [DemoOrder, number, string][] = [
+        [x, 8 * 60 + 5, 'knm'],
+        [x, 8 * 60 + 12, `${day.slice(8, 10)}/${day.slice(5, 7)} knm x2`],
+        [y, 8 * 60 + 40, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [x, 8 * 60 + 50, 'Khách gọi lại, tư vấn combo xử lý nước đầu vụ.'],
+        [z, 9 * 60 + 10, 'Hướng dẫn liều dùng và thời điểm tạt, khách đã hiểu.'],
+        [y, 9 * 60 + 10.5, 'Khách hẹn gọi lại sau 3 ngày khi xử lý xong ao.'],
+        [x, 14 * 60 + 30, 'Gọi lại theo hẹn chiều, khách chốt thêm men tiêu hóa.'],
+        [z, 19 * 60, 'Khách nhắn hỏi lại giá, đã báo giá.'],
+      ];
+      script.forEach(([c, minute, message], i) => {
+        const at = start + Math.round(minute * MIN);
+        out.notes.push({
+          posId, customer: c, at,
+          note: { id: uuidOf(`note-scenario:${posId}:${day}:${i}`), message, created_at: Math.floor(at / 1000), updated_at: Math.floor(at / 1000), order_id: null,
+            created_by: { id: holder.id, name: pancakeName(holder), fb_name: pancakeName(holder) } },
+        });
+      });
+    }
   }
   dayCache.set(ck, out);
   return out;
@@ -455,7 +506,7 @@ function pastCustomer(r: R, posId: string, day: string, before: number, minBack 
 
 // ---- đổi sang định dạng Pancake ----
 /** Đơn như Pancake trả ở thời điểm `now` (chỉ các sự kiện đã xảy ra). null khi đơn chưa được tạo. */
-export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string }) | null {
+export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string; partner?: { partner_name: string } | null }) | null {
   if (o.t0 > now) return null;
   const evs = o.events.filter((e) => e.at <= now);
   const last = evs[evs.length - 1];
@@ -491,10 +542,14 @@ export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { retur
     order_sources: o.source, warehouse_id: 'kho-tong', note: null,
     tags: [...o.tags, ...(o.laterTags ?? []).filter((t) => t.at <= now).map((t) => t.name)].map((name) => ({ id: hash(name) % 100000, name })),
     status_history: evs.map((e, i) => ({ old_status: i ? evs[i - 1].status : undefined, status: e.status, editor_id: e.by ?? undefined, updated_at: pancakeTime(e.at) })),
+    // Hãng vận chuyển ảo (01/12/2026, ảnh Vận đơn theo hãng): chỉ đơn đã gửi đi mới có hãng; chia theo mã đơn để có đủ 4 hãng.
+    partner: evs.some((e) => e.status === 2) ? { partner_name: DEMO_CARRIERS[o.orderId % DEMO_CARRIERS.length] } : null,
     returned_reason_name: [4,15,5].includes(last.status) ? ['Khách đổi ý', 'Không liên lạc được', 'Sai sản phẩm', ''][o.orderId % 4] : undefined,
     items,
   };
 }
+
+const DEMO_CARRIERS = ['VTP', 'VTP', 'VTP', 'VTP', 'SPX Express', 'SPX Express', 'SPX Express', 'J&T', 'J&T', 'GHN'];
 
 const updatedAtOf = (o: DemoOrder, now: number) => {
   const evs = o.events.filter((e) => e.at <= now);

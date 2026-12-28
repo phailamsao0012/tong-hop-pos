@@ -14,12 +14,12 @@ import { AlertTriangle, Award, Calendar, Cake, ChevronLeft, ChevronRight, Clock,
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { POS } from '@/lib/shared/report-model';
+import { POS_CHON } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
-import {
+import { Th,
   Avatar, ChartCard, Definitions, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dt, money, pct, posVar, scrollToEl, short, shortMoney, toast, vi, type SortState, type Tone,
 } from './ui-kit';
@@ -263,7 +263,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
         filters={[
           { key: 'sellerId', label: 'Người phụ trách', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
           { key: 'segment', label: 'Phân khúc', options: Object.entries(SEGMENTS).filter(([key]) => key).map(([value, s]) => ({ value, label: s.label })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS.map(p => ({ value: p.id, label: p.name })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
         ]}
         onChange={v => { reset(); setQ(v.text); setSellerId(v.filters.sellerId || ''); if ((v.filters.segment || '') !== segment) { setPeriodKey('all'); setSegment(v.filters.segment || ''); } if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); setGroupBy(v.groupBy); }} />
       {error && !data && <ErrorBox error={error} onRetry={reload} />}
@@ -279,14 +279,14 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
           {data && data.customers.length > 0 && (
             <TableWrap maxHeight="44rem" minWidth={760} stickyFirst>
               <table className="tbl">
-                <thead><tr>{periodMode ? <th>Khách hàng</th> : <SortTh k="name" label="Khách hàng" sort={listSort} align="left" />}<th>POS</th><SortTh k="recent" label="Lần mua gần nhất" sort={listSort} align="left" /><SortTh k="orders" label="Số đơn" sort={listSort} /><SortTh k="spend" label={periodMode ? 'Trong kỳ' : 'LTV'} sort={listSort} /><th>Phân khúc</th><th>Quản lý</th></tr></thead>
+                <thead><tr>{periodMode ? <Th>Khách hàng</Th> : <SortTh k="name" label="Khách hàng" sort={listSort} align="left" />}<Th>POS</Th><SortTh k="recent" label="Lần mua gần nhất" sort={listSort} align="left" /><SortTh k="orders" label="Số đơn" sort={listSort} /><SortTh k="spend" label={periodMode ? 'Trong kỳ' : 'LTV'} sort={listSort} /><Th>Phân khúc</Th><Th>Quản lý</Th></tr></thead>
                 <tbody>
                   {<GroupedRows rows={data.customers} columns={7} keyOf={groupBy ? c => groupBy === 'pos' ? c.posName : c.sellerName : undefined} summary={rows => <>{vi.format(rows.length)} khách · {money(rows.reduce((sum, c) => sum + c.successNet, 0))}</>}>{(c) => {
                     const s = SEGMENTS[segmentOf(c, today)];
                     const on = !!selected && customerKeyOf(selected) === customerKeyOf(c);
                     return (
                       <tr key={customerKeyOf(c)} tabIndex={0} aria-selected={on} onClick={() => void open(c)} onKeyDown={rowKeys(() => void open(c))} className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
-                        <td><div className="flex items-center gap-2"><Avatar name={c.name || c.phone} size="sm" /><div className="min-w-0"><button type="button" className="max-w-[14rem] truncate text-left font-medium text-ink underline tap decoration-line underline-offset-4" title={c.name} onClick={(e) => { e.stopPropagation(); setTimelineCustomer({ phone: c.phone, posIds: [c.posId], ref: c.phoneRef }); }}>{c.name || 'Khách chưa có tên'}</button><div className="num text-[11px] text-ink-3">{c.phone}</div></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
+                        <td><div className="flex items-center gap-2"><Avatar name={c.name || c.phone} size="sm" /><div className="min-w-0"><button type="button" className="max-w-[18rem] text-left font-medium leading-snug text-ink [overflow-wrap:anywhere] underline tap decoration-line underline-offset-4" title={c.name} onClick={(e) => { e.stopPropagation(); setTimelineCustomer({ phone: c.phone, posIds: [c.posId], ref: c.phoneRef }); }}>{c.name || 'Khách chưa có tên'}</button><div className="num text-[11px] text-ink-3">{c.phone}</div></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
                         <td className="text-xs"><PosBadge posId={c.posId} size={16} className="mr-1.5" />{c.posName}</td>
                         <td className="text-xs"><span className="num">{dt(c.lastSuccessAt)}</span>{c.daysSinceSuccess !== null ? <div className="text-ink-3"><span className="num">{c.daysSinceSuccess}</span> ngày trước</div> : null}</td>
                         <td className="n">{vi.format(c.successOrders)}<span className="text-xs text-ink-3"> / {vi.format(c.orders)}</span></td>
@@ -413,7 +413,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
                   detail.stats?.products.length ? (
                     <TableWrap minWidth={480}>
                       <table className="tbl">
-                        <thead><tr><th>Sản phẩm</th><th className="n">Số lần</th><th className="n">Số lượng</th><th className="n">Tổng tiền</th><th>Tỷ trọng</th></tr></thead>
+                        <thead><tr><Th>Sản phẩm</Th><Th className="n">Số lần</Th><Th className="n">Số lượng</Th><Th className="n">Tổng tiền</Th><Th>Tỷ trọng</Th></tr></thead>
                         <tbody>{detail.stats.products.map((p) => { const max = detail.stats!.products[0]?.total || 1; return <tr key={p.name}><td className="whitespace-normal text-ink">{p.name}</td><td className="n">{p.orders}</td><td className="n">{vi.format(p.quantity)}</td><td className="n">{money(p.total)}</td><td><span className="pbar h-1.5 w-24" aria-hidden="true"><i style={{ width: `${p.total / max * 100}%` }} /></span> <span className="num text-xs text-ink-3">{pct(detail.stats!.successNet ? p.total / detail.stats!.successNet * 100 : null)}</span></td></tr>; })}</tbody>
                       </table>
                     </TableWrap>

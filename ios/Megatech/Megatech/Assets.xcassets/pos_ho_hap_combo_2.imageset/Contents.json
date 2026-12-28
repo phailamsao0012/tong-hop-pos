@@ -1,0 +1,16 @@
+{
+  "images": [
+    {
+      "filename": "pos_ho_hap_combo_2.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true,
+    "template-rendering-intent": "template"
+  }
+}

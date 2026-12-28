@@ -31,9 +31,11 @@ void test('G2: lặp nguyên trang không ghi; trạng thái chỉ UPDATE cột 
   o.status = 1; o.updated_at = '2026-10-16T03:00:00';
   o.status_history = [{ old_status: 0, status: 1, updated_at: o.updated_at, editor_id: 'seller-a' }];
   const statements = await changes(db, o, '2026-10-18');
-  assert.equal(statements.length, 1);
+  // Đợt B (09/12/2026): JSON gốc ghi sang raw_pos_order_json, cột cũ không ghi lại.
+  assert.equal(statements.length, 2);
   const columns = sqls(statements)[0].match(/SET (.*) WHERE/)![1].split(',').map((c) => c.split('=')[0]).sort();
-  assert.deepEqual(columns, ['updated_at', 'status_code', 'first_confirmed_at', 'first_confirmed_by', 'status_history_json', 'fetched_at', 'last_status_at', 'raw_json', 'first_closed_at'].sort());
+  assert.deepEqual(columns, ['updated_at', 'status_code', 'first_confirmed_at', 'first_confirmed_by', 'status_history_json', 'fetched_at', 'last_status_at', 'first_closed_at'].sort());
+  assert.match(sqls(statements)[1], /^INSERT INTO raw_pos_order_json/);
 });
 
 void test('G2: thêm/bớt/sửa hàng chỉ ghi đúng một INSERT/DELETE/UPDATE theo id', async () => {
@@ -83,8 +85,13 @@ void test('G2: toàn bộ bảng và số dòng ghi của chuỗi mới/trạng 
       if (legacy) before += total; else after += total;
     }
     for (const table of tables) {
-      const rows = (instance: typeof old) => instance.raw.prepare(`SELECT * FROM ${table} ORDER BY id`).all().map((r) => {
+      // JSON gốc đọc như web đọc: bảng raw_pos_order_json trước, cột cũ sau (Đợt B 09/12/2026).
+      const select = table === 'raw_pos_orders'
+        ? 'SELECT o.*, COALESCE((SELECT j.raw_json FROM raw_pos_order_json j WHERE j.id=o.id), o.raw_json) AS json_now FROM raw_pos_orders o ORDER BY o.id'
+        : `SELECT * FROM ${table} ORDER BY id`;
+      const rows = (instance: typeof old) => instance.raw.prepare(select).all().map((r) => {
         const row = { ...r }; delete row.fetched_at;
+        if ('json_now' in row) { row.raw_json = row.json_now; delete row.json_now; }
         if (table !== 'raw_pos_orders' && table !== 'raw_pos_order_items') delete row.updated_at;
         return row;
       });
