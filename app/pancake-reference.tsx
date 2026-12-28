@@ -24,7 +24,7 @@ const METRICS: { key: string; label: string; tip: string; value: (b: RefBlock) =
   { key: 'sales', label: 'Doanh số', tip: 'Tổng tiền hàng của đơn chốt, trước giảm giá.', value: (b) => b.sales, fmt: shortMoney },
   { key: 'revenue', label: 'Doanh thu', tip: 'Doanh số − giảm giá của đơn chốt.', value: (b) => b.revenue, fmt: shortMoney },
   { key: 'profit', label: 'Lợi nhuận', tip: 'Doanh thu − giá vốn (giá nhập gần nhất × số lượng). "—" khi Pancake/đơn chưa có giá nhập.', value: (b) => b.profit, fmt: shortMoney },
-  { key: 'orders', label: 'Đơn chốt', tip: 'Đơn đã xác nhận trở đi (kể cả đang giao, đã nhận, hoàn), tính theo ngày xác nhận. Không tính hủy, xóa, mới.', value: (b) => b.orders, fmt: (v) => v === null ? '—' : vi.format(v) },
+  { key: 'orders', label: 'Đơn chốt', tip: 'Đơn đã xác nhận trở đi (kể cả đang giao, đã nhận, hoàn), tính theo ngày tạo đơn. Không tính hủy, xóa, mới.', value: (b) => b.orders, fmt: (v) => v === null ? '—' : vi.format(v) },
   { key: 'aov', label: 'GTTB', tip: 'Doanh thu ÷ số đơn chốt.', value: aov, fmt: (v) => v === null ? '—' : money(v) },
   { key: 'quantity', label: 'SL sản phẩm', tip: 'Tổng số lượng sản phẩm trong đơn chốt.', value: (b) => b.quantity, fmt: (v) => v === null ? '—' : vi.format(v) },
   { key: 'per', label: 'SP trung bình', tip: 'SL sản phẩm ÷ số đơn chốt.', value: perOrder, fmt: (v) => v === null ? '—' : v.toFixed(2).replace('.', ',') },

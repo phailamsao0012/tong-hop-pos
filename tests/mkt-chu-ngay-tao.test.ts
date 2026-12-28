@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const FILES = ['app/mkt-headline.tsx', 'app/mkt-trend-panel.tsx', 'app/staff-profile.tsx', 'lib/shared/num-detail.ts', 'lib/ops/ad-costs.ts', 'lib/bot/advisor.ts', 'lib/reports/exec-report.ts', 'lib/reports/mkt-orders.ts'];
+const FILES = ['app/mkt-headline.tsx', 'app/mkt-trend-panel.tsx', 'app/staff-profile.tsx', 'lib/shared/num-detail.ts', 'lib/ops/ad-costs.ts', 'lib/bot/advisor.ts', 'lib/reports/exec-report.ts', 'lib/reports/mkt-orders.ts',
+  // Không phải số MKT nhưng cũng xếp theo ngày tạo đơn: khối Số tham chiếu Pancake, định nghĩa gửi Hỏi AI (stats_daily).
+  'app/pancake-reference.tsx', 'lib/ai/ai-ask-pack.ts'];
 
 void test('chữ giải thích số MKT ghi theo ngày tạo đơn, không ghi theo ngày xác nhận', () => {
   for (const f of FILES) {

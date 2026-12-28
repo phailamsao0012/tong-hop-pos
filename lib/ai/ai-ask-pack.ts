@@ -42,7 +42,7 @@ const definitions = `Định nghĩa — toàn công ty, mọi POS, chỉ ngườ
 so;dinh_nghia
 số được chia;số điện thoại được giao trong ngày
 chốt trong số chia;trong số đó đã chốt
-đơn chốt;theo ngày xác nhận lần đầu
+đơn chốt;đơn đã chốt, tính theo ngày tạo đơn
 doanh thu;tiền đơn chốt sau giảm trừ, triệu đồng, 1 chữ số thập phân
 hoàn;đơn hoàn
 tỷ lệ chốt;chốt trong số chia / số được chia`;
