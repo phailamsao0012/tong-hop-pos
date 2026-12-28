@@ -54,12 +54,42 @@ class Dot2Test {
         assertEquals(t.staff.map { it.sellerId }.toSet(), c.staff.map { it.sellerId }.toSet())
         assertEquals(t.staff.sumOf { it.closed ?: 0.0 }, c.current!!.total!!.closed!!, 0.0)
         assertEquals(c.staff.sumOf { it.current!!.closed!! }, c.rowsTotal!!.current!!.closed!!, 0.0)
-        assertEquals(7, c.chart!!.len); assertEquals(7, c.chart!!.current.size); assertEquals(7, c.staff[0].series!!.current.size)
+        // Kỳ Tháng: đủ 28 ngày (QA 28/12: trước chỉ 7 điểm 01/12–07/12).
+        assertEquals(28, c.chart!!.len); assertEquals(28, c.chart!!.current.size); assertEquals(28, c.staff[0].series!!.current.size)
+        assertNotNull(c.chart!!.current.last()); assertNotNull(c.chart!!.previous.last())
         val w = StaffCompare.fromJson(j(ApiPaths.staffComparePath("2026-12-28", "2026-12-28", emptyList(), "cskh", "care", "weekday", 1)).v as org.json.JSONObject)
         assertEquals("2026-12-21", w.compare?.start); assertEquals(1, w.chart!!.len)
         val cu = StaffCompare.fromJson(j(ApiPaths.staffComparePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller", "custom", 1, "2026-08-01", "2026-08-15")).v as org.json.JSONObject)
         assertEquals("custom", cu.mode); assertEquals(1, cu.step); assertEquals("2026-08-15", cu.compare?.end)
         assertEquals(400, get(ApiPaths.staffComparePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller", "custom", 1, "", "")).code)
+    }
+
+    @Test fun soCungKyDuKyVaGop() {
+        // Tháng này đến 28/12, kỳ so là cả tháng 11 (30 ngày): 30 điểm, kỳ này null sau ngày 28.
+        val m = StaffCompare.fromJson(j(ApiPaths.staffComparePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller", "custom", 1, "2026-11-01", "2026-11-30")).v as org.json.JSONObject)
+        assertEquals(30, m.chart!!.len); assertEquals(1, m.group)
+        assertNotNull(m.chart!!.current[27]); assertNull(m.chart!!.current[28]); assertNotNull(m.chart!!.previous[29])
+        // Cộng dồn điểm cuối bằng tổng đơn chốt từng ngày.
+        val pts = m.chart!!.current.filterNotNull()
+        assertEquals(pts.sumOf { it.closed ?: 0.0 }, pts.last().cumClosed!!, 0.0)
+        // Kỳ dài (90 ngày): gộp 3 ngày một điểm, không quá 31 điểm như máy chủ.
+        val q = StaffCompare.fromJson(j(ApiPaths.staffComparePath("2026-09-30", "2026-12-28", emptyList(), "sale", "seller", "previous", 1)).v as org.json.JSONObject)
+        assertEquals(3, q.group); assertEquals(30, q.chart!!.len)
+        assertEquals(1, DemoData.DemoChart.group(31, 31)); assertEquals(2, DemoData.DemoChart.group(32, 10)); assertEquals(16, DemoData.DemoChart.len(32, 10, 2))
+    }
+
+    @Test fun teamCuaLeaderChiSoTrongTeam() {
+        // QA 28/12: màn Team của leader Sale ra số cả bộ phận. Máy chủ thu theo team của leader; bản thử cũng vậy.
+        assertEquals(listOf("NV Mẫu 1", "NV Mẫu 2"), DemoData.tenTrongPhamVi("lead-sale", "sale"))
+        val path = ApiPaths.staffComparePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller", "previous", 1)
+        val lead = StaffCompare.fromJson(j(path, "lead-sale").v as org.json.JSONObject)
+        val owner = StaffCompare.fromJson(j(path).v as org.json.JSONObject)
+        assertEquals(setOf("emp-demo-1", "emp-demo-2"), lead.staff.map { it.sellerId }.toSet())
+        assertTrue(lead.current!!.total!!.closed!! < owner.current!!.total!!.closed!!)
+        val t = StaffTable.fromJson(j(ApiPaths.staffTablePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller"), "lead-sale").v as org.json.JSONObject)
+        assertEquals(t.staff.sumOf { it.closed ?: 0.0 }, lead.current!!.total!!.closed!!, 0.0)
+        assertEquals(t.staff.sumOf { it.closed ?: 0.0 }, j(DataPaths.sections("2026-12-01", "2026-12-28", emptyList()), "lead-sale")["sale"]["orders"].d, 0.0)
+        assertEquals(4, StaffTable.fromJson(j(ApiPaths.staffTablePath("2026-12-01", "2026-12-28", emptyList(), "sale", "seller")).v as org.json.JSONObject).staff.size)
     }
 
     @Test fun vanDonTheoNguoi() {

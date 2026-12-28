@@ -39,14 +39,26 @@ object DemoData {
      * Người ảo dùng chung cho mọi bảng (bảng Sale / CSKH, ô Tỷ lệ chốt, So cùng kỳ, trang một nhân viên, danh sách đơn):
      * mỗi số tính từ cùng một chỗ nên ô đầu trang luôn bằng cộng các dòng của bảng. chia / chot / giá là số một ngày, một POS.
      */
-    private data class Nv(val id: String, val ten: String, val team: String, val chia: Double, val chot: Double, val gia: Double)
+    private data class Nv(val id: String, val ten: String, val team: String, val chia: Double, val chot: Double, val gia: Double, val nhom: String)
     private val NV = listOf(
-        Nv("emp-demo-1", "NV Mẫu 1", "sale", 14.0, 6.0, 400_000.0), Nv("emp-demo-2", "NV Mẫu 2", "sale", 12.0, 5.0, 410_000.0),
-        Nv("emp-demo-3", "NV Mẫu 3", "sale", 10.0, 4.0, 390_000.0), Nv("emp-demo-4", "NV Mẫu 4", "sale", 8.0, 3.0, 420_000.0),
-        Nv("emp-cskh-1", "CSKH Mẫu 1", "cskh", 5.0, 3.0, 370_000.0), Nv("emp-cskh-2", "CSKH Mẫu 2", "cskh", 4.0, 2.0, 360_000.0),
-        Nv("emp-cskh-3", "CSKH Mẫu 3", "cskh", 3.0, 1.0, 350_000.0),
+        Nv("emp-demo-1", "NV Mẫu 1", "sale", 14.0, 6.0, 400_000.0, "t1"), Nv("emp-demo-2", "NV Mẫu 2", "sale", 12.0, 5.0, 410_000.0, "t1"),
+        Nv("emp-demo-3", "NV Mẫu 3", "sale", 10.0, 4.0, 390_000.0, "t3"), Nv("emp-demo-4", "NV Mẫu 4", "sale", 8.0, 3.0, 420_000.0, "t3"),
+        Nv("emp-cskh-1", "CSKH Mẫu 1", "cskh", 5.0, 3.0, 370_000.0, "t2"), Nv("emp-cskh-2", "CSKH Mẫu 2", "cskh", 4.0, 2.0, 360_000.0, "t2"),
+        Nv("emp-cskh-3", "CSKH Mẫu 3", "cskh", 3.0, 1.0, 350_000.0, "t2"),
     )
     private fun nvTeam(team: String) = NV.filter { it.team == (if (team == "cskh") "cskh" else "sale") }
+    /**
+     * Người trong phạm vi của tài khoản, như máy chủ thu số theo phamVi: leader / mentor (xem = team) chỉ thấy người trong team mình
+     * (Leader Mẫu cầm Team Sale Mẫu 1 = NV Mẫu 1, NV Mẫu 2). Chủ hệ thống thấy cả bộ phận.
+     */
+    private fun nvPhamVi(role: String, team: String): List<Nv> {
+        val pv = phamVi(role)?.second ?: return nvTeam(team)
+        if (pv.optString("xem") != "team") return nvTeam(team)
+        val ids = (0 until (pv.optJSONArray("team")?.length() ?: 0)).map { pv.getJSONArray("team").getJSONObject(it).optString("id") }.toSet()
+        return nvTeam(team).filter { it.nhom in ids }
+    }
+    /** Cho bài kiểm: tên người trong phạm vi của một vai trò. */
+    fun tenTrongPhamVi(role: String, team: String) = nvPhamVi(role, team).map { it.ten }
 
     /** Số một người trong kỳ: đơn chia (số chia), đơn chốt, doanh thu; f thu nhỏ cho kỳ so. */
     private class So(val created: Double, val closed: Double, val net: Double, val packed: Double)
@@ -80,7 +92,7 @@ object DemoData {
             "/api/targets" -> o("targets" to a())
             "/api/app/ca-nhan" -> caNhan(q["thang"] ?: t.take(7), boPhan, t) ?: return Reply(400, o("error" to "Tháng không hợp lệ.").toString())
             "/api/top" -> top(q["boPhan"] ?: "", pv?.second?.optString("xem") == "team", start, end) ?: return Reply(400, o("error" to "Bộ phận không hợp lệ.").toString())
-            "/api/reports/sections" -> sections(::k, start, end)
+            "/api/reports/sections" -> sections(::k, start, end, nvPhamVi(role, "sale"), nvPhamVi(role, "cskh"))
             "/api/marketing/analytics" -> o("current" to o("net" to k(5_400_000.0), "closed" to k(14.0), "roas" to 3.1, "cost" to k(1_740_000.0), "costPerLead" to 29_000, "costPerClosed" to 124_000, "phones" to k(60.0), "orders" to k(52.0)))
             "/api/reports/van-don" -> vanDon(::k, start, end)
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
@@ -88,14 +100,21 @@ object DemoData {
             "/api/reports/marketing" -> marketing(::k)
             "/api/reports/marketing/cskh" -> mktCskh(::k, q["row"] ?: "all", start, end)
             "/api/reports/marketing/don" -> mktDon(::k, q, t) ?: return Reply(400, o("error" to "Ô số không hợp lệ.").toString())
-            "/api/reports/product-groups" -> staffTable(::k, q["team"] ?: "sale", start, end, q["staffId"], q["packed"] == "1", q["posIds"] ?: "")
-            "/api/reports/staff-compare" -> staffCompare(q, start, end, posK) ?: return Reply(400, o("error" to "Kỳ so không hợp lệ.").toString())
+            "/api/reports/product-groups" -> staffTable(::k, nvPhamVi(role, q["team"] ?: "sale"), q["team"] ?: "sale", start, end, q["staffId"], q["packed"] == "1", q["posIds"] ?: "")
+            "/api/reports/staff-compare" -> staffCompare(nvPhamVi(role, q["team"] ?: "sale"), q, start, end, posK) ?: return Reply(400, o("error" to "Kỳ so không hợp lệ.").toString())
             "/api/reports/staff-detail" -> staffDetail(::k, q["sellerId"] ?: "", start, end, t, q["posIds"] ?: "") ?: return Reply(404, o("error" to "Không thấy nhân viên.").toString())
             "/api/raw/orders" -> rawOrders(::k, q, t)
             "/api/raw/orders/detail" -> orderDetail(q["id"] ?: "", t)
             else -> return Reply(404, o("error" to "Bản thử chưa có số này.").toString())
         }
         return Reply(200, body.toString())
+    }
+
+    /** Số điểm biểu đồ So cùng kỳ (thuần, có bài kiểm): tối đa 31 điểm như máy chủ. */
+    object DemoChart {
+        const val SERIES_MAX = 31
+        fun group(dc: Int, dp: Int) = maxOf(1, (maxOf(dc, dp) + SERIES_MAX - 1) / SERIES_MAX)
+        fun len(dc: Int, dp: Int, group: Int) = (maxOf(dc, dp) + group - 1) / group
     }
 
     private fun soNgay(start: String, end: String) =
@@ -143,9 +162,9 @@ object DemoData {
         o("orders" to orders, "net" to net, "returned" to ret, "returnedNet" to retNet,
             "rateOrders" to if (orders > 0) ret / orders * 100 else null, "rateNet" to if (net > 0) retNet / net * 100 else null)
 
-    private fun sections(k: (Double) -> Double, start: String, end: String): JSONObject {
-        // Sale, CSKH: cộng đúng các dòng của bảng từng người (cùng người ảo), để ô đầu trang khớp dòng Tổng của bảng.
-        val sale = nvTeam("sale").map { so(it, k) }; val cskh = nvTeam("cskh").map { so(it, k) }
+    private fun sections(k: (Double) -> Double, start: String, end: String, saleNv: List<Nv>, cskhNv: List<Nv>): JSONObject {
+        // Sale, CSKH: cộng đúng các dòng của bảng từng người (cùng người ảo, cùng phạm vi), để ô đầu trang khớp dòng Tổng của bảng.
+        val sale = saleNv.map { so(it, k) }; val cskh = cskhNv.map { so(it, k) }
         val sOrders = sale.sumOf { it.closed }; val sCreated = sale.sumOf { it.created }; val sNet = sale.sumOf { it.net }
         val cOrders = cskh.sumOf { it.closed }; val cNet = cskh.sumOf { it.net }
         val selfOrders = Math.round(cOrders * 2 / 3.0).toDouble(); val selfNet = Math.round(cNet * 2 / 3.0).toDouble()
@@ -193,8 +212,7 @@ object DemoData {
             "definitions" to o("net" to "Doanh thu đơn có Marketer, đã xác nhận (số ảo)."))
     }
 
-    private fun staffTable(k: (Double) -> Double, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
-        val people = nvTeam(team)
+    private fun staffTable(k: (Double) -> Double, people: List<Nv>, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
         val rows = people.map { n ->
             val x = so(n, k)
             o("sellerId" to n.id, "name" to n.ten, "department" to n.team, "created" to x.created, "createdClosed" to x.closed, "closed" to x.closed,
@@ -234,7 +252,7 @@ object DemoData {
         }
     }
 
-    private fun staffCompare(q: Map<String, String>, start: String, end: String, posK: Double): JSONObject? {
+    private fun staffCompare(people: List<Nv>, q: Map<String, String>, start: String, end: String, posK: Double): JSONObject? {
         val mode = q["mode"] ?: "previous"
         val step = q["step"]?.toIntOrNull() ?: 1
         val (ps, pe) = kySo(mode, step, start, end, q["cstart"], q["cend"]) ?: return null
@@ -242,27 +260,33 @@ object DemoData {
         val kc = { n: Double -> Math.round(n * dc * posK).toDouble() }
         val kp = { n: Double -> Math.round(n * dp * posK * 0.85).toDouble() }
         fun cell(x: So) = o("closed" to x.closed, "closedNet" to x.net, "created" to x.created, "createdClosed" to x.closed, "closeRate" to if (x.created > 0) x.closed / x.created * 100 else null)
-        val len = minOf(7, dc)
-        // Mỗi ngày một điểm (tối đa 7): số chốt trong ngày lên xuống nhẹ, cộng dồn.
+        // Như máy chủ (lib/reports/staff-compare-report.ts): mỗi ngày của kỳ một điểm, kỳ dài hơn 31 ngày thì gộp `group` ngày một điểm.
+        // Điểm sau ngày cuối của kỳ ngắn hơn là null (kỳ này đến hôm nay, kỳ so đủ tháng).
+        val group = DemoChart.group(dc, dp)
+        val len = DemoChart.len(dc, dp, group)
         fun day(n: Nv, i: Int, f: Double) = Math.round(n.chot * posK * f * (1 + ((i % 3) - 1) * 0.2)).toDouble()
+        fun days(i: Int, total: Int) = (i * group until minOf(total, (i + 1) * group))
         fun chart(people: List<Nv>): JSONObject {
-            fun side(f: Double): JSONArray { var cum = 0.0; var cumNet = 0.0
-                return a((0 until len).map { i -> val c = people.sumOf { day(it, i, f) }; val net = people.sumOf { day(it, i, f) * it.gia }; val cr = people.sumOf { Math.round(it.chia * posK * f).toDouble() }
-                    cum += c; cumNet += net; o("closed" to c, "closedNet" to net, "closeRate" to if (cr > 0) minOf(100.0, c / cr * 100) else null, "cumClosed" to cum, "cumClosedNet" to cumNet) }) }
-            return o("len" to len, "current" to side(1.0), "previous" to side(0.85))
+            fun side(f: Double, total: Int): JSONArray { var cum = 0.0; var cumNet = 0.0
+                return a((0 until len).map { i -> val ds = days(i, total); if (ds.isEmpty()) null else {
+                    val c = ds.sumOf { d -> people.sumOf { day(it, d, f) } }; val net = ds.sumOf { d -> people.sumOf { day(it, d, f) * it.gia } }
+                    val cr = ds.count() * people.sumOf { Math.round(it.chia * posK * f).toDouble() }
+                    cum += c; cumNet += net; o("closed" to c, "closedNet" to net, "closeRate" to if (cr > 0) minOf(100.0, c / cr * 100) else null, "cumClosed" to cum, "cumClosedNet" to cumNet) } }) }
+            return o("len" to len, "current" to side(1.0, dc), "previous" to side(0.85, dp))
         }
-        fun series(people: List<Nv>, f: Double) = a((0 until len).map { i -> a(people.sumOf { day(it, i, f) }, people.sumOf { day(it, i, f) * it.gia }) })
-        fun rates(people: List<Nv>, f: Double) = a((0 until len).map { i -> val c = people.sumOf { day(it, i, f) }; val cr = people.sumOf { Math.round(it.chia * posK * f).toDouble() }; if (cr > 0) minOf(100.0, c / cr * 100) else null })
-        val people = nvTeam(q["team"] ?: "sale")
+        fun series(people: List<Nv>, f: Double, total: Int) = a((0 until len).mapNotNull { i -> val ds = days(i, total); if (ds.isEmpty()) null else
+            a(ds.sumOf { d -> people.sumOf { day(it, d, f) } }, ds.sumOf { d -> people.sumOf { day(it, d, f) * it.gia } }) })
+        fun rates(people: List<Nv>, f: Double, total: Int) = a((0 until len).mapNotNull { i -> val ds = days(i, total); if (ds.isEmpty()) null else {
+            val c = ds.sumOf { d -> people.sumOf { day(it, d, f) } }; val cr = ds.count() * people.sumOf { Math.round(it.chia * posK * f).toDouble() }; if (cr > 0) minOf(100.0, c / cr * 100) else 0.0 } })
         fun tong(xs: List<So>) = So(xs.sumOf { it.created }, xs.sumOf { it.closed }, xs.sumOf { it.net }, 0.0)
         val cur = tong(people.map { so(it, kc) }); val prev = tong(people.map { so(it, kp) })
-        return o("mode" to mode, "step" to step, "bucket" to "day", "group" to 1, "period" to o("start" to start, "end" to end), "compare" to o("start" to ps, "end" to pe),
+        return o("mode" to mode, "step" to step, "bucket" to "day", "group" to group, "period" to o("start" to start, "end" to end), "compare" to o("start" to ps, "end" to pe),
             "current" to o("total" to cell(cur)), "previous" to o("total" to cell(prev)),
             "staff" to a(people.map { n -> o("sellerId" to n.id, "current" to cell(so(n, kc)), "previous" to cell(so(n, kp)),
-                "series" to o("current" to series(listOf(n), 1.0), "previous" to series(listOf(n), 0.85)),
-                "seriesRate" to o("current" to rates(listOf(n), 1.0), "previous" to rates(listOf(n), 0.85)), "chart" to chart(listOf(n))) }),
-            "rowsTotal" to o("current" to cell(cur), "previous" to cell(prev), "series" to o("current" to series(people, 1.0), "previous" to series(people, 0.85)),
-                "seriesRate" to o("current" to rates(people, 1.0), "previous" to rates(people, 0.85))),
+                "series" to o("current" to series(listOf(n), 1.0, dc), "previous" to series(listOf(n), 0.85, dp)),
+                "seriesRate" to o("current" to rates(listOf(n), 1.0, dc), "previous" to rates(listOf(n), 0.85, dp)), "chart" to chart(listOf(n))) }),
+            "rowsTotal" to o("current" to cell(cur), "previous" to cell(prev), "series" to o("current" to series(people, 1.0, dc), "previous" to series(people, 0.85, dp)),
+                "seriesRate" to o("current" to rates(people, 1.0, dc), "previous" to rates(people, 0.85, dp))),
             "chart" to chart(people))
     }
 
