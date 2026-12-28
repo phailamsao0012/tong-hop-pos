@@ -2,7 +2,7 @@
 import { POS } from '@/lib/shared/report-model';
 import type { Team } from '@/lib/teams/team';
 import type { TeamScope } from '@/lib/teams/web-teams';
-import { CA_CONG_TY, LEADER_GET, MKT_GET, nhanVienDuoc, staffOpen } from '@/lib/auth/staff-paths';
+import { CA_CONG_TY, LEADER_GET, TRANG_SO_CHUNG, MKT_GET, nhanVienDuoc, staffOpen } from '@/lib/auth/staff-paths';
 
 export type Role = 'owner' | 'director' | 'lead' | 'mentor' | 'staff';
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Chủ hệ thống', director: 'Giám đốc', lead: 'Trưởng nhóm', mentor: 'Mentor', staff: 'Nhân viên' };
@@ -45,7 +45,7 @@ export const DEPT_VIEWS: Record<'sale' | 'cskh' | 'mkt', string[]> = {
   sale: ['sale-overview', 'compare'],
   cskh: ['cskh-overview', 'calls', 'care', 'origin', 'repurchase', 'dormant'],
 };
-/** Trang tick thêm còn tác dụng với Mentor / Leader đã gán team (28/12/2026: chỉ mục của bộ phận mình). */
+/** Trang tick thêm thuộc bộ phận của Mentor / Leader: số luôn thu về team. Trang tick ngoài danh sách này xem trangMoThem. */
 const TICK_CHUNG = ['tasks', 'mentor', 'voucher', 'returns', 'customers', 'customer360', 'raw-orders'];
 const TICK_BO_PHAN: Record<'sale' | 'cskh' | 'mkt', string[]> = {
   mkt: ['tasks', 'voucher'],
@@ -107,7 +107,15 @@ const IMPLIED: Record<string, string[]> = {
 export const teamKpiViews = (a: Access): string[] => a.teamScope && (a.role === 'mentor' || a.role === 'lead')
   ? (a.teamScope.dept === 'all' ? [...KPI_VIEWS] : a.teamScope.dept === 'mkt' ? [] : [`${a.teamScope.dept}-kpi`]) : [];
 const ticked = (a: Access, view: string) => !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
-// Mentor / Leader đã gán team (teamScope): trang mặc định của bộ phận + KPI team mình, CỘNG trang được tick thuộc bộ phận đó (TICK_BO_PHAN)
+/** Trang ngoài bộ phận mà Mentor / Leader có nhờ ô tick (anh Vũ 07/12/2026 "tích thì theo tích", chốt giữ 28/12/2026).
+ *  Khối nào của trang chia được theo team thì vẫn thu về team; khối tính chung cả công ty chỉ mở qua các trang này. */
+export function trangMoThem(a: Access, view: string): boolean {
+  const s = a.teamScope;
+  if (!s?.ids.length || (a.role !== 'lead' && a.role !== 'mentor') || OWNER_VIEWS.includes(view) || DIRECTOR_VIEWS.includes(view)) return false;
+  const ngoai = (v: string) => !scopeViews(s).includes(v) && !tickDuoc(s, v);
+  return ngoai(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => ngoai(v) && (a.views ?? []).includes(v));
+}
+// Mentor / Leader đã gán team (teamScope): trang mặc định của bộ phận + KPI team mình, CỘNG mọi trang được tick, kể cả ngoài bộ phận
 // (luật chung anh Vũ 07/12/2026: "nếu không tích thì giữ như mặc định, còn nếu tích thì theo tích"). Trang tick thêm hiện số theo quyền
 // POS / bộ phận / team của tài khoản; trang chỉ chủ hệ thống, trang giám đốc vẫn đóng.
 // Nhân viên (28/12/2026): chỉ mục của bộ phận mình, việc của mình và trang Voucher nếu được tick; trang tick khác không còn tác dụng.
@@ -115,7 +123,7 @@ export const canView = (a: Access, view: string): boolean => a.teamScope && a.ro
   ? view === 'security' || view === 'voucher' && ticked(a, view) || !!a.teamScope.ids.length && (view === 'tasks' || scopeViews(a.teamScope).includes(view))
   : a.teamScope && !a.teamScope.ids.length ? view === 'security'
   : a.teamScope
-  ? view === 'security' || scopeViews(a.teamScope).includes(view) || teamKpiViews(a).includes(view) || (tickDuoc(a.teamScope, view) && ticked(a, view))
+  ? view === 'security' || scopeViews(a.teamScope).includes(view) || teamKpiViews(a).includes(view) || (tickDuoc(a.teamScope, view) && ticked(a, view)) || trangMoThem(a, view)
   : view === 'mentor' ? a.role === 'mentor' : a.role === 'mentor' ? view === 'security' : (view === 'security' || view === 'tasks') ? true : isOwner(a) ? true
   : view.startsWith('giao-viec') ? a.role === 'director' || a.role === 'lead'
   : DIRECTOR_VIEWS.includes(view) ? a.role === 'director'
@@ -237,11 +245,13 @@ const SO_LIEU = /^\/api\/(?:reports|marketing|raw|data|search|targets|kpi2|vouch
 /** Câu từ chối khi yêu cầu vượt phạm vi của tài khoản có teamScope (nhân viên, Mentor / Leader); null = được. */
 function ngoaiPhamViXem(a: Access & { userId?: string }, s: TeamScope, method: string, url: URL): string | null {
   const path = url.pathname, p = url.searchParams;
-  if (path === '/api/sync/pos' && method === 'GET' && p.get('lite') !== '1') return 'Bảng đồng bộ đầy đủ không mở cho phạm vi team.';
+  if (path === '/api/sync/pos' && method === 'GET' && p.get('lite') !== '1' && !(a.role !== 'staff' && s.ids.length && ticked(a, 'raw-orders'))) return 'Bảng đồng bộ đầy đủ không mở cho phạm vi team.';
   if (!SO_LIEU.test(path)) return null;
   // Voucher giấy (tài khoản kho không gắn người bán): theo ô tick, lib/voucher tự che tên và số của khách ngoài phạm vi.
   if (!s.ids.length && !(a.role === 'staff' && path.startsWith('/api/voucher'))) return 'Tài khoản chưa được cấp phạm vi xem. Nhờ chủ hệ thống gán ở Team & tài khoản.';
   if (a.role === 'staff' && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !(method === 'GET' && nhanVienDuoc(s.dept, path))) return 'Tài khoản nhân viên không dùng được phần này.';
+  // Đường không chia được theo team: mở khi trang chứa nó được tick thêm, giống trước 28/12/2026; không tick thì đóng.
+  if (method === 'GET' && !(s.dept === 'mkt' ? MKT_GET : LEADER_GET).includes(path) && [...trangCuaDuong(path), ...(TRANG_SO_CHUNG[path] ?? [])].some((v) => trangMoThem(a, v))) return null;
   if (s.dept === 'mkt' && path.startsWith('/api/') && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !MKT_GET.includes(path)) return 'Phần này chưa mở cho phạm vi team Marketing.';
   if (a.role !== 'staff' && s.dept !== 'mkt' && method === 'GET' && !LEADER_GET.includes(path)) return 'Phần này là số của cả công ty, không mở cho phạm vi team.';
   if (a.role === 'staff' && p.get('assigned') === '__none') return 'Khách chưa ai cầm không thuộc phạm vi tài khoản của bạn.';

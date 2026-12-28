@@ -1,6 +1,6 @@
 // Phạm vi xem của một tài khoản (28/12/2026, plan quyền xem theo vai trò, Đợt 2): nhân viên chỉ chính mình, leader và mentor thêm người trong
 // team được gán, giám đốc và chủ hệ thống như cũ. Tính ở máy chủ mỗi lần đọc phiên; lib/auth/access.ts scopeApi ép lên từng đường API.
-import { canView, type Access, type Role } from '@/lib/auth/access';
+import { canView, trangMoThem, type Access, type Role } from '@/lib/auth/access';
 import { ownPosUserIds } from '@/lib/auth/nguoi-cua-toi';
 import { nameSuffixDept } from '@/lib/teams/team';
 import { MARKETING_TEAMS_KEY, parseMarketingTeams, type MarketingTeam } from '@/lib/teams/marketing-teams';
@@ -77,5 +77,7 @@ export function phamViChoApp(a: Access & { phamVi?: Omit<PhamVi, 'muc'> | null; 
   const p = a.phamVi;
   if (p.trangThai !== 'ok') return { ...p, muc: voucher };
   const boPhan = p.boPhan === 'tat_ca' ? ['sale', 'cskh'] : p.boPhan ? [p.boPhan] : [];
-  return { ...p, muc: [...(p.xem === 'team' ? ['team'] : []), ...(p.nguoi.length ? ['cua-toi'] : []), ...boPhan, ...voucher, 'tin-nhan'] };
+  // Mục mở thêm theo ô tick (chỉ trang được tick thẳng, không tính trang tự mở theo).
+  const them = ([['tong-quan', 'overview'], ['sale', 'sale-overview'], ['cskh', 'cskh-overview'], ['mkt', 'marketing'], ['van-don', 'van-don']] as const).filter(([, v]) => (a.views ?? []).includes(v) && trangMoThem(a, v)).map(([m]) => m);
+  return { ...p, muc: [...(p.xem === 'team' ? ['team'] : []), ...(p.nguoi.length ? ['cua-toi'] : []), ...boPhan, ...them, ...voucher, 'tin-nhan'] };
 }

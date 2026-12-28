@@ -25,13 +25,13 @@ void test('scope: mentor gets own team, leader gets every team under them', () =
 
 const lead: Access = { role: 'lead', views: ['overview', 'marketing', 'sale-overview'], posIds: null, team: 'all', teamScope: { ids: [T1, T2], dept: 'cskh' } };
 
-void test('scope: department pages by default, ticked pages only inside the department (anh Vũ 28/12/2026)', () => {
+void test('scope: department pages by default, plus the pages ticked on the account (anh Vũ 07/12/2026)', () => {
   assert.ok(canView(lead, 'cskh-overview'));
   assert.ok(canView(lead, 'calls'));
-  for (const v of ['overview', 'marketing', 'sale-overview']) assert.equal(canView(lead, v), false, v);
+  for (const v of ['overview', 'marketing', 'sale-overview']) assert.ok(canView(lead, v), v);
   assert.ok(canView({ ...lead, views: ['customers'] }, 'customers'));
   for (const v of ['mentor', 'config', 'cskh-teams']) assert.equal(canView(lead, v), false, v);
-  assert.equal(scopeApi(lead, 'GET', new URL('http://x/api/reports/marketing')).blocked !== undefined, true);
+  assert.equal(scopeApi(lead, 'GET', new URL('http://x/api/reports/marketing')).blocked, undefined);
   const untick: Access = { ...lead, views: [] };
   for (const v of ['overview', 'marketing', 'sale-overview']) assert.equal(canView(untick, v), false, v);
   assert.ok(scopeApi(untick, 'GET', new URL('http://x/api/reports/marketing')).blocked);

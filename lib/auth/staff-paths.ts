@@ -31,8 +31,16 @@ export const LEADER_GET: readonly string[] = [
   '/api/app/khach-chi-tiet', '/api/app/khach-goi', '/api/app/khach-the', '/api/app/khach-tim', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/cuoc-goi-nv', '/api/app/cskh-s2',
 ];
 export const nhanVienDuoc = (dept: string, path: string): boolean => (NHAN_VIEN_GET[dept as keyof typeof NHAN_VIEN_GET] ?? []).includes(path);
-/** Số của cả công ty, không lọc theo người: đóng với mọi tài khoản chỉ xem một team hoặc chính mình. */
+/** Số của cả công ty, không lọc theo người: đóng với nhân viên; Leader, Mentor chỉ mở khi trang chứa khối được tick thêm (trangMoThem trong access.ts). */
 export const CA_CONG_TY: readonly string[] = ['/api/reports/chuyen-hom-nay', '/api/reports/van-don-carriers', '/api/reports/kpi-day', '/api/reports/data-moi', '/api/reports/pancake-ref', '/api/reports/advisor'];
+
+/** Đường số chung không có trong VIEW_GATES: khối nằm ở trang nào. */
+export const TRANG_SO_CHUNG: Record<string, readonly string[]> = {
+  '/api/reports/chuyen-hom-nay': ['overview', 'van-don'],
+  '/api/reports/van-don-carriers': ['van-don'],
+  '/api/reports/kpi-day': ['overview'],
+  '/api/reports/data-moi': ['sale-overview'],
+};
 
 export const staffOpen = (method: string, url: URL): boolean =>
   (STAFF_OPEN[method] ?? []).includes(url.pathname)

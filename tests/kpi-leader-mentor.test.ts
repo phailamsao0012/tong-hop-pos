@@ -37,9 +37,8 @@ void test('Tick: chưa tick giữ mặc định, tick thì mở thêm đúng tra
   for (const v of ['cskh-overview', 'calls', 'care']) assert.ok(canView(plain, v), v);
   for (const v of ['cskh-teams', 'mentor', 'cskh-analytics', 'overview', 'giao-viec-kpi', 'config', 'luong']) assert.equal(canView(plain, v), false, v);
   const ticked = mentorA(['mentor', 'cskh-teams', 'cskh-analytics', 'overview', 'giao-viec-kpi', 'recruit', 'people']);
-  // Trang ngoài bộ phận tick rồi vẫn đóng (28/12/2026: Leader, Mentor chỉ xem mục của bộ phận mình).
-  for (const v of ['mentor', 'cskh-teams', 'cskh-analytics', 'giao-viec-kpi', 'cskh-overview', 'cskh-kpi']) assert.ok(canView(ticked, v), v);
-  for (const v of ['config', 'luong', 'ho-so', 'recruit', 'people', 'sale-kpi', 'overview']) assert.equal(canView(ticked, v), false, v);
+  for (const v of ['mentor', 'cskh-teams', 'cskh-analytics', 'overview', 'giao-viec-kpi', 'cskh-overview', 'cskh-kpi']) assert.ok(canView(ticked, v), v);
+  for (const v of ['config', 'luong', 'ho-so', 'recruit', 'people', 'sale-kpi']) assert.equal(canView(ticked, v), false, v);
   // Trang tick thêm gọi được API (cổng theo trang) và vẫn mang phạm vi team trong URL.
   assert.ok(scopeApi(plain, 'GET', u('/api/teams?team=cskh')).blocked === undefined, 'trang KPI đọc /api/teams');
   assert.ok(scopeApi(mentorA(), 'GET', u('/api/reports/cskh-analytics')).blocked);

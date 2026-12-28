@@ -4,7 +4,7 @@
 // và không gọi đường mà tài khoản này chắc chắn bị từ chối. Ẩn ở đây chỉ để trang gọn, không thay cho phần máy chủ chặn.
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Eye, Phone, UserRoundX } from 'lucide-react';
-import { scopeApi } from '@/lib/auth/access';
+import { scopeApi, trangMoThem } from '@/lib/auth/access';
 import type { SessionUser } from '@/lib/auth/auth';
 import { apiJson } from './api-fetch';
 
@@ -24,8 +24,8 @@ export function KhiMo({ duong, children }: { duong: `/api/${string}`; children: 
 }
 
 /** Dòng đầu trang cho tài khoản có phạm vi: số đang xem là của ai. Chưa được cấp thì nói phải nhờ ai làm gì. */
-export function DongPhamVi() {
-  const p = useContext(Ctx)?.phamVi;
+export function DongPhamVi({ view }: { view: string }) {
+  const u = useContext(Ctx), p = u?.phamVi;
   if (!p) return null;
   if (p.trangThai !== 'ok') return (
     <div className="card mb-4 flex items-start gap-3 p-5">
@@ -39,7 +39,7 @@ export function DongPhamVi() {
       <Eye size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
       {p.xem === 'minh'
         ? <span><b>Số của bạn</b> ({p.nguoi.map((x) => x.ten).join(', ')}). Trang chỉ tính đơn và khách của bạn; riêng Top 1-2-3 tính cả bộ phận.</span>
-        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}. Trang không tính người ngoài team; riêng Top 1-2-3 tính cả bộ phận.</span>}
+        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Trang này mở thêm theo ô tick: khối chia được theo team chỉ tính team bạn, khối còn lại là số chung.' : '. Trang không tính người ngoài team; riêng Top 1-2-3 tính cả bộ phận.'}</span>}
     </p>
   );
 }
