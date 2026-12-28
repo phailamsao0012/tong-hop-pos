@@ -2,57 +2,63 @@ import { env } from 'cloudflare:workers';
 import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { isOwner } from '@/lib/auth/access';
 import { auditHeaders } from '@/lib/ops/audit';
-import { kiemCaiDat, kiemGan, readLuongSettings, revertLuongSettings, saveLuongSettings } from '@/lib/luong/cai-dat';
-import { kiemRieng, laThang } from '@/lib/luong/phien-ban';
+import { POS } from '@/lib/shared/report-model';
+import { todayVn } from '@/lib/shared/report-time';
+import { hoanTacLuong, readLichSuLuong, suaLuong } from '@/lib/luong/cai-dat';
+import { hoaHongReport } from '@/lib/luong/hoa-hong-report';
+import { MA_CO_CHE, TEN_CO_CHE, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { kiemSua, type SuaLuong } from '@/lib/luong/muc-luong';
+import { laThang } from '@/lib/luong/phien-ban';
 
-// Cài đặt cơ chế hoa hồng và gán cơ chế từng người (lib/luong/cai-dat.ts): chỉ chủ hệ thống đọc và sửa (anh Vũ 30/11/2026).
+// Đường lưu DUY NHẤT của mục Lương (anh Vũ 28/12/2026): mỗi lần gửi một chỗ sửa, trả ngay bảng đã tính lại. Chỉ chủ hệ thống.
 const headers = { 'Cache-Control': 'private, no-store' };
-/** Lỗi 400 cũng khai nhật ký, để worker không chép nội dung gửi lên (có bậc, phần trăm) vào audit_log. */
-const bad = (error: string) => Response.json({ error }, { status: 400, headers: { ...headers, ...auditHeaders(`Lưu cơ chế hoa hồng lỗi: ${error}`, 'luong.cai-dat') } });
+/** Lỗi 400 cũng khai nhật ký, để worker không chép nội dung gửi lên (có lương, phần trăm) vào audit_log. */
+const bad = (error: string) => Response.json({ error }, { status: 400, headers: { ...headers, ...auditHeaders(`Sửa mục Lương lỗi: ${error}`, 'luong.cai-dat') } });
+const bangMoi = async (thang: string) => ({ baoCao: await hoaHongReport(env.DB, thang, todayVn()), ...(await readLichSuLuong(env.DB)) });
 
-/** ?thang=yyyy-mm: bản áp cho tháng đó (sửa ở trang Lương, 09/12/2026); không có = bản gốc. */
-export async function GET(request: Request) {
+/** Lịch sử sửa: ai, lúc nào, từ số nào sang số nào. */
+export async function GET() {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user)) return forbidden();
-  const thang = new URL(request.url).searchParams.get('thang');
-  return Response.json(await readLuongSettings(env.DB, laThang(thang) ? thang : null), { headers });
+  return Response.json(await readLichSuLuong(env.DB), { headers });
 }
 
-/** Body: { caiDat?: { coChe, posDuAn }, rieng?: { [mã người]: % }, gan?: { [mã người]: mã cơ chế | null }, thang?: yyyy-mm, caThangTruoc?: bool };
- *  phần nào gửi thì lưu phần đó. Một POS chỉ thuộc một dự án. Có thang: cài đặt và tỉ lệ riêng áp từ tháng đó trở đi (09/12/2026). */
+/** Nhật ký chung chỉ ghi sửa phần nào, không ghi tiền, phần trăm. */
+const tomTat = (s: SuaLuong) => {
+  if (s.loai === 'pos') return 'POS theo dự án';
+  if (s.loai === 've-chung') return `một người (${s.id.slice(0, 8)}): về mức chung`;
+  const ten: Record<string, string> = { coChe: 'nhóm', luongCoBan: 'lương cơ bản', phanTram: 'phần trăm', moc: 'mốc hoa hồng', kpi: 'mức theo KPI', thuViec: 'mốc thử việc', phanTramThuViec: 'phần trăm thử việc' };
+  return `${s.loai === 'nhom' ? `nhóm ${TEN_CO_CHE[s.ma]}` : `một người (${s.id.slice(0, 8)})`}: ${Object.keys(s.dat).map((k) => ten[k] ?? k).join(', ')}`;
+};
+
+/** Body: { sua, thang: yyyy-mm, caThangTruoc?: bool, nhom?: mã nhóm đang áp (để ghi lịch sử) }. */
 export async function PUT(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user) || user.actingAs) return forbidden();
-  let body: { caiDat?: unknown; gan?: unknown; rieng?: unknown; thang?: unknown; caThangTruoc?: unknown };
+  let body: { sua?: unknown; thang?: unknown; caThangTruoc?: unknown; nhom?: unknown };
   try { body = await request.json(); } catch { return bad('JSON không hợp lệ.'); }
-  if (!body || typeof body !== 'object' || (body.caiDat === undefined && body.gan === undefined && body.rieng === undefined)) return bad('Không có gì để lưu.');
-  if (body.thang !== undefined && body.thang !== null && !laThang(body.thang)) return bad('Tháng không hợp lệ.');
-  const thang = laThang(body.thang) ? body.thang : null;
-  const r = body.rieng === undefined ? null : kiemRieng(body.rieng);
-  if (r && !r.rieng) return bad(r.loi ?? 'Tỉ lệ riêng không hợp lệ.');
-  const c = body.caiDat === undefined ? null : kiemCaiDat(body.caiDat);
-  if (c && !c.caiDat) return bad(c.loi ?? 'Cài đặt không hợp lệ.');
-  const g = body.gan === undefined ? null : kiemGan(body.gan);
-  if (g && !g.gan) return bad(g.loi ?? 'Gán cơ chế không hợp lệ.');
-  await saveLuongSettings(env.DB, { caiDat: c?.caiDat, rieng: r?.rieng, gan: g?.gan, thang, caThangTruoc: body.caThangTruoc === true }, user.displayName || user.email, new Date().toISOString());
-  // Nhật ký (worker ghi audit_log theo header này thay cho nội dung gửi lên): chỉ ghi phần nào được sửa, không ghi bậc, phần trăm hay tiền.
-  const summary = [c?.caiDat ? `Sửa cơ chế hoa hồng: ${c.caiDat.coChe.map((x) => x.id).join(', ') || 'không còn cơ chế nào'}; POS theo dự án: ${Object.values(c.caiDat.posDuAn).reduce((n, l) => n + l.length, 0)} POS` : '', r?.rieng ? `Tỉ lệ riêng: ${Object.keys(r.rieng).length} người` : '', (c?.caiDat || r?.rieng) ? (thang && body.caThangTruoc !== true ? `áp từ tháng ${thang}` : 'áp mọi tháng') : '', g?.gan ? `Gán cơ chế tay: ${Object.keys(g.gan).length} người` : ''].filter(Boolean).join('; ');
-  return Response.json({ ok: true, ...(await readLuongSettings(env.DB, thang)) }, { headers: { ...headers, ...auditHeaders(summary, 'luong.cai-dat') } });
+  const thangNay = todayVn().slice(0, 7);
+  if (!laThang(body?.thang) || body.thang > thangNay) return bad('Tháng không hợp lệ.');
+  const { sua, loi } = kiemSua(body.sua, POS.map((p) => p.id));
+  if (!sua) return bad(loi ?? 'Không có gì để lưu.');
+  const nhomCua = MA_CO_CHE.find((m) => m === body.nhom) ?? null as MaCoChe | null;
+  const caThangTruoc = body.caThangTruoc === true;
+  const chu = await suaLuong(env.DB, { sua, thang: body.thang, thangNay, caThangTruoc, nhomCua }, user.displayName || user.email, new Date().toISOString());
+  const pham = caThangTruoc ? 'áp cả tháng trước' : body.thang < thangNay ? `chỉ tháng ${body.thang}` : `áp từ tháng ${body.thang}`;
+  return Response.json({ ok: true, chu, ...(await bangMoi(body.thang)) }, { headers: { ...headers, ...auditHeaders(`Sửa mục Lương, ${tomTat(sua)} (${pham})`, 'luong.cai-dat') } });
 }
 
-/** Body: { action: 've-ban-truoc', thang? }: về bản cơ chế trước lần lưu gần nhất (09/12/2026). */
+/** Body: { action: 'hoan-tac', thang }: bỏ lần sửa gần nhất. */
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user) || user.actingAs) return forbidden();
   let body: { action?: unknown; thang?: unknown };
   try { body = await request.json(); } catch { return bad('JSON không hợp lệ.'); }
-  if (body?.action !== 've-ban-truoc') return bad('Thao tác không hợp lệ.');
-  const bo = await revertLuongSettings(env.DB, new Date().toISOString());
-  if (!bo) return bad('Không còn bản trước để quay lại.');
-  const thang = laThang(body.thang) ? body.thang : null;
-  const summary = `Về bản cơ chế trước: bỏ lần lưu của ${bo.boi} lúc ${bo.luc}${bo.thang && !bo.caThangTruoc ? ` (áp từ tháng ${bo.thang})` : ' (áp mọi tháng)'}`;
-  return Response.json({ ok: true, ...(await readLuongSettings(env.DB, thang)) }, { headers: { ...headers, ...auditHeaders(summary, 'luong.cai-dat') } });
+  if (body?.action !== 'hoan-tac' || !laThang(body.thang)) return bad('Thao tác không hợp lệ.');
+  const chu = await hoanTacLuong(env.DB, user.displayName || user.email, new Date().toISOString());
+  if (chu === null) return bad('Không còn lần sửa nào hoàn tác được.');
+  return Response.json({ ok: true, chu, ...(await bangMoi(body.thang)) }, { headers: { ...headers, ...auditHeaders('Hoàn tác lần sửa mục Lương gần nhất', 'luong.cai-dat') } });
 }

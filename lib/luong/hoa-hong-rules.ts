@@ -28,6 +28,8 @@ export const TEN_CO_CHE = Object.fromEntries(MA_CO_CHE.map((m) => [m, `${TEN_BO_
 export const TONG_CONG_THUC = 'Tổng = Hoa hồng + Thưởng doanh số';
 export const TONG_COT = 'Tổng (= Hoa hồng + Thưởng doanh số)';
 
+export const TONG_LUONG_CONG_THUC = 'Tổng lương = Lương cơ bản (sau khi xét KPI) + Hoa hồng + Thưởng doanh số';
+
 /** Một bậc: doanh số trong [tu, den) (den null = không giới hạn trên). tuLoaiTru: file ghi "trên X" nên đúng X chưa vào bậc. */
 export type BacHoaHong = { tu: number; den: number | null; tuLoaiTru?: boolean; phanTram: number; thuong: number };
 
@@ -42,7 +44,18 @@ export type CoChe = {
   /** Phần trăm hoa hồng khi đạt mốc thử việc (vd 1.5 nghĩa là 1,5%). */
   phanTramThuViec: number;
   bac: BacHoaHong[];
+  /** Lương cơ bản một tháng của nhóm (28/12/2026); chưa đặt thì không có. */
+  luongCoBan?: number;
+  /** Lương cơ bản theo KPI của nhóm; không có = không xét KPI, nhận đủ. */
+  kpiLuong?: KpiLuong;
 };
+
+/** KPI dùng để xét lương cơ bản (số lấy đúng như trang KPI): doanh số chốt, tỉ lệ (Sale: tỉ lệ chốt, CSKH: tỉ lệ tự upsell), số đơn chốt, không xét. */
+export const KPI_XET = ['doanh-so', 'ti-le', 'so-don', 'khong'] as const;
+export type KpiXet = (typeof KPI_XET)[number];
+/** Đạt từ `tu` % KPI thì nhận `nhan` % lương cơ bản. */
+export type MocKpi = { tu: number; nhan: number };
+export type KpiLuong = { xet: KpiXet; moc: MocKpi[] };
 
 export type GiaiDoan = 'thu-viec-1' | 'thu-viec-2' | 'chinh-thuc';
 export const TEN_GIAI_DOAN: Record<GiaiDoan, string> = { 'thu-viec-1': 'Thử việc tháng 1', 'thu-viec-2': 'Thử việc tháng 2', 'chinh-thuc': 'Chính thức' };

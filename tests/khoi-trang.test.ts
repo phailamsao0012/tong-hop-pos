@@ -17,10 +17,10 @@ const FILES: Record<string, string[]> = {
   returns: ['returns-view'],
   'van-don': ['van-don-view', 'van-don-carriers-card'],
   pipeline: ['pipeline-view'],
-  luong: ['luong-view'],
+  luong: ['luong-view', 'luong-muc-chung'],
   'thoi-quen-xem': ['thoi-quen-xem-view'],
   'ai-ask': ['ai-ask-view'],
-  config: ['dashboard', 'team-sheet-panel', 'staff-name', 'permission-tree-panel', 'marketing-teams-panel', 'hr-sync-panel', 'luong-settings-panel',
+  config: ['dashboard', 'team-sheet-panel', 'staff-name', 'permission-tree-panel', 'marketing-teams-panel', 'hr-sync-panel',
     'kpi-dept-pos-panel', 'targets-panel', 'catalog-panel', 'watch-panel'],
 };
 const src = (f: string) => readFileSync(new URL(`../app/${f}.tsx`, import.meta.url), 'utf8');

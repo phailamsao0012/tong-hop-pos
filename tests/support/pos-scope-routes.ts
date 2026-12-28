@@ -77,12 +77,12 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'mkt-trend': '/api/marketing/trend?start={S}&end={E}&posIds={P}',
   'raw-orders': '/api/raw/orders?start={S}&end={E}&posIds={P}',
   'raw-orders-loc': '/api/raw/orders?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22product%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GEN%22%5D%7D%2C%7B%22f%22%3A%22marketer%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22__none%22%5D%7D%5D',
-  'hoa-hong': '/api/luong/hoa-hong?month={M}&posIds={P}',
   'pos-share': '/api/targets/pos-share?month={M}&posIds={P}',
 };
 
 /** Route GET dưới app/api/reports không gọi trong test, kèm lý do (test kiểm mọi route khác đều có trong danh sách trên). */
 export const POS_SCOPE_SKIP: Record<string, string> = {
+  '/api/luong/hoa-hong': 'lương một tháng luôn tính trên mọi POS, không nhận bộ lọc POS (28/12/2026)',
   '/api/reports/care/notes': 'ghi chú của một khách ở đúng một POS (posId bắt buộc), không cộng số',
   '/api/reports/customers/detail': 'chi tiết một khách ở đúng một POS (posId bắt buộc)',
 };

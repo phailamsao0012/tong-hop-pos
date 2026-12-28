@@ -59,7 +59,8 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   // Người, lương
   growth: [P, B],
   'ho-so': [P, B],
-  luong: [P],
+  // Lương một tháng luôn tính trên mọi POS (28/12/2026).
+  luong: [],
   // Voucher giấy đếm theo tờ, cả công ty: không theo kỳ, không theo POS.
   voucher: [],
   mentor: [P, S],

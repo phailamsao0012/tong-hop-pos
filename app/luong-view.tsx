@@ -1,26 +1,25 @@
 'use client';
 
-// Mục Lương (anh Vũ duyệt 30/11/2026; theo dự án từ 06/12/2026): một bảng chung hoa hồng theo 8 cơ chế (4 dự án × Sale / CSKH), lọc theo
-// dự án và bộ phận, dòng tổng từng cơ chế. Chỉ chủ hệ thống xem.
-// Số tính ở máy chủ (lib/luong/hoa-hong-report.ts); trang chỉ hiện, sắp xếp, xuất Excel. Bậc thật nằm trong cài đặt, không ở repo.
-import { useMemo, useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { LuongSettingsPanel } from './luong-settings-panel';
-import { ChevronLeft, ChevronRight, Download, ListOrdered, Settings2, Wallet } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+// Mục Lương kiểu "Bảng sửa ngay" (anh Vũ chọn 28/12/2026; trước đó 30/11 và 06/12/2026): mọi người một bảng, gõ thẳng lương cơ bản và %
+// hoa hồng, tự lưu, tính lại ngay, hoàn tác được. Chỉ chủ hệ thống xem. Số tính ở máy chủ (lib/luong/hoa-hong-report.ts), luôn trên mọi POS.
+// Mức thật nằm trong cài đặt, không ở repo.
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Search, Undo2, X } from 'lucide-react';
 import { todayVn } from '@/lib/shared/report-time';
-import { BO_PHAN_CO_CHE, DU_AN, DU_AN_CO_CHE, TEN_BO_PHAN, TEN_CO_CHE, TEN_DU_AN, TEN_GIAI_DOAN, TONG_COT, TONG_CONG_THUC, type BacHoaHong, type BoPhanLuong, type CoChe, type DuAn, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { BO_PHAN_CO_CHE, DU_AN, DU_AN_CO_CHE, MA_CO_CHE, TEN_BO_PHAN, TEN_CO_CHE, TEN_DU_AN, TEN_GIAI_DOAN, TONG_LUONG_CONG_THUC, type BoPhanLuong, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { TEN_KPI, type SuaLuong } from '@/lib/luong/muc-luong';
 import type { BaoCaoHoaHong, DongHoaHong, TongNhom } from '@/lib/luong/hoa-hong-report';
-import { ChartCard, Definitions, EmptyState, ErrorBox, PageHeader, SegmentedControl, SkeletonTable, SortTh, TableWrap, ThinkingLine, posName, short, toast, useSort, vi } from './ui-kit';
+import type { DongLichSu } from '@/lib/luong/lich-su';
+import { ChartCard, Definitions, EmptyState, ErrorBox, PageHeader, SegmentedControl, SkeletonTable, TableWrap, ThinkingLine, posName, short, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
-import { usePosIds } from './pos-store';
-import { PosChips } from './overview-view';
 import { apiJson } from './api-fetch';
+import { takeNavHint } from './nav-focus';
 import { saveXlsx } from './save-xlsx';
+import { OSo, SuaKpi, SuaMoc } from './luong-o-sua';
+import { MucChung } from './luong-muc-chung';
 
 const dong = (n: number) => vi.format(Math.round(n));
-const phanTram = (n: number) => `${vi.format(n)}%`;
-const ngay = (d: string | null) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '—';
+const pt = (n: number) => `${n.toLocaleString('vi-VN', { maximumFractionDigits: 3 })}%`;
 const thangText = (m: string) => `${m.slice(5, 7)}/${m.slice(0, 4)}`;
 /** "HH:MM dd/mm" giờ Việt Nam. */
 const luc = (iso: string | null) => {
@@ -28,292 +27,278 @@ const luc = (iso: string | null) => {
   const d = new Date(Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`) + 7 * 3600000).toISOString();
   return `${d.slice(11, 16)} ${d.slice(8, 10)}/${d.slice(5, 7)}`;
 };
-function bacText(b: BacHoaHong) {
-  const tu = `${b.tuLoaiTru ? 'Trên' : 'Từ'} ${dong(b.tu)}`;
-  return b.den === null ? (b.tuLoaiTru ? tu : `${tu} trở lên`) : `${tu} đến dưới ${dong(b.den)}`;
-}
-const CHUA_XEP = 'Chưa xếp dự án';
-/** Cơ chế (null = chưa xếp) có khớp nút lọc Dự án, Bộ phận không. Người chưa xếp vẫn có bộ phận: lọc bộ phận xét ở dòng. */
-const hopLoc = (ma: MaCoChe | null, duAn: 'all' | DuAn | 'chua-xep', boPhan: 'all' | BoPhanLuong) =>
-  (duAn === 'all' || (ma === null ? duAn === 'chua-xep' : DU_AN_CO_CHE[ma] === duAn)) && (boPhan === 'all' || ma === null || BO_PHAN_CO_CHE[ma] === boPhan);
-/** Vì sao người này ở cơ chế đang tính: gán tay, hoặc dự án có doanh số lớn nhất tháng, hoặc chưa xếp (POS chính ngoài 4 dự án). */
-function lyDoCoChe(r: DongHoaHong) {
-  if (r.ganTay) return `gán tay (gợi ý: ${r.goiY ? TEN_CO_CHE[r.goiY] : 'chưa xếp dự án'})`;
-  const theoDuAn = r.theoDuAn.length ? ` · doanh số tháng theo dự án: ${r.theoDuAn.map((d) => `${TEN_DU_AN[d.duAn]} ${short(d.doanhSo)}`).join(', ')}` : '';
-  if (r.lyDoGoiY === 'du-an-lon-nhat' && r.duAnGoiY) return `dự án có doanh số lớn nhất tháng: ${TEN_DU_AN[r.duAnGoiY]}${theoDuAn}`;
-  return `chưa xếp dự án: POS chính ${r.posChinh ? posName(r.posChinh) : 'chưa rõ'} không thuộc dự án nào${theoDuAn}. Hoa hồng chưa tính, gán tay ở Cài đặt.`;
-}
-const bacDat = (r: DongHoaHong) => r.theoThuViec ? 'Mức thử việc' : r.bac === null ? 'Chưa vào bậc' : `Bậc ${r.bac + 1}`;
-/** Tiêu đề cột dài xuống dòng (giữ bảng vừa màn 1366 không thanh kéo ngang). */
-const hai = (s: string, rong = '5.5rem') => <span className="inline-block whitespace-normal leading-tight" style={{ maxWidth: rong }}>{s}</span>;
-const GIAI_DOAN_NGAN: Record<DongHoaHong['giaiDoan'], string> = { 'thu-viec-1': 'Thử việc 1', 'thu-viec-2': 'Thử việc 2', 'chinh-thuc': 'Chính thức' };
-/** Tháng trước / sau của "yyyy-mm". */
-const doiThang = (m: string, n: number) => { const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const doiThang = (m: string, n: number) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 7);
+const khongDau = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const CHUA_NHOM = 'Chưa có nhóm';
 
-/** Chọn tháng kiểu của web (chữ tiếng Việt, nút tháng trước / sau), không dùng ô tháng của trình duyệt (hiện chữ tiếng Anh). */
+/** Chọn tháng kiểu của web (chữ tiếng Việt), không dùng ô tháng của trình duyệt. */
 function ChonThang({ thang, onChange }: { thang: string; onChange: (m: string) => void }) {
-  const nay = todayVn().slice(0, 7);
   return (
     <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface px-1 py-0.5">
       <button type="button" className="btn icon" aria-label="Tháng trước" title="Tháng trước" onClick={() => onChange(doiThang(thang, -1))}><ChevronLeft size={15} /></button>
       <output className="num min-w-[6.5rem] text-center text-[13px] font-semibold text-ink" aria-live="polite">Tháng {thangText(thang)}</output>
-      <button type="button" className="btn icon" aria-label="Tháng sau" title="Tháng sau" disabled={thang >= nay} onClick={() => onChange(doiThang(thang, 1))}><ChevronRight size={15} /></button>
+      <button type="button" className="btn icon" aria-label="Tháng sau" title="Tháng sau" disabled={thang >= todayVn().slice(0, 7)} onClick={() => onChange(doiThang(thang, 1))}><ChevronRight size={15} /></button>
     </div>
   );
 }
 
-type SortKey = 'ten' | 'coChe' | 'doanhSo' | 'phanTramDat' | 'phanTram' | 'hoaHong' | 'thuong' | 'tong' | 'conThieu';
-const sortValue = (r: DongHoaHong, k: SortKey): number | string | null => {
-  switch (k) {
-    case 'ten': return r.ten;
-    case 'coChe': return r.coChe ? TEN_CO_CHE[r.coChe] : `~${CHUA_XEP}`;
-    case 'conThieu': return r.conThieuDeLenBac;
-    default: return r[k];
-  }
-};
+type Tab = 'bang' | 'chung' | 'lich-su';
+type SapKey = 'ten' | 'coBan' | 'doanhSo' | 'phanTram' | 'hoaHong' | 'thuong' | 'tongLuong';
+const giaTri = (r: DongHoaHong, k: SapKey) => (k === 'coBan' ? r.coBan.tien : r[k]);
+type TraLoi = { chu: string; coLui: boolean; lichSu: DongLichSu[]; baoCao: BaoCaoHoaHong };
+type LanSua = { sua: SuaLuong; nhom: MaCoChe | null };
+/** Sửa % ngay ở bảng: đổi % của mốc đang đạt; đang thử việc hoặc đã đặt một mức chung cho mọi doanh số thì đổi mức đó. */
+function suaPhanTram(r: DongHoaHong, n: number): SuaLuong {
+  if (r.phanTramRieng !== null || r.mocDat === null || r.bac === null) return { loai: 'nguoi', id: r.id, dat: { phanTram: n } };
+  return { loai: 'nguoi', id: r.id, dat: { moc: r.moc.map((m, i) => (i === r.mocDat ? { ...m, phanTram: n } : m)) } };
+}
+const COT = 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.15fr)_minmax(0,1.05fr)_5.25rem_minmax(0,1fr)_minmax(0,.85fr)_minmax(0,1.15fr)_4.75rem]';
 
-export function LuongView({ onOpenSettings }: { onOpenSettings?: () => void }) {
+export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng chính mình (không phải xem hộ). */ duocSua: boolean }) {
   const [thang, setThang] = useState(() => todayVn().slice(0, 7));
-  const [posIds, setPosIds] = usePosIds();
-  const { data, loading, error, reload } = useApi<BaoCaoHoaHong>(`/api/luong/hoa-hong?month=${thang}&posIds=${encodeURIComponent(posIds.join(','))}`, { keep: false });
-  const [locDuAn, setLocDuAn] = useState<'all' | DuAn | 'chua-xep'>('all');
-  const [locBoPhan, setLocBoPhan] = useState<'all' | BoPhanLuong>('all');
-  const [chon, setChon] = useState<DongHoaHong | null>(null);
-  // Sửa cơ chế ngay ở trang Lương (09/12/2026, việc 1): áp từ tháng đang xem trở đi.
-  const [suaCoChe, setSuaCoChe] = useState(false);
-  const sort = useSort<SortKey>('tong');
-  const rows = useMemo(() => (data?.rows ?? []).filter((r) => hopLoc(r.coChe, locDuAn, locBoPhan) && (locBoPhan === 'all' || r.boPhan === locBoPhan)), [data, locDuAn, locBoPhan]);
-  // Dòng tổng theo từng cơ chế (theo đúng bộ lọc), cộng nhóm Chưa xếp dự án nếu có người.
-  const tongNhom: TongNhom<MaCoChe | null>[] = useMemo(() => {
-    if (!data) return [];
-    const list: TongNhom<MaCoChe | null>[] = data.theoCoChe.filter((c) => hopLoc(c.id, locDuAn, locBoPhan));
-    const x = rows.filter((r) => r.coChe === null);
-    if (x.length) list.push({ ...data.chuaXep, nguoi: x.length, doanhSo: x.reduce((t, r) => t + r.doanhSo, 0), hoaHong: 0, thuong: 0, tong: 0 });
-    return list;
-  }, [data, rows, locDuAn, locBoPhan]);
-  const tenLoc = [locDuAn === 'all' ? 'Tất cả dự án' : locDuAn === 'chua-xep' ? CHUA_XEP : `Dự án ${TEN_DU_AN[locDuAn]}`, locBoPhan === 'all' ? '' : TEN_BO_PHAN[locBoPhan]].filter(Boolean).join(' · ');
-  const sorted = sort.apply(rows, sortValue);
-  const tong = useMemo(() => rows.reduce((t, r) => ({ doanhSo: t.doanhSo + r.doanhSo, hoaHong: t.hoaHong + r.hoaHong, thuong: t.thuong + r.thuong, tong: t.tong + r.tong }), { doanhSo: 0, hoaHong: 0, thuong: 0, tong: 0 }), [rows]);
-  const coCheCua = (id: MaCoChe | null) => (id ? data?.coChe.find((c) => c.id === id) ?? null : null);
-  const tenCoCheCua = (id: MaCoChe | null) => (id ? coCheCua(id)?.ten ?? TEN_CO_CHE[id] : CHUA_XEP);
-  const phamVi = `Tạm tính từ đơn khách đã nhận trên POS, tính đến ${luc(data?.tinhDenLuc ?? null)}. Đơn tạo trong tháng chưa giao xong thì chưa tính. Số cuối cùng do kế toán chốt.`;
+  const api = useApi<BaoCaoHoaHong>(`/api/luong/hoa-hong?month=${thang}`, { keep: false });
+  const [tab, setTab] = useState<Tab>(() => (takeNavHint('luong.tab') as Tab | undefined) ?? 'bang');
+  // Bảng máy chủ trả sau mỗi lần lưu, dùng thay bản tải lúc mở.
+  const [moi, setMoi] = useState<BaoCaoHoaHong | null>(null);
+  const data = moi?.thang === thang ? moi : api.data;
+  const [ls, setLs] = useState<{ lichSu: DongLichSu[]; coLui: boolean } | null>(null);
+  const [boPhan, setBoPhan] = useState<'all' | BoPhanLuong>('all');
+  const [nhom, setNhom] = useState<'all' | 'chua' | MaCoChe>('all');
+  const [tim, setTim] = useState('');
+  const [mo, setMo] = useState<string | null>(null);
+  const [hienHet, setHienHet] = useState(false);
+  const [sap, setSap] = useState<{ k: SapKey; giam: boolean }>({ k: 'tongLuong', giam: true });
+  const [bao, setBao] = useState<{ chu: string; lan: LanSua | null; caTruoc: boolean } | null>(null);
+  const [dangLuu, setDangLuu] = useState(0);
+  // Các lần lưu đi lần lượt: gõ nhanh hai ô thì lần sau tính trên bản của lần trước.
+  const hang = useRef<Promise<unknown>>(Promise.resolve());
+
+  const gui = (method: 'PUT' | 'POST', body: Record<string, unknown>, xong: (r: TraLoi) => void) => {
+    const m = thang;
+    setDangLuu((n) => n + 1);
+    hang.current = hang.current.then(async () => {
+      try {
+        const r = await apiJson<TraLoi>('/api/luong/cai-dat', method, { ...body, thang: m });
+        setMoi(r.baoCao); setLs({ lichSu: r.lichSu, coLui: r.coLui }); xong(r);
+      } catch (e) { toast(`${e instanceof Error ? e.message : 'Lỗi mạng.'} Chưa lưu.`, { kind: 'error' }); }
+      finally { setDangLuu((n) => n - 1); }
+    });
+  };
+  const luu = (lan: LanSua, caThangTruoc = false) => gui('PUT', { ...lan, caThangTruoc }, (r) => setBao(r.chu ? { chu: r.chu, lan, caTruoc: caThangTruoc } : null));
+  const hoanTac = () => gui('POST', { action: 'hoan-tac' }, (r) => setBao({ chu: `Đã hoàn tác: ${r.chu}`, lan: null, caTruoc: false }));
+  const doiTab = (t: Tab) => { setTab(t); if (t === 'lich-su' && !ls) apiJson<{ lichSu: DongLichSu[]; coLui: boolean }>('/api/luong/cai-dat').then(setLs, () => toast('Không tải được lịch sử.', { kind: 'error' })); };
+  const chonThang = (m: string) => { setThang(m); setMoi(null); setBao(null); };
+
+  // Thứ tự dòng chốt lúc mở bảng hoặc bấm sắp xếp, không nhảy chỗ khi đang sửa.
+  const thuTu = useMemo(() => {
+    const l = [...(api.data?.rows ?? [])].sort((a, b) => { const x = giaTri(a, sap.k), y = giaTri(b, sap.k); const c = typeof x === 'string' ? x.localeCompare(String(y), 'vi') : x - Number(y); return sap.giam ? -c : c; });
+    return new Map(l.map((r, i) => [r.id, i]));
+  }, [api.data, sap]);
+  const loc = useMemo(() => {
+    const t = khongDau(tim.trim());
+    return (data?.rows ?? []).filter((r) => (boPhan === 'all' || r.boPhan === boPhan) && (nhom === 'all' || (nhom === 'chua' ? !r.coChe : r.coChe === nhom)) && (!t || khongDau(r.ten).includes(t)))
+      .sort((a, b) => (thuTu.get(a.id) ?? 9999) - (thuTu.get(b.id) ?? 9999));
+  }, [data, boPhan, nhom, tim, thuTu]);
+  const an = (r: DongHoaHong) => r.chuaCoDon && !r.rieng && !tim.trim() && !hienHet;
+  const rows = loc.filter((r) => !an(r)), soAn = loc.length - rows.length;
+  const tong = rows.reduce((t, r) => ({ doanhSo: t.doanhSo + r.doanhSo, coBan: t.coBan + r.coBan.tien, hoaHong: t.hoaHong + r.hoaHong, thuong: t.thuong + r.thuong, tongLuong: t.tongLuong + r.tongLuong }), { doanhSo: 0, coBan: 0, hoaHong: 0, thuong: 0, tongLuong: 0 });
+  const tenNhom = (id: MaCoChe | null) => (id ? data?.coChe.find((c) => c.id === id)?.ten ?? TEN_CO_CHE[id] : CHUA_NHOM);
+  const chuaNhom = (data?.rows ?? []).filter((r) => !r.coChe && !r.chuaCoDon).length, soChep = Object.keys(data?.chepTu ?? {}).length;
+  const thangCu = thang < todayVn().slice(0, 7);
 
   const xuatExcel = async () => {
     if (!data) return;
     const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
-    const head = ['Nhân viên', 'Bộ phận', 'Dự án', 'Cơ chế', 'Giai đoạn', 'Ngày vào làm', 'Doanh số giao thành công', 'Đơn đã nhận', 'KPI', '% đạt KPI', 'Bậc đạt', '% hoa hồng', 'Hoa hồng', 'Thưởng doanh số', TONG_COT, 'Còn thiếu để lên bậc'];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      [`Hoa hồng tháng ${thangText(data.thang)} · ${tenLoc} · POS: ${data.posIds.map(posName).join(', ')}`],
-      [TONG_CONG_THUC + '. ' + phamVi], [],
-      head,
-      ...sorted.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, TEN_BO_PHAN[r.boPhan], r.coChe ? TEN_DU_AN[DU_AN_CO_CHE[r.coChe]] : CHUA_XEP, tenCoCheCua(r.coChe), TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ',
-        r.doanhSo, r.donDaNhan, r.kpi || '', r.phanTramDat ?? '', r.coChe ? bacDat(r) : 'Chưa tính', r.phanTram, r.coChe ? r.hoaHong : 'Chưa tính', r.thuong, r.tong, r.conThieuDeLenBac ?? '']),
-      [`Tổng ${rows.length} người`, '', '', '', '', '', tong.doanhSo, '', '', '', '', '', tong.hoaHong, tong.thuong, tong.tong, ''],
-      [], ['Tổng theo cơ chế'], ['Cơ chế', 'Số người', 'Doanh số giao thành công', 'Hoa hồng', 'Thưởng doanh số', TONG_COT],
-      ...tongNhom.map((c) => [c.ten, c.nguoi, c.doanhSo, c.id ? c.hoaHong : 'Chưa tính', c.thuong, c.tong]),
-    ]), 'Hoa hồng');
+      [`Bảng lương tháng ${thangText(data.thang)}${data.tamTinh ? ' (tạm tính)' : ''} · mọi POS · số tới ${luc(data.tinhDenLuc)}`], [`${TONG_LUONG_CONG_THUC}. ${data.definitions.pham_vi}`], [],
+      ['Nhân viên', 'Bộ phận', 'Nhóm', 'Giai đoạn', 'Ngày vào làm', 'Có số riêng', 'Lương cơ bản đủ', '% đạt KPI', '% lương cơ bản được nhận', 'Lương cơ bản được nhận', 'Doanh số giao thành công', 'Đơn đã nhận', '% hoa hồng', 'Hoa hồng', 'Thưởng doanh số', 'Tổng lương'],
+      ...rows.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, TEN_BO_PHAN[r.boPhan], tenNhom(r.coChe), TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ', r.coRieng ? 'có' : '',
+        r.coBan.du, r.coBan.dat ?? (r.coBan.thieuKpi ? 'chưa có KPI' : ''), r.coBan.nhan, r.coBan.tien, r.doanhSo, r.donDaNhan, r.phanTram, r.hoaHong, r.thuong, r.tongLuong]),
+      [`Tổng ${rows.length} người`, '', '', '', '', '', '', '', '', tong.coBan, tong.doanhSo, '', '', tong.hoaHong, tong.thuong, tong.tongLuong],
+    ]), 'Bảng lương');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Cách tính'], ...Object.values(data.definitions).map((d) => [d])]), 'Cách tính');
-    saveXlsx(XLSX, wb, `hoa-hong_${data.thang}${locDuAn === 'all' ? '' : `_${locDuAn}`}${locBoPhan === 'all' ? '' : `_${locBoPhan}`}.xlsx`);
+    saveXlsx(XLSX, wb, `bang-luong_${data.thang}.xlsx`);
   };
-
   return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`Tháng ${thangText(thang)} · ${posIds.length} POS`} title="Lương · Hoa hồng Sale và CSKH"
-        subtitle="Hoa hồng theo cơ chế dự án của từng người (Sale / CSKH × Mycos, Gà, Lợn, Thủy sản), tính trên doanh số giao thành công trong tháng"
-        actions={<div className="flex flex-wrap items-center gap-2">
-          <ChonThang thang={thang} onChange={setThang} />
-          <button type="button" className="btn" onClick={() => void xuatExcel()} disabled={!data?.rows.length}><Download size={14} />Xuất Excel</button>
-          {onOpenSettings && <button type="button" className="btn primary" onClick={() => setSuaCoChe(true)}><Settings2 size={14} />Sửa cơ chế</button>}
-        </div>} />
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {data?.apTu && <p className="text-[12px] text-ink-3">Tháng {thangText(thang)} tính theo bản cơ chế sửa áp từ tháng {thangText(data.apTu)}.</p>}
-      <Sheet open={suaCoChe} onOpenChange={setSuaCoChe}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-4xl">
-          <SheetHeader><SheetTitle>Sửa cơ chế · tháng {thangText(thang)}</SheetTitle></SheetHeader>
-          <div className="space-y-4 p-4">{suaCoChe && <LuongSettingsPanel thang={thang} onSaved={reload} />}</div>
-        </SheetContent>
-      </Sheet>
-      {error && !data && <ErrorBox error={error} onRetry={reload} />}
-      {!data && !error && <ChartCard title="Đang tính hoa hồng"><ThinkingLine /><SkeletonTable rows={6} cols={8} /></ChartCard>}
-      {data?.chuaCaiDat && (
-        <div className="card flex flex-col items-start gap-3 p-5">
-          <b className="text-[15px] text-ink">Chưa nhập bậc hoa hồng</b>
-          <p className="text-[13px] text-ink-2">Trang chưa tính gì vì chưa có cơ chế nào trong cài đặt. Nhập bậc từng cơ chế ở Cài đặt → Cơ chế hoa hồng.</p>
-          {onOpenSettings && <button type="button" className="btn primary" onClick={onOpenSettings}><Settings2 size={14} />Mở Cài đặt</button>}
-        </div>
+    <div className="space-y-4 pb-20">
+      <PageHeader eyebrow={`Tháng ${thangText(thang)}${data?.tamTinh ? ' · tạm tính' : ''} · mọi POS`} title="Lương Sale và CSKH" subtitle={TONG_LUONG_CONG_THUC}
+        actions={<><ChonThang thang={thang} onChange={chonThang} /><button type="button" className="btn" onClick={() => void xuatExcel()} disabled={!rows.length}><Download size={14} />Xuất Excel</button></>} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SegmentedControl ariaLabel="Phần của mục Lương" value={tab} onChange={doiTab} options={[{ value: 'bang', label: 'Bảng lương' }, { value: 'chung', label: 'Mức chung' }, { value: 'lich-su', label: 'Lịch sử' }]} />
+        {tab === 'bang' && <>
+          <SegmentedControl size="sm" ariaLabel="Bộ phận" value={boPhan} onChange={(v) => { setBoPhan(v); setNhom('all'); }} options={[{ value: 'all' as const, label: 'Tất cả' }, { value: 'sale' as const, label: 'Sale' }, { value: 'cskh' as const, label: 'CSKH' }]} />
+          <select aria-label="Lọc theo nhóm" value={nhom} onChange={(e) => setNhom(e.target.value as typeof nhom)} className="h-11 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink lg:h-9">
+            <option value="all">Mọi nhóm</option>
+            {MA_CO_CHE.filter((m) => boPhan === 'all' || BO_PHAN_CO_CHE[m] === boPhan).map((m) => <option key={m} value={m}>{tenNhom(m)}</option>)}
+            <option value="chua">{CHUA_NHOM}</option>
+          </select>
+          <span className="relative min-w-40 flex-1 sm:max-w-60"><Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
+            <input type="text" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm tên" aria-label="Tìm tên nhân viên" className="h-11 w-full rounded-lg border border-line bg-surface pl-8 pr-2 text-[13px] text-ink lg:h-9" /></span>
+        </>}
+        {data && !data.chuaCaiDat && tab === 'bang' && <div className="ml-auto text-right"><span className="block text-[12px] text-ink-3">Tổng lương · {vi.format(rows.length)} người</span><b className="num block text-[20px] leading-tight text-ink">{dong(tong.tongLuong)} ₫</b></div>}
+      </div>
+      {api.error && !data && <ErrorBox error={api.error} onRetry={api.reload} />}
+      {!data && !api.error && <ChartCard title="Đang tính lương"><ThinkingLine /><SkeletonTable rows={6} cols={8} /></ChartCard>}
+      {data?.chuaSanSang && <output className="notice warn">Bảng số theo ngày đang dựng lại theo ngày tạo đơn. Lương tính lại khi dựng xong, mở lại sau ít phút.</output>}
+      {data?.chuaCaiDat && tab === 'bang' && <div className="card flex flex-col items-start gap-3 p-5"><b className="text-[15px] text-ink">Chưa có mức lương nào</b><p className="text-[13px] text-ink-2">Đặt lương cơ bản và mốc hoa hồng cho từng nhóm trước, bảng sẽ tính ngay.</p><button type="button" className="btn primary" onClick={() => doiTab('chung')}>Mở Mức chung</button></div>}
+      {data && thangCu && tab !== 'lich-su' && duocSua && <output className="notice warn">Đang xem tháng cũ. Sửa ở đây chỉ đổi lương tháng {thangText(thang)}, các tháng sau giữ nguyên.</output>}
+      {data && tab === 'chung' && <MucChung data={data} khoa={!duocSua} onSua={(sua) => luu({ sua, nhom: null })} />}
+      {tab === 'lich-su' && (
+        <ChartCard id="lich-su-luong" title="Lịch sử sửa" subtitle="Ai sửa, lúc nào, từ số nào sang số nào"
+          action={duocSua ? <button type="button" className="btn" disabled={!ls?.coLui || dangLuu > 0} onClick={hoanTac}><Undo2 size={14} />Hoàn tác lần sửa cuối</button> : undefined}>
+          {!ls ? <SkeletonTable rows={4} cols={2} /> : !ls.lichSu.length ? <EmptyState text="Chưa có lần sửa nào." /> : (
+            <ul className="divide-y divide-line">{ls.lichSu.map((l, i) => (
+              <li key={`${l.luc}:${i}`} className="py-2.5 text-[13.5px]"><span className={l.daLui ? 'text-ink-3 line-through' : 'text-ink'}>{l.chu}</span>
+                <span className="num block text-[12px] text-ink-3">{luc(l.luc)} · {l.boi}{l.daLui ? ' · đã hoàn tác' : l.caThangTruoc ? ' · áp cả tháng trước' : l.thang ? (l.chiThangNay ? ` · chỉ tháng ${thangText(l.thang)}` : ` · áp từ tháng ${thangText(l.thang)}`) : ''}</span></li>
+            ))}</ul>)}
+        </ChartCard>
       )}
-      {data?.chuaSanSang && <output className="notice warn">Bảng số theo ngày đang dựng lại theo ngày tạo đơn. Hoa hồng tính lại khi dựng xong, mở lại sau ít phút.</output>}
-      {data && !data.chuaCaiDat && !data.chuaSanSang && (
-        <div className="space-y-4" aria-busy={loading}>
-          <p className="text-[12.5px] text-ink-2">{phamVi}</p>
-          {Object.keys(data.chepTu).length > 0 && <output className="notice warn">Bậc {Object.keys(data.chepTu).length} cơ chế theo dự án đang chép tạm từ cơ chế cũ, chưa sửa. Kiểm bậc và POS từng dự án ở Cài đặt → Cơ chế hoa hồng rồi bấm Lưu.</output>}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex max-w-full items-center gap-2 overflow-x-auto"><span className="shrink-0 text-[12px] font-semibold text-ink-2">Dự án</span>
-              <SegmentedControl size="sm" ariaLabel="Lọc theo dự án" value={locDuAn} onChange={setLocDuAn}
-                options={[{ value: 'all' as const, label: 'Tất cả' }, ...DU_AN.map((d) => ({ value: d, label: TEN_DU_AN[d] })), ...(data.chuaXep.nguoi ? [{ value: 'chua-xep' as const, label: `Chưa xếp · ${vi.format(data.chuaXep.nguoi)}` }] : [])]} />
+      {data && tab === 'bang' && !data.chuaCaiDat && !data.chuaSanSang && (
+        <div className="space-y-4" aria-busy={dangLuu > 0}>
+          <p className="text-[12.5px] text-ink-2">{duocSua && !thangCu ? 'Gõ số rồi bấm Enter là tự lưu, gõ được cả “6tr”. Sửa áp từ tháng này, tháng trước giữ nguyên. ' : ''}{data.tinhDenLuc ? `Số tới ${luc(data.tinhDenLuc)}.` : ''}{data.tamTinh ? ' Tháng chưa hết nên là tạm tính.' : ''}
+            {chuaNhom > 0 && nhom !== 'chua' && <> <button type="button" className="font-semibold text-warn underline" onClick={() => setNhom('chua')}>Còn {vi.format(chuaNhom)} người có đơn mà chưa có nhóm</button>.</>}
+            {soChep > 0 && <> <button type="button" className="font-semibold text-warn underline" onClick={() => doiTab('chung')}>{soChep} nhóm đang chép tạm mốc cũ, cần xem lại</button>.</>}</p>
+          <div className="card p-3 sm:p-4">
+            <div className={`hidden gap-3 border-b border-line pb-2 text-[12px] font-semibold text-ink-3 lg:grid ${COT}`}>
+              {DAU_COT.map(([k, ten]) => <DauCot key={k} k={k} ten={ten} sap={sap} onSap={setSap} />)}<span />
             </div>
-            <div className="flex max-w-full items-center gap-2 overflow-x-auto"><span className="shrink-0 text-[12px] font-semibold text-ink-2">Bộ phận</span>
-              <SegmentedControl size="sm" ariaLabel="Lọc theo bộ phận" value={locBoPhan} onChange={setLocBoPhan}
-                options={[{ value: 'all' as const, label: 'Tất cả' }, { value: 'sale' as const, label: 'Sale' }, { value: 'cskh' as const, label: 'CSKH' }]} />
-            </div>
+            {!rows.length && <EmptyState text="Không có ai khớp." />}
+            {rows.map((r) => {
+              const dangMo = mo === r.id, sua = (s: SuaLuong) => luu({ sua: s, nhom: r.coChe });
+              return (
+                <Fragment key={r.id}>
+                  <div className={`grid grid-cols-2 items-center gap-x-3 gap-y-2 border-b border-line py-3 lg:py-2 ${COT}`}>
+                    <div className="min-w-0 text-[13.5px]"><b className="font-semibold text-ink">{r.ten}</b>{r.coRieng && <Nhan>riêng</Nhan>}{r.daNghi && <span className="ml-1.5 text-[11.5px] text-ink-3" title="Đã nghỉ theo web nhân sự; vẫn tính các đơn đã nhận trong tháng">đã nghỉ</span>}
+                      <span className={`block text-[12px] ${r.coChe ? 'text-ink-3' : 'text-warn'}`}>{tenNhom(r.coChe)}{r.giaiDoan !== 'chinh-thuc' && <span className="text-t-orange"> · {TEN_GIAI_DOAN[r.giaiDoan].toLowerCase()}</span>}</span></div>
+                    <So nhan="Tổng lương" className="text-right text-[17px] font-bold text-ink lg:hidden">{dong(r.tongLuong)}</So>
+                    <O nhan="Lương cơ bản"><OSo id={`cb-${r.id}`} nhan={`Lương cơ bản của ${r.ten}`} value={r.coBan.du} rieng={r.rieng?.luongCoBan !== undefined} khoa={!duocSua} onLuu={(luongCoBan) => sua({ loai: 'nguoi', id: r.id, dat: { luongCoBan } })} />
+                      <span className="block text-right text-[11.5px] leading-4 text-ink-3">{r.coBan.thieuKpi ? <span className="text-warn">chưa có KPI, nhận đủ</span> : r.coBan.nhan === 100 ? (r.coBan.dat !== null ? 'nhận đủ' : '') : <>nhận {pt(r.coBan.nhan)}: <b className="num text-ink-2">{dong(r.coBan.tien)}</b></>}</span></O>
+                    <So nhan="Doanh số giao thành công" title={`${vi.format(r.donDaNhan)} đơn đã nhận`}>{dong(r.doanhSo)}</So>
+                    <O nhan="% đang ăn"><OSo id={`pt-${r.id}`} nhan={`Phần trăm hoa hồng của ${r.ten}`} kieu="phan" value={r.phanTram} rieng={r.phanTramRieng !== null || !!r.rieng?.moc} khoa={!duocSua || !r.coChe} title={r.coChe ? undefined : 'Chọn nhóm trước'} onLuu={(n) => sua(suaPhanTram(r, n))} /></O>
+                    <So nhan="Hoa hồng">{dong(r.hoaHong)}</So>
+                    <So nhan="Thưởng">{dong(r.thuong)}</So>
+                    <So nhan="Tổng lương" className="hidden text-[15px] font-bold text-ink lg:block">{dong(r.tongLuong)}</So>
+                    <button type="button" className="btn col-span-2 min-h-11 justify-center lg:col-span-1 lg:min-h-9" aria-expanded={dangMo} onClick={() => setMo(dangMo ? null : r.id)}>{dangMo ? 'Đóng' : r.coChe ? 'Mốc' : 'Chọn'}</button>
+                  </div>
+                  {dangMo && <ChiTiet r={r} data={data} khoa={!duocSua} tenNhom={tenNhom} onSua={sua} />}
+                </Fragment>
+              );
+            })}
+            {soAn > 0 && <button type="button" className="btn mt-3" onClick={() => setHienHet(true)}>Thêm {vi.format(soAn)} người chưa có đơn tháng này</button>}
+            {rows.length > 0 && <p className="mt-3 text-[12.5px] text-ink-2">Lương cơ bản <b className="num">{dong(tong.coBan)}</b> + hoa hồng <b className="num">{dong(tong.hoaHong)}</b> + thưởng <b className="num">{dong(tong.thuong)}</b> = <b className="num text-ink">{dong(tong.tongLuong)} ₫</b></p>}
           </div>
-          <ChartCard icon={Wallet} title={`${tenLoc} · ${vi.format(rows.length)} người`}
-            subtitle={`${TONG_CONG_THUC}. Bấm một dòng để xem từng bước tính.`}>
-            {!rows.length ? <EmptyState text="Không có người nào thuộc dự án, bộ phận này trong tháng, trên các POS đang chọn." /> : (
-              <TableWrap maxHeight="40rem" sticky stickyFirst>
-                <table className="tbl compact text-[12px]">
-                  <thead><tr>
-                    <SortTh k="ten" label="Nhân viên" sort={sort} align="left" />
-                    <SortTh k="coChe" label={hai('Cơ chế · giai đoạn', '6rem')} sort={sort} align="left" />
-                    <SortTh k="doanhSo" label={hai('Doanh số giao thành công')} sort={sort} />
-                    <SortTh k="phanTramDat" label={hai('KPI · % đạt', '4rem')} sort={sort} />
-                    <SortTh k="phanTram" label={hai('Bậc đạt · % hoa hồng', '5rem')} sort={sort} align="left" />
-                    <SortTh k="hoaHong" label="Hoa hồng" sort={sort} />
-                    <SortTh k="thuong" label={hai('Thưởng doanh số', '4.5rem')} sort={sort} />
-                    <SortTh k="tong" full={TONG_COT} sort={sort}
-                      label={<span className="inline-block max-w-[5.5rem] whitespace-normal leading-tight">Tổng<span className="block text-[10.5px] font-normal text-ink-3">= Hoa hồng + Thưởng doanh số</span></span>} />
-                    <SortTh k="conThieu" label={hai('Còn thiếu để lên bậc', '4.5rem')} sort={sort} />
-                  </tr></thead>
-                  <tbody>{sorted.map((r) => (
-                    <tr key={r.id} className="cursor-pointer" onClick={() => setChon(r)}>
-                      <td className="min-w-[7rem] text-left font-medium">
-                        {r.ten}
-                        {r.daNghi && <span className="ml-1.5 rounded bg-surface-2 px-1 text-[10.5px] font-normal text-ink-3" title="Đã nghỉ theo web nhân sự; vẫn tính hoa hồng các đơn đã nhận trong tháng">đã nghỉ</span>}
-                        {r.ganTay && <span className="ml-1.5 text-[10.5px] font-normal text-ink-3" title={`Gán tay; gợi ý: ${r.goiY ? TEN_CO_CHE[r.goiY] : CHUA_XEP}`}>gán tay</span>}
-                      </td>
-                      <td className="text-left">
-                        <span className={`block whitespace-nowrap ${r.coChe ? '' : 'text-warn'}`}>{tenCoCheCua(r.coChe)}</span>
-                        <span className={`block text-[10.5px] ${r.giaiDoan === 'chinh-thuc' ? 'text-ink-3' : 'text-t-orange'}`} title={TEN_GIAI_DOAN[r.giaiDoan]}>{GIAI_DOAN_NGAN[r.giaiDoan]}{r.chuaRoNgayVao ? ' · chưa rõ ngày vào' : ''}</span>
-                        {r.coChe && !r.coCaiDat && <span className="block text-[10.5px] text-warn">chưa nhập bậc</span>}
-                      </td>
-                      <td className="num r text-right" title={`${dong(r.doanhSo)} ₫ · ${vi.format(r.donDaNhan)} đơn`}>{short(r.doanhSo)}</td>
-                      <td className="num r text-right" title={r.kpi ? `KPI ${dong(r.kpi)} ₫` : undefined}>
-                        <span className="block">{r.kpi ? short(r.kpi) : '—'}</span>
-                        <span className="block text-[10.5px] text-ink-3">{r.phanTramDat === null ? '—' : phanTram(r.phanTramDat)}</span>
-                      </td>
-                      <td className="text-left">
-                        <span className="block whitespace-nowrap">{bacDat(r)}</span>
-                        <span className="num block text-[10.5px] text-ink-3">{phanTram(r.phanTram)}{r.phanTramRieng != null && <span className="ml-1 rounded bg-tint-2 px-1 text-[10px] font-semibold text-primary" title="Tỉ lệ riêng của người này, thay % của bậc">riêng</span>}</span>
-                      </td>
-                      {r.coChe ? <td className="num r text-right">{dong(r.hoaHong)}</td> : (
-                        <td className="r text-right">
-                          <span className="block text-warn">chưa tính</span>
-                          {onOpenSettings && <button type="button" className="btn mt-1 px-2 py-0.5 text-[11px]" onClick={(e) => { e.stopPropagation(); onOpenSettings(); }}>Gán tay</button>}
-                        </td>
-                      )}
-                      <td className="num r text-right">{dong(r.thuong)}</td>
-                      <td className="num r text-right font-semibold">{dong(r.tong)}</td>
-                      <td className="num r text-right" title={r.conThieuDeLenBac === null ? undefined : `${dong(r.conThieuDeLenBac)} ₫`}>{r.conThieuDeLenBac === null ? '—' : short(r.conThieuDeLenBac)}</td>
-                    </tr>
-                  ))}</tbody>
-                  <tfoot><tr className="font-semibold">
-                    <td className="text-left" colSpan={2}>Tổng {vi.format(rows.length)} người</td>
-                    <td className="num r text-right" title={`${dong(tong.doanhSo)} ₫`}>{short(tong.doanhSo)}</td>
-                    <td className="text-left text-[10.5px] font-normal text-ink-3" colSpan={2}>{TONG_CONG_THUC}</td>
-                    <td className="num r text-right">{dong(tong.hoaHong)}</td>
-                    <td className="num r text-right">{dong(tong.thuong)}</td>
-                    <td className="num r text-right">{dong(tong.tong)}</td>
-                    <td className="num r text-right text-ink-3">—</td>
-                  </tr></tfoot>
-                </table>
-              </TableWrap>
-            )}
-            {tongNhom.length > 0 && (
-              <div id="tong-theo-co-che" className="mt-4 space-y-2">
-                <b className="block text-[13px] text-ink">Tổng theo cơ chế</b>
-                <TableWrap>
-                  <table className="tbl compact text-[12px]">
-                    <thead><tr><th className="text-left">Cơ chế</th><th className="r text-right">Người</th><th className="r text-right">Doanh số giao thành công</th><th className="r text-right">Hoa hồng</th><th className="r text-right">Thưởng doanh số</th><th className="r text-right">Tổng</th></tr></thead>
-                    <tbody>{tongNhom.map((c) => (
-                      <tr key={c.id ?? 'chua-xep'} className={c.nguoi ? '' : 'text-ink-3'}>
-                        <td className={`text-left font-medium ${c.id ? '' : 'text-warn'}`}>{c.ten}</td>
-                        <td className="num r text-right">{vi.format(c.nguoi)}</td>
-                        <td className="num r text-right" title={`${dong(c.doanhSo)} ₫`}>{short(c.doanhSo)}</td>
-                        <td className="num r text-right">{c.id ? dong(c.hoaHong) : 'chưa tính'}</td>
-                        <td className="num r text-right">{dong(c.thuong)}</td>
-                        <td className="num r text-right font-semibold">{dong(c.tong)}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </TableWrap>
-              </div>
-            )}
-            {rows.length > 0 && <p className="mt-3 text-[12.5px] text-ink-2">{TONG_CONG_THUC}: <b className="num">{dong(tong.hoaHong)}</b> + <b className="num">{dong(tong.thuong)}</b> = <b className="num text-ink">{dong(tong.tong)} ₫</b></p>}
-          </ChartCard>
+          <TheoNhom data={data} />
           <Definitions id="cach-tinh-luong" items={data.definitions} />
         </div>
       )}
-      <Dialog open={!!chon} onOpenChange={(open) => { if (!open) setChon(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          {chon && data && <ChiTiet key={`${chon.id}:${data.thang}`} r={chon} coChe={coCheCua(chon.coChe)} thang={data.thang} start={data.start} end={data.end} />}
-        </DialogContent>
-      </Dialog>
+      {bao && (
+        <output className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex w-fit max-w-[min(46rem,calc(100vw-1.5rem))] flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-2 text-[13px] text-surface shadow-lg">
+          <span className="min-w-0 flex-1 basis-52">{bao.lan ? 'Đã lưu. ' : ''}{bao.chu}{bao.caTruoc ? ' (cả tháng trước)' : ''}</span>
+          {bao.lan && <button type="button" className="btn" disabled={dangLuu > 0} onClick={hoanTac}><Undo2 size={14} />Hoàn tác</button>}
+          {bao.lan && !bao.caTruoc && <button type="button" className="btn" disabled={dangLuu > 0} onClick={() => luu(bao.lan!, true)}>Áp cho cả tháng trước</button>}
+          <button type="button" aria-label="Đóng thông báo" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-surface/15" onClick={() => setBao(null)}><X size={16} /></button>
+        </output>
+      )}
     </div>
   );
 }
 
-type DonDaNhan = { id: string; orderId: string; posName: string; createdAt: string | null; statusName: string; net: number | null };
+const DAU_COT: [SapKey, string][] = [['ten', 'Nhân viên'], ['coBan', 'Lương cơ bản'], ['doanhSo', 'Doanh số giao thành công'], ['phanTram', '% đang ăn'], ['hoaHong', 'Hoa hồng'], ['thuong', 'Thưởng'], ['tongLuong', 'Tổng lương']];
+function DauCot({ k, ten, sap, onSap }: { k: SapKey; ten: string; sap: { k: SapKey; giam: boolean }; onSap: (s: { k: SapKey; giam: boolean }) => void }) {
+  const dang = sap.k === k;
+  return (
+    <button type="button" onClick={() => onSap({ k, giam: dang ? !sap.giam : k !== 'ten' })} title={`Sắp theo ${ten.toLowerCase()}`}
+      className={`flex items-center gap-1 leading-tight hover:text-ink ${k === 'ten' ? 'text-left' : 'justify-end text-right'} ${dang ? 'text-ink' : ''}`}>{ten}{dang && (sap.giam ? <ArrowDown size={12} className="shrink-0" /> : <ArrowUp size={12} className="shrink-0" />)}</button>
+  );
+}
+const Nhan = ({ children }: { children: ReactNode }) => <span className="ml-1.5 rounded bg-warn-bg px-1.5 text-[11.5px] font-semibold text-warn">{children}</span>;
+/** Ô trên điện thoại có nhãn riêng (bảng máy tính đã có tiêu đề cột). */
+const O = ({ nhan, children }: { nhan: string; children: ReactNode }) => <div className="min-w-0"><span className="block text-[11.5px] text-ink-3 lg:hidden">{nhan}</span>{children}</div>;
+const So = ({ nhan, title, className = 'text-[13.5px] text-ink-2', children }: { nhan: string; title?: string; className?: string; children: ReactNode }) => (
+  <div className={`num min-w-0 lg:text-right ${className}`} title={title}><span className="block text-[11.5px] font-normal text-ink-3 lg:hidden">{nhan}</span>{children}</div>
+);
 
-/** Khung từng bước tính của một người, và danh sách đơn đã nhận tạo ra doanh số đó (dùng lại API Đơn nguồn với bộ lọc sẵn). */
-function ChiTiet({ r, coChe, thang, start, end }: { r: DongHoaHong; coChe: CoChe | null; thang: string; start: string; end: string }) {
-  const [don, setDon] = useState<{ list: DonDaNhan[]; page: number; more: boolean } | null>(null);
+const soKpi = (k: DongHoaHong['coBan']['xet'], n: number) => (k === 'ti-le' ? pt(Math.round(n * 10) / 10) : k === 'so-don' ? `${vi.format(Math.round(n))} đơn` : dong(n));
+/** Một câu nói rõ vì sao ra số tiền này. */
+function GiaiThich({ r, data }: { r: DongHoaHong; data: BaoCaoHoaHong }) {
+  const c = r.coBan, m = r.mocDat === null ? null : r.moc[r.mocDat], ke = c.ke && c.ke.nhan > c.nhan ? c.ke : null;
+  return (
+    <div className="space-y-1 text-[14px] leading-relaxed text-ink-2 [&_b]:font-semibold [&_b]:text-ink">
+      <p>{c.xet === 'khong' || !c.du ? <>Lương cơ bản <b>{dong(c.du)}</b>{c.du ? ', không xét KPI nên nhận đủ' : ''}.</>
+        : c.thieuKpi || !c.so ? <>Chưa đặt KPI {TEN_KPI(c.xet, r.boPhan)} tháng này nên tạm nhận đủ <b>{dong(c.du)}</b> lương cơ bản.</>
+        : <>KPI {TEN_KPI(c.xet, r.boPhan)} đạt <b>{pt(c.dat ?? 0)}</b> ({soKpi(c.xet, c.so.thucTe)} trên {soKpi(c.xet, c.so.denNay)}{data.tamTinh && c.xet !== 'ti-le' ? ' phải có đến hôm nay' : ''}) nên nhận {pt(c.nhan)} lương cơ bản: <b>{dong(c.du)} × {pt(c.nhan)} = {dong(c.tien)}</b>.{ke && ` Đạt ${pt(ke.tu)} thì nhận ${pt(ke.nhan)}.`}</>}</p>
+      <p>{!r.coChe ? 'Chưa có nhóm nên chưa tính hoa hồng. Chọn nhóm bên dưới là tính ngay.'
+        : !r.coCaiDat ? 'Nhóm này chưa có mốc hoa hồng nên hoa hồng bằng 0.'
+        : <>Doanh số giao thành công <b>{dong(r.doanhSo)}</b>, {r.phanTramRieng !== null ? 'theo một mức riêng cho mọi doanh số' : r.theoThuViec ? 'theo mức thử việc' : r.bac === null ? 'chưa đạt mốc thử việc' : <>đạt mốc từ {short(m?.tu ?? 0)}</>}: <b>{dong(r.doanhSo)} × {pt(r.phanTram)} = {dong(r.hoaHong)}</b> hoa hồng, cộng <b>{dong(r.thuong)}</b> thưởng.{r.phanTramRieng === null && r.conThieuDeLenBac !== null && ` Thiếu ${dong(r.conThieuDeLenBac)} ₫ để lên mốc trên.`}</>}</p>
+      <p>Tổng lương: {dong(c.tien)} + {dong(r.hoaHong)} + {dong(r.thuong)} = <b className="!text-primary">{dong(r.tongLuong)} ₫</b>{data.tamTinh ? ' (tạm tính)' : ''}.</p>
+    </div>
+  );
+}
+
+function ChiTiet({ r, data, khoa, tenNhom, onSua }: { r: DongHoaHong; data: BaoCaoHoaHong; khoa: boolean; tenNhom: (m: MaCoChe | null) => string; onSua: (s: SuaLuong) => void }) {
+  const dat = (d: Extract<SuaLuong, { loai: 'nguoi' }>['dat']) => onSua({ loai: 'nguoi', id: r.id, dat: d });
+  const riengGi = [r.rieng?.luongCoBan !== undefined && 'lương cơ bản', r.rieng?.kpi && 'mức theo KPI', r.phanTramRieng !== null && 'phần trăm', r.rieng?.moc && 'mốc hoa hồng'].filter(Boolean).join(', ');
+  return (
+    <div className="my-2 space-y-4 rounded-2xl bg-surface-2 p-3 sm:p-4">
+      <GiaiThich r={r} data={data} />
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <label className="flex flex-wrap items-center gap-2 text-ink-2">Nhóm
+          <select disabled={khoa} value={r.ganTay ? r.coChe ?? '' : ''} onChange={(e) => dat({ coChe: (e.target.value || null) as MaCoChe | null })} className="h-11 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink lg:h-9">
+            <option value="">Theo gợi ý ({r.goiY ? tenNhom(r.goiY) : 'chưa xếp được'})</option>
+            {MA_CO_CHE.filter((m) => BO_PHAN_CO_CHE[m] === r.boPhan).map((m) => <option key={m} value={m}>{tenNhom(m)}</option>)}
+          </select></label>
+        {r.coRieng && !khoa && <button type="button" className="btn" onClick={() => onSua({ loai: 've-chung', id: r.id })}>Về mức chung của nhóm</button>}
+        <span className="text-[12.5px] text-ink-3">{r.coRieng ? `Đang riêng: ${riengGi}.` : 'Đang theo mức chung của nhóm. Sửa số nào ở đây thì chỉ người này đổi.'}</span>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+        <div><b className="mb-1.5 block text-[13px] text-ink">Lương cơ bản theo KPI{r.rieng?.kpi && <Nhan>riêng</Nhan>}</b><SuaKpi kpi={r.mucKpi} dat={r.coBan.moc} boPhan={r.boPhan} khoa={khoa} onLuu={(kpi) => dat({ kpi })} /></div>
+        <div><b className="mb-1.5 block text-[13px] text-ink">Hoa hồng theo mốc doanh số{r.rieng?.moc && <Nhan>riêng</Nhan>}</b>
+          {!r.coChe ? <p className="text-[13px] text-warn">Chọn nhóm ở trên trước.</p>
+            : r.phanTramRieng !== null ? <p className="text-[13px] text-ink-2">Người này ăn <b className="text-ink">{pt(r.phanTramRieng)}</b> cho mọi doanh số, không theo mốc. {!khoa && <button type="button" className="btn ml-1" onClick={() => dat({ phanTram: null })}>Về theo mốc</button>}</p>
+            : <SuaMoc moc={r.moc} dat={r.bac === null ? null : r.mocDat} khoa={khoa} onLuu={(moc) => dat({ moc })} />}</div>
+      </div>
+      <DonDaNhan r={r} start={data.start} end={data.end} />
+    </div>
+  );
+}
+
+type Don = { id: string; orderId: string; posName: string; createdAt: string | null; statusName: string; net: number | null };
+/** Danh sách đơn tạo ra doanh số của người này (API Đơn nguồn với bộ lọc sẵn). */
+function DonDaNhan({ r, start, end }: { r: DongHoaHong; start: string; end: string }) {
+  const [don, setDon] = useState<{ list: Don[]; page: number; more: boolean } | null>(null);
   const [dangTai, setDangTai] = useState(false);
-  const posIds = r.theoPos.map((p) => p.posId);
-  const taiDon = async (page: number) => {
+  const tai = async (page: number) => {
     setDangTai(true);
     try {
-      const q = new URLSearchParams({ posIds: posIds.join(','), start, end, group: 'delivered', sellerId: r.id, page: String(page), size: '100' });
-      const b = await apiJson<{ orders: DonDaNhan[]; hasMore: boolean }>(`/api/raw/orders?${q}`);
+      const q = new URLSearchParams({ posIds: r.theoPos.map((p) => p.posId).join(','), start, end, group: 'delivered', sellerId: r.id, page: String(page), size: '100' });
+      const b = await apiJson<{ orders: Don[]; hasMore: boolean }>(`/api/raw/orders?${q}`);
       setDon((cur) => ({ list: page > 1 && cur ? [...cur.list, ...b.orders] : b.orders, page, more: b.hasMore }));
     } catch (e) { toast(e instanceof Error ? e.message : 'Không tải được danh sách đơn.', { kind: 'error' }); }
     finally { setDangTai(false); }
   };
-  const bac = r.bac === null || !coChe ? null : coChe.bac[r.bac] ?? null;
-  const moc = coChe?.thuViec && r.giaiDoan !== 'chinh-thuc' ? coChe.thuViec[r.giaiDoan === 'thu-viec-1' ? 0 : 1] : null;
-  const buoc: [string, string][] = [
-    ['Doanh số giao thành công', `${dong(r.doanhSo)} ₫ · ${vi.format(r.donDaNhan)} đơn đã nhận${r.theoPos.length > 1 ? ` (${r.theoPos.map((p) => `${posName(p.posId)} ${short(p.doanhSo)}`).join(', ')})` : ''}`],
-    ['Cơ chế', `${coChe?.ten ?? (r.coChe ? TEN_CO_CHE[r.coChe] : CHUA_XEP)} (${lyDoCoChe(r)})`],
-    ['Giai đoạn', `${TEN_GIAI_DOAN[r.giaiDoan]} · ngày vào làm ${ngay(r.ngayVaoLam)}${r.chuaRoNgayVao ? ' (chưa rõ, tính như chính thức)' : ''}`],
-    ['Bậc đạt', !r.coChe ? 'Chưa xếp dự án nên hoa hồng chưa tính.' : !coChe ? 'Cơ chế này chưa nhập bậc nên chưa tính.'
-      : r.theoThuViec ? `Đạt mốc thử việc ${moc === null ? '' : `${dong(moc)} ₫`}: hưởng ${phanTram(r.phanTram)}, không có thưởng.`
-      : bac ? `Bậc ${(r.bac ?? 0) + 1}: ${bacText(bac)} ₫.`
-      : moc !== null && r.doanhSo < moc ? `Chưa đạt mốc thử việc ${dong(moc)} ₫ nên chưa có hoa hồng.`
-      : 'Khoảng doanh số này cơ chế không ghi mức nên hoa hồng bằng 0.'],
-    ['Hoa hồng', `${phanTram(r.phanTram)} × ${dong(r.doanhSo)} = ${dong(r.hoaHong)} ₫`],
-    ['Thưởng doanh số', `${dong(r.thuong)} ₫`],
-    ['Tổng', `${TONG_CONG_THUC} = ${dong(r.hoaHong)} + ${dong(r.thuong)} = ${dong(r.tong)} ₫`],
-    ['Còn thiếu để lên bậc', r.conThieuDeLenBac === null ? 'Đã ở mức cao nhất.' : `${dong(r.conThieuDeLenBac)} ₫`],
-  ];
+  if (!r.donDaNhan) return null;
   return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{r.ten}{r.daNghi && <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 align-middle text-[11px] font-normal text-ink-3">đã nghỉ</span>}</DialogTitle>
-        <DialogDescription>Hoa hồng tháng {thangText(thang)} · {TEN_BO_PHAN[r.boPhan]}{r.vanPhong ? ` · ${r.vanPhong}` : ''}</DialogDescription>
-      </DialogHeader>
-      <ol className="space-y-2 text-[13px]">
-        {buoc.map(([k, v], i) => (
-          <li key={k} className={`flex gap-3 rounded-xl px-3 py-2 ${k === 'Tổng' ? 'bg-tint-2 font-semibold text-ink' : 'bg-surface-2 text-ink-2'}`}>
-            <span className="num w-5 shrink-0 text-ink-3">{i + 1}.</span>
-            <span className="min-w-0"><b className="block text-ink">{k}</b>{v}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="space-y-2">
-        <button type="button" className="btn" disabled={dangTai || !r.donDaNhan} onClick={() => void taiDon(1)}><ListOrdered size={14} />Mở danh sách đơn đã nhận ({vi.format(r.donDaNhan)})</button>
-        {don && (
-          <TableWrap maxHeight="20rem" sticky>
-            <table className="tbl text-[12.5px]">
-              <thead><tr><th className="text-left">Mã đơn</th><th className="text-left">POS</th><th className="text-left">Ngày tạo</th><th className="text-left">Trạng thái</th><th className="r text-right">Doanh thu</th></tr></thead>
-              <tbody>{don.list.map((o) => (
-                <tr key={o.id}><td className="text-left num">{o.orderId}</td><td className="text-left">{o.posName}</td><td className="text-left num">{luc(o.createdAt)}</td><td className="text-left">{o.statusName}</td><td className="num r text-right">{dong(o.net ?? 0)}</td></tr>
-              ))}</tbody>
-            </table>
-          </TableWrap>
-        )}
-        {don?.more && <button type="button" className="btn" disabled={dangTai} onClick={() => void taiDon(don.page + 1)}>Xem thêm đơn</button>}
-        {don && <p className="text-[11.5px] text-ink-3">Đơn tạo trong tháng, đang ở Đã nhận hoặc Đã thu tiền, người bán là {r.ten}, trên các POS người này có doanh số. Doanh thu là giá trị hiện tại của đơn.</p>}
-      </div>
-    </>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3"><button type="button" className="btn" disabled={dangTai} onClick={() => void tai(1)}><ListOrdered size={14} />Xem {vi.format(r.donDaNhan)} đơn đã nhận</button>
+        {r.theoPos.length > 1 && <span className="text-[12px] text-ink-3">{r.theoPos.filter((p) => p.don).map((p) => `${posName(p.posId)} ${short(p.doanhSo)}`).join(' · ')}</span>}</div>
+      {don && <TableWrap maxHeight="20rem" sticky><table className="tbl text-[12.5px]">
+        <thead><tr><th className="text-left">Mã đơn</th><th className="text-left">POS</th><th className="text-left">Ngày tạo</th><th className="text-left">Trạng thái</th><th className="r text-right">Doanh thu</th></tr></thead>
+        <tbody>{don.list.map((o) => <tr key={o.id}><td className="num text-left">{o.orderId}</td><td className="text-left">{o.posName}</td><td className="num text-left">{luc(o.createdAt)}</td><td className="text-left">{o.statusName}</td><td className="num r text-right">{dong(o.net ?? 0)}</td></tr>)}</tbody>
+      </table></TableWrap>}
+      {don?.more && <button type="button" className="btn" disabled={dangTai} onClick={() => void tai(don.page + 1)}>Xem thêm đơn</button>}
+    </div>
+  );
+}
+
+function TheoNhom({ data }: { data: BaoCaoHoaHong }) {
+  const list: TongNhom<MaCoChe | null>[] = [...data.theoCoChe, ...(data.chuaXep.nguoi ? [data.chuaXep] : [])];
+  return (
+    <ChartCard id="tong-theo-co-che" title="Tổng theo nhóm" subtitle={`Cả công ty, ${DU_AN.length} dự án × Sale và CSKH`}>
+      <TableWrap><table className="tbl compact text-[12.5px]">
+        <thead><tr><th className="text-left">Nhóm</th><th className="r text-right">Người</th><th className="r text-right">Doanh số giao thành công</th><th className="r text-right">Lương cơ bản được nhận</th><th className="r text-right">Hoa hồng</th><th className="r text-right">Thưởng</th><th className="r text-right">Tổng lương</th></tr></thead>
+        <tbody>{list.map((c) => <tr key={c.id ?? 'chua'} className={c.nguoi ? '' : 'text-ink-3'}><td className={`text-left font-medium ${c.id ? '' : 'text-warn'}`} title={c.id ? `Dự án ${TEN_DU_AN[DU_AN_CO_CHE[c.id]]}` : undefined}>{c.ten}</td><td className="num r text-right">{vi.format(c.nguoi)}</td><td className="num r text-right">{dong(c.doanhSo)}</td><td className="num r text-right">{dong(c.coBan)}</td><td className="num r text-right">{dong(c.hoaHong)}</td><td className="num r text-right">{dong(c.thuong)}</td><td className="num r text-right font-semibold">{dong(c.tongLuong)}</td></tr>)}</tbody>
+      </table></TableWrap>
+    </ChartCard>
   );
 }

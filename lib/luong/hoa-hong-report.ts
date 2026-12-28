@@ -1,9 +1,10 @@
-// Bảng hoa hồng theo cơ chế cho Sale và CSKH trong một tháng (mục Lương, anh Vũ duyệt 30/11/2026; theo dự án từ 06/12/2026, áp từ tháng 11/2026;
-// luật ở lib/luong/hoa-hong-rules.ts).
+// Bảng lương cho Sale và CSKH trong một tháng (mục Lương, anh Vũ duyệt 30/11/2026; theo dự án từ 06/12/2026; bảng sửa ngay, lương cơ bản
+// theo KPI, mức riêng từng người từ 28/12/2026). Luật ở lib/luong/hoa-hong-rules.ts và lib/luong/muc-luong.ts.
 // Doanh số = "doanh thu đã nhận" (received_net của stats_daily): trong các đơn tính doanh thu, đơn đang ở Đã nhận / Đã thu tiền, theo ngày
-// tạo đơn như mọi số doanh thu trên web. Kỳ: ngày 1 tới hết ngày cuối tháng. POS là lớp lọc đầu tiên: chỉ cộng các POS đang chọn.
+// tạo đơn như mọi số doanh thu trên web. Kỳ: ngày 1 tới hết ngày cuối tháng. LUÔN cộng mọi POS (28/12/2026): lương một tháng chỉ có một số,
+// không đổi theo nút chọn POS.
 // Người được tính: Sale / CSKH theo đúng bộ lọc bộ phận của Tổng quan (teamSubquery: hậu tố tên SALE / CSKH, người đã xếp team, "Vẫn tính";
-// bỏ người web nhân sự ghi đã nghỉ), nên tổng doanh số của người đang làm khớp "DT đã nhận" của Sale + CSKH cùng tháng, cùng POS ở Tổng quan.
+// bỏ người web nhân sự ghi đã nghỉ), nên tổng doanh số của người đang làm khớp "DT đã nhận" của Sale + CSKH cùng tháng ở Tổng quan khi chọn đủ POS.
 // Người đã nghỉ (30/11/2026, Đầu não): vẫn có dòng (gắn "đã nghỉ") nếu còn doanh số đã nhận trong tháng, bộ phận theo team web nhân sự
 // hoặc hậu tố tên; không sửa teamSubquery dùng chung.
 // Đọc: một câu gộp theo (người, POS) trên stats_daily cho mỗi bộ phận, theo chỉ mục (pos_id, day). Không đọc bảng đơn gốc: bảng tính sẵn chưa
@@ -15,9 +16,11 @@ import { staffTenure } from '@/lib/teams/tenure';
 import { revenueStatsReady } from '@/lib/reports/stats';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
 import {
-  MA_CO_CHE, TEN_CO_CHE, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, phanTramDat, posChinhTu, tinhHoaHong,
-  type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type LyDoGoiY, type MaCoChe, type PosDuAn,
+  MA_CO_CHE, TEN_CO_CHE, TONG_LUONG_CONG_THUC, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, posChinhTu, tinhHoaHong,
+  type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type KpiLuong, type LyDoGoiY, type MaCoChe, type PosDuAn,
 } from '@/lib/luong/hoa-hong-rules';
+import { coRieng, mocDat, mucCuaNguoi, tinhLuongCoBan, type KetQuaCoBan, type Moc, type RiengNguoi } from '@/lib/luong/muc-luong';
+import { kpiTheoThang } from '@/lib/luong/kpi-dat';
 
 export const THANG_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -40,14 +43,19 @@ export type DongHoaHong = {
   coCaiDat: boolean;
   ngayVaoLam: string | null; giaiDoan: GiaiDoan; chuaRoNgayVao: boolean;
   doanhSo: number; donDaNhan: number;
-  /** Doanh số theo từng POS đang chọn (để mở danh sách đơn đúng POS). */
+  /** Doanh số theo từng POS (để mở danh sách đơn đúng POS). */
   theoPos: { posId: string; doanhSo: number; don: number }[];
-  kpi: number; phanTramDat: number | null;
-  /** % riêng của người này (09/12/2026), thay % của bậc; null = theo bậc. */ phanTramRieng?: number | null;
+  /** Một % riêng cho mọi doanh số (09/12/2026), thay % của mốc; null = theo mốc. */ phanTramRieng: number | null;
+  /** Mốc hoa hồng đang áp (của nhóm hoặc riêng) và vị trí mốc chứa doanh số. */ moc: Moc[]; mocDat: number | null;
+  /** Mức xét KPI đang áp và lương cơ bản được nhận. */ mucKpi: KpiLuong; coBan: KetQuaCoBan;
+  /** Phần đặt riêng của người này; null = theo nhóm hoàn toàn. */ rieng: RiengNguoi | null; coRieng: boolean;
+  /** Tổng lương = lương cơ bản được nhận + hoa hồng + thưởng. (`tong` = hoa hồng + thưởng.) */ tongLuong: number;
+  /** Đang làm nhưng chưa có đơn nào trong tháng: trang gom lại, chỉ hiện khi mở. */ chuaCoDon: boolean;
 } & KetQuaHoaHong;
 
 export type BaoCaoHoaHong = {
-  thang: string; start: string; end: string; posIds: string[];
+  thang: string; start: string; end: string;
+  /** Tháng chưa hết: số còn đổi, KPI xét theo tiến độ tới hôm nay. */ tamTinh: boolean;
   chuaCaiDat: boolean; chuaSanSang: boolean;
   coChe: CoChe[]; posDuAn: PosDuAn;
   /** Cài đặt còn là bản cũ chuyển lúc đọc (chưa Lưu lần nào theo dự án): cơ chế nào chép bậc từ đâu. */
@@ -56,17 +64,17 @@ export type BaoCaoHoaHong = {
   /** Bản cơ chế áp cho tháng này áp từ tháng nào (sửa ở trang Lương, 09/12/2026); null = bản gốc (mọi tháng). */
   apTu: string | null;
   rows: DongHoaHong[];
-  tong: { doanhSo: number; donDaNhan: number; hoaHong: number; thuong: number; tong: number; nguoi: number };
+  tong: { doanhSo: number; donDaNhan: number; coBan: number; hoaHong: number; thuong: number; tong: number; tongLuong: number; nguoi: number };
   /** Dòng tổng theo từng cơ chế (đủ 8, theo thứ tự MA_CO_CHE). */
   theoCoChe: TongNhom<MaCoChe>[];
   /** Người chưa xếp dự án (POS chính ngoài 4 dự án), hoa hồng chưa tính. */
   chuaXep: TongNhom<null>;
-  /** Giờ đồng bộ cũ nhất trong các POS đang chọn (số tính tới lúc này). */
+  /** Giờ đồng bộ cũ nhất trong các POS (số tính tới lúc này). */
   tinhDenLuc: string | null;
   definitions: Record<string, string>;
 };
 
-export type TongNhom<I> = { id: I; ten: string; nguoi: number; doanhSo: number; hoaHong: number; thuong: number; tong: number };
+export type TongNhom<I> = { id: I; ten: string; nguoi: number; doanhSo: number; coBan: number; hoaHong: number; thuong: number; tong: number; tongLuong: number };
 
 const lastDay = (thang: string) => new Date(Date.UTC(Number(thang.slice(0, 4)), Number(thang.slice(5, 7)), 0)).toISOString().slice(0, 10);
 /** Chi nhánh ghi sau hậu tố tên ("Lan SALE TN", "Hà CSKH HN"): chỉ dùng khi không có team web tổng hay hồ sơ nhân sự. */
@@ -76,51 +84,53 @@ const vanPhongTheoTen = (name: string) => {
 };
 
 const DINH_NGHIA: Record<string, string> = {
-  doanhSo: 'Doanh số giao thành công = doanh thu đã nhận: trong các đơn tính doanh thu (theo ngày tạo đơn, cùng cách Tổng quan), tổng tiền đơn đang ở Đã nhận hoặc Đã thu tiền. Cộng các POS đang chọn, từ ngày 1 tới hết ngày cuối tháng.',
-  hoaHong: 'Hoa hồng = % hoa hồng của bậc đạt được × toàn bộ doanh số giao thành công (không luỹ tiến), làm tròn tới đồng. Khoảng doanh số cơ chế không ghi mức thì 0.',
-  thuong: 'Thưởng doanh số = tiền thưởng của bậc đạt được (theo cơ chế). Thử việc theo mức thử việc thì không có thưởng.',
-  tong: 'Tổng = Hoa hồng + Thưởng doanh số. Không gồm lương cơ bản, phụ cấp, công, phạt.',
+  tongLuong: `${TONG_LUONG_CONG_THUC}. Không gồm phụ cấp, công, phạt.`,
+  coBan: 'Lương cơ bản: mức của nhóm hoặc mức riêng của từng người, tính đủ tháng. Nếu nhóm hoặc người đó có xét KPI thì đạt từ bao nhiêu % KPI nhận bấy nhiêu % lương cơ bản. Chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
+  kpi: 'KPI để xét lương cơ bản lấy đúng số ở trang KPI khi chọn đủ POS (doanh số chốt, tỉ lệ chốt của Sale hoặc tỉ lệ tự upsell của CSKH, số đơn chốt). Tháng chưa hết thì so với phần KPI phải có đến hôm nay nên là tạm tính; hết tháng so với KPI cả tháng.',
+  doanhSo: 'Doanh số giao thành công = doanh thu đã nhận: trong các đơn tính doanh thu (theo ngày tạo đơn, cùng cách Tổng quan), tổng tiền đơn đang ở Đã nhận hoặc Đã thu tiền. Luôn cộng mọi POS, từ ngày 1 tới hết ngày cuối tháng, không theo nút chọn POS.',
+  hoaHong: 'Hoa hồng = % của mốc đạt được × toàn bộ doanh số giao thành công (không luỹ tiến), làm tròn tới đồng. Mốc 0% thì không có hoa hồng.',
+  thuong: 'Thưởng doanh số = tiền thưởng của mốc đạt được. Thử việc theo mức thử việc thì không có thưởng.',
   giaiDoan: 'Giai đoạn theo ngày vào làm trên web (sửa tay → web nhân sự → ngày tạo tài khoản Pancake → hoạt động đầu tiên): tháng chứa ngày vào làm là thử việc tháng 1, tháng sau là thử việc tháng 2, sau đó chính thức.',
-  coChe: 'Cơ chế = bộ phận (Sale / CSKH) + dự án (Mycos, Gà, Lợn, Thủy sản). Dự án = dự án có doanh số giao thành công lớn nhất của người đó trong tháng (cộng các POS của dự án, xét mọi POS, không theo bộ lọc); POS thuộc dự án nào chọn ở Cài đặt → Cơ chế hoa hồng. Toàn bộ doanh số của người đó tính theo bậc của cơ chế ấy. POS chính (POS có doanh số lớn nhất) không thuộc dự án nào thì vào nhóm "Chưa xếp dự án", hoa hồng chưa tính. Gán tay ở Cài đặt ghi đè. Áp từ tháng 11/2026.',
-  daNghi: 'Người web nhân sự ghi đã nghỉ vẫn có dòng (gắn "đã nghỉ") nếu còn doanh số đã nhận trong tháng; Tổng quan không tính người đã nghỉ nên tổng bảng này có thể cao hơn phần đó.',
+  coChe: 'Nhóm = bộ phận (Sale / CSKH) + dự án (Mycos, Gà, Lợn, Thủy sản). Dự án gợi ý = dự án có doanh số giao thành công lớn nhất của người đó trong tháng; POS thuộc dự án nào chọn ở Mức chung. Toàn bộ doanh số của người đó tính theo mốc của nhóm ấy. POS có doanh số lớn nhất không thuộc dự án nào thì chưa có nhóm, chọn nhóm ở dòng của người đó. Chọn tay thì thắng gợi ý.',
+  daNghi: 'Người web nhân sự ghi đã nghỉ vẫn có dòng (gắn "đã nghỉ") nếu còn doanh số đã nhận trong tháng; Tổng quan không tính người đã nghỉ nên doanh số bảng này có thể cao hơn phần đó.',
   pham_vi: 'Tạm tính từ đơn khách đã nhận trên POS. Đơn tạo trong tháng chưa giao xong thì chưa tính. Số cuối cùng do kế toán chốt.',
 };
 
-/** Bảng hoa hồng tháng `thang` (yyyy-mm) trên các POS `pick` (rỗng = mọi POS). `today` (yyyy-mm-dd, giờ VN) để chọn ngày vào làm. */
-export async function hoaHongReport(db: D1Database, thang: string, pick: string[], today: string): Promise<BaoCaoHoaHong> {
+/** Bảng lương tháng `thang` (yyyy-mm) trên MỌI POS. `today` (yyyy-mm-dd, giờ VN) để chọn ngày vào làm và tiến độ KPI. */
+export async function hoaHongReport(db: D1Database, thang: string, today: string): Promise<BaoCaoHoaHong> {
   if (!THANG_RE.test(thang)) throw new Error('Tháng không hợp lệ.');
   const valid = POS.map((p) => p.id) as string[];
-  const posIds = pick.filter((p) => valid.includes(p));
-  const pos = posIds.length ? posIds : valid, sel = new Set(pos);
   const start = `${thang}-01`, end = lastDay(thang);
-  const { caiDat, gan, rieng, apTu } = await readLuongSettings(db, thang);
+  const { caiDat, nguoi, apTu } = await readLuongSettings(db, thang);
+  const cong = (list: DongHoaHong[], f: (r: DongHoaHong) => number) => list.reduce((s, r) => s + f(r), 0);
   const nhom = <I,>(id: I, ten: string, list: DongHoaHong[]): TongNhom<I> => ({
-    id, ten, nguoi: list.length, doanhSo: list.reduce((s, r) => s + r.doanhSo, 0), hoaHong: list.reduce((s, r) => s + r.hoaHong, 0),
-    thuong: list.reduce((s, r) => s + r.thuong, 0), tong: list.reduce((s, r) => s + r.tong, 0),
+    id, ten, nguoi: list.length, doanhSo: cong(list, (r) => r.doanhSo), coBan: cong(list, (r) => r.coBan.tien), hoaHong: cong(list, (r) => r.hoaHong),
+    thuong: cong(list, (r) => r.thuong), tong: cong(list, (r) => r.tong), tongLuong: cong(list, (r) => r.tongLuong),
   });
   const tenCoChe = (id: MaCoChe) => caiDat.coChe.find((c) => c.id === id)?.ten ?? TEN_CO_CHE[id];
   const theoCoChe = (rows: DongHoaHong[]) => MA_CO_CHE.map((id) => nhom(id, tenCoChe(id), rows.filter((r) => r.coChe === id)));
   const base: BaoCaoHoaHong = {
-    thang, start, end, posIds: pos, chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
+    thang, start, end, tamTinh: today <= end, chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
     coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, chepTu: caiDat.chepTu, capNhat: caiDat.capNhat, apTu, rows: [],
-    tong: { doanhSo: 0, donDaNhan: 0, hoaHong: 0, thuong: 0, tong: 0, nguoi: 0 }, theoCoChe: theoCoChe([]), chuaXep: nhom(null, 'Chưa xếp dự án', []), tinhDenLuc: null,
+    tong: { doanhSo: 0, donDaNhan: 0, coBan: 0, hoaHong: 0, thuong: 0, tong: 0, tongLuong: 0, nguoi: 0 }, theoCoChe: theoCoChe([]), chuaXep: nhom(null, 'Chưa có nhóm', []), tinhDenLuc: null,
     definitions: DINH_NGHIA,
   };
   // Chưa nhập bậc: không tính gì (trang hiện "Chưa nhập bậc hoa hồng").
   if (base.chuaCaiDat) return base;
   if (!(await revenueStatsReady(db))) return { ...base, chuaSanSang: true };
 
-  const ph = pos.map(() => '?').join(','), phAll = valid.map(() => '?').join(',');
-  // Đọc cả 6 POS (không theo bộ lọc) để biết POS chính của từng người trong tháng; số tiền chỉ cộng POS đang chọn.
-  // Vẫn theo chỉ mục (pos_id, day): pos_id IN (6 mã) + khoảng ngày của một tháng.
+  const phAll = valid.map(() => '?').join(',');
+  // Theo chỉ mục (pos_id, day): pos_id IN (mọi mã) + khoảng ngày của một tháng.
   const agg = 'SELECT seller_id AS id, pos_id, SUM(received_net) AS net, SUM(received_orders) AS orders, SUM(orders) AS created FROM stats_daily';
   const where = `pos_id IN (${phAll}) AND day>=? AND day<=?`;
   const byDept = (dept: BoPhanLuong) => db.prepare(`${agg} WHERE ${where} AND seller_id IN ${teamSubquery(dept)} GROUP BY seller_id, pos_id`).bind(...valid, start, end);
-  const [sale, cskh, nghi, sync] = await db.batch([
+  const nguoiCua = (dept: BoPhanLuong) => db.prepare(`SELECT DISTINCT user_id AS id FROM pos_users WHERE user_id IN ${teamSubquery(dept)}`);
+  const [sale, cskh, nghi, sync, dsSale, dsCskh] = await db.batch([
     byDept('sale'), byDept('cskh'),
     // Người đã nghỉ (teamSubquery bỏ họ): vẫn còn hoa hồng các đơn đã nhận trong tháng. Bộ phận xét ở bước sau.
     db.prepare(`${agg} WHERE ${where} AND seller_id IN (${LEFT_STAFF_SQL}) GROUP BY seller_id, pos_id`).bind(...valid, start, end),
-    db.prepare(`SELECT MIN(last_sync_at) AS at FROM pos_shops WHERE id IN (${ph})`).bind(...pos),
+    db.prepare(`SELECT MIN(last_sync_at) AS at FROM pos_shops WHERE id IN (${phAll})`).bind(...valid),
+    nguoiCua('sale'), nguoiCua('cskh'),
   ]);
   type Agg = { id: string; pos_id: string; net: number; orders: number; created: number };
   type Nguoi = { boPhan: BoPhanLuong; daNghi: boolean; theoPos: DoanhSoPos[] };
@@ -144,6 +154,10 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
     const deptOf = new Map(deptRows.results.filter((d) => Number(d.counted) === 1).map((d) => [String(d.id), d.hr === 'sale' || d.hr === 'cskh' ? d.hr : d.suffix === 'sale' || d.suffix === 'cskh' ? d.suffix : null] as const));
     for (const r of nghiRows) { const d = deptOf.get(String(r.id)); if (d) add(String(r.id), d, true, r); }
   }
+  // Người đang làm chưa có đơn nào trong tháng: vẫn có lương cơ bản, nên vẫn có dòng (28/12/2026).
+  for (const [dept, res] of [['sale', dsSale], ['cskh', dsCskh]] as const) for (const r of res.results as { id: string }[]) {
+    if (!people.has(String(r.id))) people.set(String(r.id), { boPhan: dept, daNghi: false, theoPos: [] });
+  }
   const ids = [...people.keys()];
   const idsJson = JSON.stringify(ids);
   const [names, hrOffice, webTeams] = await db.batch([
@@ -166,42 +180,46 @@ export async function hoaHongReport(db: D1Database, thang: string, pick: string[
   }
   const tenure = await staffTenure(db, today).catch(() => ({} as Awaited<ReturnType<typeof staffTenure>>));
 
+  const muc = new Map(ids.map((id) => {
+    const p = people.get(id)!, g = goiYCoCheLyDo(p.boPhan, p.theoPos, caiDat.posDuAn, THU_TU_POS), rieng = nguoi[id];
+    const ma = rieng?.coChe ?? g.ma;
+    return [id, { g, ma, rieng, m: mucCuaNguoi(caiDat, ma, rieng) }] as const;
+  }));
+  // Trang KPI đọc nặng hơn: chỉ đọc khi có người đang xét KPI.
+  const layKpi = [...muc.values()].some(({ m }) => m.kpi.xet !== 'khong' && m.luongCoBan > 0) ? await kpiTheoThang(db, thang, today) : () => null;
+
   const rows: DongHoaHong[] = [];
   for (const [id, p] of people) {
-    const theoPos = p.theoPos.filter((x) => sel.has(x.posId)).sort((a, b) => b.doanhSo - a.doanhSo);
+    const theoPos = [...p.theoPos].sort((a, b) => b.doanhSo - a.doanhSo);
     const doanhSo = theoPos.reduce((s, x) => s + x.doanhSo, 0), donDaNhan = theoPos.reduce((s, x) => s + x.don, 0);
-    // Không có số trên POS đang chọn thì không có dòng; người đã nghỉ chỉ hiện khi còn doanh số đã nhận trong tháng.
-    if (!theoPos.length || (p.daNghi && doanhSo <= 0)) continue;
+    // Người đã nghỉ chỉ hiện khi còn doanh số đã nhận trong tháng.
+    if (p.daNghi && doanhSo <= 0) continue;
+    const chuaCoDon = !theoPos.length, ngayVaoLam = tenure[id]?.joined ?? null;
+    // Chưa có đơn: chỉ người đã vào làm trong tháng đó; không rõ ngày vào thì chỉ hiện ở tháng đang chạy.
+    if (chuaCoDon && (ngayVaoLam ? ngayVaoLam.slice(0, 7) > thang : thang !== today.slice(0, 7))) continue;
     const ten = nameOf.get(id) || id;
     const web = webOf.get(id) ?? null, hr = hrOf.get(id) ?? null, byName = vanPhongTheoTen(ten);
-    const vanPhong = web ?? hr ?? byName;
-    const vanPhongNguon = web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : null;
-    const posChinh = posChinhTu(p.theoPos.filter((x) => x.doanhSo > 0 || x.don > 0), THU_TU_POS);
-    // Dự án: doanh số giao thành công lớn nhất trên mọi POS (không theo bộ lọc), như POS chính trước đây.
-    const g = goiYCoCheLyDo(p.boPhan, p.theoPos, caiDat.posDuAn, THU_TU_POS);
-    const goiY = g.ma;
-    const ganTay = gan[id];
-    const ma = ganTay ?? goiY;
-    const coChe = ma ? caiDat.coChe.find((c) => c.id === ma) ?? null : null;
-    const ngayVaoLam = tenure[id]?.joined ?? null;
+    const { g, ma, rieng, m } = muc.get(id)!;
     const gd = giaiDoanCuaThang(ngayVaoLam, thang);
-    const kq0: KetQuaHoaHong = coChe ? tinhHoaHong(coChe, doanhSo, gd.giaiDoan)
+    const kq0: KetQuaHoaHong = m.coChe ? tinhHoaHong(m.coChe, doanhSo, gd.giaiDoan)
       : { bac: null, theoThuViec: false, phanTram: 0, hoaHong: 0, thuong: 0, tong: 0, conThieuDeLenBac: null };
-    // Tỉ lệ riêng (09/12/2026): % riêng của người đó thay % của bậc, thưởng doanh số của bậc giữ nguyên.
-    const phanTramRieng = coChe && rieng[id] !== undefined ? rieng[id] : null;
-    const kq = phanTramRieng === null ? kq0 : apTiLeRieng(kq0, doanhSo, phanTramRieng);
+    // Một % riêng cho mọi doanh số (09/12/2026): thay % của mốc, thưởng doanh số của mốc giữ nguyên.
+    const kq = m.phanTram === null ? kq0 : apTiLeRieng(kq0, doanhSo, m.phanTram);
+    const coBan = tinhLuongCoBan(m.luongCoBan, m.kpi, m.kpi.xet === 'khong' || !m.luongCoBan ? null : layKpi(id, p.boPhan, m.kpi.xet));
     rows.push({
-      id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh, vanPhong, vanPhongNguon, coChe: ma, goiY, ganTay: !!ganTay, lyDoGoiY: g.lyDo, duAnGoiY: g.duAn, theoDuAn: g.theoDuAn, coCaiDat: !!coChe,
+      id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh: posChinhTu(p.theoPos.filter((x) => x.doanhSo > 0 || x.don > 0), THU_TU_POS),
+      vanPhong: web ?? hr ?? byName, vanPhongNguon: web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : null,
+      coChe: ma, goiY: g.ma, ganTay: !!rieng?.coChe, lyDoGoiY: g.lyDo, duAnGoiY: g.duAn, theoDuAn: g.theoDuAn, coCaiDat: !!m.coChe,
       ngayVaoLam, giaiDoan: gd.giaiDoan, chuaRoNgayVao: gd.chuaRoNgayVao, doanhSo, donDaNhan, theoPos: theoPos.map(({ posId, doanhSo: ds, don }) => ({ posId, doanhSo: ds, don })),
-      kpi: coChe?.kpi ?? 0, phanTramDat: coChe ? phanTramDat(doanhSo, coChe.kpi) : null, ...kq, phanTramRieng,
+      ...kq, phanTramRieng: m.phanTram, moc: m.moc, mocDat: mocDat(m.moc, doanhSo), mucKpi: m.kpi, coBan, rieng: rieng ?? null, coRieng: coRieng(rieng), tongLuong: coBan.tien + kq.tong, chuaCoDon,
     });
   }
-  rows.sort((a, b) => b.tong - a.tong || b.doanhSo - a.doanhSo || a.ten.localeCompare(b.ten, 'vi'));
-  const sum = (f: (r: DongHoaHong) => number) => rows.reduce((s, r) => s + f(r), 0);
+  rows.sort((a, b) => b.tongLuong - a.tongLuong || b.doanhSo - a.doanhSo || a.ten.localeCompare(b.ten, 'vi'));
+  const sum = (f: (r: DongHoaHong) => number) => cong(rows, f);
   return {
     ...base, rows,
-    tong: { doanhSo: sum((r) => r.doanhSo), donDaNhan: sum((r) => r.donDaNhan), hoaHong: sum((r) => r.hoaHong), thuong: sum((r) => r.thuong), tong: sum((r) => r.tong), nguoi: rows.length },
-    theoCoChe: theoCoChe(rows), chuaXep: nhom(null, 'Chưa xếp dự án', rows.filter((r) => r.coChe === null)),
+    tong: { doanhSo: sum((r) => r.doanhSo), donDaNhan: sum((r) => r.donDaNhan), coBan: sum((r) => r.coBan.tien), hoaHong: sum((r) => r.hoaHong), thuong: sum((r) => r.thuong), tong: sum((r) => r.tong), tongLuong: sum((r) => r.tongLuong), nguoi: rows.length },
+    theoCoChe: theoCoChe(rows), chuaXep: nhom(null, 'Chưa có nhóm', rows.filter((r) => r.coChe === null)),
     tinhDenLuc: (sync.results[0] as { at: string | null } | undefined)?.at ?? null,
   };
 }
