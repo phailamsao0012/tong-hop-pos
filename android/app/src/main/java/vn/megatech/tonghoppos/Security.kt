@@ -180,7 +180,7 @@ object Approvals {
 @Composable fun ScanQrRow(act: FragmentActivity) {
     val scope = rememberCoroutineScope()
     // Số ảo: máy quét Google không đọc được mã ảo trên máy ảo, nên mở thẳng một yêu cầu ảo để kiểm tấm duyệt (Mac kiểm 29/12).
-    Row(Modifier.fillMaxWidth().clickable { if (Demo.role != null) scope.launch { Approvals.open("ao-qr-demo") } else Approvals.scan(act, scope) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { if (Demo.role != null) scope.launch { Approvals.open("ao-qr-" + System.currentTimeMillis()) } else Approvals.scan(act, scope) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBox(Icons.Filled.QrCodeScanner, C.brand); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) { T("Quét đăng nhập máy tính", 14.sp, FontWeight.SemiBold); T("Quét mã QR trên trang đăng nhập web để vào không cần mật khẩu", 10.sp, color = C.inkSoft, maxLines = 2) }
         Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft)
