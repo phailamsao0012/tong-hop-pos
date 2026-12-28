@@ -11,7 +11,7 @@ import { chiTietDon, chiTietReport } from '@/lib/reports/van-don-chi-tiet-report
 const headers = { 'Cache-Control': 'private, no-store' };
 const bad = (error: string) => Response.json({ error }, { status: 400, headers });
 
-/** Bảng Vận đơn chi tiết theo bộ phận, POS, từng người. ?cot=<cột>&bp=sale|cskh|mkt[&nguoi=][&offset=]: danh sách đơn của một số (POS lấy theo posIds). */
+/** Bảng Vận đơn chi tiết theo bộ phận, POS, từng người. ?cot=<cột>&bp=sale|cskh|mkt|ngoai[&nguoi=][&duan=][&offset=]: danh sách đơn của một số (POS lấy theo posIds). */
 export async function GET(request: Request) {
   if (!(await getSessionUser())) return unauthorized();
   const p = new URL(request.url).searchParams, start = p.get('start') ?? '', end = p.get('end') ?? '';
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   if (scope instanceof Response) return scope;
   const bySent = await sentAtReady(db), cot = p.get('cot');
   if (cot === null) return Response.json(await chiTietReport(db, posIds, start, end, scope.unit, bySent), { headers });
-  const bp = CT_BO_PHAN.find((b) => b.ma === p.get('bp'))?.ma, offset = Number(p.get('offset') ?? 0);
-  if (!laCot(cot) || !bp) return bad('Danh sách không hợp lệ.');
-  return Response.json(await chiTietDon(db, posIds, start, end, scope.unit, bySent, { cot, bp, nguoi: p.get('nguoi') }, Number.isSafeInteger(offset) && offset > 0 ? offset : 0), { headers });
+  const bp = p.get('bp') === 'ngoai' ? 'ngoai' as const : CT_BO_PHAN.find((b) => b.ma === p.get('bp'))?.ma, duAn = p.get('duan'), offset = Number(p.get('offset') ?? 0);
+  if (!laCot(cot) || !bp || (duAn !== null && !valid.has(duAn))) return bad('Danh sách không hợp lệ.');
+  return Response.json(await chiTietDon(db, posIds, start, end, scope.unit, bySent, { cot, bp, nguoi: p.get('nguoi'), duAn }, Number.isSafeInteger(offset) && offset > 0 ? offset : 0), { headers });
 }

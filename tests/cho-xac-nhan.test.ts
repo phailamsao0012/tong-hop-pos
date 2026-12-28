@@ -39,7 +39,11 @@ void test('luồng khác và đơn thiếu lịch sử không lẫn vào số ch
   assert.equal(xep(don(6, [1, '09:30', 's1'], [6, '09:40', 's1'])).nhom, 'huy');
   assert.equal(xep(don(2, [1, '09:30', 's1'], [2, '09:40', 'v1'])).nhom, 'nhayCoc');
   // Pancake không ghi người bấm: đơn nhảy cóc, đơn hủy vẫn vào đúng nhóm của nó; còn lại đứng riêng.
-  assert.equal(xep(don(2, [1, '09:30', ''], [2, '09:40', ''])).nhom, 'nhayCoc');
+  assert.equal(xep(don(2, [1, '09:30', ''], [2, '09:40', 'v1'])).nhom, 'nhayCoc');
+  // Không bước nào có người bấm và không qua Đang đóng hàng: máy tự chuyển.
+  assert.equal(xep(don(2, [1, '09:30', ''], [2, '09:40', ''])).nhom, 'mayTu');
+  assert.equal(xep(don(1, [1, '09:30', ''])).nhom, 'mayTu');
+  assert.equal(xep(don(8, [1, '09:30', ''], [8, '09:40', ''])).nhom, 'khongRo');
   assert.equal(xep(don(6, [1, '09:30', ''], [6, '09:40', ''])).nhom, 'huy');
   assert.equal(xep(don(8, [1, '09:30', ''], [8, '09:40', 'v1'])).nhom, 'khongRo');
   assert.equal(xep(don(11, [1, '09:30', 's1'])).nhom, 'luiLai');

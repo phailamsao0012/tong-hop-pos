@@ -12,7 +12,7 @@ export type Pill = { text: string; tone: 'ok' | 'warn' | 'bad' };
 type Tone = 'green' | 'orange' | 'blue' | 'purple' | 'teal' | 'gray';
 
 const SECTIONS: { id: SettingsSection; group: 'Công ty' | 'Của tôi'; name: string; sub: string; icon: LucideIcon; tone: Tone; keys: string }[] = [
-  { id: 'team', group: 'Công ty', name: 'Team & tài khoản', sub: 'Chia team, team MKT, tài khoản, web nhân sự', icon: Users, tone: 'green', keys: 'chia team mentor leader trưởng nhóm marketing mkt tài khoản phân quyền mật khẩu vai trò pos được xem web nhân sự hồ sơ' },
+  { id: 'team', group: 'Công ty', name: 'Team & tài khoản', sub: 'Chia team, team MKT, tài khoản, web nhân sự', icon: Users, tone: 'green', keys: 'đổi bộ phận dự án chính chia team mentor leader trưởng nhóm marketing mkt tài khoản phân quyền mật khẩu vai trò pos được xem web nhân sự hồ sơ' },
   { id: 'kpi', group: 'Công ty', name: 'Mục tiêu & chỉ số', sub: 'Mục tiêu tháng, cách tính từng con số', icon: Target, tone: 'orange', keys: 'mục tiêu tháng kpi doanh số đơn chốt chỉ số cách tính tỉ lệ hoàn hủy ngưỡng top 1-2-3 xếp hạng' },
   // Mục Lương (30/11/2026): bậc hoa hồng từng cơ chế và gán cơ chế từng người. Cả trang Cài đặt chỉ chủ hệ thống vào.
   { id: 'data', group: 'Công ty', name: 'Dữ liệu Pancake', sub: 'Kết nối POS, đồng bộ nền, danh mục', icon: Database, tone: 'blue', keys: 'pancake api key shop id kết nối pos đồng bộ lịch sử đơn khách ghi chú cuộc gọi danh mục sản phẩm' },

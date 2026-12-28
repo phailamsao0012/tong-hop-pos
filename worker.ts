@@ -11,6 +11,7 @@ import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { khoaNguong, napNguong } from '@/lib/canh-bao/kho';
 import { DUONG_CHE_SDT, privateResponse, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
+import { DOI_KEY } from '@/lib/teams/doi-bo-phan';
 import { sessionGate } from '@/lib/auth/mfa-gate';
 import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
 import { AUDIT_HEADER, AUDIT_STATUS_HEADER, audit, classifyApi, scrubSearch, summarizeBody } from '@/lib/ops/audit';
@@ -71,7 +72,7 @@ const VERSION_FALLBACK_MS = 10 * 60000;
 type Version = { v: string; s: string };
 let versionMemo: { at: number; value: Promise<Version> } | null = null;
 let lastVersion: { at: number; value: Version } | null = null;
-const VERSION_SETTING_KEYS = [COUNTED_STAFF_KEY, 'uncounted_notes', SENT_AT_READY_KEY, CHO_KEY];
+const VERSION_SETTING_KEYS = [COUNTED_STAFF_KEY, 'uncounted_notes', SENT_AT_READY_KEY, CHO_KEY, DOI_KEY];
 function dataVersion(env: Cloudflare.Env, fresh = false) {
   if (!fresh && versionMemo && Date.now() - versionMemo.at < VERSION_MEMO_MS) return versionMemo.value;
   const value = readDataVersion(env.DB, VERSION_SETTING_KEYS)

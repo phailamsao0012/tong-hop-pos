@@ -23,11 +23,12 @@ export function docCho(value: string | null | undefined): ChoCaiDat {
  * Nhóm của một đơn, mỗi đơn đúng một nhóm:
  * xong = đủ hai mốc, bấm trong giờ làm; ngoaiGio = đủ hai mốc, bấm ngoài giờ làm; dangCho = chưa có mốc hai và còn ở Đã xác nhận;
  * quaCho17 = đi qua Chờ xác nhận (Vận đơn bấm Đã xác nhận, luồng khác); nguoiKhac = mốc một không do người lên đơn, Sale hay CSKH bấm;
+ * mayTu = máy tự chuyển: không bước nào ghi người bấm và không qua Đang đóng hàng (POS bán qua kênh tự đẩy trạng thái);
  * khongRo = Pancake không ghi ai bấm mốc một (khác với nguoiKhac: có ghi, nhưng là người ngoài Sale, CSKH);
  * huy = hủy trước khi đóng hàng; nhayCoc = đã đi tiếp mà không qua Đang đóng hàng; luiLai = bị đưa về bước trước; thieu = không đủ lịch sử.
  */
-export type ChoNhom = 'xong' | 'ngoaiGio' | 'dangCho' | 'quaCho17' | 'nguoiKhac' | 'khongRo' | 'huy' | 'nhayCoc' | 'luiLai' | 'thieu';
-export const BO_RA: ChoNhom[] = ['nhayCoc', 'quaCho17', 'khongRo', 'nguoiKhac', 'huy', 'luiLai', 'thieu'];
+export type ChoNhom = 'xong' | 'ngoaiGio' | 'dangCho' | 'quaCho17' | 'nguoiKhac' | 'mayTu' | 'khongRo' | 'huy' | 'nhayCoc' | 'luiLai' | 'thieu';
+export const BO_RA: ChoNhom[] = ['nhayCoc', 'quaCho17', 'mayTu', 'khongRo', 'nguoiKhac', 'huy', 'luiLai', 'thieu'];
 
 export type ChoRow = { id: string; order_id: string; pos_id: string; status_code: number; seller_id: string | null; history: string | null };
 export type ChoDon = { id: string; orderId: string; pos: string; status: number; sale: string; vd: string; nhom: ChoNhom; /** Mốc một, mốc hai (ISO UTC). */ a: string | null; b: string | null; /** Phút chờ, làm tròn xuống; đơn đang chờ tính tới lúc xem. */ phut: number | null };
@@ -56,6 +57,7 @@ export function choMotDon(r: ChoRow, people: ReadonlyMap<string, VdPerson>, caiD
   const b = h.find((x) => x.status === 8 && x.at >= a.at);
   // Xét đường đi trước, người bấm sau: đơn nhảy cóc hay đã hủy vẫn đếm đủ dù Pancake không ghi người bấm (số thật 28/12/2026).
   if (!b && r.status_code === 6) return don('huy');
+  if (!b && h.every((x) => !x.by)) return don('mayTu');
   if (!b && [8, 9, 2, 3, 16, 4, 15, 5].includes(r.status_code)) return don('nhayCoc');
   if (!a.by) return don('khongRo');
   const dept = people.get(a.by)?.dept;

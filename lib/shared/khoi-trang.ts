@@ -98,6 +98,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('config', 'trang-thai-nhan-vien', 'Trạng thái nhân viên', ['tạm nghỉ', 'đã nghỉ', 'người nghỉ'], 'team'),
   b('config', 'so-do-quyen', 'Sơ đồ quyền', ['phân quyền', 'ai xem được gì', 'quyền xem'], 'team'),
   b('config', 'team-marketing', 'Team Marketing', ['team mkt', 'chia team mkt'], 'team'),
+  b('config', 'doi-bo-phan', 'Đổi bộ phận, dự án', ['đổi bộ phận', 'dự án chính', 'chuyển bộ phận'], 'team'),
   b('config', 'tai-khoan', 'Tài khoản & phân quyền', ['tài khoản', 'thêm tài khoản', 'tạo tài khoản', 'người dùng', 'đặt lại mật khẩu'], 'team'),
   b('config', 'noi-web-nhan-su', 'Liên kết web nhân sự', ['nối web nhân sự', 'web nhân sự', 'đồng bộ nhân sự'], 'team'),
   // Cài đặt: Mục tiêu & chỉ số
