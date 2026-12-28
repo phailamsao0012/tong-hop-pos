@@ -804,6 +804,31 @@ enum DecodeSelfTest {
             let l1 = luot.moi(); let l2 = luot.moi()
             r.check("V_LUOT_TRE", !luot.conLa(l1) && luot.conLa(l2))
             r.check("V_DEMO_DUOI", VoucherDemo.duoi("ao-qt-tot001") == "TOT001" && VoucherDemo.duoi("TOT001") == "TOT001")
+            // Bản 30: đính cho khách + lịch sử tờ (api.md bản 1, 28/12).
+            let chuaDung = k(#"{"mau":"tot","tieuDe":"Chưa dùng, đính được cho khách","dong":["Tặng quà mẫu"],"ma":"AO-QT-DIN005","ghiChu":null,"phatDuoc":false,"ketQua":"chua_dung","to":"1-5","dinhDuoc":true,"goDuoc":false,"goNhac":null,"dinh":null}"#)
+            r.check("V30_KIEM_DINH_DUOC", chuaDung?.choDinh == true && chuaDung?.to == "1-5" && chuaDung?.ketQua == "chua_dung" && chuaDung?.dinh == nil && chuaDung?.choPhat == false)
+            let daDung = k(#"{"mau":"xau","tieuDe":"Đã dùng","dong":[],"ma":"AO-QT-DIN005","ketQua":"da_dung","to":"1-5","dinhDuoc":false,"goDuoc":false,"goNhac":"Nhờ chủ hệ thống hoặc giám đốc","dinh":{"khach":null,"sdt":null,"choDon":true,"don":null,"ngay":"2026-12-28","gio":"10:32","ai":null}}"#)
+            r.check("V30_KIEM_DA_DUNG_CHE", daDung?.choDinh == false && daDung?.goNhac == "Nhờ chủ hệ thống hoặc giám đốc" && daDung?.dinh?.choDon == true
+                    && daDung?.dinh?.dongHien == ["Đang chờ đơn: đơn về web thì tự gắn", "Đính lúc 10:32 28/12/2026"])
+            r.check("V30_KIEM_CU", tot?.choDinh == false && tot?.to == nil && tot?.goDuoc == false)
+            func tk(_ js: String) -> VoucherTimKhach? { try? JSONDecoder().decode(VoucherTimKhach.self, from: Data(js.utf8)) }
+            let tim = tk(#"{"khach":[{"ref":"r1","ten":"Khách Mẫu 1","sdt":"090•••111","tenPos":"Cửa hàng A","don":[{"id":"a:1","so":"1","gio":"09:15","trangThai":"Mới"},{"so":"thiếu id"}]},{"ten":"thiếu ref"}],"soMoi":null,"goiY":null}"#)
+            r.check("V30_TIM_KHACH", tim?.khach.count == 1 && tim?.khach.first?.don.map(\.id) == ["a:1"] && tim?.soMoi == nil)
+            let moi = tk(#"{"khach":[],"soMoi":{"sdt":"0900000001","pos":[{"pos":"a","ten":"Cửa hàng A"}]},"goiY":null}"#)
+            r.check("V30_SO_MOI", moi?.soMoi?.sdt == "0900000001" && moi?.soMoi?.pos.first?.pos == "a")
+            r.check("V30_TIM_DU", VoucherTim.du("432") && !VoucherTim.du("43") && VoucherTim.du("Lan") && !VoucherTim.du("L") && VoucherTim.du("Ng"))
+            func dk(_ js: String) -> VoucherDinhKQ? { try? JSONDecoder().decode(VoucherDinhKQ.self, from: Data(js.utf8)) }
+            let dOk = dk(#"{"ok":true,"mau":"tot","tieuDe":"Đã đính","dong":["x"],"to":"1-5","canSua":null,"chonDon":null,"goDuoc":true,"goNhac":null,"dinh":{"khach":"Khách Mẫu 1","sdt":"090•••111","choDon":false,"don":"5001","ngay":"2026-12-28","gio":"10:32","ai":"NV Mẫu"}}"#)
+            r.check("V30_DINH_OK", dOk?.ok == true && dOk?.goDuoc == true && dOk?.dinh?.dongHien.first == "Khách: Khách Mẫu 1 · 090•••111" && dOk?.dinh?.don == "5001")
+            let dDon = dk(#"{"ok":false,"mau":"luu_y","tieuDe":"Chọn đơn","dong":[],"canSua":"don","chonDon":[{"id":"a:2","so":"2"}]}"#)
+            r.check("V30_DINH_CHON_DON", dDon?.ok == false && dDon?.canSua == "don" && dDon?.chonDon?.first?.so == "2" && dDon?.goDuoc == false)
+            let lsJ = #"{"to":"1-5","ma":"AO-QT-•••005","qua":"Quà mẫu","dong":[{"id":57,"luc":"2026-12-28T03:32:10Z","ngay":"2026-12-28","gio":"10:32","viec":"dinh","nhan":"Đính cho khách","ai":"NV Mẫu","khach":"Khách Mẫu 1","sdt":null,"don":null,"chiTiet":"Chờ đơn","mau":"tot"},{"id":58,"viec":"viec_moi_la","ai":"Web"}]}"#
+            let ls = try? JSONDecoder().decode(VoucherLichSu.self, from: Data(lsJ.utf8))
+            r.check("V30_LICH_SU", ls?.dong.count == 2 && ls?.dong.first?.id == "57" && ls?.dong.first?.luc == "10:32 28/12/2026"
+                    && ls?.dong.first?.phu == ["NV Mẫu", "Khách: Khách Mẫu 1", "Chờ đơn"] && ls?.dong.last?.nhan == "viec_moi_la" && ls?.dong.last?.phu == ["Web tự làm"])
+            func e403(_ js: String) -> API.APIError { API.APIError(message: "x", status: 403, body: Data(js.utf8)) }
+            r.check("V30_LOAI_403", VoucherStore.loai403(e403(#"{"error":"x","loai403":"trang"}"#)) == "trang"
+                    && VoucherStore.loai403(e403(#"{"error":"x","loai403":"nut"}"#)) == "nut" && VoucherStore.loai403(e403(#"{"error":"x"}"#)) == nil)
         }
 
         // Bản 25: mốc giờ Cuộc gọi (duToi, duToiNhan), 403 nguyên văn, khoá nút voucher, ghi chú mục.

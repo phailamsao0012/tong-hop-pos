@@ -27,7 +27,16 @@ struct VoucherKiem: Decodable, Equatable {
     var ma: String?
     var ghiChu: String?
     var phatDuoc: Bool
-    private enum K: String, CodingKey { case mau, tieuDe, dong, ma, ghiChu, phatDuoc }
+    /// Bản 30 (đính cho khách): chua_dung · da_dung · het_han · da_bo · khong_co · cho · chua_ro · khac. Máy chủ cũ không gửi.
+    var ketQua: String? = nil
+    /// Khoá tờ (không phải mã): dùng cho gỡ đính và lịch sử. nil khi không ra đúng một tờ.
+    var to: String? = nil
+    var dinhDuoc = false
+    var goDuoc = false
+    /// Không gỡ được: câu thay cho nút ("Nhờ chủ hệ thống hoặc giám đốc").
+    var goNhac: String? = nil
+    var dinh: VoucherDinhTT? = nil
+    private enum K: String, CodingKey { case mau, tieuDe, dong, ma, ghiChu, phatDuoc, ketQua, to, dinhDuoc, goDuoc, goNhac, dinh }
     init(mau: String?, tieuDe: String, dong: [String] = [], ma: String? = nil, ghiChu: String? = nil, phatDuoc: Bool = false) {
         self.mau = mau; self.tieuDe = tieuDe; self.dong = dong; self.ma = ma; self.ghiChu = ghiChu; self.phatDuoc = phatDuoc
     }
@@ -39,12 +48,20 @@ struct VoucherKiem: Decodable, Equatable {
         ma = try? c.decode(String.self, forKey: .ma)
         ghiChu = try? c.decode(String.self, forKey: .ghiChu)
         phatDuoc = (try? c.decode(Bool.self, forKey: .phatDuoc)) ?? false
+        ketQua = try? c.decode(String.self, forKey: .ketQua)
+        to = try? c.decode(String.self, forKey: .to)
+        dinhDuoc = (try? c.decode(Bool.self, forKey: .dinhDuoc)) ?? false
+        goDuoc = (try? c.decode(Bool.self, forKey: .goDuoc)) ?? false
+        goNhac = try? c.decode(String.self, forKey: .goNhac)
+        dinh = try? c.decode(VoucherDinhTT.self, forKey: .dinh)
     }
     var kieu: VoucherMau { VoucherMau(may: mau) }
     /// Nút "Chép ghi chú đơn" chỉ hiện khi máy chủ gửi ghi chú và tờ không ở bước phát (như web quet-ma.tsx).
     var coGhiChu: Bool { !phatDuoc && !(ghiChu ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     /// Ô "Số đơn của gói hàng" + nút "Phát tờ này" chỉ khi máy chủ cho phát và có mã.
     var choPhat: Bool { phatDuoc && !(ma ?? "").isEmpty }
+    /// Nút "Đính cho khách": máy chủ cho đính và có mã.
+    var choDinh: Bool { dinhDuoc && !(ma ?? "").isEmpty }
 }
 
 struct VoucherCuaHang: Decodable, Equatable, Identifiable {
@@ -203,18 +220,29 @@ final class VoucherStore {
     /// Mở màn: hỏi lại quyền bằng GET /api/voucher/bo (nhẹ). 403 thì khoá; trả lời được, 404 (máy chủ cũ) hay rớt mạng thì mở.
     func hoiQuyen() async {
         do { _ = try await API.request("/api/voucher/bo", as: VoucherBoDs.self); moKhoa() }
-        catch let e as API.APIError where e.status == 403 { khoa(e) }
+        catch let e as API.APIError where e.status == 403 { if Self.loai403(e) != "nut" { khoa(e) } }
         catch { moKhoa() }
     }
 
+    /// Bản 30: kiểm bằng POST, mã nằm trong thân (không vào log địa chỉ). Máy chủ cũ chưa có POST (404/405) thì dùng GET cũ.
     func kiem(_ q: String) async throws -> VoucherKiem {
         do {
-            let r = try await API.request("/api/voucher/kiem?q=\(API.encodeParam(q))", as: VoucherKiem.self)
+            let r = try await API.request("/api/voucher/kiem", method: "POST", body: ["ma": q], as: VoucherKiem.self)
             moKhoa()
             return r
         } catch let e as API.APIError where e.status == 403 {
-            khoa(e)
+            // Có loai403 thì theo đó; POST không có loai403 là web cũ: giữ màn, hiện câu.
+            if Self.loai403(e) == "trang" { khoa(e) }
             throw e
+        } catch let e where API.isEndpointUnavailable(e, allowMethodNotAllowed: true) {
+            do {
+                let r = try await API.request("/api/voucher/kiem?q=\(API.encodeParam(q))", as: VoucherKiem.self)
+                moKhoa()
+                return r
+            } catch let e as API.APIError where e.status == 403 {
+                if Self.loai403(e) != "nut" { khoa(e) }
+                throw e
+            }
         }
     }
 
@@ -259,6 +287,13 @@ struct VoucherView: View {
     /// Chữ vừa kiểm mà mạng hỏng: nút "Kiểm lại".
     @State private var hong: String?
     @State private var luot = VoucherLuot()
+    /// Bản 30: đính cho khách.
+    @State private var dinhKQ: VoucherDinhKQ?
+    @State private var dangDinh = false
+    @State private var hoiGoDinh = false
+    @State private var dangGoDinh = false
+    @State private var loiGoDinh: String?
+    @State private var xemLichSu: String?
     @FocusState private var oGo: Bool
     @FocusState private var oDon: Bool
     @Environment(\.scenePhase) private var phase
@@ -279,8 +314,8 @@ struct VoucherView: View {
                     if let ketQua, !dangHoi { theKetQua(ketQua) }
                     if !dangQuet {
                         // Đang ghi (phát, gỡ) thì khoá: bấm quét tờ khác giữa chừng là mất câu trả lời của tờ này.
-                        Button { quetLai() } label: { Label(dangPhat || dangGo ? "Đang ghi…" : "Quét tờ khác", so: "qrcode.viewfinder") }
-                            .buttonStyle(NutChinhStyle()).disabled(!VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo))
+                        Button { quetLai() } label: { Label(dangGhi ? "Đang ghi…" : "Quét tờ khác", so: "qrcode.viewfinder") }
+                            .buttonStyle(NutChinhStyle()).disabled(!VoucherDieuKhien.quetLaiDuoc(dangGhi: dangGhi))
                     }
                     oGoTay
                     // Bản 28: hạn dùng theo loại quà; chủ hệ thống đổi được hạn.
@@ -296,6 +331,9 @@ struct VoucherView: View {
         .task { await store.hoiQuyen() }
         .task { await hoiCamera() }
         .onChange(of: phase) { _, p in if p == .active, camera == .tuChoi { Task { await hoiCamera() } } }
+        .sheet(item: Binding(get: { xemLichSu.map { ToLS(to: $0) } }, set: { if $0 == nil { xemLichSu = nil } })) { t in
+            VoucherLichSuPhieu(to: t.to).presentationDetents([.large])
+        }
         .sheet(item: Binding(get: { chonPos.map { ChonPos(ds: $0) } }, set: { if $0 == nil { chonPos = nil } })) { c in
             chonCuaHang(c.ds).presentationDetents([.medium, .large])
         }
@@ -304,6 +342,10 @@ struct VoucherView: View {
         #endif
     }
 
+    /// Đang ghi (phát, gỡ phát, đính, gỡ đính): khoá quét tờ khác và kiểm mã khác.
+    private var dangGhi: Bool { dangPhat || dangGo || dangDinh || dangGoDinh }
+
+    private struct ToLS: Identifiable { let to: String; var id: String { to } }
     private struct ChonPos: Identifiable { let ds: [VoucherCuaHang]; var id: String { ds.map(\.pos).joined(separator: ",") } }
 
     // Khung ngắm vuông giữa màn, kiểu Thẻ xanh.
@@ -396,6 +438,7 @@ struct VoucherView: View {
             if k.choPhat, daGo == nil, phat?.ok != true, phat?.layToKhac != true { khoiPhat(k) }
             if let phat, daGo == nil { kqPhat(phat); if phat.goDuoc { khoiGo(phat) } }
             if let daGo { kqPhat(daGo) }
+            khoiDinhVaLichSu(k)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -435,6 +478,78 @@ struct VoucherView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Bản 30: mã đang đính cho ai, khối đính, câu trả lời, gỡ đính, lịch sử tờ.
+    @ViewBuilder private func khoiDinhVaLichSu(_ k: VoucherKiem) -> some View {
+        let d = dinhKQ?.dinh ?? (dinhKQ == nil ? k.dinh : nil)
+        if let d, dinhKQ?.ok != false {
+            let ds = d.dongHien
+            if !ds.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Đang đính").coChu(13.5, .semibold).foregroundStyle(Palette.muted)
+                    ForEach(Array(ds.enumerated()), id: \.offset) { _, s in Text(s).coChu(14.5).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
+        }
+        if k.choDinh, dinhKQ == nil, let ma = k.ma {
+            let lan = luot.so
+            // Mỗi lượt kiểm một khối mới: chữ tìm và khách đã chọn của tờ trước không sót sang tờ sau.
+            VoucherKhoiDinh(ma: ma, dangDinh: $dangDinh) { r in
+                guard luot.conLa(lan) else { return }
+                dinhKQ = r
+            }
+            .id(lan)
+        }
+        if let r = dinhKQ { VoucherHopTraLoi(mau: r.mau, tieuDe: r.tieuDe, dong: r.dong) }
+        let to = dinhKQ?.to ?? k.to
+        let goDuoc = dinhKQ.map(\.goDuoc) ?? k.goDuoc
+        let goNhac = dinhKQ.map(\.goNhac) ?? k.goNhac
+        if goDuoc, let to { khoiGoDinh(to) }
+        else if let goNhac, !goNhac.isEmpty { Text(goNhac).coChu(13.5).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+        if let to {
+            Button { xemLichSu = to } label: { Label("Lịch sử tờ này", so: "clock.arrow.circlepath") }
+                .buttonStyle(NutPhuStyle(full: false))
+        }
+    }
+
+    private func khoiGoDinh(_ to: String) -> some View {
+        Group {
+            if hoiGoDinh {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Gỡ đính mã này khỏi khách? Mã về lại chưa dùng.").coChu(14.5, .semibold).foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let loiGoDinh { Text(loiGoDinh).coChu(13.5).foregroundStyle(Palette.mtDangerInk).fixedSize(horizontal: false, vertical: true) }
+                    HStack(spacing: 8) {
+                        Button { Task { await guiGoDinh(to) } } label: {
+                            if dangGoDinh { ProgressView() } else { Text("Gỡ đính") }
+                        }
+                        .buttonStyle(NutPhuStyle(full: true)).tint(Palette.mtDangerInk).disabled(dangGoDinh)
+                        Button("Thôi") { hoiGoDinh = false; loiGoDinh = nil }.buttonStyle(NutPhuStyle(full: true)).disabled(dangGoDinh)
+                    }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Palette.mtDangerBg, in: .rect(cornerRadius: 14, style: .continuous))
+            } else {
+                Button { hoiGoDinh = true } label: { Label("Gỡ đính", so: "arrow.uturn.backward") }
+                    .buttonStyle(NutPhuStyle(full: false))
+            }
+        }
+    }
+
+    private func guiGoDinh(_ to: String) async {
+        guard !dangGoDinh else { return }
+        let lan = luot.so
+        dangGoDinh = true; loiGoDinh = nil
+        defer { dangGoDinh = false }
+        do {
+            let r = try await store.goDinh(to: to)
+            guard luot.conLa(lan) else { return }
+            if r.ok { dinhKQ = r; hoiGoDinh = false } else { loiGoDinh = ([r.tieuDe] + r.dong).joined(separator: " ") }
+        } catch {
+            guard luot.conLa(lan) else { return }
+            loiGoDinh = VoucherLoi.cau(error)
+        }
+    }
+
     /// Gỡ tờ phát nhầm: hỏi lại ngay trong màn rồi mới gửi.
     private func khoiGo(_ p: VoucherPhat) -> some View {
         Group {
@@ -469,14 +584,14 @@ struct VoucherView: View {
                 TextField("6 ký tự cuối", text: $goTay)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .focused($oGo).submitLabel(.search).onSubmit { kiemGoTay() }
-                    .disabled(dangPhat || dangGo)
+                    .disabled(dangGhi)
                     .coChu(20, .bold).monospaced()
                     .padding(.horizontal, 14).frame(height: 50)
                     .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
                     .onChange(of: goTay) { _, v in if v.count > 40 { goTay = String(v.prefix(40)) } }
                 Button { kiemGoTay() } label: { Text("Kiểm") }
                     .buttonStyle(NutChinhStyle(full: false))
-                    .disabled(!VoucherDieuKhien.kiemDuoc(goTay, dangHoi: dangHoi, dangGhi: dangPhat || dangGo))
+                    .disabled(!VoucherDieuKhien.kiemDuoc(goTay, dangHoi: dangHoi, dangGhi: dangGhi))
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -540,7 +655,7 @@ struct VoucherView: View {
     private func kiemGoTay() {
         let q = goTay.trimmingCharacters(in: .whitespacesAndNewlines)
         // Đang phát hay đang gỡ thì không kiểm mã khác: kiểm lúc này là mất câu trả lời của lần phát.
-        guard VoucherDieuKhien.kiemDuoc(q, dangHoi: dangHoi, dangGhi: dangPhat || dangGo) else { return }
+        guard VoucherDieuKhien.kiemDuoc(q, dangHoi: dangHoi, dangGhi: dangGhi) else { return }
         oGo = false
         dangQuet = false
         Task { await kiem(q) }
@@ -549,10 +664,11 @@ struct VoucherView: View {
     private func kiem(_ q: String) async {
         let lan = luot.moi()
         dangHoi = true; ketQua = nil; phat = nil; soDon = ""; daChep = false; hoiGo = false; daGo = nil; hong = nil; loiGo = nil
+        dinhKQ = nil; hoiGoDinh = false; loiGoDinh = nil
         let kq: VoucherKiem?
         var hongMoi: String?
         do { kq = try await store.kiem(q) }
-        catch let e as API.APIError where e.status == 403 { kq = nil }
+        catch let e as API.APIError where e.status == 403 { kq = store.khongQuyen ? nil : VoucherLoi.kiem(e) }
         catch is CancellationError { kq = nil }
         catch { kq = VoucherLoi.kiem(error); hongMoi = q }
         // Lượt đã cũ (bấm Quét tờ khác hay kiểm mã khác trong lúc chờ): bỏ câu trả lời này.
@@ -603,10 +719,11 @@ struct VoucherView: View {
     }
 
     private func quetLai() {
-        guard VoucherDieuKhien.quetLaiDuoc(dangGhi: dangPhat || dangGo) else { return }
+        guard VoucherDieuKhien.quetLaiDuoc(dangGhi: dangGhi) else { return }
         _ = luot.moi()
         dangHoi = false; hong = nil; loiGo = nil
         ketQua = nil; phat = nil; goTay = ""; soDon = ""; daChep = false; hoiGo = false; daGo = nil; lac = false; ngoai = false
+        dinhKQ = nil; hoiGoDinh = false; loiGoDinh = nil
         dangQuet = true
     }
 
