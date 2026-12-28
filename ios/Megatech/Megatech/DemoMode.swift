@@ -1116,18 +1116,22 @@ enum DemoMode {
         case "/api/top":
             let bp = q["boPhan"] ?? ""
             guard ["sale", "cskh", "mkt"].contains(bp) else { return (["error": "Bộ phận không hợp lệ."], 400) }
-            let ten = ["NV Mẫu 7", "NV Mẫu 3", "NV Mẫu 9", "NV Mẫu 2", "NV Mẫu 1"]
-            let so: [Double] = [19_200_000, 17_800_000, 16_100_000, 14_000_000, 12_400_000]
+            // Số ảo theo bộ phận, khớp thẻ xanh "Của tôi" của bản Demo (Sale 12,4 tr hạng 5; CSKH 9,8 tr hạng 5; MKT 21,5 tr hạng 3).
+            let (ten, so, toi, tong): ([String], [Double], Int, Int) = switch bp {
+            case "mkt": (["MKT Mẫu 2", "MKT Mẫu 5", "MKT Mẫu 1", "MKT Mẫu 4", "MKT Mẫu 3"], [34_000_000, 27_300_000, 21_500_000, 18_900_000, 15_200_000], 2, 9)
+            case "cskh": (["CSKH Mẫu 4", "CSKH Mẫu 8", "CSKH Mẫu 2", "CSKH Mẫu 6", "CSKH Mẫu 1"], [14_600_000, 12_900_000, 11_000_000, 10_200_000, 9_800_000], 4, 14)
+            default: (["NV Mẫu 7", "NV Mẫu 3", "NV Mẫu 9", "NV Mẫu 2", "NV Mẫu 1"], [19_200_000, 17_800_000, 16_100_000, 14_000_000, 12_400_000], 4, 18)
+            }
             let dong: [[String: Any]] = zip(ten, so).enumerated().map { i, p in
-                ["hang": i + 1, "ten": p.0, "minh": i == 4, "so": ["doanhThu": p.1, "don": Double(40 - i * 3)]]
+                ["hang": i + 1, "ten": p.0, "minh": i == toi, "so": ["doanhThu": p.1, "don": Double(40 - i * 3)]]
             }
             if ((phamViDemo?["phamVi"] as? [String: Any])?["xem"] as? String) == "team" {
                 return (["boPhan": bp, "caBang": true, "chiSo": "doanhThu", "ten": "Doanh thu", "donVi": "tien", "start": start, "end": end,
-                         "dong": dong, "minh": dong[4], "soNguoi": 5] as [String: Any], 200)
+                         "dong": dong, "minh": dong[toi], "soNguoi": 5] as [String: Any], 200)
             }
-            return (["boPhan": bp, "caBang": false, "chiSo": "doanhThu", "ten": "Doanh thu", "donVi": "tien",
+            return (["boPhan": bp, "caBang": false, "chiSo": "doanhThu", "ten": bp == "mkt" ? "DT New" : "Doanh thu", "donVi": "tien",
                      "cach": "Xếp theo doanh thu đơn chốt trong kỳ (số ảo).", "toiThieu": 0,
-                     "start": start, "end": end, "dong": Array(dong.prefix(3)), "minh": dong[4], "soNguoi": 18] as [String: Any], 200)
+                     "start": start, "end": end, "dong": Array(dong.prefix(3)), "minh": dong[toi], "soNguoi": tong] as [String: Any], 200)
 
         case "/api/app/ca-nhan":
             lock.lock()
