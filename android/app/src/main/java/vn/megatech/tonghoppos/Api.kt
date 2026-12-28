@@ -70,7 +70,10 @@ object Demo {
     fun init(p: SharedPreferences) { prefs = p; if (BuildConfig.DEBUG) role = p.getString("demo_role", null)?.takeIf { it in DemoData.ROLES } }
     fun set(r: String?) {
         if (!BuildConfig.DEBUG) return
+        val old = role
         role = r?.takeIf { it in DemoData.ROLES }
+        // Đổi vai số ảo: kho chat dựng lại theo vai mới.
+        if (old != role) ChatStore.reset()
         prefs?.edit()?.apply { if (role == null) remove("demo_role") else putString("demo_role", role) }?.apply()
     }
 }

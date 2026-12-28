@@ -115,7 +115,7 @@ object Auth {
         catch (e: ApiError) { if (e.code == 401) { Api.session = null; expired = true }; State.SignedOut }
         catch (e: Exception) { if (Api.session != null) State.SignedIn.also { me = me } else State.SignedOut }
     }
-    suspend fun signOut() { AppUpdates.reset(); Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
+    suspend fun signOut() { Push.unregister(); ChatStore.reset(); AppUpdates.reset(); Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
     /** Đã xoá tài khoản trên máy chủ: quên phiên và email đã nhớ. */
     suspend fun forgetAccount() { Api.session = null; Api.lastEmail = null; me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
     /**
@@ -358,6 +358,7 @@ sealed interface Screen {
     data object Search : Screen
     data class HrPerson(val id: String) : Screen
     /** Đợt 3: một phòng chat. */
+    data class ChatRoom(val id: String) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -395,6 +396,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         Screen.Profile -> ProfileScreen()
         Screen.Search -> GlobalSearchScreen()
         is Screen.HrPerson -> HrPersonScreen(s.id)
+        is Screen.ChatRoom -> ChatRoomScreen(s.id)
         is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }
@@ -459,12 +461,15 @@ val LocalNoBack = staticCompositionLocalOf { false }
  * Máy gập mở / máy rộng: thanh tab dọc bên trái.
  */
 @Composable fun RootTabs() {
-    val items = PhamViTab.barItems(Auth.info)
+    val items = PhamViTab.barItems(Auth.info, chat = true)
     var tab by rememberSaveable { mutableStateOf(items.first().tab) }
     if (items.none { it.tab == tab }) tab = items.first().tab
     val visited = remember { mutableStateListOf(tab) }
     fun select(t: MainTab) { tab = t; if (t !in visited) visited.add(t) }
     val wide = isWide()
+    // Số chưa đọc trên tab Tin nhắn: tải kho chat ngay khi có tab này.
+    val hasChat = items.any { it.tab == MainTab.Chat }
+    LaunchedEffect(hasChat) { if (hasChat) ChatStore.load() }
     // Gập / mở máy không làm mất trang con đang mở ở từng tab.
     val pages = remember { movableContentOf<Modifier> { mod ->
         Box(mod) {
@@ -481,7 +486,8 @@ val LocalNoBack = staticCompositionLocalOf { false }
                                     MainTab.Cskh -> CskhDataTab()
                                     MainTab.Mkt -> MktDataTab()
                                     MainTab.Ops -> VanDonTab()
-                                    MainTab.Chat, MainTab.More -> MoreTab()
+                                    MainTab.Chat -> ChatListScreen()
+                                    MainTab.More -> MoreTab()
                                 }
                             }
                         }
@@ -511,12 +517,14 @@ val LocalNoBack = staticCompositionLocalOf { false }
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var barHeight by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
     Box(Modifier.fillMaxSize().background(C.cream)) {
-        pages(Modifier.fillMaxSize().padding(bottom = barHeight ?: (80.dp + navInset)))
-        NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        // Phòng chat đang mở thì ẩn thanh dưới (ô nhập sát bàn phím, như iPhone).
+        val hideBar = BarState.hidden > 0
+        pages(Modifier.fillMaxSize().padding(bottom = if (hideBar) 0.dp else barHeight ?: (80.dp + navInset)))
+        if (!hideBar) NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .onSizeChanged { with(density) { barHeight = it.height.toDp() } }
             .drawBehind { drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
             items.forEach { b ->
-                NavigationBarItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { Icon(barIcon(b.icon), null) }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft, 1) },
+                NavigationBarItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { ChatBadge(b.tab) { Icon(barIcon(b.icon), null) } }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft, 1) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = C.brand, indicatorColor = Color.Transparent, unselectedIconColor = C.inkSoft))
             }
         }
