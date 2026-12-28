@@ -10,6 +10,18 @@ import SwiftUI
 enum DemoMode {
     private static let lock = NSLock()
     private static var _active = ProcessInfo.processInfo.environment["MEGATECH_DEMO"] == "1"
+    /// Tài khoản ảo theo vai trò (28/12) để chụp màn Của tôi / Team / Chưa cấp quyền. Chỉ đọc biến môi trường của bản Demo.
+    static var phamViDemo: [String: Any]? {
+        let muc: [String: (String, [String: Any])] = [
+            "nv-sale": ("NV Mẫu 1", ["vaiTro": "nhan_vien", "boPhan": "sale", "xem": "minh", "muc": ["cua-toi", "sale", "tin-nhan"], "trangThai": "ok", "team": [["id": "t1", "ten": "Team Sale Mẫu 1", "boPhan": "sale"]]]),
+            "nv-cskh": ("CSKH Mẫu 1", ["vaiTro": "nhan_vien", "boPhan": "cskh", "xem": "minh", "muc": ["cua-toi", "cskh", "tin-nhan", "voucher"], "trangThai": "ok", "team": [["id": "t2", "ten": "Team CSKH Mẫu", "boPhan": "cskh"]]]),
+            "nv-mkt": ("MKT Mẫu 1", ["vaiTro": "nhan_vien", "boPhan": "mkt", "xem": "minh", "muc": ["cua-toi", "mkt", "tin-nhan"], "trangThai": "ok"]),
+            "lead-sale": ("Leader Mẫu", ["vaiTro": "leader", "boPhan": "sale", "xem": "team", "muc": ["team", "sale", "van-don", "tin-nhan"], "trangThai": "ok", "team": [["id": "t1", "ten": "Team Sale Mẫu 1", "boPhan": "sale"]]]),
+            "chua-cap": ("NV Mẫu mới", ["vaiTro": "nhan_vien", "xem": "khong", "muc": [String](), "trangThai": "chua_cap_quyen", "ly_do": "chua_ro_bo_phan"]),
+        ]
+        guard let k = ProcessInfo.processInfo.environment["MEGATECH_PHAM_VI"], let v = muc[k] else { return nil }
+        return ["ten": v.0, "phamVi": v.1]
+    }
     private static var _avatarDataUrl: String?
     private static var _pendingPhone: String?
     private static var _pendingEmail: String?
@@ -1033,6 +1045,12 @@ enum DemoMode {
         switch path {
         // 1. S11.5: Đồng nhất tuyệt đối 1 danh tính tài khoản Demo giữa `/api/auth/me` và `/api/app/ca-nhan`
         case "/api/auth/me":
+            // Quyền xem theo vai trò (28/12): MEGATECH_PHAM_VI=nv-sale|nv-cskh|nv-mkt|lead-sale|chua-cap để chụp màn từng vai trò (số ảo).
+            if let pv = phamViDemo {
+                return (["userId": "pv-demo", "email": "pv-demo@megatech.test", "displayName": pv["ten"] as? String ?? "NV Mẫu",
+                         "role": "staff", "views": [String](), "posIds": [String](), "mfaEnabled": true, "hasPassword": true,
+                         "phamVi": pv["phamVi"] ?? NSNull()] as [String: Any], 200)
+            }
             // Build 21 (T7): tài khoản ảo CSKH / MKT / Vận đơn để chụp thanh dưới theo quyền từng bộ phận (chỉ bản Demo).
             let demoRoles: [String: (String, String, String, String, [String])] = [
                 "cskh": ("cskh-1", "NV905 - Nguyễn Minh Tâm", "cskh", "Nhân viên CSKH", ["cskh-overview", "calls", "care", "repurchase", "dormant", "customers", "security", "metrics"]),
@@ -1074,6 +1092,19 @@ enum DemoMode {
         // Quyền xem theo vai trò (28/12, số ảo): khối số tháng của tôi và Top 1-2-3.
         case "/api/app/ca-nhan" where method == "GET" && q["so"] == "1":
             let th = q["thang"] ?? String(w.today.prefix(7))
+            let bpDemo = ((phamViDemo?["phamVi"] as? [String: Any])?["boPhan"] as? String) ?? "sale"
+            if bpDemo == "cskh" {
+                return (["userId": "demo", "soThang": ["boPhan": "cskh", "thang": th, "start": th + "-01", "end": w.today,
+                    "kpi": ["mucTieu": 15_000_000, "denNay": 13_500_000, "phanTram": 65], "doanhThu": 9_800_000, "donChot": 27, "giaTriDon": 363_000,
+                    "donHoan": 1, "tiLeHoan": 3.7, "donHuy": 0, "tiLeHuy": 0, "cuocGoi": 46, "khongNgheMay": 8, "ghiChu": 38,
+                    "khachDangCam": 120, "khachChuaGhiChu": 7, "khachQua20Ngay": 2, "khachCanGoiLai": 9] as [String: Any]] as [String: Any], 200)
+            }
+            if bpDemo == "mkt" {
+                return (["userId": "demo", "soThang": ["boPhan": "mkt", "thang": th, "start": th + "-01", "end": w.today,
+                    "kpi": ["mucTieu": 30_000_000, "denNay": 27_000_000, "phanTram": 72], "dtNew": 21_500_000, "donNew": 74, "soVe": 212,
+                    "chiPhi": 6_200_000, "roas": 3.5, "chiPhiMoiSo": 29_000, "donMkt": 74, "donCskhChot": 21,
+                    "tiLeCskhChotDon": 28.4, "tiLeCskhChotDoanhThu": 30.1] as [String: Any]] as [String: Any], 200)
+            }
             guard th.count == 7, th.dropFirst(4).hasPrefix("-") else { return (["error": "Tháng không hợp lệ."], 400) }
             return (["userId": "demo", "soThang": [
                 "boPhan": "sale", "thang": th, "start": th + "-01", "end": w.today,
@@ -1089,6 +1120,10 @@ enum DemoMode {
             let so: [Double] = [19_200_000, 17_800_000, 16_100_000, 14_000_000, 12_400_000]
             let dong: [[String: Any]] = zip(ten, so).enumerated().map { i, p in
                 ["hang": i + 1, "ten": p.0, "minh": i == 4, "so": ["doanhThu": p.1, "don": Double(40 - i * 3)]]
+            }
+            if ((phamViDemo?["phamVi"] as? [String: Any])?["xem"] as? String) == "team" {
+                return (["boPhan": bp, "caBang": true, "chiSo": "doanhThu", "ten": "Doanh thu", "donVi": "tien", "start": start, "end": end,
+                         "dong": dong, "minh": dong[4], "soNguoi": 5] as [String: Any], 200)
             }
             return (["boPhan": bp, "caBang": false, "chiSo": "doanhThu", "ten": "Doanh thu", "donVi": "tien",
                      "cach": "Xếp theo doanh thu đơn chốt trong kỳ (số ảo).", "toiThieu": 0,
