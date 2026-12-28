@@ -49,14 +49,14 @@ extension View { func reveal() -> some View { modifier(Reveal()) } }
 // Bản 23 (D6): bỏ hẳn hiệu ứng dải màu "AI đang nghĩ" (ThinkingLoader, ThinkingBorder, thinkingGlow). Đang tải dùng khung xám
 // đúng dáng khuôn thật (Skeleton, SkeletonGrid); đang làm việc trên nút dùng vòng tải nhỏ (dangTai).
 
-/// Giới hạn tốc độ khung hình cho hiệu ứng trang trí chạy liên tục: mặc định 30 FPS ở bản phát hành để mát máy, tiết kiệm pin trên
+/// Giới hạn tốc độ khung hình cho hiệu ứng trang trí chạy liên tục: mặc định 60 FPS ở bản phát hành (bản 32: 30 FPS thấy giật), vẫn dưới 120 Hz để mát máy trên
 /// màn ProMotion 120Hz; bản DEBUG vẫn nhận biến môi trường MEGATECH_FPS (ví dụ 20) khi chạy trên CI.
 enum FrameCap {
     static let interval: Double? = {
         #if DEBUG
         if let s = ProcessInfo.processInfo.environment["MEGATECH_FPS"], let f = Double(s), f > 0 { return 1 / f }
         #endif
-        return 1.0 / 30.0
+        return 1.0 / 60.0
     }()
 }
 
@@ -74,31 +74,36 @@ struct DangTai: ViewModifier {
 struct Skeleton: View {
     var height: CGFloat = 96
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var phase
+    /// Bản 32 (anh 28/12 "animation chưa mượt"): vệt sáng chạy bằng hiệu ứng lặp của hệ thống (Core Animation, theo tần số màn),
+    /// thay cho TimelineView giới hạn 30 khung/giây vẽ lại cả khối mỗi nhịp, vốn thấy giật trên màn 120 Hz.
+    @State private var quet = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: FrameCap.interval, paused: reduce || phase != .active)) { t in
-            let phase = reduce ? 0 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4 * 1.8 - 0.8
+        Group {
             if height >= 100 {
                 // Bản 23 (D6): khối lớn đang tải vẽ đúng dáng thẻ danh sách thật: thẻ trắng, dòng tên mục, các dòng có ô hình, hai dòng chữ, số bên phải.
                 theCho
-                    .overlay {
-                        GeometryReader { g in
-                            LinearGradient(colors: [.clear, Palette.mtTextSecondary.opacity(reduce ? 0 : 0.10), .clear], startPoint: .leading, endPoint: .trailing)
-                                .frame(width: g.size.width * 0.8).offset(x: phase * g.size.width)
-                        }
-                    }
+                    .overlay { vet(0.10) }
                     .clipShape(.rect(cornerRadius: MT.rCard, style: .continuous))
             } else {
-            RoundedRectangle(cornerRadius: MT.rCell).fill(Palette.mtSurfaceCell)
-                .overlay {
-                    GeometryReader { g in
-                        LinearGradient(colors: [.clear, Palette.mtTextSecondary.opacity(reduce ? 0 : 0.12), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: g.size.width * 0.8).offset(x: phase * g.size.width)
-                    }
-                }
-                .clipShape(.rect(cornerRadius: MT.rCell))
+                RoundedRectangle(cornerRadius: MT.rCell).fill(Palette.mtSurfaceCell)
+                    .overlay { vet(0.12) }
+                    .clipShape(.rect(cornerRadius: MT.rCell))
             }
-        }.frame(height: height).accessibilityLabel("Đang tải")
+        }
+        .frame(height: height).accessibilityLabel("Đang tải")
+        .onAppear {
+            guard !reduce else { return }
+            withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { quet = true }
+        }
+    }
+    /// Vệt sáng rộng 80% khung, đi từ -0,8 tới 1,0 bề ngang.
+    private func vet(_ dam: Double) -> some View {
+        GeometryReader { g in
+            LinearGradient(colors: [.clear, Palette.mtTextSecondary.opacity(reduce ? 0 : dam), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: g.size.width * 0.8)
+                .offset(x: (quet ? 1.0 : -0.8) * g.size.width)
+        }
+        .allowsHitTesting(false)
     }
     private var theCho: some View {
         let dong = max(1, Int((height - 52) / 58))

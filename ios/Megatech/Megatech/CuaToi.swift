@@ -157,6 +157,7 @@ struct CuaToiTrang: View {
     @State private var muc: Muc = .team
     @State private var truoc = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduce
     private var pv: API.PhamVi? { auth.me?.phamVi }
     private var laTeam: Bool { pv?.xem == "team" }
     private var boPhan: String { pv?.boPhan ?? "" }
@@ -195,6 +196,8 @@ struct CuaToiTrang: View {
                 }
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+            // Bản 32: đổi Team / Của tôi / Xếp hạng thì khối cũ mờ đi, khối mới rõ dần, không nhảy cụt.
+            .animation(reduce ? nil : .snappy(duration: 0.25), value: muc)
         }
         .background { NenTren() }
         .navigationTitle(laTeam ? "Team" : "Của tôi").navigationBarTitleDisplayMode(.inline).brandNav()
@@ -260,7 +263,7 @@ struct SoThangKhoi: View {
                 Spacer()
                 Button { giaiThich = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("Cách tính")
             }
-            Text(hideMoney ? "•••" : Fmt.shortVnd(v)).coChu(34, .bold).monospacedDigit()
+            Text(hideMoney ? "•••" : Fmt.shortVnd(v)).coChu(34, .bold).monospacedDigit().rolling(hideMoney ? "" : Fmt.shortVnd(v))
             if let k = s.kpi, let muc = k.mucTieu {
                 ProgressView(value: min(max((k.phanTram ?? 0) / 100, 0), 1)).tint(Color(red: 0.73, green: 0.89, blue: 0.48))
                 Text("KPI tháng \(hideMoney ? "•••" : Fmt.shortVnd(muc)) · đạt \(MktCskhChu.tiLe(k.phanTram))" + (k.denNay.map { " · đến hôm nay cần \(hideMoney ? "•••" : Fmt.shortVnd($0))" } ?? ""))
@@ -325,7 +328,7 @@ struct TopKhoi: View {
                     Text(loi).mtFont(.caption).foregroundStyle(Palette.muted)
                     Button("Tải lại") { Task { await tai() } }.buttonStyle(.bordered)
                 }
-            } else { Panel { ProgressView().frame(maxWidth: .infinity) } }
+            } else { Skeleton(height: 120) }
         }
         .task(id: key) { await tai() }
     }
@@ -359,6 +362,8 @@ struct TopKhoi: View {
             hangCuaToi(b)
             if let c = b.cach, !c.isEmpty { Text(c).font(.caption2).foregroundStyle(Palette.muted) }
         }
+        // Bản 32: đổi tháng hoặc POS thì dòng xếp hạng trượt về chỗ mới thay vì nhảy.
+        .animation(.snappy(duration: 0.3), value: ds.map(\.id))
     }
 
     private var tenBoPhan: String { switch boPhan { case "sale": "Sale"; case "cskh": "CSKH"; case "mkt": "MKT"; default: "" } }

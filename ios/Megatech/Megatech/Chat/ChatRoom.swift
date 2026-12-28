@@ -902,7 +902,7 @@ struct ChatRoomView: View {
                 withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("cuoi", anchor: .bottom) }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .scrollDismissesKeyboard(.immediately)
         .defaultScrollAnchor(.bottom)
         .modifier(NeoCuoiKhiCo())
         .background { wpColor.overlay { HoaTietNenNeo() } }
