@@ -171,7 +171,9 @@ struct MarketingView: View {
     private var scopeText: String { pos.isEmpty && grantedPos == 0 ? "Cộng mọi POS" : "Chỉ đơn của \(posScope)" }
     /// Đơn, số về chỉ của một số POS nhưng chi phí quảng cáo là của mọi POS (sheet không chia theo POS): không chia chi phí
     /// cho số về / đơn và không tính ROAS được, kẻo ra số sai.
-    private var posLimited: Bool { !pos.isEmpty || !dataPos.isEmpty || grantedPos > 0 }
+    /// Trước đây lọc POS thì ẩn chi phí, ROAS. Máy chủ đã chia chi phí quảng cáo theo POS đang chọn từ 12/11
+    /// (lib/reports/mkt-analytics.ts, quy tắc POS A1), nên từ 28/12 app hiện chi phí và ROAS theo POS như web.
+    private var posLimited: Bool { false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
@@ -790,7 +792,7 @@ struct MarketingView: View {
         "\(period.title) · \(Fmt.dayRange(d.period.start, d.period.end))" + (filtered ? " · đang lọc" : "")
     }
     private func source(_ d: API.MktAnalytics) -> String {
-        var s = "Chi phí quảng cáo từ Google Sheet CPQC Daily (và chi phí nhập tay trên web), tính cho mọi POS. Số về, đơn lên từ đơn Pancake có Marketer tạo trong kỳ; đơn chốt và doanh thu MKT là đơn có Marketer đã xác nhận, theo ngày xác nhận, sau giảm giá; \(posScope). Chi phí mỗi số, mỗi đơn chỉ tính marketer có chi phí\(posLimited ? ", và chỉ tính khi xem mọi POS" : ""). So với kỳ trước \(Fmt.dayRange(d.previous.start, d.previous.end))"
+        var s = "Chi phí quảng cáo từ Google Sheet CPQC Daily (và chi phí nhập tay trên web), chia theo \(posScope). Số về, đơn lên từ đơn Pancake có Marketer tạo trong kỳ; đơn chốt và doanh thu MKT là đơn có Marketer tạo trong kỳ và đã xác nhận, tính theo ngày tạo đơn, sau giảm giá, gồm cả đơn hủy hoặc hoàn sau đó; \(posScope). Chi phí mỗi số, mỗi đơn chỉ tính marketer có chi phí\(posLimited ? ", và chỉ tính khi xem mọi POS" : ""). So với kỳ trước \(Fmt.dayRange(d.previous.start, d.previous.end))"
         if let c = d.previous.cutoff { s += " tới \(c)" }
         if let u = d.previous.costUntil, u < d.previous.end { s += "; hôm nay chưa có chi phí nên chi phí kỳ trước tính tới hết \(Fmt.day(u))" }
         return s + "."
