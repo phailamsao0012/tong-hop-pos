@@ -66,6 +66,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -538,7 +539,15 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(f.fileId) { onDispose { player?.release(); player = null } }
     val sec = ChatText.voiceSeconds(f.name)
-    Row(Modifier.widthIn(min = 170.dp), verticalAlignment = Alignment.CenterVertically) {
+    var progress by remember(f.fileId) { mutableFloatStateOf(0f) }
+    LaunchedEffect(player) {
+        val p = player ?: run { progress = 0f; return@LaunchedEffect }
+        while (player === p) {
+            runCatching { if (p.duration > 0) progress = p.currentPosition.toFloat() / p.duration }
+            delay(100)
+        }
+    }
+    Row(Modifier.widthIn(min = 200.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton({
             val p = player
             if (p != null) { p.release(); player = null; return@IconButton }
@@ -549,7 +558,14 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
             }
         }, Modifier.size(36.dp).clip(CircleShape).background(ZaloBlue)) { Icon(if (player != null) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (player != null) "Dừng" else "Nghe", tint = Color.White) }
         Spacer(Modifier.width(8.dp))
-        Column { T("Tin nhắn thoại", 13.sp, FontWeight.SemiBold); T(sec?.let { ChatText.mmss(it) } ?: ChatText.size(f.size), 11.sp, color = C.inkSoft) }
+        Row(Modifier.height(26.dp), horizontalArrangement = Arrangement.spacedBy(2.5.dp), verticalAlignment = Alignment.CenterVertically) {
+            ChatVoice.BARS.forEachIndexed { i, h ->
+                val on = player != null && ChatVoice.vachDaPhat(i, progress)
+                Box(Modifier.width(3.dp).height((h * 24).coerceAtLeast(6f).dp).clip(CircleShape).background(if (on) C.brand else C.inkSoft.copy(alpha = .38f)))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        T(sec?.let { ChatText.mmss(ChatVoice.conLai(it, if (player != null) progress else null)) } ?: ChatText.size(f.size), 12.sp, FontWeight.SemiBold, C.ink)
     }
 }
 

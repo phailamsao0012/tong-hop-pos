@@ -10,6 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -245,18 +249,29 @@ class VoiceRecorder(private val ctx: Context) {
     }
 }
 
-/** Khay ghi âm (Khay 2 của iPhone): chạm để thu rảnh tay, hiện thời gian và sóng âm, Huỷ bỏ / Gửi tin thoại. Xin quyền micro lúc cần. */
+/** Khay ghi âm (Khay 2 của iPhone): chạm để thu rảnh tay, hiện thời gian và sóng âm, Huỷ bỏ / Gửi tin thoại. Xin quyền micro lúc cần.
+ *  Thêm trên Android: giữ nút micro để nói, nhả tay thì gửi luôn, kéo lên để huỷ. */
 @Composable fun VoiceDrawer(close: () -> Unit, send: (ChatStore.Outgoing) -> Unit) {
     val ctx = LocalContext.current
     val recorder = remember { VoiceRecorder(ctx.applicationContext) }
     var recording by remember { mutableStateOf(false) }
+    var holding by remember { mutableStateOf(false) }
+    var dangHuy by remember { mutableStateOf(false) }
     var elapsed by remember { mutableLongStateOf(0L) }
     val levels = remember { mutableStateListOf<Float>().apply { repeat(24) { add(0.2f) } } }
+    val sendNow by rememberUpdatedState(send)
+    val closeNow by rememberUpdatedState(close)
     DisposableEffect(Unit) { onDispose { recorder.cancel() } }
-    fun begin() {
-        if (recorder.start()) { recording = true; elapsed = 0 }
-        else Notice.show("Chưa mở được micro. Thử lại sau.", true)
+    fun begin(): Boolean {
+        if (recorder.start()) { recording = true; elapsed = 0; return true }
+        Notice.show("Chưa mở được micro. Thử lại sau.", true); return false
     }
+    fun finishAndSend() {
+        recording = false; holding = false
+        val out = recorder.finish()
+        if (out == null) Notice.show("Chưa ghi được tiếng. Kiểm tra micro rồi thử lại.", true) else { sendNow(out); closeNow() }
+    }
+    fun huy() { recorder.cancel(); recording = false; holding = false; dangHuy = false }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         AppLock.finishExternal()
         if (granted) begin() else Notice.show("Cần quyền micro để ghi tin thoại. Bật trong Cài đặt của máy.", true)
@@ -268,29 +283,51 @@ class VoiceRecorder(private val ctx: Context) {
             levels.removeAt(0); levels.add(ChatVoice.level(recorder.amplitude()))
         }
     }
+    val micGesture = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            if (recording) return@awaitEachGesture
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                waitForUpOrCancellation()
+                AppLock.expectExternal(); askMic.launch(Manifest.permission.RECORD_AUDIO)
+                return@awaitEachGesture
+            }
+            val t0 = SystemClock.uptimeMillis()
+            if (!begin()) return@awaitEachGesture
+            holding = true; dangHuy = false
+            while (true) {
+                val ev = awaitPointerEvent()
+                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                dangHuy = ChatVoice.keoHuy((c.position.y - down.position.y) / density)
+                if (!c.pressed) break
+            }
+            when {
+                !ChatVoice.laGiu(SystemClock.uptimeMillis() - t0) -> { holding = false; dangHuy = false } // chạm nhanh: thu rảnh tay
+                dangHuy -> huy()
+                else -> finishAndSend()
+            }
+        }
+    }
     Column(Modifier.fillMaxWidth().background(C.card).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (recording) {
             T("Đang thu âm · ${ChatText.mmss(ChatVoice.seconds(elapsed))}", 15.sp, FontWeight.Bold, C.bad)
             Row(Modifier.height(50.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                levels.forEach { lv -> Box(Modifier.width(4.dp).height((lv * 46).coerceAtLeast(8f).dp).clip(CircleShape).background(C.brand)) }
+                levels.forEach { lv -> Box(Modifier.width(4.dp).height((lv * 46).coerceAtLeast(8f).dp).clip(CircleShape).background(if (dangHuy) C.bad else C.brand)) }
             }
+        } else T("Chạm để thu âm rảnh tay, hoặc giữ để nói rồi nhả tay để gửi", 13.sp, color = C.inkSoft)
+        if (recording && !holding) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                OutlinedButton({ recorder.cancel(); recording = false }) { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = C.bad); Spacer(Modifier.width(6.dp)); T("Huỷ bỏ", 14.sp, FontWeight.Bold, C.bad) }
-                Button({
-                    recording = false
-                    val out = recorder.finish()
-                    if (out == null) Notice.show("Chưa ghi được tiếng. Kiểm tra micro rồi thử lại.", true) else { send(out); close() }
-                }, colors = ButtonDefaults.buttonColors(containerColor = C.brand)) { Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(18.dp), tint = Color.White); Spacer(Modifier.width(6.dp)); T("Gửi tin thoại", 14.sp, FontWeight.Bold, Color.White) }
+                OutlinedButton({ huy() }) { Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = C.bad); Spacer(Modifier.width(6.dp)); T("Huỷ bỏ", 14.sp, FontWeight.Bold, C.bad) }
+                Button({ finishAndSend() }, colors = ButtonDefaults.buttonColors(containerColor = C.brand)) { Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(18.dp), tint = Color.White); Spacer(Modifier.width(6.dp)); T("Gửi tin thoại", 14.sp, FontWeight.Bold, Color.White) }
             }
         } else {
-            T("Chạm để thu âm rảnh tay (không cần giữ ngón tay)", 13.sp, color = C.inkSoft)
-            Box(Modifier.size(92.dp).clip(CircleShape).background(C.brand.copy(alpha = .14f)).clickable {
-                if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) begin()
-                else { AppLock.expectExternal(); askMic.launch(Manifest.permission.RECORD_AUDIO) }
-            }, contentAlignment = Alignment.Center) {
-                Box(Modifier.size(68.dp).clip(CircleShape).background(C.brand), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Mic, "Thu âm", Modifier.size(30.dp), tint = Color.White) }
+            Box(Modifier.size(92.dp).clip(CircleShape).background((if (dangHuy) C.bad else C.brand).copy(alpha = if (holding) .28f else .14f)).then(micGesture), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(68.dp).clip(CircleShape).background(if (dangHuy) C.bad else C.brand), contentAlignment = Alignment.Center) {
+                    Icon(if (dangHuy) Icons.Filled.Delete else Icons.Filled.Mic, "Thu âm: chạm để thu rảnh tay, giữ để nói", Modifier.size(30.dp), tint = Color.White)
+                }
             }
-            TextButton(close) { T("Đóng", 13.sp, color = C.inkSoft) }
+            if (holding) T(if (dangHuy) "Thả tay để huỷ" else "Nhả tay để gửi · kéo lên để huỷ", 12.sp, FontWeight.SemiBold, if (dangHuy) C.bad else C.inkSoft)
+            else TextButton(close) { T("Đóng", 13.sp, color = C.inkSoft) }
         }
     }
 }

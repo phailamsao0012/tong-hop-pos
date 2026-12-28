@@ -124,4 +124,17 @@ class ChatMoreTest {
         assertEquals("ab", "ab❤️".dropLastGrapheme())
         assertEquals("", "".dropLastGrapheme())
     }
+
+    @Test fun songAmVaGiuDeNoi() {
+        assertEquals(22, ChatVoice.BARS.size)
+        assertFalse(ChatVoice.vachDaPhat(0, 0f))
+        assertTrue(ChatVoice.vachDaPhat(10, 0.5f))
+        assertFalse(ChatVoice.vachDaPhat(11, 0.5f))
+        assertTrue(ChatVoice.vachDaPhat(21, 1f))
+        assertEquals(10, ChatVoice.conLai(10, null))
+        assertEquals(5, ChatVoice.conLai(10, 0.5f))
+        assertEquals(0, ChatVoice.conLai(10, 1.2f))
+        assertFalse(ChatVoice.laGiu(150)); assertTrue(ChatVoice.laGiu(400))
+        assertTrue(ChatVoice.keoHuy(-90f)); assertFalse(ChatVoice.keoHuy(-20f)); assertFalse(ChatVoice.keoHuy(120f))
+    }
 }

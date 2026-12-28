@@ -85,6 +85,19 @@ object ChatVoice {
     fun fileName(sec: Int) = "tin-nhan-thoai-${sec.coerceAtLeast(1)}s.m4a"
     /** Sóng âm: biên độ MediaRecorder (0…32767) thành 0,15…1. */
     fun level(amp: Int): Float = (amp / 12000f).coerceIn(0.15f, 1f)
+
+    /** Sóng âm trong bong bóng, cùng 22 vạch như iPhone zaloVoiceBubble. */
+    val BARS = listOf(0.32f, 0.55f, 0.78f, 0.45f, 0.92f, 0.64f, 0.38f, 0.85f, 0.96f, 0.58f, 0.42f, 0.76f, 0.88f, 0.52f, 0.36f, 0.72f, 0.90f, 0.62f, 0.48f, 0.70f, 0.44f, 0.30f)
+    /** Vạch thứ idx đã phát qua chưa (tô màu thương hiệu). */
+    fun vachDaPhat(idx: Int, progress: Float) = (idx + 1).toFloat() / BARS.size <= progress
+    /** Giây còn lại khi đang phát (iPhone làm tròn), không phát thì tổng giây. */
+    fun conLai(total: Int, progress: Float?) = if (progress == null) total else Math.round(total * (1f - progress.coerceIn(0f, 1f))).coerceAtLeast(0)
+    /** Giữ nút micro: nhả sau ít nhất GIU_TOI_THIEU_MS thì gửi luôn; chạm nhanh thì thu rảnh tay. */
+    const val GIU_TOI_THIEU_MS = 400L
+    fun laGiu(nhanMs: Long) = nhanMs >= GIU_TOI_THIEU_MS
+    /** Kéo ngón tay lên quá HUY_KEO_DP khi đang giữ thì huỷ. */
+    const val HUY_KEO_DP = 80f
+    fun keoHuy(doiYdp: Float) = -doiYdp >= HUY_KEO_DP
 }
 
 // ---------- Chặn và báo cáo vi phạm (iPhone ChatStore.block/unblock/report, ReportSheet) ----------
