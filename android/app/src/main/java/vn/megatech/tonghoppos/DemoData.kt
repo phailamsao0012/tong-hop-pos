@@ -101,10 +101,10 @@ object DemoData {
             "/api/app/ca-nhan" -> caNhan(q["thang"] ?: t.take(7), boPhan, t) ?: return Reply(400, o("error" to "Tháng không hợp lệ.").toString())
             "/api/top" -> top(q["boPhan"] ?: "", pv?.second?.optString("xem") == "team", start, end) ?: return Reply(400, o("error" to "Bộ phận không hợp lệ.").toString())
             "/api/reports/sections" -> sections(::k, start, end, nvPhamVi(role, "sale"), nvPhamVi(role, "cskh"))
-            "/api/marketing/analytics" -> o("current" to o("net" to k(5_400_000.0), "closed" to k(14.0), "roas" to 3.1, "cost" to k(1_740_000.0), "costPerLead" to 29_000, "costPerClosed" to 124_000, "phones" to k(60.0), "orders" to k(52.0)))
+            "/api/marketing/analytics" -> mktAnalytics(::k, q["product"])
             "/api/reports/van-don" -> vanDon(::k, start, end)
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
-            "/api/app/van-don-s3" -> vanDonS3(::k, start, end, t, posK)
+            "/api/app/van-don-s3" -> q["carrier"]?.takeIf { it.isNotEmpty() }?.let { hangChiTiet(::k, it, start, end, q["posIds"] ?: "", t) } ?: vanDonS3(::k, start, end, t, posK)
             "/api/reports/marketing" -> marketing(::k)
             "/api/reports/marketing/cskh" -> mktCskh(::k, q["row"] ?: "all", start, end)
             "/api/reports/marketing/don" -> mktDon(::k, q, t) ?: return Reply(400, o("error" to "Ô số không hợp lệ.").toString())
@@ -388,6 +388,37 @@ object DemoData {
             "monthByPos" to o("rows" to a(), "total" to o("name" to "Tổng", "sale" to 0, "cskh" to 0, "other" to 0, "total" to month.getJSONObject("total").optDouble("orders"), "net" to month.getJSONObject("total").optDouble("net")), "other" to a()),
             "monthCarriers" to month, "periodCarriers" to period, "saleMonth" to o("packed" to km(14.0), "returned" to km(0.6), "cancelled" to km(0.3)),
             "otherPartners" to if (khac > 0) a(o("name" to "Đối tác giao Mẫu", "orders" to khac)) else a())
+    }
+
+    /** Trang riêng một hãng (CarrierDetailView): tổng của hãng, theo POS, theo ngày (tối đa 14 ngày cuối kỳ). */
+    private fun hangChiTiet(k: (Double) -> Double, carrier: String, start: String, end: String, posIds: String, t: String): JSONObject {
+        fun row(c: String, tong: Double): JSONObject = hangRows(tong).getJSONArray("rows").let { arr -> (0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { it.optString("carrier") == c } }
+            ?: o("carrier" to c, "orders" to 0, "shipping" to 0, "delivered" to 0, "returned" to 0, "cancelled" to 0, "net" to 0)
+        val sum = row(carrier, k(24.0))
+        val pos = if (posIds.isEmpty()) Pos.order else posIds.split(',').filter { it.isNotEmpty() }
+        val w = listOf(0.3, 0.25, 0.18, 0.12, 0.1, 0.05)
+        val byPos = pos.mapIndexed { i, id ->
+            val f = if (pos.size == 1) 1.0 else w.getOrElse(i) { 0.05 }
+            val n = Math.round(sum.optDouble("orders", 0.0) * f).toDouble()
+            val del = Math.round(n * 0.6).toDouble(); val ret = Math.round(n * 0.05).toDouble()
+            o("posId" to id, "posName" to Pos.name(id), "orders" to n, "shipping" to n - del - ret, "delivered" to del, "returned" to ret, "cancelled" to 0, "net" to n * 380_000)
+        }.filter { it.optDouble("orders") > 0 }
+        val a0 = runCatching { java.time.LocalDate.parse(start) }.getOrNull(); val b0 = runCatching { java.time.LocalDate.parse(end) }.getOrNull()
+        val days = if (a0 == null || b0 == null || b0 < a0) emptyList() else (0..minOf(13L, java.time.temporal.ChronoUnit.DAYS.between(a0, b0))).map { b0.minusDays(it).toString() }
+        val byDay = days.mapIndexed { i, d ->
+            val r = row(carrier, 24.0 + (i % 3) * 2); r.put("day", d); r.remove("carrier"); r
+        }.filter { it.optDouble("orders") > 0 }
+        return o("carrier" to carrier, "period" to o("start" to start, "end" to end), "summary" to sum, "byDay" to a(byDay), "byPos" to a(byPos),
+            "otherPartners" to if (carrier == "Khác" && sum.optDouble("orders") > 0) a(o("name" to "Đối tác giao Mẫu", "orders" to sum.optDouble("orders"))) else a(), "luc" to "${t}T01:00:00Z")
+    }
+
+    /** /api/marketing/analytics: số chung và từng sản phẩm của sheet chi phí; `product` lọc đúng một sản phẩm ("" = chưa ghi sản phẩm). */
+    private val MKT_SP = listOf(Triple("Sản phẩm Mẫu A", true, 0.5), Triple("Sản phẩm Mẫu B", true, 0.35), Triple("", false, 0.15))
+    private fun mktSo(k: (Double) -> Double, f: Double) = o("net" to k(5_400_000.0 * f), "closed" to k(14.0 * f), "roas" to 3.1, "cost" to k(1_740_000.0 * f), "costPerLead" to 29_000,
+        "costPerClosed" to 124_000, "phones" to k(60.0 * f), "orders" to k(52.0 * f))
+    private fun mktAnalytics(k: (Double) -> Double, product: String?): JSONObject {
+        val f = product?.let { p -> MKT_SP.firstOrNull { it.first == p }?.third ?: 0.0 } ?: 1.0
+        return o("current" to mktSo(k, f), "products" to a(MKT_SP.map { (p, linked, w) -> mktSo(k, w).put("product", p).put("linked", linked).put("matched", a()) }))
     }
 
     // ---------- Đơn MKT do CSKH chốt (MktCskh.swift) ----------

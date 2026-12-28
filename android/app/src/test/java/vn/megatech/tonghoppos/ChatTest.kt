@@ -173,7 +173,11 @@ class ChatTest {
         assertEquals("Đơn đi lạ", (d("app://don?group=khac&team=mkt", "Đơn đi lạ") as BaoCaoDich.Don).q.title)
         assertEquals("all", (d("app://don?team=mkt") as BaoCaoDich.Don).q.team)
         assertEquals(BaoCaoDich.Viec, d("app://viec"))
-        assertEquals(BaoCaoDich.ChuaCo("Hãng vận chuyển"), d("app://hang?ma=VTP"))
+        assertEquals("VTP", (d("app://hang?ma=VTP&pos=megaroot") as BaoCaoDich.Hang).q.carrier)
+        assertEquals("megaroot", (d("app://hang?ma=VTP&pos=megaroot") as BaoCaoDich.Hang).q.pos)
+        assertEquals(BaoCaoDich.Bo("van-don", Period.Today, ""), d("app://hang"))
+        // sp rỗng = "Chưa ghi sản phẩm": vẫn lọc (như iPhone q["sp"] != nil).
+        assertEquals("", (d("app://mkt?sp=") as BaoCaoDich.Bo).product)
         assertEquals(BaoCaoDich.TongQuan(Period.Today, "thuy-san"), d("app://tong-quan?pos=thuy-san"))
         assertEquals(BaoCaoDich.TongQuan(Period.Today, ""), d("app://la-lam"))
     }

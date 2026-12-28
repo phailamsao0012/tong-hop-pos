@@ -545,6 +545,7 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
         else when (d) {
             is BaoCaoDich.ChuaCo -> Notice.show("Trang ${d.pageName} chưa có trên Android, xem trên web hoặc iPhone.")
             is BaoCaoDich.Don -> nav.push(Screen.Orders(d.q))
+            is BaoCaoDich.Hang -> nav.push(Screen.Carrier(d.q))
             is BaoCaoDich.Viec -> ChatStore.rooms.firstOrNull { it.bot == "viec" }?.let { nav.push(Screen.ChatRoom(it.id)) }
                 ?: Notice.show("Xem việc quá hạn ở mục Giao việc trên web.")
             is BaoCaoDich.TongQuan -> nav.push(Screen.Overview(d.pos.ifEmpty { null }, d.period))
@@ -566,7 +567,8 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
 @Composable fun BaoCaoDestination(d: BaoCaoDich) {
     val scope = remember(d) {
         when (d) {
-            is BaoCaoDich.Bo -> PosScope(d.pos, d.period, d.product ?: "all", scoped = true)
+            // Sản phẩm của thẻ Marketing là cột sheet chi phí, không phải nhóm đơn: trang MKT tự lọc, bộ lọc chung giữ "all".
+            is BaoCaoDich.Bo -> PosScope(d.pos, d.period, if (d.dept == "mkt") "all" else d.product ?: "all", scoped = true)
             is BaoCaoDich.BangNhanVien -> PosScope(d.pos, d.period, "all", scoped = true)
             else -> PosScope(scoped = true)
         }
@@ -574,7 +576,7 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
     CompositionLocalProvider(LocalPosScope provides scope) {
         when (d) {
             is BaoCaoDich.Bo -> CompositionLocalProvider(LocalBackTitle provides when (d.dept) { "sale" -> "Sale"; "cskh" -> "CSKH"; "mkt" -> "Marketing"; else -> "Vận đơn" }) {
-                when (d.dept) { "sale" -> SaleDataTab(); "cskh" -> CskhDataTab(); "mkt" -> MktDataTab(d.team); else -> VanDonTab() }
+                when (d.dept) { "sale" -> SaleDataTab(); "cskh" -> CskhDataTab(); "mkt" -> MktDataTab(d.team, d.product); else -> VanDonTab() }
             }
             is BaoCaoDich.BangNhanVien -> SubPage(d.title) {
                 ScopeBar()

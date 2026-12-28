@@ -467,7 +467,8 @@ data class BaoCaoLink(val host: String, val q: Map<String, String>) {
             "van-don", "ops" -> BaoCaoDich.Bo("van-don", p, pos)
             "mkt", "marketing" -> when {
                 nz("marketer") != null -> BaoCaoDich.Marketer(nz("marketer")!!, ten.ifEmpty { "Marketer" }, p, pos)
-                else -> BaoCaoDich.Bo("mkt", p, pos, team = nz("team"), product = nz("sp"))
+                // sp có mặt (kể cả rỗng = "Chưa ghi sản phẩm") thì mở Marketing lọc đúng sản phẩm đó, như iPhone.
+                else -> BaoCaoDich.Bo("mkt", p, pos, team = nz("team"), product = q["sp"])
             }
             "sale-team" -> {
                 val dept = if (q["dept"] == "cskh") "cskh" else "sale"
@@ -486,7 +487,7 @@ data class BaoCaoLink(val host: String, val q: Map<String, String>) {
                     title = orderTitle(group, title), team = if (q["team"] == "sale" || q["team"] == "cskh") q["team"]!! else "all", dem = nz("dem") ?: ""))
             }
             "viec" -> BaoCaoDich.Viec
-            "hang" -> BaoCaoDich.ChuaCo(pageName)
+            "hang" -> CarrierDetailChu.tuLink(q["ma"], p, pos)?.let { BaoCaoDich.Hang(it) } ?: BaoCaoDich.Bo("van-don", p, pos)
             else -> BaoCaoDich.TongQuan(p, pos)
         }
     }
@@ -531,4 +532,5 @@ sealed interface BaoCaoDich {
     data object Viec : BaoCaoDich
     data class TongQuan(val period: Period, val pos: String) : BaoCaoDich
     data class ChuaCo(val pageName: String) : BaoCaoDich
+    data class Hang(val q: CarrierQuery) : BaoCaoDich
 }

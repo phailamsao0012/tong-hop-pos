@@ -179,7 +179,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 
 // ---------- Marketing ----------
 
-@Composable fun MktDataTab(initialTeam: String? = null) {
+@Composable fun MktDataTab(initialTeam: String? = null, initialProduct: String? = null) {
     val ps = posScope()
     val nav = LocalNav.current
     val period = ps.period; val pos = ps.pos
@@ -187,6 +187,8 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     var byTeam by rememberSaveable { mutableStateOf(false) }
     var team by rememberSaveable { mutableStateOf(initialTeam) }
     var sort by rememberSaveable { mutableStateOf(MktSort.Net) }
+    // Lọc theo sản phẩm của sheet chi phí (iPhone MarketingView product); null = mọi sản phẩm.
+    var product by rememberSaveable { mutableStateOf(initialProduct) }
     val sec = loadSections()
     val rank = load("mkt-rank", period.key, pos, team) {
         try { Api.marketingRank(a, b, pos, team) } catch (e: Exception) { if (hidden(e)) null else throw e }
@@ -194,6 +196,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     val scope = ScopeText.text(period, pos, "all", grantedPos())
     TabPage(refreshing = (sec.loading || rank.loading) && rank.data != null, onRefresh = { sec.reload(); rank.reload() }, header = { BigHeader("Marketing", "Đơn có Marketer · chốt = đã xác nhận") { HideMoneyAction() } }) {
         ScopeBar()
+        product?.let { p -> MktSpDangXem(p) { product = null } }
         val m = sec.data?.get("mkt")
         if (m != null && !m.isNull) {
             HeroCard("Doanh thu MKT", HideMoney.money(m["net"].d), scope, sec.data?.get("definitions")?.get("MKT")?.sn) {
@@ -213,6 +216,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         } else if (sec.loading) Skeleton(180.dp)
         // Đơn MKT do CSKH chốt (MktCskh.swift): theo team khi đang xem riêng một team; 403/404/405 thì ẩn.
         MktCskhBlock(a, b, pos, team)
+        MktSpBlock(a, b, pos, product) { product = it }
         // Xếp hạng marketer / team (MarketingRank.swift).
         val r = rank.data
         ErrorLine(rank.error.takeIf { r == null })
@@ -222,6 +226,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 SelectMenu(sort.title, MktSort.entries.map { it to it.title }, Icons.Filled.SwapVert, Modifier.widthIn(max = 200.dp)) { sort = it }
             }
             T("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope · chạm tên marketer xem đơn", 11.sp, color = C.inkSoft)
+            if (product != null) T(MktSpChu.GHI_CHU_XEP_HANG, 11.sp, color = C.inkSoft)
             Segmented(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
             if (team != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 T("Đang xem riêng một team.", 12.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); OutlineButton("Xem mọi team") { team = null }

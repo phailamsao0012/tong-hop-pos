@@ -361,6 +361,8 @@ sealed interface Screen {
     data class ChatRoom(val id: String) : Screen
     /** Trang số mở từ một ô / dòng của thẻ báo cáo, với kỳ và POS của thẻ. */
     data class Report(val d: BaoCaoDich) : Screen
+    /** Trang riêng một hãng vận chuyển (iPhone CarrierDetailView). */
+    data class Carrier(val q: CarrierQuery) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -400,6 +402,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.HrPerson -> HrPersonScreen(s.id)
         is Screen.ChatRoom -> ChatRoomScreen(s.id)
         is Screen.Report -> BaoCaoDestination(s.d)
+        is Screen.Carrier -> CompositionLocalProvider(LocalBackTitle provides "Vận đơn") { CarrierDetailScreen(s.q) }
         is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }

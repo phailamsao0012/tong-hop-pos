@@ -170,10 +170,8 @@ import kotlinx.coroutines.launch
     cards.forEach { r ->
         val ret = CarrierChu.returnPct(r)
         val name = CarrierChu.fullName(r.carrier)
-        Card18(onClick = {
-            nav.push(Screen.Orders(OrderQuery(start, end, if (pos.isEmpty()) emptyList() else listOf(pos), "shipped", basis = "sent", dem = "chuyen-di",
-                title = "Đơn chuyển đi · $name", carrier = r.carrier)))
-        }) {
+        // Chạm thẻ: trang riêng của hãng (như iPhone), giữ kỳ và POS.
+        Card18(onClick = { nav.push(Screen.Carrier(CarrierQuery(r.carrier, start, end, pos))) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T(name, 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); Hint("${Fmt.pct(r.orders / total * 100)} tổng đơn")
                 Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
