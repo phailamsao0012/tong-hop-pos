@@ -884,9 +884,27 @@ struct ChatRoomView: View {
                 }
             }
         )
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { viewMaxY = $0; checkBottom() }
+        // Anh báo 28/12: soạn tin thì bàn phím che tin cuối. Khung danh sách co lại (bàn phím, thanh gợi ý tiếng Việt,
+        // ngăn biểu tượng mở) mà đang ở cuối thì giữ tin cuối ngay trên ô soạn.
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { y in
+            let coLai = viewMaxY > 0 && y < viewMaxY - 0.5
+            let dangCuoi = atBottom
+            viewMaxY = y
+            if coLai && dangCuoi { proxy.scrollTo("cuoi", anchor: .bottom) }
+            checkBottom()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            guard atBottom || typing else { return }
+            // Bàn phím trượt lên trong ~0,25 s: cuộn theo ngay và cuộn lại một lần khi đã đứng yên.
+            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("cuoi", anchor: .bottom) }
+            Task {
+                try? await Task.sleep(for: .milliseconds(320))
+                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("cuoi", anchor: .bottom) }
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
         .defaultScrollAnchor(.bottom)
+        .modifier(NeoCuoiKhiCo())
         .background { wpColor.overlay { HoaTietNenNeo() } }
         .overlay(alignment: .bottomTrailing) {
             if !atBottom {
@@ -3138,4 +3156,16 @@ struct ChuyenTiepThe: Identifiable {
     let m: ChatMessage
     var muc: String? = nil
     var id: String { m.id + "|" + (muc ?? "") }
+}
+
+
+/// iOS 18 trở lên: khung danh sách đổi cỡ (bàn phím mở, ô soạn cao lên) thì giữ neo ở cuối.
+private struct NeoCuoiKhiCo: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.defaultScrollAnchor(.bottom, for: .sizeChanges)
+        } else {
+            content
+        }
+    }
 }
