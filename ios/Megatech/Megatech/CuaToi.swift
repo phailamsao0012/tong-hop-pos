@@ -205,8 +205,8 @@ struct CuaToiTrang: View {
                 }
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
-            // Bản 32: đổi Team / Của tôi / Xếp hạng thì khối cũ mờ đi, khối mới rõ dần, không nhảy cụt.
-            .animation(reduce ? nil : .snappy(duration: 0.25), value: muc)
+            // Bản 32: đổi Team / Của tôi / Xếp hạng thì thay khối ngay, không mờ chồng (Mac kiểm 28/12: mờ chồng làm khối Team
+            // lấp ló và chữ hai lớp). Số trong từng khối vẫn chạy mượt.
             .onChange(of: muc, initial: true) { _, m in if m == .team { daXemTeam = true } }
         }
         .background { NenTren() }

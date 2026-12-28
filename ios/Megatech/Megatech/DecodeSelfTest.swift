@@ -1313,7 +1313,8 @@ enum DecodeSelfTest {
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = VNDate.tz
             let curH = cal.component(.hour, from: now)
-            let futureHourlySum = ((curH + 1)...23).reduce(0) { $0 + (s2Today.summary?.hourly["\($1)"] ?? 0) }
+            // Bản 32: lúc 23 giờ không còn giờ nào sau, khoảng 24...23 làm sập bài kiểm (Mac chạy 28/12 23h).
+            let futureHourlySum = curH >= 23 ? 0 : ((curH + 1)...23).reduce(0) { $0 + (s2Today.summary?.hourly["\($1)"] ?? 0) }
             r.check("L4_Q4_NO_FUTURE_HOURLY_BARS", futureHourlySum == 0)
         }
 
