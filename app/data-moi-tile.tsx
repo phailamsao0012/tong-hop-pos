@@ -15,9 +15,10 @@ const monthLabel = (m: string) => `T${Number(m.slice(5, 7))}/${m.slice(0, 4)}`;
 
 export function DataMoiTile({ posIds }: { posIds: string[] }) {
   const q = new URLSearchParams({ posIds: posIds.join(',') });
-  const { data } = useApi<Body>(`/api/reports/data-moi?${q}`, { keep: true });
+  const { data, denied } = useApi<Body>(`/api/reports/data-moi?${q}`, { keep: true });
   const [open, setOpen] = useState(false);
   const [by, setBy] = useState<'pos' | 'team'>('pos');
+  if (denied) return null;
   const cur = data?.current, prev = data?.prevSame;
   const noBook = !!data && (!cur || cur.missingPos.length === posIds.length);
   const teamIds = data ? [...new Set(data.months.flatMap((m) => Object.keys(m.byTeam)))]

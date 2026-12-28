@@ -1022,7 +1022,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   // trang tự tính theo bộ phận của nó (anh Vũ 04/11/2026: "khi tôi ấn vào bộ phận sale riêng, thì bỏ cái đó đi").
   const deptPage = !!activeDept && DEPT_PAGE_KEYS.includes(activeDept);
   // Hàng "Đang xem" (khung mới G2): trang khai bộ lọc nào ở lib/shared/bo-loc-trang.ts thì hàng giữ bộ lọc đó, ô chọn trong trang tự ẩn.
-  const barFilters = boLocCua(view);
+  // Nút Bộ lọc bao gồm / loại trừ đọc giá trị chọn của cả công ty nên không hiện cho nhân viên (28/12/2026).
+  const barFilters = boLocCua(view).filter((f) => f !== 'loc' || user.role !== 'staff');
   // Màn hình TV của Điều hành chỉ có ở màn từ 1280px (center-view.tsx).
   const tvRoom = useMediaQuery('(min-width: 1280px)');
   const barOn = !presenting && user.role !== 'mentor' && barFilters.length > 0;

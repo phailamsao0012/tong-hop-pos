@@ -2,6 +2,7 @@
 import { POS } from '@/lib/shared/report-model';
 import type { Team } from '@/lib/teams/team';
 import type { TeamScope } from '@/lib/teams/web-teams';
+import { staffOpen } from '@/lib/auth/staff-paths';
 
 export type Role = 'owner' | 'director' | 'lead' | 'mentor' | 'staff';
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Chủ hệ thống', director: 'Giám đốc', lead: 'Trưởng nhóm', mentor: 'Mentor', staff: 'Nhân viên' };
@@ -125,7 +126,8 @@ export function parseAccess(row: { role: unknown; views_json?: string | null; po
   return { role, views: views.filter((v) => !OWNER_VIEWS.includes(v)), posIds: kept && !kept.length ? [NO_POS] : kept, team };
 }
 
-/** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được (đã bị thu hẹp POS/nhóm). */
+/** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được
+ *  (đã bị thu hẹp POS/nhóm), trừ Nhân viên: mặc định đóng, xem lib/auth/staff-paths.ts. */
 const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/ai/trends', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
 const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/advisor', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
@@ -255,6 +257,8 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     if (path.startsWith('/api/sync/') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới chạy đồng bộ.', url };
     const gate = VIEW_GATES.find(([p]) => path === p || path.startsWith(`${p}/`));
     if (gate && !mentorPage(a, method, url) && !gate[1].some((v) => canView(a, v))) return { blocked: 'Tài khoản của bạn không được cấp quyền xem phần này.', url };
+    // Nhân viên: đường không gắn với trang nào thì mặc định đóng (lib/auth/staff-paths.ts).
+    if (!gate && a.role === 'staff' && !staffOpen(method, url)) return { blocked: 'Tài khoản nhân viên không dùng được phần này.', url };
   }
   const out = new URL(url);
   const allowed = allowedPos(a);

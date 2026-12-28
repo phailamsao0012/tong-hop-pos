@@ -9,7 +9,7 @@ import { ChartCard, EmptyState, TableWrap, Th, money, pct, shortMoney, vi } from
 import { useApi } from './use-api';
 
 export function VanDonCarriersCard({ start, end, posIds }: { start: string; end: string; posIds: string[] }) {
-  const { data, loading } = useApi<{ rows: CarrierRow[]; total: CarrierRow }>(`/api/reports/van-don-carriers?${new URLSearchParams({ start, end, posIds: posIds.join(',') })}`, { keep: true });
+  const { data, loading, denied } = useApi<{ rows: CarrierRow[]; total: CarrierRow }>(`/api/reports/van-don-carriers?${new URLSearchParams({ start, end, posIds: posIds.join(',') })}`, { keep: true });
   const by = (k: string) => data?.rows.find((r) => r.carrier === k);
   const line = (r: CarrierRow, strong = false) => {
     const recv = ratePct(r.delivered, r.orders), ret = ratePct(r.returned, r.orders);
@@ -29,6 +29,7 @@ export function VanDonCarriersCard({ start, end, posIds }: { start: string; end:
       </tr>
     );
   };
+  if (denied) return null;
   return (
     <ChartCard id="theo-don-vi-van-chuyen" icon={Truck} title="Theo đơn vị vận chuyển" loading={loading && !data}
       info="Đơn gửi lần đầu trong kỳ, POS đang chọn. Đơn vị vận chuyển lấy từ dữ liệu đơn trên Pancake. Hai cột cuối: số đơn có gắn thẻ VTP / SPX (người dùng tự gắn trên Pancake), để so với đơn vị vận chuyển thật. Tỉ lệ hoàn từ 7% tô đỏ."

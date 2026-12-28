@@ -12,10 +12,11 @@ import { useApi } from './use-api';
 
 export function SentTodayTile({ posIds }: { posIds: string[] }) {
   const q = new URLSearchParams({ posIds: posIds.join(',') });
-  const { data } = useApi<SentToday>(`/api/reports/chuyen-hom-nay?${q}`, { keep: true });
+  const { data, denied } = useApi<SentToday>(`/api/reports/chuyen-hom-nay?${q}`, { keep: true });
   const [open, setOpen] = useState<'all' | CarrierKey | null>(null);
   const list = useApi<{ orders: SentOrder[]; more: boolean }>(open ? `/api/reports/chuyen-hom-nay?${q}&list=1${open !== 'all' ? `&carrier=${encodeURIComponent(open)}` : ''}` : null, { keep: false });
   const pick = (k: 'all' | CarrierKey) => setOpen(open === k ? null : k);
+  if (denied) return null;
   return (
     <section className="rounded-xl border border-line bg-surface p-4" aria-label="Đơn chuyển đi hôm nay">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
