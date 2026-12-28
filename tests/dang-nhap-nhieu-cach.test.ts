@@ -309,3 +309,23 @@ void test('S6 thu hồi token Apple: client_secret ES256 ký bằng khoá .p8 th
   assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, kp.publicKey, Buffer.from(s, 'base64url'), enc.encode(`${h}.${c}`)));
   for (const k of ['APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY']) delete (env as unknown as Record<string, unknown>)[k];
 });
+
+void test('Google trên app Android: lấy nonce dạng JSON, nhận thêm client ID đã khai; trình duyệt thì không nhận client đó', async () => {
+  const { env } = await import('cloudflare:workers');
+  const { GET: start } = await import('../app/api/auth/google/app/route');
+  const { GET: webStart, POST: google } = await import('../app/api/auth/google/route');
+  const e = env as { GOOGLE_ANDROID_CLIENT_IDS?: string }, lay = (r: Response) => /thp_google=([^;]+)/.exec(r.headers.get('set-cookie')!)![1];
+  const token = (nonce: string, aud: string) => jwt(googleKey, 'google-thu', { iss: 'https://accounts.google.com', aud, sub: 'g-sub-android', email: 'gg@thu.vn', email_verified: true, exp: now() + 600, iat: now(), nonce });
+  const s = start(new Request('https://x/api/auth/google/app?native=1')), cookie = lay(s), j = await s.json() as { clientId: string; nonce: string; state: string };
+  assert.deepEqual([s.status, j.clientId, cookie.startsWith(`${j.nonce}.${j.state}.`)], [200, 'web-client-thu', true]);
+  const gui = async (aud: string) => new URL((await (await google(post('/api/auth/google', { credential: await token(j.nonce, aud), state: j.state }, `thp_google=${cookie}`))).json() as { redirect: string }).redirect).searchParams;
+  assert.ok((await gui('android-thu')).get('error'), 'chưa khai thì từ chối');
+  try {
+    e.GOOGLE_ANDROID_CLIENT_IDS = 'khac, android-thu';
+    assert.ok((await gui('android-thu')).get('code'));
+    assert.ok((await gui('web-client-thu')).get('code'));
+    assert.ok((await gui('la')).get('error'));
+    const w = lay(await webStart(new Request('https://x/api/auth/google?next=/'))), [nonce, state] = w.split('.');
+    assert.equal((await google(post('/api/auth/google', { credential: await token(nonce, 'android-thu'), state }, `thp_google=${w}`))).status, 401);
+  } finally { delete e.GOOGLE_ANDROID_CLIENT_IDS; }
+});

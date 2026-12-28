@@ -4,7 +4,7 @@
 /** Đường tự giới hạn theo bản thân, theo trang, hoặc không chứa số liệu kinh doanh. */
 export const STAFF_OPEN: Record<string, readonly string[]> = {
   GET: [
-    '/api/app/ca-nhan', '/api/app/cuoc-goi-nv', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/goi-quyen',
+    '/api/app/android', '/api/app/android/tai', '/api/app/ca-nhan', '/api/app/cuoc-goi-nv', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/goi-quyen',
     '/api/app/khach-chi-tiet', '/api/app/khach-goi', '/api/app/khach-the', '/api/app/khach-tim', '/api/app/modules',
     '/api/giao-viec/me', '/api/holidays', '/api/kpi2', '/api/prefs/metrics', '/api/reports/customer-detail', '/api/reports/kpi-extra',
     '/api/reports/returns', '/api/targets', '/api/zalo/bot-link',

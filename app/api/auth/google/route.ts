@@ -40,7 +40,9 @@ export async function POST(request: Request) {
     : new Response(JSON.stringify({ error }), { status, headers: { 'Content-Type': 'application/json', 'Set-Cookie': clear } });
   if (!clientId()) return fail('Chưa bật đăng nhập Google.', 404);
   if (!nonce || !state || body.state !== state) return fail('Phiên chọn tài khoản Google đã hết hạn. Bấm lại nút Google.', 400);
-  const claims = await verifyGoogleIdToken(typeof body.credential === 'string' ? body.credential : '', clientId(), { nonce });
+  // Client ID Android chỉ được nhận khi mở từ app, trình duyệt vẫn chỉ nhận client của web.
+  const nhan = fromApp ? [clientId(), ...(env.GOOGLE_ANDROID_CLIENT_IDS ?? '').split(',').map((s) => s.trim())] : clientId();
+  const claims = await verifyGoogleIdToken(typeof body.credential === 'string' ? body.credential : '', nhan, { nonce });
   if (!claims) { await audit({ action: 'login.fail', detail: 'Google: token không hợp lệ', request, status: 401 }); return fail('Google không xác nhận được tài khoản. Thử lại.', 401); }
   const email = normalizeEmail(claims.email);
   // Mở từ app (GET /api/auth/google/app): trả mã một lần về app thay vì mở phiên trên trình duyệt (12/12/2026, plan app iOS S4).

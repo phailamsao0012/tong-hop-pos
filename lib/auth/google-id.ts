@@ -38,10 +38,11 @@ export const resetGoogleKeyCache = () => { cache = null; };
  * Kiểm ID token Google: chữ ký RS256, nơi phát hành, đúng client ID của web, còn hạn, email đã được Google xác minh,
  * và nonce khớp mã máy chủ đã phát cho trình duyệt này (chống dùng lại token của phiên khác). Sai trả null.
  */
-export async function verifyGoogleIdToken(token: string, clientId: string, opts: { nonce: string; now?: number; fetchKeys?: FetchKeys }): Promise<GoogleClaims | null> {
+export async function verifyGoogleIdToken(token: string, clientId: string | readonly string[], opts: { nonce: string; now?: number; fetchKeys?: FetchKeys }): Promise<GoogleClaims | null> {
   const now = opts.now ?? Date.now();
   const parts = typeof token === 'string' ? token.split('.') : [];
-  if (parts.length !== 3 || !clientId) return null;
+  const nhan = (typeof clientId === 'string' ? [clientId] : clientId).filter(Boolean);
+  if (parts.length !== 3 || !nhan.length) return null;
   try {
     const head = json(parts[0]);
     if (head.alg !== 'RS256' || typeof head.kid !== 'string') return null;
@@ -50,7 +51,7 @@ export async function verifyGoogleIdToken(token: string, clientId: string, opts:
     const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
     if (!ok) return null;
     const c = json(parts[1]) as unknown as GoogleClaims;
-    if (!ISSUERS.has(c.iss) || c.aud !== clientId || typeof c.exp !== 'number' || c.exp * 1000 < now - 60_000) return null;
+    if (!ISSUERS.has(c.iss) || !nhan.includes(c.aud) || typeof c.exp !== 'number' || c.exp * 1000 < now - 60_000) return null;
     if (typeof c.iat === 'number' && c.iat * 1000 > now + 300_000) return null;
     if (!opts.nonce || c.nonce !== opts.nonce) return null;
     if (typeof c.email !== 'string' || !(c.email_verified === true || c.email_verified === 'true')) return null;

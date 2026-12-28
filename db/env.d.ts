@@ -63,6 +63,10 @@ declare namespace Cloudflare {
     THP_LOGIN_NOTICE?: string;
     /** OAuth client ID (loại Web) trên Google Cloud cho nút Đăng nhập bằng Google; trống thì ẩn nút. Không phải bí mật. */
     GOOGLE_CLIENT_ID?: string;
+    /** Client ID Android được nhận thêm khi đăng nhập Google trong app, cách nhau dấu phẩy (28/12/2026). Không phải bí mật. */
+    GOOGLE_ANDROID_CLIENT_IDS?: string;
+    /** Bản cài Android trên PC (pc/apk.ts); nơi khác không có. */
+    APK?: import('../lib/shared/ban-android').KhoApk;
     /** Đăng nhập Apple trên app (12/12/2026): client ID thêm ngoài bundle vn.megatech.tonghoppos, cách nhau dấu phẩy. Không phải bí mật. */
     APPLE_CLIENT_IDS?: string;
     /** Khoá Sign in with Apple để thu hồi token khi xoá tài khoản: Team ID, Key ID (không bí mật) và nội dung file .p8 (BÍ MẬT). */

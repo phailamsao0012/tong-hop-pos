@@ -850,6 +850,12 @@ export class Kho {
     if (!APP_TOPICS.includes(topic)) throw new ChatError(400, 'Bản app không hợp lệ.');
     this.run('INSERT INTO devices (token,uid,env,topic,at) VALUES (?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET uid=excluded.uid, env=excluded.env, topic=excluded.topic, at=excluded.at', token, uid, env === 'sandbox' ? 'sandbox' : 'prod', topic, this.now());
   }
+  /** Máy Android (FCM) nằm chung bảng devices, env = 'android', không thêm cột hay bảng. */
+  addAndroid(uid: string, token: string, topic: string = APP_TOPICS[0]) {
+    if (!/^[\w:-]{60,1000}$/.test(token)) throw new ChatError(400, 'Mã thiết bị không hợp lệ.');
+    if (!APP_TOPICS.includes(topic)) throw new ChatError(400, 'Bản app không hợp lệ.');
+    this.run("INSERT INTO devices (token,uid,env,topic,at) VALUES (?,?,'android',?,?) ON CONFLICT(token) DO UPDATE SET uid=excluded.uid, env=excluded.env, topic=excluded.topic, at=excluded.at", token, uid, topic, this.now());
+  }
   removeDevice(uid: string, token: string) { this.run('DELETE FROM devices WHERE token=? AND uid=?', token, uid); }
   dropDevice(token: string) { this.run('DELETE FROM devices WHERE token=?', token); }
   devices(uid: string) { return this.all<{ token: string; env: string; topic: string }>('SELECT token,env,topic FROM devices WHERE uid=?', uid); }

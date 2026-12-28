@@ -222,6 +222,8 @@ export const trangCuaDuong = (path: string): string[] => VIEW_GATES.find(([p]) =
 /** Đường /api/app/* đã tự kiểm phạm vi team (staffScope + ownPosUserIds) hoặc bản thân cho Mentor cũ (M3, 17/12/2026).
  *  Tuyệt đối KHÔNG mở /api/app/van-don-s3 hay /api/app/cskh-s2 cho Mentor cũ chưa gán teamScope. */
 export const MENTOR_APP_GET = [
+  '/api/app/android',
+  '/api/app/android/tai',
   '/api/app/modules',
   '/api/app/ca-nhan',
   '/api/app/khach-tim',

@@ -7,6 +7,7 @@
 // Biến môi trường:
 //   THP_DB      (bắt buộc) file SQLite bản chép D1        THP_DO_DB   file trạng thái bộ hẹn giờ (mặc định do.sqlite cạnh THP_DB)
 //   THP_VARS    file .dev.vars (bí mật, KHOÁ=giá trị)     THP_DIST    thư mục build (mặc định thư mục dist của repo)
+//   THP_APK_DIR thư mục bản cài Android (mặc định C:\thp\apk, xem pc/apk.ts); không có thì trang /tai-app ghi chưa có bản
 //   PORT=8787   HOST=127.0.0.1   THP_READERS=6 (số luồng đọc)   THP_CRON=0 để tắt đồng hồ mỗi phút
 //   Bản xem thử không còn chuyển qua web chính (10/12/2026, pc/xem-thu.ts): chỉ ở link thu-moi (cổng 8790, đường hầm riêng).
 import { withQueryOrigin } from '../lib/shared/query-origin';
@@ -24,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseHeadersFile, parseVars, sendStatic, staticFile, toRequest, writeResponse } from './http';
 import { env } from './cloudflare-workers';
 import { installCaches } from './cache';
+import { khoApk } from './apk';
 import { openD1 } from './d1';
 import { durableNamespace } from './durable';
 import { handleXemThuRoute, staleXtCookies } from './xem-thu';
@@ -76,6 +78,7 @@ await db.prepare(RAW_JSON_TABLE_SQL).run();
 // Cột giờ xoá của ghi chú cũng vậy: mọi câu đếm cuộc gọi đều đọc cột này (25/12/2026).
 await ensureNoteRemovedAt(db);
 Object.assign(env, vars, { DB: db });
+(env as Record<string, unknown>).APK = khoApk(process.env.THP_APK_DIR ?? 'C:\\thp\\apk');
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));
 const worker = (await import(pathToFileURL(join(DIST, 'server', 'index.js')).href)) as WorkerModule;
 const sched = durableNamespace(DO_FILE, 'SyncScheduler', worker.SyncScheduler, env);

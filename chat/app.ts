@@ -7,6 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CHAT_SECRET_HEADER, CHAT_TICKET_TTL_MS, chatSecretMatches, verifyChatTicket, type ChatTicket } from '../lib/chat/ve';
+import type { Fcm } from './lib/fcm';
 import { Apns, apnsIslandPayload, apnsPayload, maskIsland, type IslandState } from './lib/apns';
 import { checkLinks, checkZbsPayloadLinks, fileProblem, verdictFromScores, type ImageScanner, type Thresholds } from './lib/kiem-duyet';
 import { BOTS, isBotId } from '../lib/chat/bot';
@@ -29,6 +30,8 @@ export type ChatConfig = {
   /** Web tổng trên cùng PC, để kéo danh bạ (mặc định http://127.0.0.1:8787). */
   webUrl?: string;
   apns?: Apns | null;
+  /** Thông báo cho máy Android; null = chưa có khoá, máy Android chỉ nhận tin khi mở app. */
+  fcm?: Fcm | null;
   clock?: () => number;
   /** Giờ (UTC) của các việc định kỳ; test tắt hẹn giờ bằng false. */
   timers?: boolean;
@@ -131,7 +134,7 @@ export function createChatApp(cfg: ChatConfig) {
   }
 
   async function pushFor(message: Message, summary?: string) {
-    if (!cfg.apns) return;
+    if (!cfg.apns && !cfg.fcm) return;
     const roomId = message.roomId;
     const r = db.prepare('SELECT kind,name FROM rooms WHERE id=?').get(roomId) as { kind: string; name: string | null } | undefined;
     const fileKind = message.file ? (message.file.mime.startsWith('image/') ? 'anh' as const : 'tep' as const) : undefined;
@@ -156,8 +159,9 @@ export function createChatApp(cfg: ChatConfig) {
       if (!devices.length) continue;
       const payload = apnsPayload({ roomName: r?.name ?? 'Nhóm', direct: r?.kind === 'rieng', fromName: message.from.name, text: message.text, fileKind, badge: kho.unreadTotal(uid), roomId, msgId: message.id, summary: cardSummary, titleOverride });
       for (const d of devices) {
-        const out = await cfg.apns.send(d, payload);
-        if (out.dead) kho.dropDevice(d.token);
+        const out = d.env === 'android' ? await cfg.fcm?.send(d.token, payload) : await cfg.apns?.send(d, payload);
+        if (d.env === 'android' && out && out.status !== 200) console.error('chat fcm', out.status, out.reason ?? '');
+        if (out?.dead) kho.dropDevice(d.token);
       }
     }
   }
@@ -501,7 +505,9 @@ export function createChatApp(cfg: ChatConfig) {
     if (seg[1] === 'chan' && seg[2] && (method === 'POST' || method === 'DELETE')) return json(res, 200, { blocked: kho.block(uid, seg[2], method === 'POST') });
     if (p === '/api/thiet-bi' && method === 'POST') {
       const b = await readJson(req);
-      kho.addDevice(uid, txt(b.apnsToken), txt(b.env), typeof b.bundle === 'string' && b.bundle ? b.bundle : undefined);
+      // Máy Android gửi {loai:'android', token, bundle}; iPhone giữ nguyên {apnsToken, env, bundle}.
+      if (b.loai === 'android') kho.addAndroid(uid, txt(b.token), typeof b.bundle === 'string' && b.bundle ? b.bundle : undefined);
+      else kho.addDevice(uid, txt(b.apnsToken), txt(b.env), typeof b.bundle === 'string' && b.bundle ? b.bundle : undefined);
       return json(res, 200, { ok: true });
     }
     if (seg[1] === 'thiet-bi' && seg[2] && method === 'DELETE') { kho.removeDevice(uid, seg[2]); return json(res, 200, { ok: true }); }
