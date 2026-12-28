@@ -43,6 +43,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('marketing', 'mkt-orders', 'Đơn New', ['số đơn new']),
   b('marketing', 'mkt-rate', 'Tỉ lệ chốt MKT', ['tl chốt mkt']),
   b('marketing', 'mkt-revenue', 'Doanh thu New', ['dt new']),
+  b('marketing', 'top-mkt', 'Top 1-2-3 MKT', ['top mkt', 'top marketer', 'xếp hạng mkt']),
   b('marketing', 'pheu-mkt', 'Phễu đơn Marketing', ['phễu mkt', 'phễu marketing', 'phễu']),
   b('marketing', 'xep-hang-marketer', 'Xếp hạng marketer', ['bảng marketer', 'xếp hạng team marketing', 'dt new đã nhận', 'doanh thu new đã nhận']),
   b('marketing', 'mkt-cskh-chot', 'Đơn MKT do CSKH chốt', ['tỉ lệ mkt qua cskh', 'mkt dính cskh', 'cskh chốt đơn mkt']),
@@ -54,9 +55,11 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('compare', 'don-chia-ty-le-chot', 'Đơn chia vs. tỷ lệ chốt', ['đơn chia và tỉ lệ chốt', 'biểu đồ chấm']),
   b('compare', 'so-sanh-chi-tiet', 'So sánh chi tiết nhân viên', ['bảng nhân viên sale', 'bảng nhân viên', 'xếp hạng sale', 'bảng so sánh']),
   b('sale-overview', 'sale-packed', 'DT đóng hàng trở đi', ['doanh thu đóng hàng', 'đóng hàng trở đi']),
+  b('sale-overview', 'top-sale', 'Top 1-2-3 Sale', ['top sale', 'xếp hạng sale']),
   b('sale-overview', 'du-doan-khuyen-nghi', 'Dự đoán & khuyến nghị', ['dự đoán khuyến nghị', 'khuyến nghị', 'sức chứa sale', 'sức chứa', 'lý do không mua']),
   b('sale-overview', 'chot-theo-nhom-san-pham', 'Chốt theo nhóm sản phẩm', ['nhóm sản phẩm sale', 'theo nhóm sản phẩm', 'bảng nhân viên sale theo nhóm']),
   b('cskh-overview', 'cskh-origin', 'Tự ups & từ MKT', ['tự ups cskh', 'nguồn đơn cskh']),
+  b('cskh-overview', 'top-cskh', 'Top 1-2-3 CSKH', ['top cskh', 'xếp hạng cskh']),
   // Trong ngày
   b('shift', 'theo-gio', 'Theo giờ', ['chốt nóng theo giờ', 'chốt nóng ca sáng', 'chốt nóng ca chiều', 'số nhận theo giờ']),
   b('shift', 'nhan-vien-trong-ca', 'Nhân viên trong ca', ['chốt nóng từng người', 'nhân viên ca']),
@@ -100,6 +103,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   // Cài đặt: Mục tiêu & chỉ số
   b('config', 'kpi-bo-phan-pos', 'KPI bộ phận × POS', ['kpi bộ phận', 'kpi pos'], 'kpi'),
   b('config', 'muc-tieu', 'Mục tiêu tháng', ['mục tiêu doanh thu', 'đặt mục tiêu', 'ca làm việc'], 'kpi'),
+  b('config', 'top-bo-phan', 'Top 1-2-3 từng bộ phận', ['đặt top', 'chỉ số xếp hạng', 'cài top'], 'kpi'),
   b('config', 'ngay-le', 'Ngày lễ cố định trong năm', ['ngày nghỉ', 'ngày lễ', 'nghỉ lễ'], 'kpi'),
   // Cài đặt: Dữ liệu Pancake
   b('config', 'ket-noi-pos', 'Kết nối POS', ['thêm pos', 'nối pos', 'api key', 'shop id', 'kết nối pancake'], 'data'),

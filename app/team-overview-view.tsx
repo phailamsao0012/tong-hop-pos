@@ -73,6 +73,7 @@ import { useBarOwns } from './dang-xem-bar';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { useOrderStatus } from './status-store';
 import { LazyBlock } from './lazy-block';
+import { TopBoPhan } from './top-bo-phan';
 import { useApi } from './use-api';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { PeriodBars, TrendNotes } from './overview-trends';
@@ -558,6 +559,7 @@ export function TeamOverviewView({
               )}
             />
           </div>
+          {!focusId && !mktLens && !segment && <LazyBlock id={team === 'sale' ? 'top-sale' : 'top-cskh'}><TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} /></LazyBlock>}
           {/* Bỏ số lặp (đợt S, 06/12/2026): Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở thẻ số phía trên). */}
           {!focusId && !mktLens && team !== 'cskh' && <TrendNotes depts={[team]} team={team} />}
           {kpi && team === 'cskh' && !mktLens && (

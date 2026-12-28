@@ -190,6 +190,7 @@ const CatalogPanel = lazy(() => import('./catalog-panel').then((m) => ({ default
 const TargetsPanel = lazy(() => import('./targets-panel').then((m) => ({ default: m.TargetsPanel })));
 const DeptPosKpiPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.DeptPosKpiPanel })));
 const HolidaysPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.HolidaysPanel })));
+const TopCaiDatPanel = lazy(() => import('./top-bo-phan').then((m) => ({ default: m.TopCaiDatPanel })));
 const AlertPanel = lazy(() => import('./alert-panel').then((m) => ({ default: m.AlertPanel })));
 const WatchPanel = lazy(() => import('./watch-panel').then((m) => ({ default: m.WatchPanel })));
 import { clearSnapshots, setSnapshotScope, useRefreshStatus } from './use-api';
@@ -1933,7 +1934,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             <div className="space-y-5">
               <SettingsSectionHeader section={cfgSection} onBack={() => setCfgSection(null)} pill={pills[cfgSection]} />
               {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><div id="tai-khoan"><UsersPanel currentUser={user} Surface={Surface} /></div><HrSyncPanel /></>}
-              {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
+              {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><TopCaiDatPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
           {cfgSection === 'data' && (<Surface
             id="ket-noi-pos"
             title={`Kết nối ${POS.length} POS`}

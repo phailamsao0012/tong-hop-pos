@@ -15,6 +15,8 @@ import { StaleChip } from './stale-chip';
 import { TrendNotes } from './overview-trends';
 import { MktHeadline } from './mkt-headline';
 import { MktTrendPanel } from './mkt-trend-panel';
+import { LazyBlock } from './lazy-block';
+import { TopBoPhan } from './top-bo-phan';
 import { useTeam, useMktTeam, setMktTeam, useBranch } from './team-store';
 import { saveXlsx } from '@/app/save-xlsx';
 import { RANK_STAGES, rankByStage, type RankStage, type RankRow } from '@/lib/reports/mkt-rank';
@@ -484,6 +486,8 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <KpiCard icon={Truck} tone="orange" label="Đã cho ĐVVC" value={vi.format(s.shippedOrders)} note={`${pct(s.shippingRate)} trên đơn xác nhận`} />
           <KpiCard icon={PackageCheck} tone="purple" label="Đã nhận / thu tiền" value={vi.format(s.deliveredOrders)} note={`${pct(s.deliveryRate)} trên đơn đã gửi`} />
         </div>
+
+        {!selectedMkt && <LazyBlock id="top-mkt"><TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} /></LazyBlock>}
 
         <ChartCard id="pheu-mkt" icon={Target} title="Phễu đơn Marketing" subtitle="Cohort đơn có Marketer được tạo trong kỳ · trạng thái hiện tại trên Pancake">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
