@@ -1012,6 +1012,8 @@ struct VanDonView: View {
 
                     deptReturnComparisonCard(d, basis, short: short)
                     drilldownMenu(d)
+                    // Bảng Vận đơn chi tiết theo người (anh duyệt 28/12): máy chủ chưa có thì tự ẩn.
+                    VanDonChiTietKhoi(start: activePeriod.range.0, end: activePeriod.range.1, pos: activePos)
 
                     if let at = d.syncedAt {
                         Text("Số Pancake · đồng bộ \(Fmt.dateTime(at))")

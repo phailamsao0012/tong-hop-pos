@@ -862,6 +862,14 @@ enum DecodeSelfTest {
                     r.check("V31_CSKH_DEMO_M_SP", mm.row == m.row && mm.total?.orders == t.orders && (mm.products ?? []).allSatisfy { $0.orders <= m.orders })
                 }
             } else { r.check("V31_CSKH_DEMO_TOTAL", false) }
+            if let ct = demoGet(&r, "V31VD_DEMO_200", API.vdctPath(start: s, end: e, pos: ""), as: API.VdctBao.self) {
+                if let k = ct.khoi?.first, let n = k.nguoi?.first, let sl = n.chuyenDi?.don {
+                    let p = API.vdctDonPath(start: s, end: e, pos: "", cot: "chuyenDi", bp: k.ma, nguoi: n.ma, offset: 0)
+                    if let dd = demoGet(&r, "V31VD_DON_200", p, as: API.VdctDonBao.self) {
+                        r.check("V31VD_DON_KHOP", dd.tong == sl && (dd.don?.count ?? 0) == min(Int(sl), 50))
+                    }
+                } else { r.check("V31VD_DEMO_CO_NGUOI", false) }
+            }
             if let vd = demoGet(&r, "V31_VD_DEMO_200", "/api/reports/van-don?start=\(s)&end=\(e)&posIds=", as: API.VanDon.self) {
                 let mot = vd.sellers?.first
                 r.check("V31_VD_DEMO_DONG", mot?.team?.isEmpty == false && mot?.delivered != nil)
@@ -875,6 +883,17 @@ enum DecodeSelfTest {
             }
             let cu = try? JSONDecoder().decode(API.VanDonSellerRow.self, from: Data(#"{"key":"k","label":"NV Mẫu","dept":null,"closed":1,"sent":1,"sentNet":1,"returned":0,"returnedNet":0,"returnRate":null,"returnRateNet":null}"#.utf8))
             r.check("V31_VD_MAY_CU", cu != nil && cu?.team == nil && cu?.confirmed == nil && VdNguoiTrang.oSo(cu!, hideMoney: false).count == 7)
+            // Bảng Vận đơn chi tiết theo người (api.md bản 1, 28/12).
+            let vdJson = #"{"ky":{"start":"2026-12-01","end":"2026-12-28"},"theoNgayGui":true,"guiUocTinh":0,"ngoai":{"chuyenDi":{"don":2,"tien":1},"daLen":{"don":1,"tien":1}},"khoi":[{"ma":"sale","ten":"Sale","tong":{"chuyenDi":{"don":10,"tien":5},"daNhan":{"don":6,"tien":3},"dangGiao":{"don":3,"tien":1},"hoan":{"don":1,"tien":1},"daLen":{"don":12,"tien":6},"daLenDaChuyen":{"don":9,"tien":4},"tiLe":{"daNhan":{"don":60,"tien":60},"dangGiao":{"don":30,"tien":20},"hoan":{"don":10,"tien":20},"daChuyen":{"don":75,"tien":null}}},"nguoi":[{"ma":"nv1","ten":"NV Mẫu","chuyenDi":{"don":10,"tien":5},"tiLe":{"hoan":{"don":null,"tien":null}}}],"pos":[]}]}"#
+            let vd = try? JSONDecoder().decode(API.VdctBao.self, from: Data(vdJson.utf8))
+            let vdTong = vd?.khoi?.first?.tong
+            r.check("V31VD_DECODE", vd?.khoi?.first?.nguoi?.first?.ten == "NV Mẫu" && vdTong?.tiLe?.daChuyen?.tien == nil && vd?.ngoai?.chuyenDi?.don == 2)
+            r.check("V31VD_HOAN_DO", vdTong.map(VdctChu.hoanDo) == true && vd?.khoi?.first?.nguoi?.first.map(VdctChu.hoanDo) == false)
+            r.check("V31VD_COT", VdctChu.cot.map(\.ma) == ["chuyenDi", "daNhan", "dangGiao", "hoan", "daLen", "daLenDaChuyen"]
+                    && vdTong.flatMap { VdctChu.cap($0, "daLenDaChuyen")?.don } == 9 && vdTong.flatMap { VdctChu.tiLe($0, "daLen") } == nil)
+            let vdP = API.vdctDonPath(start: "2026-12-01", end: "2026-12-28", pos: "p1", cot: "hoan", bp: "sale", nguoi: "nv1", offset: 50)
+            r.check("V31VD_PATH", vdP.hasPrefix("/api/reports/van-don/chi-tiet?start=2026-12-01&end=2026-12-28&posIds=p1&cot=hoan&bp=sale&nguoi=nv1") && vdP.hasSuffix("&offset=50"))
+            r.check("V31VD_TEN", !VdctChu.cot.contains { ["bán", "doanh thu", "chốt"].contains(where: $0.ten.lowercased().contains) })
             // Quyền xem theo vai trò (api.md nháp 1, 28/12): phamVi trong /api/auth/me.
             func me(_ pv: String) -> API.Me? {
                 try? JSONDecoder().decode(API.Me.self, from: Data((#"{"userId":"u","email":"a@b.c","displayName":"NV Mẫu","role":"staff""# + pv + "}").utf8))

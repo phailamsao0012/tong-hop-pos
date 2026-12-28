@@ -2744,6 +2744,56 @@ enum DemoMode {
             ], 200)
 
         // Bản 31: khối "Đơn MKT do CSKH chốt" và danh sách đơn khi bấm số (số ảo, cùng thế giới Demo).
+        // Bảng Vận đơn chi tiết theo người (28/12, số ảo). Demo đơn giản: mọi cột lọc theo ngày tạo của thế giới Demo.
+        case "/api/reports/van-don/chi-tiet":
+            let ds = filterOrders(w.orders, posIds: posIds, start: start, end: end)
+            func cap(_ a: [OrderSpec]) -> [String: Any] { ["don": Double(a.count), "tien": a.reduce(0.0) { $0 + $1.net }] }
+            func pct(_ a: Int, _ b: Int) -> Any { b == 0 ? NSNull() : (Double(a) / Double(b) * 100) as Any }
+            func cot(_ a: [OrderSpec], _ c: String) -> [OrderSpec] {
+                switch c {
+                case "chuyenDi": return a.filter(\.isShipped)
+                case "daNhan": return a.filter(\.isDelivered)
+                case "dangGiao": return a.filter { $0.isShipped && !$0.isDelivered && !$0.isReturned }
+                case "hoan": return a.filter(\.isReturned)
+                case "daLen": return a.filter { $0.firstConfirmedAt != nil }
+                case "daLenDaChuyen": return a.filter { $0.firstConfirmedAt != nil && $0.isShipped }
+                default: return []
+                }
+            }
+            if let c = q["cot"], !c.isEmpty {
+                guard ["chuyenDi", "daNhan", "dangGiao", "hoan", "daLen", "daLenDaChuyen"].contains(c) else { return (["error": "Cột không hợp lệ."], 400) }
+                var a = ds.filter { $0.team == (q["bp"] ?? "") }
+                if let n = q["nguoi"], !n.isEmpty { a = a.filter { $0.sellerId == n } }
+                let r = cot(a, c), off = Int(q["offset"] ?? "") ?? 0
+                return (["tong": Double(r.count), "don": r.dropFirst(off).prefix(50).map { o -> [String: Any] in
+                    ["id": o.id, "orderId": o.orderId, "pos": o.posName, "nguoi": o.sellerName, "status": o.statusName, "tien": o.net, "luc": o.firstSentAt ?? o.createdAt]
+                }] as [String: Any], 200)
+            }
+            func so(_ a: [OrderSpec]) -> [String: Any] {
+                let di = cot(a, "chuyenDi"), len = cot(a, "daLen"), lenDi = cot(a, "daLenDaChuyen")
+                let nhan = cot(a, "daNhan"), giao = cot(a, "dangGiao"), hoan = cot(a, "hoan")
+                return ["chuyenDi": cap(di), "daNhan": cap(nhan), "dangGiao": cap(giao), "hoan": cap(hoan), "daLen": cap(len), "daLenDaChuyen": cap(lenDi),
+                        "tiLe": ["daNhan": ["don": pct(nhan.count, di.count)], "dangGiao": ["don": pct(giao.count, di.count)],
+                                 "hoan": ["don": pct(hoan.count, di.count)], "daChuyen": ["don": pct(lenDi.count, len.count)]] as [String: Any]]
+            }
+            func nguoi(_ a: [OrderSpec]) -> [[String: Any]] {
+                Dictionary(grouping: a, by: \.sellerId).map { (id, arr) -> (Int, [String: Any]) in
+                    var d = so(arr); d["ma"] = id; d["ten"] = arr.first?.sellerName ?? id
+                    return (cot(arr, "chuyenDi").count, d)
+                }.sorted { $0.0 > $1.0 }.map(\.1)
+            }
+            let khoi: [[String: Any]] = [("sale", "Sale"), ("cskh", "CSKH")].compactMap { (ma, ten) in
+                let a = ds.filter { $0.team == ma }
+                guard !a.isEmpty else { return nil }
+                return ["ma": ma, "ten": ten, "tong": so(a), "nguoi": nguoi(a),
+                        "pos": Dictionary(grouping: a, by: \.posId).map { (pid, arr) -> [String: Any] in
+                            ["ma": pid, "ten": arr.first?.posName ?? pid, "tong": so(arr), "nguoi": nguoi(arr)]
+                        }]
+            }
+            return (["ky": ["start": start, "end": end], "theoNgayGui": true, "guiUocTinh": 0,
+                     "ngoai": ["chuyenDi": ["don": 0, "tien": 0], "daLen": ["don": 0, "tien": 0]] as [String: Any],
+                     "khoi": khoi] as [String: Any], 200)
+
         case "/api/reports/marketing/cskh", "/api/reports/marketing/don":
             let chot = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter { $0.isFromMkt && $0.isConfirmed }
             let mkt = w.staffList.filter { $0.teamKey == "mkt" }
