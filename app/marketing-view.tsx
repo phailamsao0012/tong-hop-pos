@@ -489,7 +489,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <KpiCard icon={PackageCheck} tone="purple" label="Đã nhận / thu tiền" value={vi.format(s.deliveredOrders)} note={`${pct(s.deliveryRate)} trên đơn đã gửi`} />
         </div>
 
-        {!selectedMkt && <LazyBlock id="top-mkt"><TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} /></LazyBlock>}
+        {!selectedMkt && <LazyBlock id="top-mkt"><KhiMo duong="/api/top?boPhan=mkt"><TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} /></KhiMo></LazyBlock>}
 
         <ChartCard id="pheu-mkt" icon={Target} title="Phễu đơn Marketing" subtitle="Cohort đơn có Marketer được tạo trong kỳ · trạng thái hiện tại trên Pancake">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

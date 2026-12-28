@@ -560,7 +560,7 @@ export function TeamOverviewView({
               )}
             />
           </div>
-          {!focusId && !mktLens && !segment && <LazyBlock id={team === 'sale' ? 'top-sale' : 'top-cskh'}><TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} /></LazyBlock>}
+          {!focusId && !mktLens && !segment && <LazyBlock id={team === 'sale' ? 'top-sale' : 'top-cskh'}><KhiMo duong={`/api/top?boPhan=${team}`}><TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} /></KhiMo></LazyBlock>}
           {/* Bỏ số lặp (đợt S, 06/12/2026): Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở thẻ số phía trên). */}
           {!focusId && !mktLens && team !== 'cskh' && <KhiMo duong="/api/reports/trend-cards"><TrendNotes depts={[team]} team={team} /></KhiMo>}
           {kpi && team === 'cskh' && !mktLens && (

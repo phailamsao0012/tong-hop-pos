@@ -132,10 +132,13 @@ void test('Khách theo nhân viên: Mentor, Leader đã gán team chỉ đọc �
       }
       for (const u of ['a', 'b', 's']) assert.equal((await goi(a, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, nguoi.includes(u) ? 200 : 403, `${ten}: bậc thang của ${u}`);
     }
-    // Khách theo nhân viên là mục của CSKH: Leader bên Sale tick rồi vẫn đóng (28/12/2026).
+    // Khách theo nhân viên là mục của CSKH: Leader bên Sale tick thì mở, nhưng chỉ người trong team mình; bỏ tick thì đóng (28/12/2026).
     f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'] }, { id: T2, name: 'Team ảo Sale', dept: 'sale', memberIds: ['s'] }]));
     const benSale: Access = { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [T2], dept: 'sale' } };
-    for (const [u, dung] of [['s', 403], ['a', 403], ['b', 403]] as const) assert.equal((await goi(benSale, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, dung, `Leader bên Sale: bậc thang của ${u}`);
+    for (const [u, dung] of [['s', 200], ['a', 403], ['b', 403]] as const) {
+      assert.equal((await goi(benSale, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, dung, `Leader bên Sale: bậc thang của ${u}`);
+      assert.equal((await goi({ ...benSale, views: [] }, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, 403, `không tick: ${u}`);
+    }
     // Hai POS có khách trùng mã: khách trong phạm vi ở POS này không mở đường sang khách cùng mã ở POS kia.
     f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID2}','POS 2','2',1) ON CONFLICT(id) DO NOTHING;
       INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ('${PID2}:b','${PID2}','b','Người B CSKH',1,'${D}');

@@ -250,6 +250,7 @@ function ngoaiPhamViXem(a: Access & { userId?: string }, s: TeamScope, method: s
   // Voucher giấy (tài khoản kho không gắn người bán): theo ô tick, lib/voucher tự che tên và số của khách ngoài phạm vi.
   if (!s.ids.length && !(a.role === 'staff' && path.startsWith('/api/voucher'))) return 'Tài khoản chưa được cấp phạm vi xem. Nhờ chủ hệ thống gán ở Team & tài khoản.';
   if (a.role === 'staff' && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !(method === 'GET' && nhanVienDuoc(s.dept, path))) return 'Tài khoản nhân viên không dùng được phần này.';
+  if (path === '/api/top' && s.dept !== 'all' && p.has('boPhan') && p.get('boPhan') !== s.dept) return 'Top 1-2-3 của bộ phận khác không mở cho tài khoản này.';
   // Đường không chia được theo team: mở khi trang chứa nó được tick thêm, giống trước 28/12/2026; không tick thì đóng.
   if (method === 'GET' && !(s.dept === 'mkt' ? MKT_GET : LEADER_GET).includes(path) && [...trangCuaDuong(path), ...(TRANG_SO_CHUNG[path] ?? [])].some((v) => trangMoThem(a, v))) return null;
   if (s.dept === 'mkt' && path.startsWith('/api/') && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !MKT_GET.includes(path)) return 'Phần này chưa mở cho phạm vi team Marketing.';
