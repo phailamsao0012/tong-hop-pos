@@ -166,7 +166,7 @@ object VoucherAccess {
     }
     fun quet() {
         val act = ctx as? FragmentActivity ?: return
-        if (dangGhi || dangHoi) return
+        if (!VoucherMa.quetDuoc(dangHoi, dangGhi)) return
         val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
         AppLock.expectExternal()
         try {
@@ -181,6 +181,8 @@ object VoucherAccess {
                 .addOnFailureListener { AppLock.finishExternal(); Notice.show("Không mở được máy quét. Gõ 6 ký tự cuối của mã ở dưới.", true) }
         } catch (_: RuntimeException) { AppLock.finishExternal(); Notice.show("Không mở được máy quét. Gõ 6 ký tự cuối của mã ở dưới.", true) }
     }
+    // Bỏ tờ đang xem và mở máy quét luôn cho tờ tiếp (iPhone quetLai bật lại camera).
+    fun quetTiep() { if (dangGhi) return; quetLai(); quet() }
     fun kiemGoTay() {
         val q = goTay.trim()
         if (!VoucherMa.kiemDuoc(q, dangHoi, dangGhi)) return
@@ -253,7 +255,12 @@ object VoucherAccess {
                     VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it; if (it?.ok == true) lamMoiDau(luot.so) }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) }) { xemLichSu = it }
                 }
             }
-            OutlineButton(if (dangGhi) "Đang ghi…" else "Bỏ tờ này, kiểm tờ khác") { quetLai() }
+            if (dangGhi) OutlineButton("Đang ghi…") {}
+            else {
+                if (VoucherMa.quetTiepLaChinh(phat?.ok == true, dinhKQ?.ok == true)) PrimaryButton("Quét tờ tiếp theo", Icons.Filled.QrCodeScanner) { quetTiep() }
+                else OutlineButton("Quét tờ khác") { quetTiep() }
+                TextButton({ quetLai() }, Modifier.fillMaxWidth()) { T("Bỏ tờ này, gõ mã khác", 14.sp, FontWeight.SemiBold, C.brand) }
+            }
         }
         Panel {
             T("QR mờ, không quét được?", 15.sp, FontWeight.SemiBold)

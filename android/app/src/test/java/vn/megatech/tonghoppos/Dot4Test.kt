@@ -12,6 +12,11 @@ class Dot4Test {
     private fun j(path: String, role: String = "owner", method: String = "GET", body: Map<String, Any?>? = null) =
         call(path, role, method, body).also { assertEquals(path, 200, it.code) }.let { J.parse(it.body) }
 
+    @Test fun quetTiepSauKhiDinh() {
+        assertTrue(VoucherMa.quetDuoc(false, false)); assertFalse(VoucherMa.quetDuoc(true, false)); assertFalse(VoucherMa.quetDuoc(false, true))
+        assertTrue(VoucherMa.quetTiepLaChinh(false, true)); assertTrue(VoucherMa.quetTiepLaChinh(true, false)); assertFalse(VoucherMa.quetTiepLaChinh(false, false))
+    }
+
     @Test fun maVoucher() {
         assertTrue(VoucherMa.laQrVoucher("AO-QT-CHU004")); assertTrue(VoucherMa.laQrVoucher(" chu004 "))
         assertFalse(VoucherMa.laQrVoucher("123456")); assertFalse(VoucherMa.laQrVoucher("ABCDEF")); assertFalse(VoucherMa.laQrVoucher("https://x.vn/a"))

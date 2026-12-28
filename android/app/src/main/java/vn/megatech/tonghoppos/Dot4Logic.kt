@@ -75,6 +75,10 @@ object VoucherMa {
     /** Số đơn của gói hàng: chỉ giữ chữ số, tối đa 20. */
     fun locDon(s: String) = s.filter { it in '0'..'9' }.take(20)
     fun kiemDuoc(q: String, dangHoi: Boolean, dangGhi: Boolean) = duGo(q.trim()) && !dangHoi && !dangGhi
+    /** Mở máy quét được khi không đang kiểm hay đang ghi (iPhone VoucherDieuKhien.quetLaiDuoc). */
+    fun quetDuoc(dangHoi: Boolean, dangGhi: Boolean) = !dangHoi && !dangGhi
+    /** Đính hay phát xong tờ này: nút chính là quét luôn tờ tiếp (như iPhone bật lại camera). */
+    fun quetTiepLaChinh(phatOk: Boolean, dinhOk: Boolean) = phatOk || dinhOk
 }
 
 /** Lỗi gọi máy chủ thành câu trả lời trong thẻ (như VoucherLoi của iPhone). */
