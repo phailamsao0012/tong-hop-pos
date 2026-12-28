@@ -12,6 +12,7 @@ import type { VdLine, VdReport } from '@/lib/reports/van-don';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
+import { ChoXacNhanCard } from './cho-xac-nhan-card';
 import { VanDonCarriersCard } from './van-don-carriers-card';
 import { SentTodayTile } from './chuyen-hom-nay-tile';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
@@ -211,7 +212,7 @@ function ReturnBreakdown({ t, period, bySent, estimated = 0 }: { t: VdLine; peri
   );
 }
 
-export function VanDonView() {
+export function VanDonView({ owner = false }: { owner?: boolean }) {
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
   const [posIds, setPosIds] = usePosIds();
   // Mở từ bảng Vận đơn ở Tổng quan POS thì xem sẵn theo bộ phận (nav-focus.ts).
@@ -303,6 +304,8 @@ export function VanDonView() {
               <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 100))}>Trước</Button><Button disabled={!drill.data.more} onClick={() => setOffset(offset + 100)}>Tiếp</Button>
             </>}
           </ChartCard>}
+
+          <ChoXacNhanCard url={url.replace('/van-don?', '/van-don/cho?')} period={period} owner={owner} />
 
           <ReturnBreakdown t={t} period={period} bySent={bySent} estimated={report?.sentEstimated} />
 

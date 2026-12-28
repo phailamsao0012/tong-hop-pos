@@ -1895,7 +1895,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && view === 'repurchase' && <RepurchaseView />}
           {!gated && view === 'monthly' && <MonthlyView onNavigate={(v) => goTo(v as View)} />}
           {!gated && view === 'pipeline' && <PipelineView />}
-          {!gated && view === 'van-don' && <VanDonView />}
+          {!gated && view === 'van-don' && <VanDonView owner={isOwner(user) && !user.actingAs} />}
           {!gated && view === 'calls' && <CallsView canExport={canExport(user)} />}
           {!gated && view === 'origin' && <OriginView />}
           {!gated && view === 'cskh-overview' && <TeamOverviewView key="cskh" team="cskh" kpi={canView(user, 'cskh-kpi')} onNavigate={(v) => { setView(v as View); window.scrollTo({ top: 0 }); }} />}
