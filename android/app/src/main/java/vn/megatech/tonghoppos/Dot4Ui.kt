@@ -554,12 +554,12 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
 // ---------- Nhân sự ----------
 
 /** Danh sách nhân sự (web nhân sự qua web tổng). App chỉ hiện trường máy chủ gửi, không có trường nhạy cảm. */
-@Composable fun HrPeopleScreen(tabs: @Composable () -> Unit = {}) {
+@Composable fun HrPeopleScreen(tabs: @Composable () -> Unit = {}, office0: String = "", dept0: String = "") {
     val nav = LocalNav.current
     var q by rememberSaveable { mutableStateOf("") }
-    var office by rememberSaveable { mutableStateOf("") }
+    var office by rememberSaveable { mutableStateOf(office0) }
     var status by rememberSaveable { mutableStateOf("working") }
-    var dept by rememberSaveable { mutableStateOf("") }
+    var dept by rememberSaveable { mutableStateOf(dept0) }
     val f = HrFilter(q, office, status, dept)
     var deptMenu by remember { mutableStateOf(false) }
     val l = load("hr-people") { HrPeople.from(Api.get(HrPaths.PEOPLE)) }

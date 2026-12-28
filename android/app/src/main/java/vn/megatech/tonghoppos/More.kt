@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -285,45 +286,63 @@ val METRICS = listOf("closedNet" to "Doanh thu", "closedOrders" to "Số đơn h
 val RECRUIT_ORDER = listOf("new", "review", "booked", "interviewed", "passed", "trial", "failed", "rejected")
 fun recruitTone(s: String) = when (s) { "new" -> Tone.Blue; "review", "booked" -> Tone.Orange; "interviewed" -> Tone.Purple; "passed", "trial" -> Tone.Green; "failed", "rejected" -> Tone.Red; else -> Tone.Gray }
 
-@Composable fun RecruitScreen() {
+/** Tuyển dụng (iPhone RecruitView): đứng riêng hoặc là trang con của Nhân sự (tabs = chip trang con). */
+@Composable fun RecruitScreen(tabs: (@Composable () -> Unit)? = null) {
     val nav = LocalNav.current; val ctx = LocalContext.current
-    var tab by remember { mutableStateOf("overview") }
-    var status by remember { mutableStateOf("") }
-    var position by remember { mutableStateOf("") }
-    var q by remember { mutableStateOf("") }
-    var sortNew by remember { mutableStateOf(true) }
-    val d = load(Unit) { Api.recruit() }
-    SubPage("Tuyển dụng", d.loading && d.data != null, { d.reload() }) {
+    var tab by rememberSaveable { mutableStateOf("overview") }
+    // status: một trạng thái, hoặc nhóm "new,review" … như iPhone.
+    var status by rememberSaveable { mutableStateOf("") }
+    var position by rememberSaveable { mutableStateOf("") }
+    var q by rememberSaveable { mutableStateOf("") }
+    var sortNew by rememberSaveable { mutableStateOf(true) }
+    var limit by remember(status, position, q, tab) { mutableIntStateOf(TuyenDung.TRANG) }
+    val d = load("recruit") { Api.recruit() }
+    SubPage(if (tabs != null) "Nhân sự" else "Tuyển dụng", d.loading && d.data != null, { d.reload() }) {
+        tabs?.invoke()
         PageTitle("Tuyển dụng", "Đúng người, đúng việc. Kiến tạo đội ngũ mạnh.")
-        ChipRow { listOf("overview" to "Tổng quan", "list" to "Ứng viên", "positions" to "Vị trí tuyển", "interviews" to "Lịch phỏng vấn").forEach { (k, l) -> Chip(l, tab == k) { tab = k; if (k == "interviews") status = "booked" } } }
+        ChipRow {
+            Chip("Tổng quan", tab == "overview") { tab = "overview" }
+            Chip("Ứng viên", tab == "list") { status = ""; tab = "list" }
+            Chip("Vị trí tuyển", tab == "positions") { tab = "positions" }
+            Chip("Lịch phỏng vấn", tab == "interviews") { tab = "interviews"; status = "booked" }
+        }
         ErrorLine(d.error.takeIf { d.data == null })
-        val data = d.data ?: run { if (d.error == null) Thinking(); return@SubPage }
-        val all = data["candidates"].list; val labels = data["statusLabels"]
-        fun cnt(ks: List<String>) = all.count { it["status"].s in ks }.toDouble()
-        val positions = all.mapNotNull { it["position"].sn }.distinct().sorted()
+        val data = d.data ?: run { if (d.error == null) Thinking() else OutlineButton("Thử lại") { d.reload() }; return@SubPage }
+        val all = data["candidates"].list.mapNotNull(UngVien::from)
+        val labels = data["statusLabels"].let { j -> j.keys.associateWith { j[it].s } }
+        val positions = TuyenDung.viTri(all)
         if (tab == "overview" || tab == "positions") Grid2(listOf(
             { m -> StatCard(Icons.Filled.Badge, C.good, "Tổng ứng viên", Fmt.int(all.size), "Từ ${data["sources"].size} file Google Sheets", m) { status = ""; tab = "list" } },
-            { m -> StatCard(Icons.Filled.HourglassTop, C.warn, "Đang xét duyệt", Fmt.int(cnt(listOf("new", "review"))), "Mới nhận + đang xem", m) { status = "review"; tab = "list" } },
-            { m -> StatCard(Icons.Filled.RecordVoiceOver, C.blue, "Phỏng vấn", Fmt.int(cnt(listOf("booked", "interviewed"))), "Đã book + đã đến PV", m) { status = "booked"; tab = "list" } },
-            { m -> StatCard(Icons.Filled.CheckCircle, C.good, "Đã tuyển", Fmt.int(cnt(listOf("passed", "trial"))), "Pass PV + thử việc", m) { status = "trial"; tab = "list" } },
+            { m -> StatCard(Icons.Filled.HourglassTop, C.warn, "Đang xét duyệt", Fmt.int(TuyenDung.dem(all, listOf("new", "review"))), "Mới nhận + đang xem", m) { status = "new,review"; tab = "list" } },
+            { m -> StatCard(Icons.Filled.RecordVoiceOver, C.blue, "Phỏng vấn", Fmt.int(TuyenDung.dem(all, listOf("booked", "interviewed"))), "Đã book + đã đến PV", m) { status = "booked,interviewed"; tab = "list" } },
+            { m -> StatCard(Icons.Filled.CheckCircle, C.good, "Đã tuyển", Fmt.int(TuyenDung.dem(all, listOf("passed", "trial"))), "Pass PV + thử việc", m) { status = "passed,trial"; tab = "list" } },
         ))
-        if (tab == "positions") Panel { T("Vị trí tuyển dụng", 14.sp, FontWeight.Bold); positions.forEach { p -> Row(Modifier.fillMaxWidth().clickable { position = p; tab = "list" }.padding(vertical = 6.dp)) { T(p, 12.sp, modifier = Modifier.weight(1f)); T("${all.count { it["position"].s == p }} ứng viên ›", 12.sp, FontWeight.Bold) }; Divider0() } }
+        if (tab == "positions") Panel { T("Vị trí tuyển dụng", 14.sp, FontWeight.Bold); positions.forEach { p -> Row(Modifier.fillMaxWidth().clickable { position = p; tab = "list" }.padding(vertical = 6.dp)) { T(p, 12.sp, modifier = Modifier.weight(1f)); T("${all.count { it.position == p }} ứng viên ›", 12.sp, FontWeight.Bold) }; Divider0() } }
         else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) { T("Vị trí tuyển dụng", 10.sp, color = C.inkSoft); SelectMenu(position.ifEmpty { "Tất cả vị trí" }, listOf("" to "Tất cả vị trí") + positions.map { it to it }) { position = it } }
-                Column(Modifier.weight(1f)) { T("Trạng thái", 10.sp, color = C.inkSoft); SelectMenu(if (status.isEmpty()) "Tất cả" else labels[status].sn ?: status, listOf("" to "Tất cả") + RECRUIT_ORDER.map { it to (labels[it].sn ?: it) }) { status = it } }
+                Column(Modifier.weight(1f)) {
+                    T("Trạng thái", 10.sp, color = C.inkSoft)
+                    SelectMenu(TuyenDung.tenLoc(status, labels), listOf("" to "Tất cả") + TuyenDung.NHOM + TuyenDung.THU_TU.map { it to (labels[it] ?: it) }) { status = it }
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { SearchBox(q, "Tìm theo tên, SĐT, email…", Modifier.weight(1f), { q = it }) {}; OutlineButton(if (sortNew) "↕ Mới nhất" else "↕ Tên A–Z") { sortNew = !sortNew } }
-            val rows = all.filter { c -> (status.isEmpty() || c["status"].s == status) && (position.isEmpty() || c["position"].s == position) && (q.isEmpty() || listOf("name", "phone", "position", "handler").any { c[it].s.contains(q, true) }) }.let { r -> if (sortNew) r.sortedByDescending { it["updatedAt"].s } else r.sortedBy { it["name"].s } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { SearchBox(q, "Tìm theo tên, SĐT, vị trí…", Modifier.weight(1f), { q = it }) {}; OutlineButton(if (sortNew) "↕ Mới nhất" else "↕ Tên A–Z") { sortNew = !sortNew } }
+            val rows = TuyenDung.loc(all, status, position, q, sortNew)
             SectionHead("Danh sách ứng viên", "${rows.size} người")
-            rows.take(80).forEach { c ->
-                Panel(12.dp, onClick = { nav.push(Screen.Candidate(c["id"].s)) }) {
+            rows.take(limit).forEach { c ->
+                Panel(12.dp, onClick = { nav.push(Screen.Candidate(c.id)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(c["name"].s, 42.dp, recruitTone(c["status"].s).color); Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) { T(c["name"].s, 13.sp, FontWeight.SemiBold, maxLines = 1); T(c["position"].sn ?: "Chưa ghi vị trí", 11.sp, color = C.inkSoft, maxLines = 1); T("Ứng tuyển: ${c["receivedOn"].sn ?: Fmt.day(c["firstSeenAt"].sn)}", 10.sp, color = C.inkSoft) }
-                        Column(horizontalAlignment = Alignment.End) { Tag(labels[c["status"].s].sn ?: c["status"].s, recruitTone(c["status"].s)); T("Cập nhật ${Fmt.ago(c["updatedAt"].sn)}", 9.sp, color = C.inkSoft); if (c["cvViewable"].b) T("📄 Có CV", 9.sp, FontWeight.SemiBold, C.brand) }
+                        Avatar(c.name, 42.dp, recruitTone(c.status).color); Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) { T(c.name, 13.sp, FontWeight.SemiBold, maxLines = 1); T(c.position ?: "Chưa ghi vị trí", 11.sp, color = C.inkSoft, maxLines = 1); T("Ứng tuyển: ${c.receivedOn?.let { Fmt.day(it) } ?: Fmt.day(c.firstSeenAt)}", 10.sp, color = C.inkSoft) }
+                        Column(horizontalAlignment = Alignment.End) { Tag(labels[c.status] ?: c.status, recruitTone(c.status)); T("Cập nhật ${Fmt.ago(c.updatedAt)}", 9.sp, color = C.inkSoft); if (c.cvViewable) T("📄 Có CV", 9.sp, FontWeight.SemiBold, C.brand) }
                     }
                 }
+            }
+            if (rows.size > limit) OutlineButton("Xem thêm (${Fmt.int(rows.size - limit)} ứng viên)") { limit += TuyenDung.TRANG }
+            if (rows.isEmpty()) Panel {
+                val dangLoc = status.isNotEmpty() || position.isNotEmpty() || q.isNotEmpty()
+                T(if (dangLoc) "Không có ứng viên khớp bộ lọc" else "Chưa có ứng viên", 14.sp, FontWeight.Bold)
+                if (dangLoc) OutlineButton("Bỏ lọc") { status = ""; position = ""; q = "" }
             }
             data["sources"][0]["fileId"].sn?.let { f -> PrimaryButton("Thêm ứng viên mới (mở Google Sheet)", Icons.Filled.Add) { openUrl(ctx, "https://docs.google.com/spreadsheets/d/$f") } }
         }

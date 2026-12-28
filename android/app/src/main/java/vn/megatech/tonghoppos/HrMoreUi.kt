@@ -23,25 +23,36 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Nhân sự có trang con như iPhone (HRViews.swift HRHome): Danh sách · Sơ đồ · Duyệt.
+// Nhân sự có trang con như iPhone (HRViews.swift HRHome): Tổng quan · Danh sách · Sơ đồ · Duyệt · Tuyển dụng (khi canView("recruit")).
 // Ai thấy mục Nhân sự (Auth.canView("people")) thì thấy cả ba; nút duyệt chỉ hiện ở yêu cầu máy chủ báo can_decide.
 
 /** Gốc trang Nhân sự: chip trang con, số trên chip Duyệt là yêu cầu đang chờ mà người dùng duyệt được. */
 @Composable fun HrHomeScreen() {
-    var page by rememberSaveable { mutableStateOf("list") }
+    // Mặc định Tổng quan quân số như iPhone; chạm số ở Tổng quan mở Danh sách lọc sẵn chi nhánh / phòng.
+    var page by rememberSaveable { mutableStateOf("overview") }
+    var locOffice by rememberSaveable { mutableStateOf("") }
+    var locDept by rememberSaveable { mutableStateOf("") }
+    var locLan by rememberSaveable { mutableIntStateOf(0) }
     val pending = load("hr-approvals-badge") { HrChange.list(Api.get(HrMorePaths.approvals("pending"))) }
     val badge = pending.data?.let { HrApprovals.mine(it).size } ?: 0
     val tabs: @Composable () -> Unit = {
         ChipRow {
+            Chip("Tổng quan", page == "overview") { page = "overview" }
             Chip("Danh sách", page == "list") { page = "list" }
             Chip("Sơ đồ", page == "org") { page = "org" }
             Chip("Duyệt", page == "approvals", badge = badge) { page = "approvals" }
+            if (Auth.canView("recruit")) Chip("Tuyển dụng", page == "recruit") { page = "recruit" }
         }
     }
     when (page) {
         "org" -> HrOrgPage(tabs)
         "approvals" -> HrApprovalsPage(tabs) { pending.reload() }
-        else -> HrPeopleScreen(tabs)
+        "recruit" -> if (Auth.canView("recruit")) RecruitScreen(tabs) else HrPeopleScreen(tabs)
+        "list" -> key(locLan) { HrPeopleScreen(tabs, locOffice, locDept) }
+        else -> HrOverviewPage(tabs, badge) { p, office, dept ->
+            if (p == "list") { locOffice = office; locDept = dept; locLan++ }
+            page = p
+        }
     }
 }
 

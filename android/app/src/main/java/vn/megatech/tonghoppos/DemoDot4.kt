@@ -34,6 +34,11 @@ object DemoDot4 {
             "/api/sat/hr/approvals" -> if (role != "owner") err(403, "Tài khoản chưa được xem Nhân sự") else synchronized(daPhat) {
                 if (method == "POST") ok(hrDecide(body ?: JSONObject())) else ok(o("requests" to a(hrRequests(q["state"] ?: "pending"))))
             }
+            "/api/sat/hr/overview" -> if (role == "owner") ok(hrOverview(q["from"] ?: "", q["to"] ?: "")) else err(403, "Tài khoản chưa được xem Nhân sự")
+            "/api/recruit/candidates" -> if (role != "owner") err(403, "Tài khoản chưa được xem Tuyển dụng")
+                else if (q["id"] != null) UV.firstOrNull { it.optString("id") == q["id"] }?.let { ok(o("candidate" to it, "events" to a(emptyList()), "cv" to null)) } ?: err(404, "Không thấy ứng viên.")
+                else ok(o("candidates" to a(UV), "statusLabels" to o(*TuyenDung.THU_TU.zip(listOf("Mới nhận", "Đang xem", "Đã hẹn PV", "Đã đến PV", "Đạt PV", "Thử việc", "Trượt PV", "Từ chối")).toTypedArray()),
+                    "sources" to a(listOf(o("fileId" to "ao-sheet-1", "fileName" to "Ứng viên mẫu", "lastSnapshotAt" to null, "lastChangeAt" to null)))))
             "/api/sat/hr/person" -> if (role == "owner") hrPerson(q["id"] ?: "")?.let { ok(it) } ?: err(404, "Không thấy nhân sự này.") else err(403, "Tài khoản chưa được xem Nhân sự")
             // Bản mới của app: số ảo luôn báo có bản 9999 để xem banner; tải tệp thì 404 (bản thử không có tệp cài).
             "/api/app/android" -> ok(o("coBan" to true, "maBan" to 9999, "tenBan" to "9.9 (bản ảo)", "ngay" to "2026-12-28", "ghiChu" to a(listOf("Bản ảo để xem nút Cập nhật.", "Bản thử không tải tệp cài.")),
@@ -256,6 +261,34 @@ object DemoDot4 {
                 else null,
         )
     }
+
+    /** Tổng quan quân số ảo: đếm từ NS; người vào / nghỉ theo ngày vào / ngày nghỉ nằm trong kỳ. */
+    private fun hrOverview(from: String, to: String): JSONObject {
+        fun trong(d: String?) = d != null && d >= from && d <= to
+        val vao = NS.filter { trong("2026-12-02") && it.id in setOf("hr-2", "hr-6") }
+        val nghi = NS.filter { it.status == "da_nghi" && trong("2026-11-30") }
+        val dangLam = NS.filter { it.status != "da_nghi" }
+        val end = dangLam.size; val start = end - vao.size + nghi.size
+        fun theoPhong(id: String) = dangLam.count { it.dept == id || (id == "d-sale" && it.dept == "d-sale-1") }
+        return o("from" to from, "to" to to,
+            "total" to o("start" to start, "end" to end, "joined" to vao.size, "left" to nghi.size, "turnover" to if (start + end > 0) nghi.size * 200.0 / (start + end) else null),
+            "probation" to dangLam.count { it.status == "thu_viec" }, "unplaced" to dangLam.count { it.dept == null }, "pending" to YC.count { it.canDecide && it.id !in quyet },
+            "offices" to a(listOf("hn" to "Hà Nội", "tn" to "Thái Nguyên").map { (id, n) -> o("id" to id, "name" to n, "headcount" to dangLam.count { it.office == id },
+                "joined" to vao.count { it.office == id }, "left" to nghi.count { it.office == id }, "probation" to dangLam.count { it.office == id && it.status == "thu_viec" }) }),
+            "departments" to a(listOf(Triple("d-sale", "Phòng Sale", null), Triple("d-sale-1", "Team Sale Mẫu 1", "d-sale"), Triple("d-cskh", "Phòng CSKH", null)).map { (id, n, p) ->
+                o("id" to id, "name" to n, "parent_id" to p, "kind" to if (p == null) "dept" else "team", "office_id" to null, "headcount" to theoPhong(id), "joined" to 0, "left" to 0, "turnover" to 0) }),
+            "series" to a(listOf("2026-07" to 4, "2026-08" to 5, "2026-09" to 5, "2026-10" to 6, "2026-11" to 5, "2026-12" to end).map { (m, h) -> o("month" to m, "headcount" to h, "joined" to if (m == "2026-12") 2 else 1, "left" to if (m == "2026-11") 1 else 0) }),
+            "joined" to a(vao.map { o("employee_id" to it.id, "name" to it.ten, "day" to "2026-12-02", "department" to if (it.dept == null) null else "Team Sale Mẫu 1", "office" to "Hà Nội", "reason" to null) }),
+            "left" to a(nghi.map { o("employee_id" to it.id, "name" to it.ten, "day" to "2026-11-30", "department" to null, "office" to "Hà Nội", "reason" to "Lý do mẫu") }))
+    }
+
+    /** Ứng viên ảo (tên "Ứng viên Mẫu", SĐT đã che). */
+    private val UV = listOf(
+        Triple("Ứng viên Mẫu 1", "new", "Nhân viên Sale"), Triple("Ứng viên Mẫu 2", "review", "Nhân viên Sale"), Triple("Ứng viên Mẫu 3", "booked", "Nhân viên CSKH"),
+        Triple("Ứng viên Mẫu 4", "interviewed", "Nhân viên CSKH"), Triple("Ứng viên Mẫu 5", "trial", "Nhân viên MKT"), Triple("Ứng viên Mẫu 6", "rejected", "Nhân viên Sale"),
+    ).mapIndexed { i, (n, s, p) -> o("id" to "uv-${i + 1}", "fileName" to "Ứng viên mẫu", "tab" to "T12", "rowNum" to i + 2, "name" to n, "phone" to "091•••${100 + i}",
+        "position" to p, "team" to null, "handler" to "HR Mẫu", "birthYear" to "2000", "receivedOn" to "2026-12-${10 + i}", "cvUrl" to null, "status" to s, "data" to JSONObject(),
+        "firstSeenAt" to "2026-12-${10 + i}T02:00:00Z", "updatedAt" to "2026-12-${20 + i}T02:00:00Z", "deletedAt" to null, "cvViewable" to (i % 2 == 0)) }
 
     // ---------- Tìm mọi thứ ----------
     private class Kh(val ref: String, val ten: String, val phone: String, val pos: String)
