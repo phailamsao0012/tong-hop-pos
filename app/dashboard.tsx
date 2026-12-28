@@ -131,7 +131,6 @@ const GrowthView = lazy(() => import('./growth-view').then((m) => ({ default: m.
 const StaffProfilePage = lazy(() => import('./staff-profile').then((m) => ({ default: m.StaffProfilePage })));
 const LuongView = lazy(() => import('./luong-view').then((m) => ({ default: m.LuongView })));
 const VoucherView = lazy(() => import('./voucher-view').then((m) => ({ default: m.VoucherView })));
-const LuongSettingsPanel = lazy(() => import('./luong-settings-panel').then((m) => ({ default: m.LuongSettingsPanel })));
 const GiaoViecView = lazy(() => import('./giao-viec-view').then(m => ({ default: m.GiaoViecView })));
 const GiaoViecChatView = lazy(() => import('./giao-viec-chat-view').then(m => ({ default: m.GiaoViecChatView })));
 const GiaoViecHopView = lazy(() => import('./giao-viec-hop-view').then(m => ({ default: m.GiaoViecHopView })));
@@ -1886,7 +1885,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && view === 'custom' && <CustomReportView />}
           {!gated && view === 'compare' && <CompareView />}
           {!gated && canView(user, view) && view === 'growth' && <GrowthView key={activeDept} navDept={activeDept} />}
-          {!gated && canView(user, view) && view === 'luong' && <LuongView onOpenSettings={!user.actingAs ? () => openSettings('luong') : undefined} />}
+          {!gated && canView(user, view) && view === 'luong' && <LuongView duocSua={isOwner(user) && !user.actingAs} />}
           {!gated && canView(user, view) && view === 'voucher' && <VoucherView />}
           {!gated && canView(user, view) && view === 'ho-so' && <StaffProfilePage onBack={profileBack ? () => { setView(profileBack); setProfileBack(null); } : undefined} />}
           {!gated && view === 'batches' && <BatchesView />}
@@ -1934,7 +1933,6 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             <div className="space-y-5">
               <SettingsSectionHeader section={cfgSection} onBack={() => setCfgSection(null)} pill={pills[cfgSection]} />
               {cfgSection === 'team' && <><TeamSheetPanel /><StaffStatusPanel /><PermissionTreePanel /><MarketingTeamsPanel /><div id="tai-khoan"><UsersPanel currentUser={user} Surface={Surface} /></div><HrSyncPanel /></>}
-              {cfgSection === 'luong' && <LuongSettingsPanel />}
               {cfgSection === 'kpi' && <><DeptPosKpiPanel canEdit={isOwner(user)} /><TargetsPanel canEdit={isOwner(user)} /><HolidaysPanel canEdit={isOwner(user)} /><MetricChangesCard /></>}
           {cfgSection === 'data' && (<Surface
             id="ket-noi-pos"

@@ -4,7 +4,7 @@
 // trong các file đó phải có ở đây.
 
 /** Mục Cài đặt (trùng SettingsSection ở app/settings-hub.tsx). */
-export type CaiDatMuc = 'team' | 'kpi' | 'luong' | 'data' | 'alert' | 'sys';
+export type CaiDatMuc = 'team' | 'kpi' | 'data' | 'alert' | 'sys';
 
 export type PageBlock = {
   /** Trang chứa khối (id trong PAGE_LIST). */
@@ -77,8 +77,11 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('pipeline', 'van-hanh-theo-pos', 'Theo POS', ['vận hành theo pos']),
   b('pipeline', 'van-hanh-theo-nhan-vien', 'Theo nhân viên', ['vận hành theo nhân viên', 'tỉ lệ xuất đi từng người']),
   // Lương
-  b('luong', 'tong-theo-co-che', 'Tổng theo cơ chế', ['tổng hoa hồng theo cơ chế', 'tổng lương theo cơ chế']),
+  b('luong', 'tong-theo-co-che', 'Tổng theo nhóm', ['tổng theo cơ chế', 'tổng hoa hồng theo cơ chế', 'tổng lương theo cơ chế']),
   b('luong', 'cach-tinh-luong', 'Cách tính và nguồn số liệu', ['cách tính lương', 'cách tính hoa hồng', 'nguồn số liệu lương']),
+  tab('luong', 'muc-chung-nhom', 'Mức chung của 8 nhóm', ['cơ chế hoa hồng', 'bậc hoa hồng sale', 'sửa bậc hoa hồng', 'lương cơ bản', 'lương cơ bản theo kpi', 'thử việc'], { 'luong.tab': 'chung' }),
+  tab('luong', 'pos-theo-du-an', 'POS thuộc dự án nào', ['pos của dự án', 'pos theo dự án'], { 'luong.tab': 'chung' }),
+  tab('luong', 'lich-su-luong', 'Lịch sử sửa lương', ['lịch sử lương', 'ai sửa lương'], { 'luong.tab': 'lich-su' }),
   // Thói quen xem
   b('thoi-quen-xem', 'trang-hay-mo', 'Trang hay mở', ['trang hay xem nhất']),
   b('thoi-quen-xem', 'bo-loc-hay-chon', 'Bộ lọc hay chọn', ['kỳ hay chọn', 'pos hay chọn']),
@@ -96,9 +99,6 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('config', 'kpi-bo-phan-pos', 'KPI bộ phận × POS', ['kpi bộ phận', 'kpi pos'], 'kpi'),
   b('config', 'muc-tieu', 'Mục tiêu tháng', ['mục tiêu doanh thu', 'đặt mục tiêu', 'ca làm việc'], 'kpi'),
   b('config', 'ngay-le', 'Ngày lễ cố định trong năm', ['ngày nghỉ', 'ngày lễ', 'nghỉ lễ'], 'kpi'),
-  // Cài đặt: Cơ chế hoa hồng
-  b('config', 'co-che-hoa-hong', 'Cơ chế hoa hồng theo dự án', ['cơ chế hoa hồng', 'pos của dự án', 'bậc hoa hồng sale', 'sửa bậc hoa hồng'], 'luong'),
-  b('config', 'gan-co-che', 'Gán cơ chế từng người', ['gán cơ chế', 'cơ chế từng người', 'thử việc'], 'luong'),
   // Cài đặt: Dữ liệu Pancake
   b('config', 'ket-noi-pos', 'Kết nối POS', ['thêm pos', 'nối pos', 'api key', 'shop id', 'kết nối pancake'], 'data'),
   b('config', 'lich-dong-bo', 'Đồng bộ nền', ['lịch đồng bộ', 'đồng bộ ngay', 'đồng bộ pancake'], 'data'),

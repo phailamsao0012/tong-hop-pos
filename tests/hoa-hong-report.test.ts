@@ -99,16 +99,16 @@ void test('nhãn "chép từ" giữ qua lần Lưu chọn POS, chỉ mất ở c
     assert.equal(Object.keys(truoc.chepTu).length, 8);
     // Lần Lưu đầu chỉ để chọn POS dự án: số y nguyên nên giữ đủ 8 nhãn.
     await saveLuongSettings(db, { caiDat: { coChe: truoc.coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
-    const sau1 = (await hoaHongReport(db, THANG, [], TODAY)).chepTu;
+    const sau1 = (await hoaHongReport(db, THANG, TODAY)).chepTu;
     assert.deepEqual(sau1, truoc.chepTu);
     // Sửa KPI của CSKH Gà, sửa bậc của Sale Lợn: chỉ hai cơ chế đó mất nhãn.
     const coChe = truoc.coChe.map((c) => c.id === 'cskh-ga' ? { ...c, kpi: c.kpi + 1_000_000 } : c.id === 'sale-lon' ? { ...c, bac: c.bac.slice(0, -1) } : c);
     await saveLuongSettings(db, { caiDat: { coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
-    const sau2 = (await hoaHongReport(db, THANG, [], TODAY)).chepTu;
+    const sau2 = (await hoaHongReport(db, THANG, TODAY)).chepTu;
     assert.deepEqual(Object.keys(sau2).sort(), Object.keys(truoc.chepTu).filter((k) => k !== 'cskh-ga' && k !== 'sale-lon').sort());
     // Đã mất thì không quay lại dù số trùng lại bản chép.
     await saveLuongSettings(db, { caiDat: { coChe: truoc.coChe, posDuAn: LUONG_AO.posDuAn } }, 'test', NOW);
-    assert.equal((await hoaHongReport(db, THANG, [], TODAY)).chepTu['cskh-ga'], undefined);
+    assert.equal((await hoaHongReport(db, THANG, TODAY)).chepTu['cskh-ga'], undefined);
   } finally { raw.close(); }
 });
 
@@ -116,7 +116,7 @@ void test('lưu xong thì bản lưu là dạng mới, chỉ còn nhãn "chép t
   const { raw, db } = world();
   try {
     raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(LUONG_CO_CHE_KEY, JSON.stringify(LUONG_AO_BAN_CU), NOW);
-    const truoc = await hoaHongReport(db, THANG, [], TODAY);
+    const truoc = await hoaHongReport(db, THANG, TODAY);
     assert.equal(Object.keys(truoc.chepTu).length, 8);
     // Chưa chọn POS cho dự án nào: mọi người chưa xếp, không ai được tính hoa hồng theo đoán.
     assert.ok(truoc.rows.every((r) => r.coChe === null && r.tong === 0));
@@ -126,14 +126,14 @@ void test('lưu xong thì bản lưu là dạng mới, chỉ còn nhãn "chép t
     const saved = JSON.parse(raw.prepare('SELECT value FROM app_settings WHERE key=?').get(LUONG_CO_CHE_KEY)!.value as string) as Record<string, unknown>;
     assert.deepEqual(Object.keys(saved).sort(), ['capNhat', 'chepTu', 'coChe', 'posDuAn']);
     // LUONG_AO giữ nguyên số bản chép ở Sale Mycos, CSKH Mycos, CSKH Gà, CSKH Lợn; các cơ chế còn lại đã đổi số nên mất nhãn.
-    assert.deepEqual(Object.keys((await hoaHongReport(db, THANG, [], TODAY)).chepTu).sort(), ['cskh-ga', 'cskh-lon', 'cskh-mycos', 'sale-mycos']);
+    assert.deepEqual(Object.keys((await hoaHongReport(db, THANG, TODAY)).chepTu).sort(), ['cskh-ga', 'cskh-lon', 'cskh-mycos', 'sale-mycos']);
   } finally { raw.close(); }
 });
 
 void test('chưa có cài đặt: không tính gì, báo chưa nhập bậc', async () => {
   const { raw, db } = world();
   try {
-    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const r = await hoaHongReport(db, THANG, TODAY);
     assert.equal(r.chuaCaiDat, true);
     assert.deepEqual(r.rows, []);
     assert.equal(r.tong.tong, 0);
@@ -145,7 +145,7 @@ void test('bảng tháng: xếp theo dự án có doanh số lớn nhất, ngư�
   const { raw, db } = world();
   try {
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
-    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const r = await hoaHongReport(db, THANG, TODAY);
     assert.equal(r.chuaCaiDat, false);
     const by = new Map(r.rows.map((x) => [x.id, x]));
     assert.equal(by.has('u-em'), false, 'không hậu tố SALE / CSKH');
@@ -178,17 +178,17 @@ void test('bảng tháng: xếp theo dự án có doanh số lớn nhất, ngư�
   } finally { raw.close(); }
 });
 
-void test('POS là lớp lọc đầu tiên: chỉ cộng POS đang chọn, dự án vẫn xét mọi POS', async () => {
+void test('lương một tháng luôn cộng mọi POS: API không nhận bộ lọc POS', async () => {
   const { raw, db } = world();
+  const route = await import('../app/api/luong/hoa-hong/route');
   try {
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
-    const r = await hoaHongReport(db, THANG, ['megaroot'], TODAY);
-    assert.deepEqual(r.posIds, ['megaroot']);
-    assert.deepEqual(r.rows.map((x) => [x.id, x.doanhSo, x.coChe]), [['u-giang', 50 * TR, null], ['u-an', 40 * TR, 'sale-ga']]);
-    const ts = await hoaHongReport(db, THANG, ['thuy-san', 'pos-la'], TODAY);
-    assert.deepEqual(ts.posIds, ['thuy-san'], 'POS lạ bị bỏ');
-    assert.deepEqual(ts.rows.map((x) => x.id), ['u-cuc']);
-  } finally { raw.close(); }
+    await loginAs(raw, 'owner');
+    const goi = async (q: string) => (await (await route.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}${q}`))).json() as { tong: unknown; rows: unknown[] });
+    const [du, motPos] = [await goi(''), await goi('&posIds=megaroot')];
+    assert.deepEqual(motPos.tong, du.tong);
+    assert.deepEqual(motPos.rows, du.rows);
+  } finally { logout(); raw.close(); }
 });
 
 void test('gán tay ghi đè gợi ý (kể cả người chưa xếp); thử việc theo ngày vào làm sửa tay; cơ chế chưa có bậc thì 0', async () => {
@@ -196,7 +196,7 @@ void test('gán tay ghi đè gợi ý (kể cả người chưa xếp); thử vi
   try {
     await saveLuongSettings(db, { caiDat: { ...LUONG_AO, coChe: LUONG_AO.coChe.filter((c) => c.id !== 'cskh-ga') }, gan: { 'u-an': 'sale-lon', 'u-giang': 'sale-mycos' } }, 'test', NOW);
     raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(PEOPLE_META_KEY, JSON.stringify({ 'u-binh': { joinedAt: '2026-11-05' } }), NOW);
-    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const r = await hoaHongReport(db, THANG, TODAY);
     const by = new Map(r.rows.map((x) => [x.id, x]));
     assert.deepEqual([by.get('u-an')!.coChe, by.get('u-an')!.goiY, by.get('u-an')!.ganTay], ['sale-lon', 'sale-ga', true]);
     // Giang chưa xếp nhưng gán tay Sale Mycos: 50tr dưới bậc đầu ảo 80tr → 0, nhưng đã có cơ chế.
@@ -209,7 +209,7 @@ void test('gán tay ghi đè gợi ý (kể cả người chưa xếp); thử vi
   } finally { raw.close(); }
 });
 
-void test('dự án có doanh số lớn nhất (cộng nhiều POS của dự án), xét mọi POS không theo bộ lọc', async () => {
+void test('dự án có doanh số lớn nhất (cộng nhiều POS của dự án), xét mọi POS', async () => {
   const { raw, db } = world();
   try {
     await saveLuongSettings(db, { caiDat: { ...LUONG_AO, posDuAn: { ...LUONG_AO.posDuAn, lon: ['megaroot', 'sieu-vo-gao'] } } }, 'test', NOW);
@@ -220,12 +220,9 @@ void test('dự án có doanh số lớn nhất (cộng nhiều POS của dự �
     run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'mr:hanh', 'megaroot', '2026-11-04', 'u-hanh', 20 * TR, 2, 2, NOW);
     run('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at) VALUES (?,?,?,?,1,?)', 'sieu-vo-gao:u-hanh', 'sieu-vo-gao', 'u-hanh', 'Hạnh CSKH', NOW);
     run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,orders,updated_at) VALUES (?,?,?,?,?,?,?,?)', 'sv:hanh', 'sieu-vo-gao', '2026-11-05', 'u-hanh', 20 * TR, 2, 2, NOW);
-    const h = (await hoaHongReport(db, THANG, [], TODAY)).rows.find((x) => x.id === 'u-hanh')!;
+    const h = (await hoaHongReport(db, THANG, TODAY)).rows.find((x) => x.id === 'u-hanh')!;
     assert.deepEqual([h.posChinh, h.coChe, h.doanhSo], ['thuy-san', 'cskh-lon', 70 * TR]);
     assert.deepEqual(h.theoDuAn, [{ duAn: 'lon', doanhSo: 40 * TR }, { duAn: 'thuy-san', doanhSo: 30 * TR }]);
-    // Lọc riêng thuy-san: vẫn CSKH Lợn, doanh số chỉ cộng thuy-san.
-    const ts = (await hoaHongReport(db, THANG, ['thuy-san'], TODAY)).rows.find((x) => x.id === 'u-hanh')!;
-    assert.deepEqual([ts.coChe, ts.doanhSo], ['cskh-lon', 30 * TR]);
   } finally { raw.close(); }
 });
 
@@ -235,14 +232,14 @@ void test('bảng tính sẵn chưa dựng xong theo ngày tạo đơn: không �
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
     raw.prepare('DELETE FROM app_settings WHERE key=?').run(SEGMENT_READY_KEY);
     resetSegmentReadyMemo();
-    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const r = await hoaHongReport(db, THANG, TODAY);
     assert.equal(r.chuaSanSang, true);
     assert.deepEqual(r.rows, []);
   } finally { resetSegmentReadyMemo(); raw.close(); }
 });
 
 void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả hai API, cổng scopeApi cũng chặn', async () => {
-  const { raw } = world();
+  const { raw, db } = world();
   const hoaHong = await import('../app/api/luong/hoa-hong/route');
   const caiDat = await import('../app/api/luong/cai-dat/route');
   const put = (body: unknown) => caiDat.PUT(new Request('https://x/api/luong/cai-dat', { method: 'PUT', body: JSON.stringify(body) }));
@@ -250,8 +247,9 @@ void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả
     for (const role of ['director', 'lead', 'staff'] as const) {
       await loginAs(raw, role, { views: ['overview', 'sale-overview', 'cskh-overview'] });
       assert.equal((await hoaHong.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}`))).status, 403, role);
-      assert.equal((await caiDat.GET(new Request('http://x/api/luong/cai-dat'))).status, 403, role);
-      assert.equal((await put({ caiDat: LUONG_AO })).status, 403, role);
+      assert.equal((await caiDat.GET()).status, 403, role);
+      assert.equal((await put({ sua: { loai: 'nguoi', id: 'u-an', dat: { luongCoBan: 1 } }, thang: THANG })).status, 403, role);
+      assert.equal((await caiDat.POST(new Request('https://x/api/luong/cai-dat', { method: 'POST', body: JSON.stringify({ action: 'hoan-tac', thang: THANG }) }))).status, 403, role);
       const a = parseAccess({ role, views_json: JSON.stringify(['overview']) });
       assert.ok(scopeApi(a, 'GET', new URL('https://x/api/luong/hoa-hong')).blocked, `${role} bị chặn ở cổng`);
     }
@@ -263,20 +261,25 @@ void test('quyền: chỉ chủ hệ thống; người khác nhận 403 ở cả
     const empty = await (await hoaHong.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}`))).json() as { chuaCaiDat: boolean };
     assert.equal(empty.chuaCaiDat, true);
     assert.equal((await hoaHong.GET(new Request('https://x/api/luong/hoa-hong?month=2026-13'))).status, 400);
-    assert.equal((await put({ caiDat: { ...LUONG_AO, coChe: [{ ...LUONG_AO.coChe[0], boPhan: 'mkt' }] } })).status, 400);
-    assert.equal((await put({ caiDat: { ...LUONG_AO, posDuAn: { ...LUONG_AO.posDuAn, lon: ['thuy-san'] } } })).status, 400, 'một POS hai dự án');
-    assert.equal((await put({ gan: { 'u-an': 'sale-tn' } })).status, 400, 'mã cơ chế cũ');
-    assert.equal((await put({})).status, 400);
-    const ok = await put({ caiDat: LUONG_AO, gan: { 'u-an': 'sale-lon', 'u-cuc': null } });
+    const sai = async (body: unknown, vi: string) => assert.equal((await put(body)).status, 400, vi);
+    await sai({}, 'rỗng');
+    await sai({ caiDat: LUONG_AO, gan: { 'u-an': 'sale-lon' } }, 'đường lưu cả bản cũ đã bỏ');
+    await sai({ sua: { loai: 'nguoi', id: 'u-an', dat: { coChe: 'sale-tn' } }, thang: THANG }, 'mã nhóm cũ');
+    await sai({ sua: { loai: 'nguoi', id: 'u-an', dat: { phanTram: 101 } }, thang: THANG }, 'phần trăm quá 100');
+    await sai({ sua: { loai: 'pos', pos: 'pos-la', duAn: 'ga' }, thang: THANG }, 'POS lạ');
+    await sai({ sua: { loai: 'nguoi', id: 'u-an', dat: { luongCoBan: 1 } }, thang: '2099-01' }, 'tháng chưa tới');
+    await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
+    const ok = await put({ sua: { loai: 'nguoi', id: 'u-an', dat: { luongCoBan: 7_654_321 } }, thang: THANG, nhom: 'sale-ga' });
     assert.equal(ok.status, 200);
-    assert.ok(!decodeURIComponent(ok.headers.get('x-audit') ?? '').match(/\d{4,}/), 'nhật ký không ghi tiền, bậc');
-    const saved = await (await caiDat.GET(new Request('http://x/api/luong/cai-dat'))).json() as { caiDat: { coChe: unknown[]; posDuAn: Record<string, string[]>; capNhat: { boi: string } | null }; gan: Record<string, string> };
-    assert.equal(saved.caiDat.coChe.length, 8);
-    assert.deepEqual(saved.caiDat.posDuAn, LUONG_AO.posDuAn);
-    assert.ok(saved.caiDat.capNhat?.boi, 'ghi ai sửa');
-    assert.deepEqual(saved.gan, { 'u-an': 'sale-lon' });
-    const full = await (await hoaHong.GET(new Request(`https://x/api/luong/hoa-hong?month=${THANG}`))).json() as { rows: { id: string }[] };
-    assert.equal(full.rows.length, 5);
+    assert.ok(!decodeURIComponent(ok.headers.get('x-audit') ?? '').match(/\d{5,}|7[.,]654/), 'nhật ký chung không ghi tiền');
+    const b = await ok.json() as { chu: string; coLui: boolean; lichSu: { chu: string; boi: string }[]; baoCao: { rows: { id: string; coBan: { tien: number }; tongLuong: number; tong: number }[] } };
+    const an = b.baoCao.rows.find((x) => x.id === 'u-an')!;
+    assert.deepEqual([an.coBan.tien, an.tongLuong - an.tong], [7_654_321, 7_654_321], 'trả ngay bảng đã tính lại');
+    assert.match(b.lichSu[0].chu, /An SALE: lương cơ bản 0 thành 7\.654\.321/);
+    assert.ok(b.lichSu[0].boi && b.coLui);
+    const lui = await (await caiDat.POST(new Request('https://x/api/luong/cai-dat', { method: 'POST', body: JSON.stringify({ action: 'hoan-tac', thang: THANG }) }))).json() as typeof b;
+    assert.equal(lui.baoCao.rows.find((x) => x.id === 'u-an')!.coBan.tien, 0);
+    assert.equal(lui.coLui, false);
   } finally { logout(); raw.close(); }
 });
 
@@ -286,7 +289,7 @@ void test('mục Lương trên menu chỉ chủ hệ thống thấy, kể cả k
   for (const role of ['director', 'lead', 'staff', 'mentor'] as const) assert.equal(canView(parseAccess({ role, views_json: JSON.stringify(['luong', 'overview']) }), 'luong'), false, role);
 });
 
-void test('đối chiếu Tổng quan: doanh số người đang làm = DT đã nhận của Sale + CSKH cùng tháng, cùng POS (thế giới demo 8 ngày)', async () => {
+void test('đối chiếu Tổng quan: doanh số người đang làm = DT đã nhận của Sale + CSKH cùng tháng, mọi POS (thế giới demo 8 ngày)', async () => {
   resetSegmentReadyMemo();
   // 8 ngày đơn, "bây giờ" là 4 ngày sau ngày cuối: đủ thời gian để có đơn Đã nhận.
   const days = Array.from({ length: 8 }, (_, i) => `2026-10-${String(i + 1).padStart(2, '0')}`);
@@ -295,10 +298,11 @@ void test('đối chiếu Tổng quan: doanh số người đang làm = DT đã 
     raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(SEGMENT_READY_KEY, SEGMENT_READY_VALUE, NOW);
     resetSegmentReadyMemo();
     await saveLuongSettings(db, { caiDat: LUONG_AO }, 'test', NOW);
-    for (const pos of [[], ['thuy-san']]) {
-      const r = await hoaHongReport(db, '2026-10', pos, '2026-10-12');
+    {
+      const pos: string[] = [];
+      const r = await hoaHongReport(db, '2026-10', '2026-10-12');
       const [sale, cskh] = await Promise.all((['sale', 'cskh'] as const).map((team) => overviewReport({ posIds: pos, start: '2026-10-01', end: '2026-10-31', team })));
-      const label = `POS ${pos.join(',') || 'tất cả'}`;
+      const label = 'mọi POS';
       assert.ok(r.tong.doanhSo > 0, `có doanh số · ${label}`);
       // Tổng quan bỏ người đã nghỉ; bảng Lương giữ họ (còn nợ hoa hồng) và gắn "đã nghỉ": so phần người đang làm.
       const dangLam = r.rows.filter((x) => !x.daNghi).reduce((s, x) => s + x.doanhSo, 0);
@@ -323,7 +327,7 @@ void test('người đã nghỉ trong tháng: còn doanh số đã nhận thì v
     nghi('u-hoa', 'Hoa SALE', 'sale', 90 * TR); // đã nghỉ, còn doanh số → có dòng
     nghi('u-ich', 'Ích CSKH', 'cskh', 0); // đã nghỉ, không có đơn đã nhận → không hiện
     nghi('u-kho', 'Khoa Kho', 'kho', 50 * TR); // đã nghỉ, không thuộc Sale / CSKH, không hậu tố → không hiện
-    const r = await hoaHongReport(db, THANG, [], TODAY);
+    const r = await hoaHongReport(db, THANG, TODAY);
     const by = new Map(r.rows.map((x) => [x.id, x]));
     assert.deepEqual([by.get('u-hoa')?.daNghi, by.get('u-hoa')?.boPhan, by.get('u-hoa')?.doanhSo, by.get('u-hoa')?.coChe], [true, 'sale', 90 * TR, 'sale-ga']);
     assert.equal(by.get('u-hoa')!.tong, by.get('u-hoa')!.hoaHong + by.get('u-hoa')!.thuong);
