@@ -1194,7 +1194,8 @@ struct CskhHubHome: View {
                 )
             }
             PersonKpiTableCard(
-                title: "KPI doanh số CSKH theo người",
+                // Bảng này luôn là cả tháng (kỳ đang chọn nằm ở "Xếp hạng CSKH" bên dưới): tiêu đề ghi rõ tháng (anh báo 28/12).
+                title: "KPI tháng \(Fmt.monthLabel(monthYM)) · doanh số CSKH theo người",
                 monthYM: monthYM,
                 items: kpiItems
             )

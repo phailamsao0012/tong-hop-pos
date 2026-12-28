@@ -199,35 +199,26 @@ struct MarketingView: View {
                     sharedMonthNet: (isUnfilteredCurrentMonth ? d.current : monthPeopleData?.current).flatMap { $0.newNet }
                 )
 
+                // Anh báo 28/12: chọn Hôm nay mà danh sách từng người ra số cả tháng. Danh sách theo người đi theo KỲ ĐANG CHỌN
+                // (cùng POS, cùng bộ lọc); bảng KPI tháng tách riêng ngay dưới, tiêu đề ghi rõ tháng. Kỳ là cả tháng này, không lọc: chỉ một bảng.
+                let goalMap = Dictionary((targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a })
+                if !d.people.isEmpty && !isUnfilteredCurrentMonth {
+                    let coNewKy = d.people.allSatisfy { $0.m.newNet != nil }
+                    PersonKpiTableCard(
+                        title: coNewKy ? "DT New theo người" : "Doanh thu MKT theo người",
+                        monthYM: kpiYM,
+                        phamVi: periodLabel(d),
+                        items: mktItems(d.people, source: d, coNew: coNewKy, goals: [:])
+                    )
+                }
                 if !monthSource.people.isEmpty {
-                    let goalMap = Dictionary((targets?.items ?? []).filter { $0.scope == "employee" }.map { ($0.refId, $0.revenue) }, uniquingKeysWith: { a, _ in a })
                     // KPI từng marketer theo DT New (newNet) cho khớp thẻ xanh; đơn mở ra chỉ gồm đơn New (người bán thuộc Sale).
                     // Máy chủ thiếu newNet: ghi Doanh thu MKT (cả khách cũ), không tính phần trăm KPI.
                     let coNew = monthSource.people.allSatisfy { $0.m.newNet != nil }
-                    let so: (API.RoasPerson) -> Double = { coNew ? ($0.m.newNet ?? 0) : $0.m.net }
-                    let kpiItems = monthSource.people.sorted { so($0) > so($1) }.map { p in
-                        PersonKpiItem(
-                            id: p.id,
-                            rawName: p.name,
-                            achieved: so(p),
-                            goal: coNew ? goalMap[p.id] : nil,
-                            orderQuery: OrderQuery(
-                                start: monthSource.period.start,
-                                end: monthSource.period.end,
-                                posIds: pos.isEmpty ? [] : [pos],
-                                group: "closed",
-                                basis: "created",
-                                title: coNew ? "Đơn DT New · \(p.name)" : "Đơn MKT · \(p.name)",
-                                team: coNew ? "sale" : "all",
-                                marketerId: p.id,
-                                mktOnly: true
-                            )
-                        )
-                    }
                     PersonKpiTableCard(
-                        title: coNew ? "KPI DT New theo người" : "Doanh thu MKT theo người",
+                        title: "KPI tháng \(Fmt.monthLabel(kpiYM)) · " + (coNew ? "DT New theo người" : "Doanh thu MKT theo người"),
                         monthYM: kpiYM,
-                        items: kpiItems
+                        items: mktItems(monthSource.people, source: monthSource, coNew: coNew, goals: coNew ? goalMap : [:])
                     )
                 }
 
@@ -772,6 +763,29 @@ struct MarketingView: View {
     // MARK: Chữ phụ
 
     static func productName(_ p: String) -> String { p.isEmpty ? "Chưa ghi sản phẩm" : p }
+    /// Dòng bảng theo người (kỳ đang chọn hoặc cả tháng); bấm một người mở đơn đúng phạm vi của bảng đó.
+    private func mktItems(_ people: [API.RoasPerson], source: API.MktAnalytics, coNew: Bool, goals: [String: Double]) -> [PersonKpiItem] {
+        let so: (API.RoasPerson) -> Double = { coNew ? ($0.m.newNet ?? 0) : $0.m.net }
+        return people.sorted { so($0) > so($1) }.map { p in
+            PersonKpiItem(
+                id: p.id,
+                rawName: p.name,
+                achieved: so(p),
+                goal: goals[p.id],
+                orderQuery: OrderQuery(
+                    start: source.period.start,
+                    end: source.period.end,
+                    posIds: pos.isEmpty ? [] : [pos],
+                    group: "closed",
+                    basis: "created",
+                    title: coNew ? "Đơn DT New · \(p.name)" : "Đơn MKT · \(p.name)",
+                    team: coNew ? "sale" : "all",
+                    marketerId: p.id,
+                    mktOnly: true
+                )
+            )
+        }
+    }
     private func periodLabel(_ d: API.MktAnalytics) -> String {
         "\(period.title) · \(Fmt.dayRange(d.period.start, d.period.end))" + (filtered ? " · đang lọc" : "")
     }
