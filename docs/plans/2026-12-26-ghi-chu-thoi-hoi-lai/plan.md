@@ -87,3 +87,10 @@ Pancake trả ít hơn số đã báo. Sau sáng đầu tiên chạy bản này,
   - Lượt gọi của một POS lớn từ 7h tới 16h30: 95 trên 108 lượt chạy ở đúng trần 100 lượt trong 60 phút, không lượt nào vượt, mỗi
     lượt chạy nhiều nhất 8 lượt gọi (cùng khung ngày 26/12: 86 trên 108). Các POS khác cao nhất 42. Hôm nay chưa bớt được vì là lượt
     hỏi cả tập lần cuối; có bớt hay không đo ở sáng 28/12.
+- Mốc đo 10h50 ngày 28/12 (bản 6aee8ba8, PC chỉ đọc):
+  - Dòng "notes gap" đã có ở lượt dò 7h sáng, mỗi POS đang dò một dòng (5 dòng); gần như toàn bộ khách đã ghi nhớ được bỏ qua,
+    không hỏi lại. Một POS không có dòng vì không có khách nào đang chờ ghi chú.
+  - Lượt gọi của POS lớn, khung 7h tới 10h50: 17 trên 40 lượt chạy ở trần 100 lượt trong 60 phút (cùng khung ngày 27/12: 27 trên 40,
+    ngày 26/12: 23 trên 40), không lượt nào vượt, mỗi lượt nhiều nhất 8 lượt gọi. Tức là đã bớt.
+  - Khách còn chờ ghi chú lúc đo: POS lớn còn rất ít, các POS khác bằng 0.
+  - Không chạm điều kiện tự quay lại nào.

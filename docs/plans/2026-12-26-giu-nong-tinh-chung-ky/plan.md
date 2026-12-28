@@ -145,3 +145,9 @@ Kèm theo:
     trước): ở giữa 6,5 tới 16,9 giây, lâu nhất 19 tới 27 giây. Hai ngày khác lượng người dùng nên chưa so được; số của ngày làm việc
     đo 16h30 ngày 28/12.
   - 194 lượt đồng bộ, lượt dài nhất 47 ms; 0 lỗi 5xx; không chạm điều kiện tự quay lại nào.
+- Mốc đo 10h50 ngày 28/12 (ngày làm việc, bản 6aee8ba8, PC chỉ đọc):
+  - Lượt làm nóng theo giờ (số dòng, ở giữa, lâu nhất): 8h 15 dòng, 13,1 giây, 15,4 giây; 9h 27 dòng, 11,5 giây, 23,0 giây;
+    10h 23 dòng, 15,5 giây, 31,1 giây. Đều xa ngưỡng tự quay lại 90 giây.
+  - Đồng bộ đơn 8h tới 10h45: 33 lượt, bằng ngày 26/12; khoảng cách giữa hai lượt ở giữa 300 giây, dài nhất 325 giây. Lượt nào
+    cũng chạy tới cuối. Trang đăng nhập trả 200.
+  - Không chạm điều kiện tự quay lại nào. Số cả ngày đo lúc 16h30 (từ khoảng 11h web chạy bản ea717b5f = bản này cộng phần voucher).
