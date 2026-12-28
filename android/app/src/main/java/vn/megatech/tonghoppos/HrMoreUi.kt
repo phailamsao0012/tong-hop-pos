@@ -241,6 +241,7 @@ private fun kindIcon(kind: String?): ImageVector = when (kind) { "board" -> Icon
 }
 
 /** Hỏi lý do từ chối (bắt buộc, HR sẽ thấy để sửa lại). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun RejectSheet(title: String, dismiss: () -> Unit, send: (String) -> Unit) {
     var note by remember { mutableStateOf("") }
     SafeSheet(dismiss) {
