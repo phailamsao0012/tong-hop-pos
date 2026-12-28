@@ -158,6 +158,7 @@ struct CuaToiTrang: View {
     @State private var truoc = false
 
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var daXemTeam = false
     private var pv: API.PhamVi? { auth.me?.phamVi }
     private var laTeam: Bool { pv?.xem == "team" }
     private var boPhan: String { pv?.boPhan ?? "" }
@@ -173,7 +174,7 @@ struct CuaToiTrang: View {
                 Picker("Tháng", selection: $truoc) { Text("Tháng này").tag(false); Text("Tháng trước").tag(true) }
                     .pickerStyle(.segmented)
                 switch laTeam ? muc : .toi {
-                case .team: teamKhoi
+                case .team: EmptyView()
                 case .toi:
                     SoThangKhoi(thang: CuaToiChu.thang(truoc: truoc))
                     if ["sale", "cskh", "mkt"].contains(boPhan) { TopKhoi(boPhan: boPhan, truoc: truoc, caBang: false) }
@@ -194,10 +195,19 @@ struct CuaToiTrang: View {
                     }
                 case .hang: TopKhoi(boPhan: boPhan, truoc: truoc, caBang: true)
                 }
+                // Bản 32 (Mac kiểm 28/12): khối Team dựng một lần rồi giữ, sang Của tôi / Xếp hạng chỉ ẩn đi; quay lại Team
+                // không tải lại bảng, không nháy khung xám.
+                if laTeam && daXemTeam {
+                    let on = muc == .team
+                    teamKhoi
+                        .frame(height: on ? nil : 0, alignment: .top).clipped()
+                        .opacity(on ? 1 : 0).allowsHitTesting(on).accessibilityHidden(!on)
+                }
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
             // Bản 32: đổi Team / Của tôi / Xếp hạng thì khối cũ mờ đi, khối mới rõ dần, không nhảy cụt.
             .animation(reduce ? nil : .snappy(duration: 0.25), value: muc)
+            .onChange(of: muc, initial: true) { _, m in if m == .team { daXemTeam = true } }
         }
         .background { NenTren() }
         .navigationTitle(laTeam ? "Team" : "Của tôi").navigationBarTitleDisplayMode(.inline).brandNav()
