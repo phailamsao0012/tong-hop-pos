@@ -2,6 +2,9 @@
 // Biến: {S} {E} ngày đầu / cuối, {T} hôm nay, {M} tháng, {P} POS đang chọn, {SELLER} {CARE} {MKT} người có đơn ở POS đó, {PHONE} SĐT ảo của một khách POS đó.
 export const POS_SCOPE_ROUTES: Record<string, string> = {
   'advisor': '/api/reports/advisor?posIds={P}&depts=sale,cskh,mkt',
+  'top-sale': '/api/top?boPhan=sale&start={S}&end={E}&posIds={P}',
+  'top-cskh': '/api/top?boPhan=cskh&start={S}&end={E}&posIds={P}',
+  'top-mkt': '/api/top?boPhan=mkt&start={S}&end={E}&posIds={P}',
   'batches': '/api/reports/batches?start={S}&end={E}&posIds={P}',
   'calls-cskh': '/api/reports/calls?start={S}&end={E}&posIds={P}&team=cskh',
   'calls-all': '/api/reports/calls?start={S}&end={E}&posIds={P}&team=all',

@@ -14,7 +14,7 @@ import { withSegLens } from '../lib/shared/seg-lens';
 
 const files = readdirSync('app/api', { recursive: true, encoding: 'utf8' }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('/route.ts'));
 const gets = files.filter((f) => /export (?:async function|const) GET\b/.test(readFileSync(`app/api/${f}`, 'utf8'))).map((f) => `/api/${f.slice(0, -'/route.ts'.length)}`);
-const SO_LIEU = /^\/api\/(reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|app\/(khach|don|cuoc|cskh|van))/;
+const SO_LIEU = /^\/api\/(reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|top$|app\/(khach|don|cuoc|cskh|van))/;
 /** Số cả công ty hoặc trang chỉ chủ hệ thống, giám đốc: đã xem và chọn đóng với nhân viên, Leader, Mentor. */
 const DONG = new Set([...CA_CONG_TY, '/api/app/van-don-s3', '/api/data', '/api/marketing-teams', '/api/marketing/analytics', '/api/marketing/cross', '/api/marketing/roas', '/api/marketing/sheet', '/api/marketing/sheet-check',
   '/api/marketing/trend', '/api/reports/delivered-products', '/api/reports/exec', '/api/reports/growth', '/api/reports/live', '/api/reports/marketing/cskh', '/api/reports/pipeline', '/api/reports/products', '/api/reports/sections',

@@ -143,7 +143,7 @@ export function parseAccess(row: { role: unknown; views_json?: string | null; po
 
 /** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được
  *  (đã bị thu hẹp POS/nhóm), trừ Nhân viên: mặc định đóng, xem lib/auth/staff-paths.ts. */
-const OWNER_ONLY = ['/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/ai/trends', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
+const OWNER_ONLY = ['/api/top-cai-dat', '/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/ai/trends', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
 const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/advisor', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
   ['/api/reports/trend-cards', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
@@ -204,6 +204,8 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/app/cskh-s2', ['calls', 'cskh-overview', 'care']],
   // Voucher giấy tặng quà (24/12/2026): trang riêng, ai được tick mới mở được mọi đường.
   ['/api/voucher', ['voucher']],
+  // Top 1-2-3 (28/12/2026): route kiểm tiếp đúng trang của bộ phận đang hỏi.
+  ['/api/top', ['sale-overview', 'cskh-overview', 'marketing']],
 ];
 
 /** Các trang mở được một đường API (cùng bảng VIEW_GATES với scopeApi), cho đường của app trả cùng dữ liệu với một đường trên web. */
@@ -231,7 +233,7 @@ export const MENTOR_APP_POST = [
 
 /** Tham số chỉ người ở các đường số liệu. */
 const THAM_SO_NGUOI = ['sellerId', 'assigned', 'authorId', 'marketerId', 'staffId', 'staffIds', 'careId', 'mkt'];
-const SO_LIEU = /^\/api\/(?:reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|app\/(?:khach|don|cuoc|cskh|van))/;
+const SO_LIEU = /^\/api\/(?:reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|top$|app\/(?:khach|don|cuoc|cskh|van))/;
 /** Câu từ chối khi yêu cầu vượt phạm vi của tài khoản có teamScope (nhân viên, Mentor / Leader); null = được. */
 function ngoaiPhamViXem(a: Access & { userId?: string }, s: TeamScope, method: string, url: URL): string | null {
   const path = url.pathname, p = url.searchParams;

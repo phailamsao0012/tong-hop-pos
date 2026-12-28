@@ -14,8 +14,8 @@ export const STAFF_OPEN: Record<string, readonly string[]> = {
 };
 
 /** Đợt 2 (28/12/2026): báo cáo mở cho nhân viên theo bộ phận; máy chủ đã thu về chính mình (wscope / mscope). Đường mới muốn mở phải ghi vào đây. */
-const CHUNG_GET = ['/api/reports/overview', '/api/reports/staff-compare', '/api/reports/staff-detail', '/api/reports/product-groups'];
-export const MKT_GET = ['/api/reports/marketing', '/api/reports/marketing/don', '/api/reports/marketing/products', '/api/marketing/marketer-detail', '/api/marketing/orders'];
+const CHUNG_GET = ['/api/top', '/api/reports/overview', '/api/reports/staff-compare', '/api/reports/staff-detail', '/api/reports/product-groups'];
+export const MKT_GET = ['/api/top', '/api/reports/marketing', '/api/reports/marketing/don', '/api/reports/marketing/products', '/api/marketing/marketer-detail', '/api/marketing/orders'];
 export const NHAN_VIEN_GET: Record<'sale' | 'cskh' | 'mkt', readonly string[]> = {
   sale: [...CHUNG_GET, '/api/reports/sale-nguon'],
   cskh: [...CHUNG_GET, '/api/reports/calls', '/api/reports/calls/history', '/api/reports/care', '/api/reports/care/ladder', '/api/reports/care/notes', '/api/reports/repurchase', '/api/reports/cskh-origin', '/api/reports/origin', '/api/reports/customers', '/api/reports/cskh-badge'],
