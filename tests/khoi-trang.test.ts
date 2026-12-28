@@ -15,7 +15,7 @@ const FILES: Record<string, string[]> = {
   'cskh-overview': ['team-overview-view'],
   shift: ['shift-view'],
   returns: ['returns-view'],
-  'van-don': ['van-don-view', 'van-don-carriers-card', 'cho-xac-nhan-card'],
+  'van-don': ['van-don-view', 'van-don-carriers-card', 'cho-xac-nhan-card', 'van-don-chi-tiet-card'],
   pipeline: ['pipeline-view'],
   luong: ['luong-view', 'luong-muc-chung'],
   'thoi-quen-xem': ['thoi-quen-xem-view'],

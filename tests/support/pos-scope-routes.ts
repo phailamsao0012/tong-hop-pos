@@ -66,6 +66,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'uncounted': '/api/reports/uncounted?start={S}&end={E}&posIds={P}',
   'van-don': '/api/reports/van-don?start={S}&end={E}&posIds={P}',
   'van-don-loc': '/api/reports/van-don?start={S}&end={E}&posIds={P}&loc=%5B%7B%22f%22%3A%22status%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%226%22%5D%7D%2C%7B%22f%22%3A%22carrier%22%2C%22m%22%3A%22out%22%2C%22v%22%3A%5B%22GHN%22%5D%7D%5D',
+  'van-don-chi-tiet': '/api/reports/van-don/chi-tiet?start={S}&end={E}&posIds={P}',
   'van-don-cho': '/api/reports/van-don/cho?start={S}&end={E}&posIds={P}',
   'van-don-carriers': '/api/reports/van-don-carriers?start={S}&end={E}&posIds={P}',
   'mkt-analytics': '/api/marketing/analytics?start={S}&end={E}&posIds={P}',

@@ -13,6 +13,7 @@ import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
 import { ChoXacNhanCard } from './cho-xac-nhan-card';
+import { VanDonChiTietCard } from './van-don-chi-tiet-card';
 import { VanDonCarriersCard } from './van-don-carriers-card';
 import { SentTodayTile } from './chuyen-hom-nay-tile';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
@@ -306,6 +307,8 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
           </ChartCard>}
 
           <ChoXacNhanCard url={url.replace('/van-don?', '/van-don/cho?')} period={period} owner={owner} />
+
+          <VanDonChiTietCard url={url.replace('/van-don?', '/van-don/chi-tiet?')} period={period} />
 
           <ReturnBreakdown t={t} period={period} bySent={bySent} estimated={report?.sentEstimated} />
 

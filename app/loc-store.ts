@@ -36,7 +36,7 @@ export function useLocParam(): string {
   return own ? locKey(r) : '';
 }
 /** API nhận ?loc= (trang Đơn hàng tự gắn vì gọi fetch thẳng). */
-const AWARE = /^\/api\/reports\/(overview|van-don|van-don\/cho|van-don-carriers|chuyen-hom-nay)(\?|$)/;
+const AWARE = /^\/api\/reports\/(overview|van-don|van-don\/cho|van-don\/chi-tiet|van-don-carriers|chuyen-hom-nay)(\?|$)/;
 export function withLoc(url: string | null, loc: string): string | null {
   if (!url || !loc || !AWARE.test(url) || /[?&]loc=/.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}loc=${encodeURIComponent(loc)}`;
