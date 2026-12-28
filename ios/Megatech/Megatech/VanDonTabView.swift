@@ -495,6 +495,10 @@ struct VanDonTabView: View {
                 carrierCardsSection(d)
                     .environment(\.thinking, loading)
 
+                // Bảng Vận đơn chi tiết theo người (anh duyệt 28/12): nằm ở tab Vận đơn; máy chủ chưa có thì tự ẩn.
+                let rNguoi = period == .month ? (d.monthStart, d.today) : period.range
+                VanDonChiTietKhoi(start: rNguoi.0, end: rNguoi.1, pos: pos)
+
                 secondaryOperationsSection(d)
             } else if error == nil {
                 SkeletonGrid(tiles: 4)
