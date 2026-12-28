@@ -312,7 +312,9 @@ struct TopKhoi: View {
     @State private var loi: String?
 
     private var ky: (String, String) { (truoc ? Period.last : Period.month).range }
-    private var key: String { "\(boPhan)|\(truoc)|\(nav.pos)" }
+    /// Màn nhân viên: Top cùng phạm vi với số "Của tôi" (mọi POS). Bảng đầy đủ của leader, mentor theo POS đang chọn.
+    private var posLoc: String { caBang ? nav.pos : "" }
+    private var key: String { "\(boPhan)|\(truoc)|\(posLoc)" }
 
     var body: some View {
         Group {
@@ -337,6 +339,8 @@ struct TopKhoi: View {
                 Spacer()
                 Text("theo \(ten.lowercased())").mtFont(.caption).foregroundStyle(Palette.muted)
             }
+            Text("\(truoc ? "Tháng trước" : "Tháng này") · \(posLoc.isEmpty ? "mọi POS" : "POS đang chọn")")
+                .font(.caption2).foregroundStyle(Palette.muted)
             if b.caBang == true {
                 ForEach(ds) { d in dongBang(d, b) }
             } else {
@@ -391,7 +395,7 @@ struct TopKhoi: View {
         loi = nil
         let (s, e) = ky
         do {
-            bao = try await API.request(API.topPath(boPhan: boPhan, start: s, end: e, pos: nav.pos))
+            bao = try await API.request(API.topPath(boPhan: boPhan, start: s, end: e, pos: posLoc))
             an = false
         } catch {
             if MktCskhChu.an(error) || error is DecodingError { an = true; return }

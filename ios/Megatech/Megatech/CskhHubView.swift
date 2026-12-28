@@ -1282,7 +1282,7 @@ struct CskhHubHome: View {
                         Text("Khách CSKH mua lần đầu gì")
                             .coChu(15, .bold)
                             .foregroundStyle(Palette.ink)
-                        Text("Đơn đầu tiên trong đời của \(Fmt.int(origin.totalCustomers)) khách mua lại trong kỳ")
+                        Text("Đơn đầu tiên trong đời của \(Fmt.int(origin.totalCustomers)) khách mua lại · \(period.title)")
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                     }
@@ -1415,7 +1415,8 @@ struct CskhHubHome: View {
         async let tReq = try? API.targets(month: monthYM)
         async let teamsReq = try? HrTeamCache.list()
         async let staffReq = try? API.employees(team: "cskh")
-        async let origReq = try? API.cskhOrigin(start: mStart, end: today, posIds: ids)
+        // Anh 28/12 "chọn kỳ nào ra kỳ đó": bảng "Khách CSKH mua lần đầu gì" theo đúng kỳ và POS đang chọn.
+        async let origReq = try? API.cskhOrigin(start: pRange.0, end: pRange.1, posIds: ids)
         async let addonReq = try? API.cskhS2Addon(day: today, posIds: ids)
 
         // Thẻ xanh hiện trước: gán sections ngay khi về, không chờ 10 lượt gọi kia.
