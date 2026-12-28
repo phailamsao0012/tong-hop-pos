@@ -209,20 +209,30 @@ data class OrderQuery(
     val title: String = "Đơn hàng", val team: String = "all", val product: String = "all",
     /** Cách đếm của máy chủ (bản 26): "vao-cho-xn" = đơn vào Chờ xác nhận trong kỳ (Vận đơn). */
     val dem: String = "",
+    /** Bản 26 phần 4 (B3): team con đang chọn, gửi `hrTeam=`. */
+    val hrTeam: String? = null,
+    /** Đơn có Marketer này (bảng xếp hạng Marketing); mktOnly = chỉ đơn từ MKT (`mkt=1`). */
+    val marketerId: String = "", val mktOnly: Boolean = false,
+    /** Lọc theo hãng vận chuyển (VTP · SPX · J&T · GHN · GHTK · Khác) qua `loc` của web, như iPhone. */
+    val carrier: String = "",
 ) {
     val queryString: String get() = buildList {
         add("posIds=${posIds.joinToString(",")}"); add("start=$start"); add("end=$end"); add("basis=$basis")
         if (group.isNotEmpty()) add("group=$group"); if (sellerId.isNotEmpty()) add("sellerId=$sellerId")
         hour?.let { add("hour=$it") }; if (team != "all") add("team=$team"); if (product != "all") add("productSegment=$product")
         if (dem.isNotEmpty()) add("dem=$dem")
+        if (!hrTeam.isNullOrEmpty()) add("hrTeam=${Q.value(hrTeam)}")
+        if (marketerId.isNotEmpty()) add("marketerId=${Q.value(marketerId)}"); if (mktOnly) add("mkt=1")
+        if (carrier.isNotEmpty()) add("loc=" + Q.value("[{\"f\":\"carrier\",\"m\":\"in\",\"v\":[\"$carrier\"]}]"))
         if (q.isNotEmpty()) add("q=${Q.enc(q)}")
     }.joinToString("&")
     val contextLine: String get() = buildString {
         append(if (start == end) Fmt.day(start) else "${Fmt.day(start)} – ${Fmt.day(end)}")
-        append(when (basis) { "confirmed" -> " · theo ngày chốt"; "assigned" -> " · theo ngày chia"; else -> " · theo ngày tạo" })
+        append(when (basis) { "confirmed" -> " · theo ngày chốt"; "assigned" -> " · theo ngày chia"; "sent" -> " · theo ngày chuyển đi"; else -> " · theo ngày tạo" })
         hour?.let { append(" · $it:00–${it + 1}:00") }
         if (team != "all") append(" · " + if (team == "sale") "Sale" else "CSKH")
         if (product != "all") append(" · " + if (product == "gentadox") "Gentadox" else "SK + GK")
+        if (carrier.isNotEmpty()) append(" · ĐVVC $carrier")
         if (posIds.isNotEmpty()) append(" · " + posIds.joinToString(", ") { Pos.name(it) })
     }
 }

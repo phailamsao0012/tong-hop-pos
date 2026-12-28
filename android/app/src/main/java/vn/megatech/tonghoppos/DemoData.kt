@@ -35,6 +35,26 @@ object DemoData {
     private fun query(path: String): Map<String, String> = path.substringAfter('?', "").split('&').filter { '=' in it }
         .associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
 
+    /**
+     * Người ảo dùng chung cho mọi bảng (bảng Sale / CSKH, ô Tỷ lệ chốt, So cùng kỳ, trang một nhân viên, danh sách đơn):
+     * mỗi số tính từ cùng một chỗ nên ô đầu trang luôn bằng cộng các dòng của bảng. chia / chot / giá là số một ngày, một POS.
+     */
+    private data class Nv(val id: String, val ten: String, val team: String, val chia: Double, val chot: Double, val gia: Double)
+    private val NV = listOf(
+        Nv("emp-demo-1", "NV Mẫu 1", "sale", 14.0, 6.0, 400_000.0), Nv("emp-demo-2", "NV Mẫu 2", "sale", 12.0, 5.0, 410_000.0),
+        Nv("emp-demo-3", "NV Mẫu 3", "sale", 10.0, 4.0, 390_000.0), Nv("emp-demo-4", "NV Mẫu 4", "sale", 8.0, 3.0, 420_000.0),
+        Nv("emp-cskh-1", "CSKH Mẫu 1", "cskh", 5.0, 3.0, 370_000.0), Nv("emp-cskh-2", "CSKH Mẫu 2", "cskh", 4.0, 2.0, 360_000.0),
+        Nv("emp-cskh-3", "CSKH Mẫu 3", "cskh", 3.0, 1.0, 350_000.0),
+    )
+    private fun nvTeam(team: String) = NV.filter { it.team == (if (team == "cskh") "cskh" else "sale") }
+
+    /** Số một người trong kỳ: đơn chia (số chia), đơn chốt, doanh thu; f thu nhỏ cho kỳ so. */
+    private class So(val created: Double, val closed: Double, val net: Double, val packed: Double)
+    private fun so(n: Nv, k: (Double) -> Double, f: Double = 1.0): So {
+        val created = k(n.chia * f); val closed = minOf(created, k(n.chot * f))
+        return So(created, closed, closed * n.gia, closed - Math.round(closed * 0.1).toDouble())
+    }
+
     /** Trả lời một lời gọi API bằng số ảo. Đường chưa có bản ảo: 404 (màn tự ẩn khối hoặc báo chưa tải được). */
     fun respond(role: String, path: String, method: String, today: LocalDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))): Reply {
         val p = path.substringBefore('?')
@@ -45,7 +65,7 @@ object DemoData {
         val pv = phamVi(role)
         val boPhan = pv?.second?.optString("boPhan", "sale")?.ifEmpty { "sale" } ?: "sale"
         // Nhân số theo độ dài kỳ để đổi kỳ thì số đổi theo (ảo, nhất quán trong một lần xem).
-        val days = runCatching { java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(start), LocalDate.parse(end)).toInt() + 1 }.getOrDefault(1).coerceIn(1, 400)
+        val days = soNgay(start, end)
         val posK = if ((q["posIds"] ?: "").isNotEmpty()) 0.3 else 1.0
         fun k(n: Double) = Math.round(n * days * posK).toDouble()
         val body: Any = when (p) {
@@ -63,13 +83,27 @@ object DemoData {
             "/api/reports/sections" -> sections(::k, start, end)
             "/api/marketing/analytics" -> o("current" to o("net" to k(5_400_000.0), "closed" to k(14.0), "roas" to 3.1, "cost" to k(1_740_000.0), "costPerLead" to 29_000, "costPerClosed" to 124_000, "phones" to k(60.0), "orders" to k(52.0)))
             "/api/reports/van-don" -> vanDon(::k, start, end)
+            "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
+            "/api/app/van-don-s3" -> vanDonS3(::k, start, end, t, posK)
             "/api/reports/marketing" -> marketing(::k)
-            "/api/reports/product-groups" -> staffTable(::k, q["team"] ?: "sale", start, end)
-            "/api/raw/orders" -> o("orders" to a((1..8).map { i -> o("id" to "sieu-vo-gao:MT9010$i", "orderId" to "MT9010$i", "statusName" to "Đã xác nhận", "statusCode" to 1, "net" to 350_000 + i * 20_000, "customer" to "Khách Mẫu $i", "posId" to Pos.order[i % 6], "sellerName" to "NV Mẫu ${i % 5 + 1}", "createdAt" to "${t}T0${i}:00:00Z") }), "page" to 1, "hasMore" to false)
+            "/api/reports/marketing/cskh" -> mktCskh(::k, q["row"] ?: "all", start, end)
+            "/api/reports/marketing/don" -> mktDon(::k, q, t) ?: return Reply(400, o("error" to "Ô số không hợp lệ.").toString())
+            "/api/reports/product-groups" -> staffTable(::k, q["team"] ?: "sale", start, end, q["staffId"], q["packed"] == "1", q["posIds"] ?: "")
+            "/api/reports/staff-compare" -> staffCompare(q, start, end, posK) ?: return Reply(400, o("error" to "Kỳ so không hợp lệ.").toString())
+            "/api/reports/staff-detail" -> staffDetail(::k, q["sellerId"] ?: "", start, end, t, q["posIds"] ?: "") ?: return Reply(404, o("error" to "Không thấy nhân viên.").toString())
+            "/api/raw/orders" -> rawOrders(::k, q, t)
+            "/api/raw/orders/detail" -> orderDetail(q["id"] ?: "", t)
             else -> return Reply(404, o("error" to "Bản thử chưa có số này.").toString())
         }
         return Reply(200, body.toString())
     }
+
+    private fun soNgay(start: String, end: String) =
+        runCatching { java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(start), LocalDate.parse(end)).toInt() + 1 }.getOrDefault(1).coerceIn(1, 400)
+
+    /** Một đơn ảo (mã, POS, giờ) theo số thứ tự: cùng tham số thì ra cùng đơn. */
+    private fun posOf(i: Int, posIds: String) = posIds.split(',').firstOrNull { it.isNotEmpty() } ?: Pos.order[i % Pos.order.size]
+    private fun gio(t: String, i: Int) = "${t}T${(1 + i % 12).toString().padStart(2, '0')}:${(i * 7 % 60).toString().padStart(2, '0')}:00Z"
 
     private fun caNhan(th: String, bp: String, t: String): JSONObject? {
         if (!Regex("\\d{4}-\\d{2}").matches(th)) return null
@@ -110,15 +144,18 @@ object DemoData {
             "rateOrders" to if (orders > 0) ret / orders * 100 else null, "rateNet" to if (net > 0) retNet / net * 100 else null)
 
     private fun sections(k: (Double) -> Double, start: String, end: String): JSONObject {
-        val sOrders = k(18.0); val sCreated = k(52.0); val sNet = k(7_200_000.0)
-        val cOrders = k(9.0); val cNet = k(3_300_000.0)
+        // Sale, CSKH: cộng đúng các dòng của bảng từng người (cùng người ảo), để ô đầu trang khớp dòng Tổng của bảng.
+        val sale = nvTeam("sale").map { so(it, k) }; val cskh = nvTeam("cskh").map { so(it, k) }
+        val sOrders = sale.sumOf { it.closed }; val sCreated = sale.sumOf { it.created }; val sNet = sale.sumOf { it.net }
+        val cOrders = cskh.sumOf { it.closed }; val cNet = cskh.sumOf { it.net }
+        val selfOrders = Math.round(cOrders * 2 / 3.0).toDouble(); val selfNet = Math.round(cNet * 2 / 3.0).toDouble()
         return o(
-            "sale" to o("orders" to sOrders, "net" to sNet, "created" to sCreated, "closedNow" to k(19.0), "rate" to k(19.0) / sCreated * 100),
-            "cskh" to o("orders" to cOrders, "net" to cNet, "aov" to cNet / cOrders, "self" to o("orders" to k(6.0), "net" to k(2_100_000.0)), "fromMkt" to o("orders" to k(3.0), "net" to k(1_200_000.0))),
+            "sale" to o("orders" to sOrders, "net" to sNet, "created" to sCreated, "closedNow" to sOrders, "rate" to if (sCreated > 0) sOrders / sCreated * 100 else null),
+            "cskh" to o("orders" to cOrders, "net" to cNet, "aov" to if (cOrders > 0) cNet / cOrders else null, "self" to o("orders" to selfOrders, "net" to selfNet), "fromMkt" to o("orders" to cOrders - selfOrders, "net" to cNet - selfNet)),
             "mkt" to o("orders" to k(14.0), "net" to k(5_400_000.0), "newNet" to k(4_300_000.0), "aov" to 385_000, "cost" to k(1_740_000.0), "created" to k(52.0), "closedNow" to k(14.0), "rate" to 26.9),
             "shipping" to o("total" to ship(k(24.0), k(9_100_000.0), k(2.0), k(700_000.0)), "sale" to ship(k(16.0), k(6_200_000.0), k(1.0), k(380_000.0)),
                 "cskh" to ship(k(8.0), k(2_900_000.0), k(1.0), k(320_000.0)), "other" to ship(0.0, 0.0, 0.0, 0.0)),
-            "definitions" to o("Sale" to "Đơn chốt của người có hậu tố SALE, theo ngày chốt (số ảo).", "CSKH" to "Đơn chốt của người có hậu tố CSKH (số ảo).", "MKT" to "Đơn có Marketer, chốt = đã xác nhận (số ảo)."),
+            "definitions" to o("Sale" to "Đơn chốt của người có hậu tố SALE, theo ngày tạo đơn (số ảo).", "CSKH" to "Đơn chốt của người có hậu tố CSKH (số ảo).", "MKT" to "Đơn có Marketer, chốt = đã xác nhận (số ảo)."),
             "syncedAt" to "${end}T01:00:00Z", "period" to o("start" to start, "end" to end), "sentBasis" to "sent", "productSegment" to "all",
         )
     }
@@ -156,18 +193,239 @@ object DemoData {
             "definitions" to o("net" to "Doanh thu đơn có Marketer, đã xác nhận (số ảo)."))
     }
 
-    private fun staffTable(k: (Double) -> Double, team: String, start: String, end: String): JSONObject {
-        val names = if (team == "cskh") listOf("CSKH Mẫu 1", "CSKH Mẫu 2", "CSKH Mẫu 3") else listOf("NV Mẫu 1", "NV Mẫu 2", "NV Mẫu 3", "NV Mẫu 4")
-        val rows = names.mapIndexed { i, n ->
-            val created = k(14.0 - i * 2); val closed = k(6.0 - i); val net = closed * 400_000
-            o("sellerId" to "emp-demo-${i + 1}", "name" to n, "department" to team, "created" to created, "createdClosed" to closed, "closed" to closed,
-                "closedNet" to net, "closeRate" to if (created > 0) closed / created * 100 else null, "aov" to 400_000, "packed" to closed, "packedRate" to 100,
-                "confirmedNotPacked" to 0, "cancelledBeforePack" to 0, "waiting" to 0, "closedFromCreated" to closed, "closedFromEarlier" to 0, "createdOpen" to created - closed)
+    private fun staffTable(k: (Double) -> Double, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
+        val people = nvTeam(team)
+        val rows = people.map { n ->
+            val x = so(n, k)
+            o("sellerId" to n.id, "name" to n.ten, "department" to n.team, "created" to x.created, "createdClosed" to x.closed, "closed" to x.closed,
+                "closedNet" to x.net, "closeRate" to if (x.created > 0) x.closed / x.created * 100 else null, "aov" to n.gia, "packed" to x.packed,
+                "packedRate" to if (x.closed > 0) x.packed / x.closed * 100 else null, "confirmedNotPacked" to x.closed - x.packed, "cancelledBeforePack" to 0,
+                "waiting" to 0, "closedFromCreated" to x.closed, "closedFromEarlier" to 0, "createdOpen" to x.created - x.closed)
         }
         fun sum(key: String) = rows.sumOf { it.optDouble(key, 0.0) }
-        return o("period" to o("start" to start, "end" to end), "team" to team, "staff" to a(rows),
-            "definitions" to o("closed" to "Đơn chốt trong kỳ theo ngày chốt (số ảo).", "packed" to "Đơn đã vào Đang đóng hàng (số ảo)."),
+        val res = o("period" to o("start" to start, "end" to end), "team" to team, "staff" to a(rows),
+            "definitions" to o("closed" to "Đơn chốt trong kỳ theo ngày tạo đơn (số ảo).", "packed" to "Đơn đã vào Đang đóng hàng (số ảo)."),
             "staffTotal" to o("people" to rows.size, "created" to sum("created"), "createdClosed" to sum("createdClosed"), "closed" to sum("closed"),
-                "closedNet" to sum("closedNet"), "closeRate" to sum("closed") / maxOf(1.0, sum("created")) * 100, "aov" to 400_000, "packed" to sum("packed"), "packedRate" to 100))
+                "closedNet" to sum("closedNet"), "closeRate" to sum("closed") / maxOf(1.0, sum("created")) * 100, "aov" to sum("closedNet") / maxOf(1.0, sum("closed")),
+                "packed" to sum("packed"), "packedRate" to sum("packed") / maxOf(1.0, sum("closed")) * 100))
+        // Bấm số của một người: trả đủ từng đơn, số dòng bằng đúng con số vừa bấm (như iPhone).
+        val nv = people.firstOrNull { it.id == staffId }
+        if (nv != null) {
+            val x = so(nv, k); val n = (if (packed) x.packed else x.closed).toInt()
+            res.put("orders", a((0 until n).map { i ->
+                o("id" to "demo:${nv.id}:$i", "source_order_id" to "MT${5000 + i}", "pos_id" to posOf(i, posIds), "posName" to Pos.name(posOf(i, posIds)),
+                    "created_at" to gio(start, i), "first_confirmed_at" to gio(end, i), "net" to nv.gia, "products" to a(if (i % 3 == 0) "Gentadox" else "SK + GK"))
+            }))
+        }
+        return res
+    }
+
+    /** Kỳ so theo cách so (như máy chủ): lùi n kỳ, cùng thứ n tuần trước, cùng ngày n tháng trước, cùng kỳ n năm trước, tự chọn. */
+    private fun kySo(mode: String, step: Int, start: String, end: String, cs: String?, ce: String?): Pair<String, String>? {
+        val a = runCatching { LocalDate.parse(start) }.getOrNull() ?: return null
+        val b = runCatching { LocalDate.parse(end) }.getOrNull() ?: return null
+        val len = soNgay(start, end).toLong()
+        return when (mode) {
+            "custom" -> { val x = runCatching { LocalDate.parse(cs) }.getOrNull() ?: return null; val y = runCatching { LocalDate.parse(ce) }.getOrNull() ?: return null; if (x > y) null else x.toString() to y.toString() }
+            "weekday" -> a.minusWeeks(step.toLong()).toString() to b.minusWeeks(step.toLong()).toString()
+            "monthday" -> a.minusMonths(step.toLong()).toString() to b.minusMonths(step.toLong()).toString()
+            "year" -> a.minusYears(step.toLong()).toString() to b.minusYears(step.toLong()).toString()
+            else -> a.minusDays(len * step).toString() to b.minusDays(len * step).toString()
+        }
+    }
+
+    private fun staffCompare(q: Map<String, String>, start: String, end: String, posK: Double): JSONObject? {
+        val mode = q["mode"] ?: "previous"
+        val step = q["step"]?.toIntOrNull() ?: 1
+        val (ps, pe) = kySo(mode, step, start, end, q["cstart"], q["cend"]) ?: return null
+        val dc = soNgay(start, end); val dp = soNgay(ps, pe)
+        val kc = { n: Double -> Math.round(n * dc * posK).toDouble() }
+        val kp = { n: Double -> Math.round(n * dp * posK * 0.85).toDouble() }
+        fun cell(x: So) = o("closed" to x.closed, "closedNet" to x.net, "created" to x.created, "createdClosed" to x.closed, "closeRate" to if (x.created > 0) x.closed / x.created * 100 else null)
+        val len = minOf(7, dc)
+        // Mỗi ngày một điểm (tối đa 7): số chốt trong ngày lên xuống nhẹ, cộng dồn.
+        fun day(n: Nv, i: Int, f: Double) = Math.round(n.chot * posK * f * (1 + ((i % 3) - 1) * 0.2)).toDouble()
+        fun chart(people: List<Nv>): JSONObject {
+            fun side(f: Double): JSONArray { var cum = 0.0; var cumNet = 0.0
+                return a((0 until len).map { i -> val c = people.sumOf { day(it, i, f) }; val net = people.sumOf { day(it, i, f) * it.gia }; val cr = people.sumOf { Math.round(it.chia * posK * f).toDouble() }
+                    cum += c; cumNet += net; o("closed" to c, "closedNet" to net, "closeRate" to if (cr > 0) minOf(100.0, c / cr * 100) else null, "cumClosed" to cum, "cumClosedNet" to cumNet) }) }
+            return o("len" to len, "current" to side(1.0), "previous" to side(0.85))
+        }
+        fun series(people: List<Nv>, f: Double) = a((0 until len).map { i -> a(people.sumOf { day(it, i, f) }, people.sumOf { day(it, i, f) * it.gia }) })
+        fun rates(people: List<Nv>, f: Double) = a((0 until len).map { i -> val c = people.sumOf { day(it, i, f) }; val cr = people.sumOf { Math.round(it.chia * posK * f).toDouble() }; if (cr > 0) minOf(100.0, c / cr * 100) else null })
+        val people = nvTeam(q["team"] ?: "sale")
+        fun tong(xs: List<So>) = So(xs.sumOf { it.created }, xs.sumOf { it.closed }, xs.sumOf { it.net }, 0.0)
+        val cur = tong(people.map { so(it, kc) }); val prev = tong(people.map { so(it, kp) })
+        return o("mode" to mode, "step" to step, "bucket" to "day", "group" to 1, "period" to o("start" to start, "end" to end), "compare" to o("start" to ps, "end" to pe),
+            "current" to o("total" to cell(cur)), "previous" to o("total" to cell(prev)),
+            "staff" to a(people.map { n -> o("sellerId" to n.id, "current" to cell(so(n, kc)), "previous" to cell(so(n, kp)),
+                "series" to o("current" to series(listOf(n), 1.0), "previous" to series(listOf(n), 0.85)),
+                "seriesRate" to o("current" to rates(listOf(n), 1.0), "previous" to rates(listOf(n), 0.85)), "chart" to chart(listOf(n))) }),
+            "rowsTotal" to o("current" to cell(cur), "previous" to cell(prev), "series" to o("current" to series(people, 1.0), "previous" to series(people, 0.85)),
+                "seriesRate" to o("current" to rates(people, 1.0), "previous" to rates(people, 0.85))),
+            "chart" to chart(people))
+    }
+
+    private fun staffDetail(k: (Double) -> Double, sellerId: String, start: String, end: String, t: String, posIds: String): JSONObject? {
+        val n = NV.firstOrNull { it.id == sellerId } ?: return null
+        val x = so(n, k); val px = so(n, k, 0.85)
+        val open = x.created - x.closed; val huy = Math.round(open * 0.25).toDouble(); val moi = open - huy
+        fun sum(s: So) = o("orders" to s.created, "closedOrders" to s.closed, "closedNet" to s.net, "averageOrder" to if (s.closed > 0) s.net / s.closed else null,
+            "assignedOrders" to s.created, "assignedHidden" to false, "rate" to if (s.created > 0) s.closed / s.created * 100 else null, "rateTop" to s.closed, "rateDen" to s.created,
+            "createdPhones" to Math.round(s.created * 0.9).toDouble(), "assignedPhones" to Math.round(s.created * 0.9).toDouble())
+        val moi1 = Math.ceil(moi * 0.6)
+        val reasons = listOf(Triple("Khách không nghe máy", "tag", moi1 to huy), Triple("Khách hẹn gọi lại", "note", (moi - moi1) to 0.0)).filter { it.third.first + it.third.second > 0 }
+        val shown = minOf(open.toInt(), 30)
+        val orders = (0 until shown).map { i ->
+            val cancelled = i < huy.toInt()
+            o("id" to "demo:${n.id}:m$i", "orderId" to "MT${7000 + i}", "posId" to posOf(i, posIds), "posName" to Pos.name(posOf(i, posIds)), "phone" to null,
+                "at" to gio(t, i), "statusCode" to if (cancelled) 6 else 0, "statusName" to if (cancelled) "Đã hủy" else "Mới", "group" to if (cancelled) "cancelled" else "new",
+                "reason" to if (cancelled || i % 5 != 4) "Khách không nghe máy" else "Khách hẹn gọi lại", "reasonKind" to "tag", "tags" to a("Gọi lại"),
+                "note" to "Giao giờ hành chính (ghi chú ảo)", "marketerName" to "MKT Mẫu ${i % 3 + 1}", "net" to n.gia)
+        }
+        return o("person" to o("sellerId" to n.id, "name" to n.ten, "department" to n.team), "rateBase" to "created", "assignedVisible" to true,
+            "summary" to sum(x), "previousSummary" to sum(px), "base" to o("kind" to "created", "total" to x.created, "closed" to x.closed, "open" to open),
+            "statuses" to a(o("key" to "closed", "label" to "Đã chốt", "n" to x.closed, "closed" to true), o("key" to "new", "label" to "Mới", "n" to moi, "closed" to false),
+                o("key" to "cancelled", "label" to "Đã hủy", "n" to huy, "closed" to false)),
+            "reasons" to a(reasons.map { (r, kind, c) -> o("reason" to r, "kind" to kind, "n" to c.first + c.second, "byStatus" to o("new" to c.first, "cancelled" to c.second)) }),
+            "reasonsPartial" to false, "otherTags" to a(o("tag" to "Gọi lại", "n" to open)), "orders" to a(orders), "hasMore" to (open > shown),
+            "definitions" to o("closed" to "Đơn chốt theo ngày tạo đơn (số ảo).", "reasons" to "Lý do lấy từ thẻ và ghi chú trên đơn (số ảo)."))
+    }
+
+    // ---------- Vận đơn theo người (VanDonChiTiet.swift): đơn chuyển đi, đã nhận, đang giao, hoàn, đơn đã lên ----------
+    private class VdP(val ma: String, val ten: String, val len: Double, val lenChuyen: Double, val chuyen: Double, val nhan: Double, val giao: Double, val hoan: Double, val gia: Double)
+    private fun vdP(ma: String, ten: String, k: (Double) -> Double, base: Double, hoanTi: Double, gia: Double): VdP {
+        val len = k(base); val chuyen = k(base * 0.9); val nhan = Math.round(chuyen * 0.6).toDouble(); val hoan = Math.round(chuyen * hoanTi).toDouble()
+        return VdP(ma, ten, len, minOf(len, Math.round(len * 0.85).toDouble()), chuyen, nhan, chuyen - nhan - hoan, hoan, gia)
+    }
+    private fun vdKhoi(k: (Double) -> Double): List<Triple<String, String, List<VdP>>> = listOf(
+        // NV Mẫu 3 hoàn cao (≥7%) để thấy tô đỏ.
+        Triple("sale", "Sale", nvTeam("sale").map { vdP(it.id, it.ten, k, it.chot, if (it.id == "emp-demo-3") 0.09 else 0.03, it.gia) }),
+        Triple("cskh", "CSKH", nvTeam("cskh").map { vdP(it.id, it.ten, k, it.chot, 0.03, it.gia) }),
+        Triple("mkt", "MKT", listOf(1.4 to 2, 1.0 to 1, 0.8 to 3).map { (f, i) -> vdP("m-$i", "MKT Mẫu $i", k, 2.0 * f, 0.04, 380_000.0) }),
+    )
+    private fun vdSoJson(ma: String?, ten: String?, xs: List<VdP>): JSONObject {
+        fun c(don: Double, tien: Double) = o("don" to don, "tien" to tien)
+        fun r(a: Double, b: Double) = if (b > 0) a / b * 100 else null
+        val len = xs.sumOf { it.len }; val lc = xs.sumOf { it.lenChuyen }; val ch = xs.sumOf { it.chuyen }; val nh = xs.sumOf { it.nhan }; val gi = xs.sumOf { it.giao }; val ho = xs.sumOf { it.hoan }
+        val chT = xs.sumOf { it.chuyen * it.gia }; val nhT = xs.sumOf { it.nhan * it.gia }; val giT = xs.sumOf { it.giao * it.gia }; val hoT = xs.sumOf { it.hoan * it.gia }
+        val lenT = xs.sumOf { it.len * it.gia }; val lcT = xs.sumOf { it.lenChuyen * it.gia }
+        return o("ma" to ma, "ten" to ten, "chuyenDi" to c(ch, chT), "daNhan" to c(nh, nhT), "dangGiao" to c(gi, giT), "hoan" to c(ho, hoT), "daLen" to c(len, lenT), "daLenDaChuyen" to c(lc, lcT),
+            "tiLe" to o("daNhan" to o("don" to r(nh, ch), "tien" to r(nhT, chT)), "dangGiao" to o("don" to r(gi, ch), "tien" to r(giT, chT)),
+                "hoan" to o("don" to r(ho, ch), "tien" to r(hoT, chT)), "daChuyen" to o("don" to r(lc, len), "tien" to r(lcT, lenT))))
+    }
+    private fun vdct(k: (Double) -> Double, start: String, end: String) = o(
+        "ky" to o("start" to start, "end" to end), "theoNgayGui" to true, "guiUocTinh" to null,
+        "ngoai" to vdSoJson(null, null, listOf(vdP("ngoai", "", k, 0.3, 0.0, 300_000.0))),
+        "khoi" to a(vdKhoi(k).map { (ma, ten, xs) -> o("ma" to ma, "ten" to ten, "tong" to vdSoJson(null, null, xs), "nguoi" to a(xs.map { vdSoJson(it.ma, it.ten, listOf(it)) })) }),
+    )
+    private fun vdctDon(k: (Double) -> Double, q: Map<String, String>, t: String): JSONObject? {
+        val cot = q["cot"] ?: return null
+        if (VdctChu.cot.none { it.ma == cot }) return null
+        val khoi = vdKhoi(k).firstOrNull { it.first == q["bp"] } ?: return null
+        val xs = q["nguoi"]?.takeIf { it.isNotEmpty() }?.let { id -> khoi.third.filter { it.ma == id } } ?: khoi.third
+        val tong = xs.sumOf { when (cot) { "chuyenDi" -> it.chuyen; "daNhan" -> it.nhan; "dangGiao" -> it.giao; "hoan" -> it.hoan; "daLen" -> it.len; else -> it.lenChuyen } }
+        val off = q["offset"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val status = when (cot) { "daNhan" -> "Đã nhận"; "dangGiao" -> "Đang giao"; "hoan" -> "Đang hoàn"; "daLen" -> "Đã xác nhận"; else -> "Đã gửi hàng" }
+        val gia = xs.firstOrNull()?.gia ?: 380_000.0
+        return o("tong" to tong, "don" to a((off until minOf(tong.toInt(), off + 50)).map { i ->
+            o("id" to "demo:vd:$cot:$i", "orderId" to "MT${8000 + i}", "pos" to Pos.short(Pos.order[i % Pos.order.size]), "nguoi" to (xs.getOrNull(i % xs.size)?.ten ?: ""),
+                "status" to status, "tien" to gia, "luc" to gio(t, i))
+        }))
+    }
+
+    // ---------- Vận đơn S3 (VanDonTabView.swift): theo hãng vận chuyển ----------
+    private val HANG = listOf("VTP" to 0.4, "SPX" to 0.25, "J&T" to 0.15, "GHN" to 0.1, "GHTK" to 0.05)
+    private fun hangRows(total: Double): JSONObject {
+        var left = total
+        val rows = (HANG.map { (c, f) -> val n = Math.round(total * f).toDouble().coerceAtMost(left); left -= n; c to n } + ("Khác" to left)).map { (c, n) ->
+            val ret = Math.round(n * if (c == "J&T") 0.1 else 0.05).toDouble(); val del = Math.round(n * 0.6).toDouble()
+            o("carrier" to c, "orders" to n, "shipping" to n - ret - del, "delivered" to del, "returned" to ret, "cancelled" to 0, "net" to n * 380_000)
+        }
+        fun sum(key: String) = rows.sumOf { it.optDouble(key, 0.0) }
+        return o("rows" to a(rows), "total" to o("carrier" to "Tổng", "orders" to sum("orders"), "shipping" to sum("shipping"), "delivered" to sum("delivered"),
+            "returned" to sum("returned"), "cancelled" to 0, "net" to sum("net")))
+    }
+    private fun vanDonS3(k: (Double) -> Double, start: String, end: String, t: String, posK: Double): JSONObject {
+        val ms = t.take(8) + "01"
+        val km = { n: Double -> Math.round(n * soNgay(ms, t) * posK).toDouble() }
+        val month = hangRows(km(24.0)); val period = hangRows(k(24.0))
+        val khac = period.getJSONArray("rows").getJSONObject(5).optDouble("orders", 0.0)
+        return o("luc" to "${t}T01:00:00Z", "today" to t, "monthStart" to ms, "period" to o("start" to start, "end" to end),
+            "sentToday" to o("day" to t, "until" to "${t}T10:00:00Z", "today" to Math.round(24 * posK).toDouble(), "yesterday" to Math.round(22 * posK).toDouble(), "carriers" to a()),
+            "monthByPos" to o("rows" to a(), "total" to o("name" to "Tổng", "sale" to 0, "cskh" to 0, "other" to 0, "total" to month.getJSONObject("total").optDouble("orders"), "net" to month.getJSONObject("total").optDouble("net")), "other" to a()),
+            "monthCarriers" to month, "periodCarriers" to period, "saleMonth" to o("packed" to km(14.0), "returned" to km(0.6), "cancelled" to km(0.3)),
+            "otherPartners" to if (khac > 0) a(o("name" to "Đối tác giao Mẫu", "orders" to khac)) else a())
+    }
+
+    // ---------- Đơn MKT do CSKH chốt (MktCskh.swift) ----------
+    private class MkD(val row: String, val id: String, val name: String, val team: String?, val orders: Double, val cskh: Double, val sale: Double, val other: Double)
+    private fun mkNguoi(k: (Double) -> Double) = listOf(Triple("2", "A", 1.4), Triple("1", "A", 1.0), Triple("3", "B", 0.8)).map { (i, tm, f) ->
+        val orders = k(4.0 * f); val cskh = Math.round(orders * 0.3).toDouble(); val other = if (i == "3") Math.round(orders * 0.1).toDouble() else 0.0
+        MkD("m:m-$i", "m-$i", "MKT Mẫu $i", "Team MKT $tm", orders, cskh, orders - cskh - other, other)
+    }
+    private fun mkGop(row: String, id: String, name: String, xs: List<MkD>) = MkD(row, id, name, null, xs.sumOf { it.orders }, xs.sumOf { it.cskh }, xs.sumOf { it.sale }, xs.sumOf { it.other })
+    private fun mkJson(d: MkD): JSONObject {
+        val g = 380_000.0
+        return o("row" to d.row, "id" to d.id, "name" to d.name, "teamName" to d.team, "orders" to d.orders, "net" to d.orders * g, "cskhOrders" to d.cskh, "cskhNet" to d.cskh * g,
+            "saleOrders" to d.sale, "saleNet" to d.sale * g, "otherOrders" to d.other, "otherNet" to d.other * g,
+            "cskhOrderRate" to if (d.orders > 0) d.cskh / d.orders * 100 else null, "cskhNetRate" to if (d.orders > 0) d.cskh / d.orders * 100 else null)
+    }
+    private fun mkSp(k: (Double) -> Double): List<JSONObject> = listOf(Triple("gentadox", "Gentadox", 0.6), Triple("sk-gk", "SK + GK", 0.5)).map { (key, name, f) ->
+        val all = mkNguoi(k); val orders = Math.round(all.sumOf { it.orders } * f).toDouble(); val cskh = Math.round(all.sumOf { it.cskh } * f).toDouble()
+        o("key" to key, "name" to name, "orders" to orders, "quantity" to orders * 2, "lineTotal" to orders * 300_000, "cskhOrders" to cskh, "cskhQuantity" to cskh * 2,
+            "cskhLineTotal" to cskh * 300_000, "cskhOrderRate" to if (orders > 0) cskh / orders * 100 else null)
+    }
+    private fun mktCskh(k: (Double) -> Double, row: String, start: String, end: String): JSONObject {
+        val ng = mkNguoi(k)
+        val teams = ng.groupBy { it.team!! }.map { (tm, xs) -> mkGop("t:${tm.takeLast(1)}", tm.takeLast(1), tm, xs) }
+        val qua = Math.round(ng.sumOf { it.cskh } * 0.2).toDouble()
+        return o("period" to o("start" to start, "end" to end), "basis" to "created", "limited" to false, "row" to row, "total" to mkJson(mkGop("all", "all", "Tất cả", ng)),
+            "teams" to a(teams.map { mkJson(it) }), "marketers" to a(ng.map { mkJson(it) }), "products" to a(mkSp(k)),
+            "gifts" to o("key" to "qua", "name" to "Quà tặng", "orders" to qua * 2, "cskhOrders" to qua, "cskhQuantity" to qua, "cskhOrderRate" to 50.0),
+            "definitions" to o("chot" to "Đơn có Marketer đã xác nhận lần đầu trong kỳ, theo ngày tạo đơn (số ảo)."))
+    }
+    private fun mktDon(k: (Double) -> Double, q: Map<String, String>, t: String): JSONObject? {
+        val cell = q["cell"] ?: return null
+        val row = q["row"] ?: "all"
+        val ng = mkNguoi(k)
+        val d = when { row.startsWith("m:") -> ng.firstOrNull { it.row == row }; row.startsWith("t:") -> mkGop(row, "", "", ng.filter { it.team?.takeLast(1) == row.drop(2) }); else -> mkGop("all", "", "", ng) } ?: mkGop(row, "", "", emptyList())
+        var n = when (cell) { "chot" -> d.orders; "chotCskh" -> d.cskh; "chotSale" -> d.sale; "chotKhac" -> d.other; else -> return null }
+        q["sp"]?.let { sp -> n = if (sp == "qua") Math.round(d.cskh * 0.2).toDouble() else Math.round(n * if (sp == "gentadox") 0.6 else 0.5).toDouble() }
+        val limit = 200; val shown = minOf(n.toInt(), limit)
+        val seller = when (cell) { "chotCskh" -> "CSKH Mẫu"; "chotSale" -> "NV Mẫu"; "chotKhac" -> "Người bán khác Mẫu"; else -> "NV Mẫu" }
+        return o("count" to n, "money" to n * 380_000, "truncated" to (n > limit), "limit" to limit, "orders" to a((0 until shown).map { i ->
+            o("id" to "demo:mk:$i", "orderId" to "MT${9000 + i}", "pos" to Pos.short(Pos.order[i % Pos.order.size]), "createdAt" to gio(t, i), "closedAt" to gio(t, i + 1),
+                "customer" to "Khách Mẫu ${i + 1}", "items" to a(o("name" to if (i % 2 == 0) "Gentadox" else "SK + GK", "qty" to 1 + i % 2)),
+                "seller" to "$seller ${i % 3 + 1}", "status" to if (i % 9 == 8) "Hoàn" else "Đã xác nhận", "bad" to (i % 9 == 8), "net" to 380_000)
+        }))
+    }
+
+    // ---------- Danh sách đơn /api/raw/orders: số dòng khớp con số vừa bấm ----------
+    private fun rawOrders(k: (Double) -> Double, q: Map<String, String>, t: String): JSONObject {
+        val seller = NV.firstOrNull { it.id == q["sellerId"] }
+        val marketer = mkNguoi(k).firstOrNull { it.id == q["marketerId"] }
+        val n = when {
+            seller != null -> so(seller, k).let { if ((q["group"] ?: "") == "closed") it.closed else it.created }.toInt()
+            marketer != null -> marketer.orders.toInt()
+            else -> 8
+        }
+        val page = q["page"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1; val size = 50
+        val pos = q["posIds"] ?: ""
+        val rows = ((page - 1) * size until minOf(n, page * size)).map { i ->
+            val id = posOf(i, pos)
+            o("id" to "$id:MT${9010 + i}", "orderId" to "MT${9010 + i}", "statusName" to "Đã xác nhận", "statusCode" to 1, "net" to (seller?.gia ?: (350_000.0 + i % 8 * 20_000)),
+                "customer" to "Khách Mẫu ${i + 1}", "posId" to id, "sellerName" to (seller?.ten ?: "NV Mẫu ${i % 4 + 1}"), "marketerName" to marketer?.name, "createdAt" to gio(t, i))
+        }
+        return o("orders" to a(rows), "page" to page, "hasMore" to (n > page * size))
+    }
+
+    private fun orderDetail(id: String, t: String): JSONObject {
+        val code = id.substringAfterLast(':').ifEmpty { "MT0000" }
+        val pos = Pos.order.firstOrNull { id.startsWith(it) } ?: Pos.order[0]
+        return o("id" to id, "orderId" to code, "posId" to pos, "posName" to Pos.name(pos), "statusName" to "Đã xác nhận", "statusCode" to 1,
+            "gross" to 420_000, "discount" to 20_000, "net" to 400_000, "items" to a(o("name" to "Gentadox (sản phẩm mẫu)", "quantity" to 1, "price" to 420_000)),
+            "customer" to "Khách Mẫu", "sellerName" to "NV Mẫu 1", "marketerName" to "MKT Mẫu 1", "createdAt" to "${t}T02:00:00Z", "firstConfirmedAt" to "${t}T03:00:00Z",
+            "note" to "Đơn ảo của bản thử, không phải đơn thật.")
     }
 }
