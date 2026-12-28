@@ -48,6 +48,8 @@ object DemoDot4 {
             // Duyệt đăng nhập máy tính (số ảo): mã QR "…/qr/ao-qr-…" mở một yêu cầu hạn 2 phút; số đúng là 27. Không tự bật yêu cầu khi hỏi định kỳ.
             "/api/auth/approvals" -> if (method == "POST") ok(duyet(body ?: JSONObject())) else q["id"]?.let { id ->
                 if (id.startsWith("ao-qr")) ok(o("item" to duyetItem(id))) else err(404, "Mã đã hết hạn hoặc đã dùng.") } ?: ok(o("items" to a(emptyList())))
+            // Số ảo: xác thực lại bằng mật khẩu luôn qua (máy ảo không có khoá màn hình), để kiểm được bước duyệt số.
+            "/api/auth/reauth" -> if (method == "POST") ok(o("ok" to true)) else null
             "/api/app/ca-nhan" -> if (q["so"] == "1") null else if (method == "GET") ok(profile(role, me)) else ok(o("ok" to false, "message" to "Bản thử không gửi yêu cầu đi đâu.", "profile" to profile(role, me)))
             else -> null
         }
