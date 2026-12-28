@@ -875,6 +875,26 @@ enum DecodeSelfTest {
             }
             let cu = try? JSONDecoder().decode(API.VanDonSellerRow.self, from: Data(#"{"key":"k","label":"NV Mẫu","dept":null,"closed":1,"sent":1,"sentNet":1,"returned":0,"returnedNet":0,"returnRate":null,"returnRateNet":null}"#.utf8))
             r.check("V31_VD_MAY_CU", cu != nil && cu?.team == nil && cu?.confirmed == nil && VdNguoiTrang.oSo(cu!, hideMoney: false).count == 7)
+            // Quyền xem theo vai trò (api.md nháp 1, 28/12): phamVi trong /api/auth/me.
+            func me(_ pv: String) -> API.Me? {
+                try? JSONDecoder().decode(API.Me.self, from: Data((#"{"userId":"u","email":"a@b.c","displayName":"NV Mẫu","role":"staff""# + pv + "}").utf8))
+            }
+            let nv = me(#","phamVi":{"vaiTro":"nhan_vien","boPhan":"cskh","xem":"minh","nguoi":[{"id":"p1","ten":"CSKH ảo 1"}],"team":[],"muc":["cua-toi","cskh","tin-nhan"],"trangThai":"ok","loiNhac":null}"#)
+            r.check("V31Q_NHAN_VIEN", nv?.phamVi?.boPhan == "cskh" && nv?.mucGioiHan == ["cua-toi", "cskh", "tin-nhan"] && nv?.chuaCapQuyen == false
+                    && PhamViTab.tabs(nv?.mucGioiHan ?? []) == [.cskh, .chat])
+            let cc = me(#","phamVi":{"vaiTro":"nhan_vien","boPhan":null,"xem":"khong","muc":[],"trangThai":"chua_cap_quyen","ly_do":"chua_ro_bo_phan","loiNhac":"  "}"#)
+            r.check("V31Q_CHUA_CAP", cc?.chuaCapQuyen == true && cc?.phamVi?.lyDo == "chua_ro_bo_phan" && cc?.loiNhacQuyen.contains("chưa rõ thuộc bộ phận") == true)
+            let chu = me(#","phamVi":{"vaiTro":"chu","boPhan":"tat_ca","xem":"tat_ca","muc":["tong-quan","sale"],"trangThai":"ok"}"#)
+            let cu = me("")
+            r.check("V31Q_TAT_CA_VA_MAY_CU", chu?.mucGioiHan == nil && chu?.chuaCapQuyen == false && cu != nil && cu?.phamVi == nil && cu?.mucGioiHan == nil)
+            let hong = me(#","phamVi":"lạ""#), hong2 = me(#","phamVi":{"xem":3,"muc":"x","nguoi":"y","trangThai":"ok"}"#)
+            r.check("V31Q_DE_DAI", hong != nil && hong?.chuaCapQuyen == false && hong2 != nil && hong2?.phamVi?.xem == nil && hong2?.phamVi?.nguoi.isEmpty == true)
+            let lead = me(#","phamVi":{"vaiTro":"leader","boPhan":"sale","xem":"team","team":[{"id":"t1","ten":"Team ảo","boPhan":"sale"}],"muc":["team","cua-toi","sale","van-don","tin-nhan","la"],"trangThai":"ok"}"#)
+            r.check("V31Q_LEADER", PhamViTab.tabs(lead?.mucGioiHan ?? []) == [.sale, .ops, .chat] && lead?.phamVi?.team.first?.id == "t1"
+                    && lead?.phamVi?.khoa != nv?.phamVi?.khoa)
+            if let nv, let data = try? JSONEncoder().encode(nv), let back = try? JSONDecoder().decode(API.Me.self, from: data) {
+                r.check("V31Q_LUU_DEM", back.phamVi == nv.phamVi)
+            } else { r.check("V31Q_LUU_DEM", false) }
             r.check("V31_XEM_CHA", XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").cha == "Vận đơn"
                     && XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").tieuDe == "NV Mẫu")
         }

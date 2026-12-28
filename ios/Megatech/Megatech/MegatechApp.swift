@@ -65,7 +65,7 @@ struct MegatechApp: App {
                     switch auth.state {
                     case .checking: BrandSplash()
                     case .signedOut: LoginView()
-                    case .signedIn: if auth.me?.pending == true { PendingApprovalView() } else { RootTabs() }
+                    case .signedIn: if auth.me?.pending == true || auth.me?.chuaCapQuyen == true { PendingApprovalView() } else { RootTabs().id(auth.me?.phamVi?.khoa ?? "") }
                     }
                 }
                 .blur(radius: cover ? 22 : 0)
@@ -117,6 +117,8 @@ struct MegatechApp: App {
             .onChange(of: phase, initial: true) { _, p in
                 lock.phaseChanged(p, signedIn: auth.state == .signedIn)
                 if p == .active { NgayMoi.shared.capNhat() }  // sang ngày mới thì các trang tự tải lại
+                // Quyền xem theo vai trò (28/12): mỗi lần quay lại app hỏi lại phạm vi; đổi thì giao diện dựng lại.
+                if p == .active, auth.state == .signedIn { Task { await auth.lamMoiPhamVi() } }
                 #if DEBUG
                 // Cờ chụp đảo số ảo (bản Debug): Activity.request chỉ chạy khi app đang hiện, nên gọi lúc phase active.
                 if p == .active, IslandCenter.demoMode != nil { Task { await IslandCenter.shared.startDemo() } }
@@ -217,6 +219,14 @@ private struct CoverState: Equatable { let visible: Bool; let locked: Bool }
             return
         }
         state = .signedOut
+    }
+
+    /// Hỏi lại /api/auth/me khi app quay lại (phạm vi xem có thể vừa đổi). Lỗi mạng thì giữ hồ sơ đang có.
+    @MainActor func lamMoiPhamVi() async {
+        #if DEBUG
+        if DemoMode.isActive { return }
+        #endif
+        await revalidateCachedSession()
     }
 
     @MainActor private func revalidateCachedSession() async {

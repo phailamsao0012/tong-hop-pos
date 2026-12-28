@@ -254,8 +254,10 @@ struct PendingApprovalView: View {
                 VStack(spacing: 18) {
                     Ico("hourglass").font(.system(size: 40, weight: .semibold)).foregroundStyle(Color.mtBrandPrimary)
                         .frame(width: 88, height: 88).background(Color.mtSurfaceCell, in: .circle).padding(.top, 40)
-                    Text("Tài khoản đang chờ duyệt").font(.title2.bold()).foregroundStyle(Color.mtTextPrimary)
-                    Text("Chủ hệ thống MEGATECH sẽ duyệt và cấp quyền cho tài khoản của bạn. Khi được duyệt, app tự mở, không cần đăng nhập lại.")
+                    // Quyền xem theo vai trò (28/12): tài khoản đã duyệt nhưng chưa nối hồ sơ / chưa rõ bộ phận dùng chung màn này.
+                    let chuaCap = auth.me?.pending != true && auth.me?.chuaCapQuyen == true
+                    Text(chuaCap ? "Tài khoản chưa được cấp quyền" : "Tài khoản đang chờ duyệt").font(.title2.bold()).foregroundStyle(Color.mtTextPrimary)
+                    Text(chuaCap ? (auth.me?.loiNhacQuyen ?? "") : "Chủ hệ thống MEGATECH sẽ duyệt và cấp quyền cho tài khoản của bạn. Khi được duyệt, app tự mở, không cần đăng nhập lại.")
                         .mtFont(.body).foregroundStyle(Color.mtTextSecondary).multilineTextAlignment(.center)
                     if let m = auth.me {
                         Text(SessionStore.mask(m.email)).mtFont(.caption).foregroundStyle(Color.mtTextSecondary)
@@ -311,6 +313,8 @@ struct PendingApprovalView: View {
                 error = nil
                 if manual && m.pending {
                     statusNote = "Tài khoản vẫn đang chờ chủ hệ thống duyệt."
+                } else if manual && m.chuaCapQuyen {
+                    statusNote = "Tài khoản vẫn chưa được cấp quyền."
                 }
             }
         } catch let e as API.APIError where e.status == 401 {

@@ -199,6 +199,21 @@ struct RootTabs: View {
     /// Vận đơn = điều kiện của trang Vận đơn (van-don hoặc pipeline). Chưa tải xong tài khoản thì hiện đủ như Build 20.
     private var barItems: [MainTabItem] {
         let me = auth.me
+        // Quyền xem theo vai trò (28/12): tài khoản xem mình / team thì thanh dưới đúng các mục máy chủ mở, theo thứ tự máy chủ.
+        if let muc = me?.mucGioiHan {
+            var out = PhamViTab.tabs(muc).map { t -> MainTabItem in
+                switch t {
+                case .sale: MainTabItem(tab: .sale, title: "Sale", icon: "so_phone_calling_rounded")
+                case .cskh: MainTabItem(tab: .cskh, title: "CSKH", icon: "so_headphones_round_sound")
+                case .mkt: MainTabItem(tab: .mkt, title: "MKT", icon: "so_megaphone")
+                case .ops: MainTabItem(tab: .ops, title: "Vận đơn", icon: "so_truck")
+                case .chat: MainTabItem(tab: .chat, title: "Tin nhắn", icon: "so_chat_round_dots", badge: ChatStore.shared.unreadTotal)
+                default: MainTabItem(tab: .overview, title: "Tổng quan", icon: "so_chart_2")
+                }
+            }
+            out.append(MainTabItem(tab: .more, title: "Khác", icon: "so_widget"))
+            return out
+        }
         var out = [MainTabItem(tab: .overview, title: "Tổng quan", icon: "so_chart_2")]
         if me == nil || CompanyDept.sale.canOpen(me) { out.append(MainTabItem(tab: .sale, title: "Sale", icon: "so_phone_calling_rounded")) }
         if me?.canSeeCskhTab ?? true { out.append(MainTabItem(tab: .cskh, title: "CSKH", icon: "so_headphones_round_sound")) }
@@ -600,11 +615,14 @@ struct RootTabs: View {
             nav.tab = .overview
         }
         // Build 21 (T7): mục không còn trên thanh của tài khoản này (không xem được bộ phận) thì về Tổng quan.
-        if !barItems.contains(where: { $0.tab == nav.main }) {
-            nav.tab = .overview
+        let items = barItems
+        // Mục đầu của thanh (tài khoản giới hạn có thể không có Tổng quan).
+        let dau = items.contains(where: { $0.tab == .overview }) ? MainTab.overview : (items.first?.tab ?? .overview)
+        if !items.contains(where: { $0.tab == nav.main }) {
+            nav.tab = dau
         }
         if nav.tab == .home {
-            nav.tab = .overview
+            nav.tab = dau
         }
     }
     /// Trạng thái đồng bộ, việc cần xử lý, việc chờ của web vệ tinh: hỏi cùng lúc.

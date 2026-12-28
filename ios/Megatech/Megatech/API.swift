@@ -537,6 +537,8 @@ enum API {
         let status: String?; let hasPassword: Bool?; let providers: [String]?
         /// Bản 26 F5: danh sách trang tài khoản thật sự mở được (máy chủ đã tính quyền suy ra); có thì ưu tiên hơn `views`.
         var pages: [String]? = nil
+        /// Plan quyền xem theo vai trò (anh duyệt 28/12): máy chủ trả loại giao diện; thiếu (máy chủ cũ) thì giữ như cũ.
+        var phamVi: PhamVi? = nil
         var pending: Bool { status == "cho_duyet" }
         /// Cùng quy tắc với web (lib/access.ts): chủ hệ thống xem hết; Tuyển dụng và Nhân sự (recruit, people, person, levels, org)
         /// chỉ giám đốc; các trang chỉ chủ (config, audit, dispatch, cskh-kpi, sale-kpi) người khác không thấy.
