@@ -65,6 +65,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   // Lý do hoàn, Vận đơn, Vận hành đơn
   b('returns', 'bang-ly-do-hoan', 'Lý do hoàn', ['lý do hoàn theo sản phẩm', 'lý do hoàn theo pos', 'bảng lý do hoàn']),
   b('van-don', 'theo-don-vi-van-chuyen', 'Theo đơn vị vận chuyển', ['đơn vị vận chuyển', 'hãng vận chuyển', 'nhà xe', 'ghn', 'ghtk', 'viettel post']),
+  b('van-don', 'vd-cho-xac-nhan', 'Thời gian chờ Vận đơn xác nhận', ['chờ vận đơn', 'thời gian chờ', 'chờ xác nhận bao lâu', 'đơn đang chờ']),
   b('van-don', 'vd-return', 'Hoàn trong kỳ', ['đơn hoàn vận đơn', 'hoàn trong kỳ', 'tỉ lệ hoàn vận đơn']),
   b('van-don', 'vd-sellers', 'Phía lên đơn (Sale, CSKH)', ['người lên đơn']),
   b('van-don', 'vd-xac-nhan', 'Phía xác nhận (Vận đơn)', ['người xác nhận', 'phía xác nhận']),

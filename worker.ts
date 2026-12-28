@@ -16,6 +16,7 @@ import type { SessionUser } from '@/lib/auth/auth';
 import { maybeNightlyHr } from '@/lib/teams/hr-sync';
 import { COUNTED_STAFF_KEY, usingHrTeams } from '@/lib/teams/team';
 import { SENT_AT_READY_KEY } from '@/lib/reports/stats';
+import { CHO_KEY } from '@/lib/reports/cho-xac-nhan';
 import { refreshTeamSource } from '@/lib/teams/team-source';
 import { withSegLens } from '@/lib/shared/seg-lens';
 import { maybeNightlyBackup } from '@/lib/ops/backup';
@@ -68,7 +69,7 @@ const VERSION_FALLBACK_MS = 10 * 60000;
 type Version = { v: string; s: string };
 let versionMemo: { at: number; value: Promise<Version> } | null = null;
 let lastVersion: { at: number; value: Version } | null = null;
-const VERSION_SETTING_KEYS = [COUNTED_STAFF_KEY, 'uncounted_notes', SENT_AT_READY_KEY];
+const VERSION_SETTING_KEYS = [COUNTED_STAFF_KEY, 'uncounted_notes', SENT_AT_READY_KEY, CHO_KEY];
 function dataVersion(env: Cloudflare.Env, fresh = false) {
   if (!fresh && versionMemo && Date.now() - versionMemo.at < VERSION_MEMO_MS) return versionMemo.value;
   const value = readDataVersion(env.DB, VERSION_SETTING_KEYS)
