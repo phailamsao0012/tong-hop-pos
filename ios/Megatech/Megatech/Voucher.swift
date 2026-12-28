@@ -187,41 +187,47 @@ struct VoucherLuot {
 @MainActor @Observable
 final class VoucherStore {
     static let shared = VoucherStore()
-    /// Máy chủ trả 403: tài khoản không được tick trang "voucher", ẩn lối vào.
+    /// Máy chủ trả 403 ở đường GET của voucher (kiểm mã, hạn dùng): tài khoản không có trang "voucher".
+    /// Bản 30: chỉ GET mới khoá màn (403 ở POST có thể chỉ là nút đó). Mỗi lần mở màn hỏi lại, mở quyền rồi không cần tắt app.
     var khongQuyen = false
+    /// Câu máy chủ gửi kèm 403 (chưa mở trang, chưa bật xác thực 2 lớp, đang chờ duyệt). Rỗng thì dùng câu mặc định.
+    var lyDoKhoa: String?
 
-    static func coLoiVao(_ me: API.Me) -> Bool { me.canView("voucher") && !shared.khongQuyen }
+    /// Lối vào chỉ theo quyền trên /me: không ẩn theo lần 403 cũ, để mở màn còn hỏi lại được.
+    static func coLoiVao(_ me: API.Me) -> Bool { me.canView("voucher") }
+
+    /// 403 ở đường GET: khoá màn, giữ câu máy chủ.
+    func khoa(_ e: API.APIError) { khongQuyen = true; lyDoKhoa = e.message.isEmpty ? nil : e.message }
+    func moKhoa() { khongQuyen = false; lyDoKhoa = nil }
+
+    /// Mở màn: hỏi lại quyền bằng GET /api/voucher/bo (nhẹ). 403 thì khoá; trả lời được, 404 (máy chủ cũ) hay rớt mạng thì mở.
+    func hoiQuyen() async {
+        do { _ = try await API.request("/api/voucher/bo", as: VoucherBoDs.self); moKhoa() }
+        catch let e as API.APIError where e.status == 403 { khoa(e) }
+        catch { moKhoa() }
+    }
 
     func kiem(_ q: String) async throws -> VoucherKiem {
         do {
             let r = try await API.request("/api/voucher/kiem?q=\(API.encodeParam(q))", as: VoucherKiem.self)
-            khongQuyen = false
+            moKhoa()
             return r
         } catch let e as API.APIError where e.status == 403 {
-            khongQuyen = true
+            khoa(e)
             throw e
         }
     }
 
+    /// POST: 403 không khoá màn, câu máy chủ hiện ngay trong thẻ (máy chủ hiện trả 200 + ok:false khi từ chối).
     func phat(ma: String, don: String, pos: String?) async throws -> VoucherPhat {
         var body: [String: Any] = ["ma": ma, "don": don]
         if let pos { body["pos"] = pos }
-        do {
-            return try await API.request("/api/voucher/phat", method: "POST", body: body, as: VoucherPhat.self)
-        } catch let e as API.APIError where e.status == 403 {
-            khongQuyen = true
-            throw e
-        }
+        return try await API.request("/api/voucher/phat", method: "POST", body: body, as: VoucherPhat.self)
     }
 
     /// Gỡ tờ phát nhầm: tờ về lại chưa phát.
     func go(to: String) async throws -> VoucherPhat {
-        do {
-            return try await API.request("/api/voucher/phat", method: "POST", body: ["to": to, "huy": true], as: VoucherPhat.self)
-        } catch let e as API.APIError where e.status == 403 {
-            khongQuyen = true
-            throw e
-        }
+        try await API.request("/api/voucher/phat", method: "POST", body: ["to": to, "huy": true], as: VoucherPhat.self)
     }
 }
 
@@ -262,7 +268,11 @@ struct VoucherView: View {
             VStack(alignment: .leading, spacing: MT.cardGap) {
                 ChildHeader(title: "Quét voucher", eye: false)
                 if store.khongQuyen {
-                    TrangRong("Chưa dùng được Quét voucher", icon: "lock.fill", mota: "Tài khoản này chưa được mở trang voucher.").cardSurface()
+                    VStack(spacing: 12) {
+                        TrangRong("Chưa dùng được Quét voucher", icon: "lock.fill", mota: store.lyDoKhoa ?? "Tài khoản này chưa được mở trang voucher.")
+                        Button { Task { await store.hoiQuyen() } } label: { Label("Kiểm lại quyền", so: "arrow.clockwise") }
+                            .buttonStyle(NutPhuStyle(full: false))
+                    }.padding(.bottom, 16).cardSurface()
                 } else {
                     khungQuet
                     if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted).chuTrenNen() }.padding(.horizontal, 6) }
@@ -283,6 +293,7 @@ struct VoucherView: View {
         .background(NenTren())
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .light), trigger: rung)
+        .task { await store.hoiQuyen() }
         .task { await hoiCamera() }
         .onChange(of: phase) { _, p in if p == .active, camera == .tuChoi { Task { await hoiCamera() } } }
         .sheet(item: Binding(get: { chonPos.map { ChonPos(ds: $0) } }, set: { if $0 == nil { chonPos = nil } })) { c in
@@ -559,7 +570,6 @@ struct VoucherView: View {
         defer { dangPhat = false }
         let p: VoucherPhat
         do { p = try await store.phat(ma: ma, don: soDon, pos: pos) }
-        catch let e as API.APIError where e.status == 403 { return }
         catch { p = VoucherLoi.phat(error) }
         guard luot.conLa(lan) else { return }
         phat = p
@@ -586,7 +596,6 @@ struct VoucherView: View {
             let r = try await store.go(to: to)
             guard luot.conLa(lan) else { return }
             if r.ok { daGo = r; hoiGo = false; phat = nil } else { loiGo = ([r.tieuDe] + r.dong).joined(separator: " ") }
-        } catch let e as API.APIError where e.status == 403 {
         } catch {
             guard luot.conLa(lan) else { return }
             loiGo = VoucherLoi.cau(error)

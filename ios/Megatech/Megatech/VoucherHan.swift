@@ -101,9 +101,10 @@ extension VoucherStore {
     func boQua() async -> VoucherBoDs? {
         do {
             let r = try await API.request("/api/voucher/bo", as: VoucherBoDs.self)
+            moKhoa()
             return r.hien ? r : nil
         } catch let e as API.APIError where e.status == 403 {
-            khongQuyen = true
+            khoa(e)
             return nil
         } catch {
             #if DEBUG
