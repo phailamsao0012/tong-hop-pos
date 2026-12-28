@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -218,13 +220,10 @@ private val Theirs get() = C.card
     val listState = rememberLazyListState()
     // Tin mới (của mình hoặc khi đang ở cuối) thì cuộn về tin cuối; danh sách đảo chiều nên tin cuối là mục 0.
     LaunchedEffect(list.lastOrNull()?.id) { if (listState.firstVisibleItemIndex <= 2 || list.lastOrNull()?.senderId == me) listState.animateScrollToItem(0) }
-    // Kéo tay trên danh sách thì cất bàn phím.
-    val hideKb = remember { object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source == NestedScrollSource.UserInput && kotlin.math.abs(available.y) > 2f) { keyboard?.hide(); focus.clearFocus() }
-            return Offset.Zero
-        }
-    } }
+    // Kéo tay trên danh sách thì cất bàn phím. Mac kiểm 28/12: nestedScroll gắn trên chính LazyColumn không nhận cuộn của nó,
+    // nên nghe trạng thái kéo của danh sách.
+    val dangKeo by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dangKeo) { if (dangKeo) { keyboard?.hide(); focus.clearFocus() } }
     // Gần tới tin cũ nhất thì tải trang cũ hơn.
     val nearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= listState.layoutInfo.totalItemsCount - 3 } ?: false } }
     LaunchedEffect(nearTop, room.more) { if (nearTop && room.more) ChatStore.open(roomId, older = true) }
@@ -266,7 +265,7 @@ private val Theirs get() = C.card
         ChatStore.problem?.let { Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { ErrorLine(it) } }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val shown = list.asReversed()
-            LazyColumn(Modifier.fillMaxSize().nestedScroll(hideKb), state = listState, reverseLayout = true, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, reverseLayout = true, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)) {
                 items(shown.size, key = { shown[it].id }) { ri ->
                     val i = list.size - 1 - ri
                     val m = list[i]
