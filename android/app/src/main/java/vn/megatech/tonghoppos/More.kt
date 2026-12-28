@@ -123,7 +123,7 @@ val MORE_GROUPS = listOf(
             "cskh-kpi" -> SubPage("KPI CSKH") { KpiContent() }
             // Đợt 4
             "voucher" -> VoucherScreen()
-            "hr" -> HrPeopleScreen()
+            "hr" -> HrHomeScreen()
             "app-settings" -> AppSettingsScreen()
             "giay-phep" -> LicenseScreen()
             else -> SubPage(id) { T("Trang này chưa có trong app.", 13.sp) }

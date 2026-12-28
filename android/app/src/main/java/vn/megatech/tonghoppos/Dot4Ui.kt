@@ -536,7 +536,7 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
 // ---------- Nhân sự ----------
 
 /** Danh sách nhân sự (web nhân sự qua web tổng). App chỉ hiện trường máy chủ gửi, không có trường nhạy cảm. */
-@Composable fun HrPeopleScreen() {
+@Composable fun HrPeopleScreen(tabs: @Composable () -> Unit = {}) {
     val nav = LocalNav.current
     var q by rememberSaveable { mutableStateOf("") }
     var office by rememberSaveable { mutableStateOf("") }
@@ -546,6 +546,7 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
     var deptMenu by remember { mutableStateOf(false) }
     val l = load("hr-people") { HrPeople.from(Api.get(HrPaths.PEOPLE)) }
     SubPage("Nhân sự", l.loading && l.data != null, { l.reload() }) {
+        tabs()
         SearchBox(q, "Tìm theo tên, mã nhân sự, số điện thoại", Modifier.fillMaxWidth(), { q = it }, {})
         val d = l.data
         if (d == null) { ErrorLine(l.error); if (l.error == null) { Skeleton(44.dp); Skeleton(300.dp) } else OutlineButton("Thử lại") { l.reload() }; return@SubPage }

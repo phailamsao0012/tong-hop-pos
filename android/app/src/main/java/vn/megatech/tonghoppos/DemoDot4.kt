@@ -13,7 +13,7 @@ object DemoDot4 {
 
     private val daPhat = mutableSetOf<String>()
     /** Bài kiểm: về trạng thái đầu. */
-    fun reset() { synchronized(daPhat) { daPhat.clear(); dinhAo = null; suKien.clear(); suKien.addAll(SU_KIEN_DAU); han.clear() } }
+    fun reset() { synchronized(daPhat) { daPhat.clear(); dinhAo = null; suKien.clear(); suKien.addAll(SU_KIEN_DAU); han.clear(); quyet.clear() } }
 
     /** Trả lời đường Đợt 4; không phải đường của Đợt 4 thì null. */
     fun respond(role: String, p: String, q: Map<String, String>, method: String, body: JSONObject?, coVoucher: Boolean, me: JSONObject?): DemoData.Reply? {
@@ -30,6 +30,10 @@ object DemoDot4 {
             }
             "/api/app/modules" -> ok(o("modules" to a(if (role == "owner") listOf(o("id" to "hr", "title" to "Nhân sự", "subtitle" to "Web nhân sự (số ảo)", "status" to "ok", "badge" to 2)) else emptyList())))
             "/api/sat/hr/people" -> if (role == "owner") ok(hrPeople()) else err(403, "Tài khoản chưa được xem Nhân sự")
+            "/api/sat/hr/org" -> if (role == "owner") ok(hrOrg()) else err(403, "Tài khoản chưa được xem Nhân sự")
+            "/api/sat/hr/approvals" -> if (role != "owner") err(403, "Tài khoản chưa được xem Nhân sự") else synchronized(daPhat) {
+                if (method == "POST") ok(hrDecide(body ?: JSONObject())) else ok(o("requests" to a(hrRequests(q["state"] ?: "pending"))))
+            }
             "/api/sat/hr/person" -> if (role == "owner") hrPerson(q["id"] ?: "")?.let { ok(it) } ?: err(404, "Không thấy nhân sự này.") else err(403, "Tài khoản chưa được xem Nhân sự")
             // Bản mới của app: số ảo luôn báo có bản 9999 để xem banner; tải tệp thì 404 (bản thử không có tệp cài).
             "/api/app/android" -> ok(o("coBan" to true, "maBan" to 9999, "tenBan" to "9.9 (bản ảo)", "ngay" to "2026-12-28", "ghiChu" to a(listOf("Bản ảo để xem nút Cập nhật.", "Bản thử không tải tệp cài.")),
@@ -173,6 +177,56 @@ object DemoDot4 {
             "department_id" to n.dept, "role_label" to n.role.ifEmpty { null }, "manager_name" to if (n.dept == "d-sale-1" && n.id != "hr-3") "Leader Mẫu" else null,
             "concurrent" to if (n.id == "hr-3") 1 else 0, "placed" to (n.dept != null)) }),
     )
+    /** Sơ đồ tổ chức ảo: Ban Giám đốc chưa gắn chi nhánh, Sale Hà Nội (có team con), CSKH Thái Nguyên. Leader Mẫu kiêm nhiệm ở CSKH. */
+    private fun hrOrg(): JSONObject {
+        fun m(id: String, title: String?, primary: Boolean = true): JSONObject {
+            val n = NS.first { it.id == id }
+            return o("id" to n.id, "full_name" to n.ten, "level_name" to null, "title_name" to title, "is_primary" to primary)
+        }
+        fun u(id: String, name: String, parent: String?, kind: String, office: String?, head: String?, members: List<JSONObject>) = o("id" to id, "name" to name, "parent_id" to parent, "kind" to kind,
+            "office_id" to office, "office_name" to when (office) { "hn" -> "Hà Nội"; "tn" -> "Thái Nguyên"; else -> null },
+            "head" to head?.let { h -> o("id" to h, "full_name" to NS.first { it.id == h }.ten) }, "members" to a(members))
+        return o("units" to a(listOf(
+            u("d-bgd", "Ban Giám đốc", null, "board", null, null, emptyList()),
+            u("d-sale", "Phòng Sale", null, "dept", "hn", "hr-3", listOf(m("hr-3", "Leader Sale"))),
+            u("d-sale-1", "Team Sale Mẫu 1", "d-sale", "team", "hn", "hr-3", listOf(m("hr-3", "Leader Sale"), m("hr-1", "Nhân viên Sale"), m("hr-2", "Nhân viên Sale"))),
+            u("d-cskh", "Phòng CSKH", null, "dept", "tn", null, listOf(m("hr-4", "Nhân viên CSKH"), m("hr-5", "Nhân viên CSKH"), m("hr-3", "Hỗ trợ CSKH", primary = false))),
+        )))
+    }
+    /** Yêu cầu ảo chờ duyệt; duyệt / từ chối chỉ đổi trong bộ nhớ của lần chạy. */
+    private class Yc(val id: String, val emp: String, val kind: String, val summary: String, val canDecide: Boolean, val at: String)
+    private val YC = listOf(
+        Yc("rq-1", "hr-2", "status.change", "Đổi Thử việc → Chính thức từ 01/01/2027", true, "2026-12-27T03:00:00Z"),
+        Yc("rq-2", "hr-6", "assignment.create", "Thêm chức vụ Nhân viên MKT · Phòng Sale", true, "2026-12-27T08:30:00Z"),
+        Yc("rq-3", "hr-5", "status.change", "Đổi Thai sản → Chính thức từ 05/01/2027", false, "2026-12-28T02:00:00Z"),
+    )
+    /** id → (duyệt?, ghi chú). */
+    private val quyet = mutableMapOf<String, Pair<Boolean, String?>>()
+    private fun hrRequests(state: String): List<JSONObject> {
+        val cu = o("id" to "rq-0", "employee_id" to "hr-1", "employee_name" to "NV Mẫu 1", "kind" to "status.change", "kind_label" to null, "summary" to "Đổi Thử việc → Chính thức từ 01/05/2026",
+            "state" to "approved", "approver_name" to "Chủ Mẫu", "requested_by_name" to "HR Mẫu", "requested_at" to "2026-04-28T03:00:00Z", "decided_by_name" to "Chủ Mẫu",
+            "decided_at" to "2026-04-29T03:00:00Z", "decision_note" to null, "can_decide" to false)
+        val rows = YC.map { y ->
+            val q = quyet[y.id]
+            o("id" to y.id, "employee_id" to y.emp, "employee_name" to NS.first { it.id == y.emp }.ten, "kind" to y.kind, "kind_label" to null, "summary" to y.summary,
+                "state" to when (q?.first) { null -> "pending"; true -> "approved"; false -> "rejected" }, "approver_name" to if (y.canDecide) "Chủ Mẫu" else "Giám đốc Mẫu",
+                "requested_by_name" to "HR Mẫu", "requested_at" to y.at, "decided_by_name" to q?.let { "Chủ Mẫu" }, "decided_at" to q?.let { "2026-12-28T04:00:00Z" },
+                "decision_note" to q?.second, "can_decide" to (q == null && y.canDecide))
+        }
+        return if (state == "done") rows.filter { it.optString("state") != "pending" }.reversed() + cu else rows.filter { it.optString("state") == "pending" }
+    }
+    private fun hrDecide(b: JSONObject): JSONObject {
+        val ids = b.optJSONArray("ids")?.let { arr -> List(arr.length()) { arr.optString(it) } }.orEmpty()
+        val approve = b.optString("decision") == "approve"
+        val note = b.optString("note").takeIf { it.isNotBlank() && b.has("note") && !b.isNull("note") }
+        var done = 0; var skipped = 0
+        for (id in ids) {
+            val y = YC.firstOrNull { it.id == id }
+            if (y == null || !y.canDecide || id in quyet) { skipped++; continue }
+            quyet[id] = approve to note; done++
+        }
+        return o("done" to done, "skipped" to skipped)
+    }
     private fun hrPerson(id: String): JSONObject? {
         val n = NS.firstOrNull { it.id == id } ?: return null
         val office = if (n.office == "hn") "Hà Nội" else "Thái Nguyên"
