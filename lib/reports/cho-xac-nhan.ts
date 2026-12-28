@@ -23,10 +23,11 @@ export function docCho(value: string | null | undefined): ChoCaiDat {
  * Nhóm của một đơn, mỗi đơn đúng một nhóm:
  * xong = đủ hai mốc, bấm trong giờ làm; ngoaiGio = đủ hai mốc, bấm ngoài giờ làm; dangCho = chưa có mốc hai và còn ở Đã xác nhận;
  * quaCho17 = đi qua Chờ xác nhận (Vận đơn bấm Đã xác nhận, luồng khác); nguoiKhac = mốc một không do người lên đơn, Sale hay CSKH bấm;
+ * khongRo = Pancake không ghi ai bấm mốc một (khác với nguoiKhac: có ghi, nhưng là người ngoài Sale, CSKH);
  * huy = hủy trước khi đóng hàng; nhayCoc = đã đi tiếp mà không qua Đang đóng hàng; luiLai = bị đưa về bước trước; thieu = không đủ lịch sử.
  */
-export type ChoNhom = 'xong' | 'ngoaiGio' | 'dangCho' | 'quaCho17' | 'nguoiKhac' | 'huy' | 'nhayCoc' | 'luiLai' | 'thieu';
-export const BO_RA: ChoNhom[] = ['quaCho17', 'nguoiKhac', 'huy', 'nhayCoc', 'luiLai', 'thieu'];
+export type ChoNhom = 'xong' | 'ngoaiGio' | 'dangCho' | 'quaCho17' | 'nguoiKhac' | 'khongRo' | 'huy' | 'nhayCoc' | 'luiLai' | 'thieu';
+export const BO_RA: ChoNhom[] = ['nhayCoc', 'quaCho17', 'khongRo', 'nguoiKhac', 'huy', 'luiLai', 'thieu'];
 
 export type ChoRow = { id: string; order_id: string; pos_id: string; status_code: number; seller_id: string | null; history: string | null };
 export type ChoDon = { id: string; orderId: string; pos: string; status: number; sale: string; vd: string; nhom: ChoNhom; /** Mốc một, mốc hai (ISO UTC). */ a: string | null; b: string | null; /** Phút chờ, làm tròn xuống; đơn đang chờ tính tới lúc xem. */ phut: number | null };
@@ -52,16 +53,19 @@ export function choMotDon(r: ChoRow, people: ReadonlyMap<string, VdPerson>, caiD
     ({ id: r.id, orderId: r.order_id, pos: r.pos_id, status: r.status_code, sale: r.seller_id ?? '', vd: '', nhom, a: a ? iso(a.at) : null, b: null, phut: null, ...them });
   if (h.some((x) => x.status === 17 && (!a || x.at <= a.at))) return don('quaCho17');
   if (!a) return don(r.status_code === 6 && h.length ? 'huy' : 'thieu');
-  const dept = people.get(a.by)?.dept;
-  if (!a.by || (a.by !== r.seller_id && dept !== 'Sale' && dept !== 'CSKH')) return don('nguoiKhac');
   const b = h.find((x) => x.status === 8 && x.at >= a.at);
+  // Xét đường đi trước, người bấm sau: đơn nhảy cóc hay đã hủy vẫn đếm đủ dù Pancake không ghi người bấm (số thật 28/12/2026).
+  if (!b && r.status_code === 6) return don('huy');
+  if (!b && [8, 9, 2, 3, 16, 4, 15, 5].includes(r.status_code)) return don('nhayCoc');
+  if (!a.by) return don('khongRo');
+  const dept = people.get(a.by)?.dept;
+  if (a.by !== r.seller_id && dept !== 'Sale' && dept !== 'CSKH') return don('nguoiKhac');
   if (b) {
     const p = phutVn(a.at);
     return don(p >= caiDat.tu && p < caiDat.den ? 'xong' : 'ngoaiGio', { vd: b.by, b: iso(b.at), phut: phut(a.at, b.at) });
   }
   if (r.status_code === 1) return don('dangCho', { phut: phut(a.at, now) });
-  if (r.status_code === 6) return don('huy');
-  return don([8, 9, 2, 3, 16, 4, 15, 5].includes(r.status_code) ? 'nhayCoc' : 'luiLai');
+  return don('luiLai');
 }
 
 export type ChoSo = { don: number; /** Trung vị: một nửa số đơn chờ ít hơn số này. */ giua: number | null; trungBinh: number | null; lauNhat: number | null; qua: number };

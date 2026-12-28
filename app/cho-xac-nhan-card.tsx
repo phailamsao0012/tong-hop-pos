@@ -19,8 +19,8 @@ const luc = (iso: string | null) => { if (!iso) return ''; const d = new Date(Da
 const Nguoi = ({ ten, at }: { ten: string; at: string | null }) => <><span className="block">{ten || '—'}</span>{at && <span className="num block text-[12px] text-ink-3">{luc(at)}</span>}</>;
 const CHIEU: { value: ChoChieu; label: string }[] = [{ value: 'vd', label: 'Người Vận đơn' }, { value: 'sale', label: 'Người lên đơn' }, { value: 'pos', label: 'POS' }];
 const LY_DO: Record<string, string> = {
-  quaCho17: 'đi qua Chờ xác nhận rồi Vận đơn mới bấm Đã xác nhận', nguoiKhac: 'Đã xác nhận không do Sale, CSKH bấm', huy: 'hủy trước khi đóng hàng',
-  nhayCoc: 'chuyển tiếp mà không qua Đang đóng hàng', luiLai: 'bị đưa về bước trước', thieu: 'thiếu lịch sử trên Pancake',
+  quaCho17: 'đi qua Chờ xác nhận rồi Vận đơn mới bấm Đã xác nhận', nguoiKhac: 'Đã xác nhận không do Sale, CSKH bấm', khongRo: 'Pancake không ghi ai bấm Đã xác nhận', huy: 'hủy trước khi đóng hàng',
+  nhayCoc: 'không đo được vì nhảy qua bước Đang đóng hàng', luiLai: 'bị đưa về bước trước', thieu: 'thiếu lịch sử trên Pancake',
 };
 type Loc = { ten: string; nhom: ChoNhom; qua?: boolean; chieu?: ChoChieu; ma?: string };
 
