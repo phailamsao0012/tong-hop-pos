@@ -133,7 +133,7 @@ void test('trend-period: team nhân sự, team MKT, chi nhánh và ngày gửi g
 void test('trend-period: route thu hẹp POS/team và chỉ trả bộ phận được cấp', async () => {
   const { raw } = emptyDb();
   try {
-    await loginAs(raw, 'staff', { views: ['marketing'], posIds: [POS[0].id], team: 'sale' });
+    await loginAs(raw, 'director', { views: ['marketing'], posIds: [POS[0].id], team: 'sale' });
     const { GET } = await import('../app/api/reports/trend-cards/route');
     const response = await GET(new Request(`http://local/api/reports/trend-cards?start=${today}&end=${today}&preset=today&depts=sale,cskh,mkt,vandon&posIds=${POS.map((p) => p.id).join(',')}&team=all`));
     assert.equal(response.status, 200);

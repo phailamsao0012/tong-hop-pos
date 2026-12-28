@@ -65,12 +65,13 @@ void test('M2 & M3: van-don-s3 / cskh-s2 kiểm quyền xem trang như web; Ment
     assert.equal((await getCskhS2(new Request('http://local/api/app/cskh-s2'))).status, 403);
 
     // 3. M2: Cấp đúng quyền trang 'van-don' -> mở được van-don-s3 (200), vẫn bị chặn cskh-s2 (403)
-    await loginAs(raw, 'staff', { views: ['van-don'], posIds: [POS_A] });
+    // Trang ngoài bộ phận chỉ còn giám đốc tick được (28/12/2026).
+    await loginAs(raw, 'director', { views: ['van-don'], posIds: [POS_A] });
     assert.equal((await getVanDonS3(new Request('http://local/api/app/van-don-s3'))).status, 200);
     assert.equal((await getCskhS2(new Request('http://local/api/app/cskh-s2'))).status, 403);
 
     // 4. M2: Cấp đúng quyền trang 'calls' -> mở được cskh-s2 (200), bị chặn van-don-s3 (403)
-    await loginAs(raw, 'staff', { views: ['calls'], posIds: [POS_A] });
+    await loginAs(raw, 'director', { views: ['calls'], posIds: [POS_A] });
     assert.equal((await getCskhS2(new Request('http://local/api/app/cskh-s2'))).status, 200);
     assert.equal((await getVanDonS3(new Request('http://local/api/app/van-don-s3'))).status, 403);
   } finally {
@@ -212,6 +213,11 @@ void test('M8 + S16.1 + S16.2 + S16.3 + S16.4: quyền Gọi theo người cầm
     const uidB = await loginAs(raw, 'staff', { views: ['sale-overview'], posIds: [POS_A], team: 'sale' });
     const uidLeadSale = await loginAs(raw, 'lead', { views: ['sale-overview'], posIds: [POS_A], team: 'sale' });
     const uidLeadCskh = await loginAs(raw, 'lead', { views: ['cskh-overview'], posIds: [POS_A], team: 'cskh' });
+    // Leader phải có team mới thấy khách của team (28/12/2026).
+    raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,?)").run(JSON.stringify([
+      { id: 'wt_00000000-0000-4000-8000-0000000000a1', name: 'Team ảo', dept: 'sale', memberIds: ['pos_a', 'pos_b'], leaderUserId: uidLeadSale },
+      { id: 'wt_00000000-0000-4000-8000-0000000000a2', name: 'Team ảo', dept: 'cskh', memberIds: ['pos_khac'], leaderUserId: uidLeadCskh },
+    ]), nowIso);
     const uidDirA = await loginAs(raw, 'director', { posIds: [POS_A] });
     const uidDirB = await loginAs(raw, 'director', { posIds: [POS_B] });
 
@@ -454,7 +460,11 @@ void test('S17 + M9: ghi nhật ký mọi điểm chạm khách/đơn (mã khác
     assert.equal((await getDonChiTiet(new Request(`http://local/api/app/don-chi-tiet?id=${POS_A}:DH777&from=chat`))).status, 200);
     assert.equal((await getDonChiTiet(new Request(`http://local/api/app/don-chi-tiet?id=${POS_A}:DH777&dial=1`))).status, 200);
     assert.equal((await getCuocGoiNv(new Request(`http://local/api/app/cuoc-goi-nv?authorId=pos_cskh_a&start=${today}&end=${today}`))).status, 200);
+    // Vận đơn không phải mục của CSKH: nhân viên bị chặn, chủ hệ thống xem vẫn ghi nhật ký.
+    assert.equal((await getVanDonS3(new Request(`http://local/api/app/van-don-s3?start=${today}&end=${today}&carrier=SPX`))).status, 403);
+    switchSessionTo(uidOwner);
     assert.equal((await getVanDonS3(new Request(`http://local/api/app/van-don-s3?start=${today}&end=${today}&carrier=SPX`))).status, 200);
+    switchSessionTo(uidA);
     assert.equal(
       (await postNhatKyXuat(
         new Request('http://local/api/app/nhat-ky-xuat', {

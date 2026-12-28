@@ -60,7 +60,12 @@ export const scopeTeams = () => scopeNow();
 export const khoaPhamVi = () => `${scopeNow()?.join(',') ?? 'het'}|${lensNow() ?? ''}|${hrTeams ? 'hr' : 'pc'}`;
 /** Request này xem cả công ty: không phạm vi Mentor / Leader, không chọn bộ phận ở thanh trên. */
 export const xemCaCongTy = () => scopeNow() === null && lensNow() === null;
-const scopeSet = (ids: string[]) => ids.length ? webTeamMembers(ids) : '(SELECT NULL WHERE 0)';
+/** Người thuộc các mã trong phạm vi: mã team (wt_) và mã từng người (ng_); mã đã qua kiểm ở lib/shared/seg-lens.ts. */
+export const scopeSet = (ids: string[]) => {
+  const team = ids.filter((x) => x.startsWith('wt_')), nguoi = ids.filter((x) => x.startsWith('ng_')).map((x) => `SELECT '${x.slice(3)}'`);
+  const phan = [...(team.length ? [webTeamMembers(team).slice(1, -1)] : []), ...nguoi];
+  return phan.length ? `(${phan.join(' UNION ')})` : '(SELECT NULL WHERE 0)';
+};
 /** Thu hẹp một truy vấn con người dùng (hoặc "tất cả" = null) theo phạm vi Mentor / Leader đang áp. */
 const inScope = (q: string | null) => {
   const ids = scopeNow();

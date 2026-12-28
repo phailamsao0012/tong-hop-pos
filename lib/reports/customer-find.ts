@@ -8,13 +8,12 @@ import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
 import { formatCustomerAuditInfo, isCallDelegationEnabled, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
 import { customerDetail } from '@/lib/reports/customer-report';
 import { customerAuditTarget } from '@/lib/reports/customer-timeline';
-import { canAccessOrder, maskMiddlePhone, ownPosUserIds, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
+import { canAccessOrder, maskMiddlePhone, type OrderRowCore, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { likeVariants } from '@/lib/shared/tim-ban-ghi';
-import { staffScope } from '@/lib/teams/staff-scope';
-import { teamSubquery } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/staff-scope';
 
 export type CustomerSearchHit = {
   ref: string;
@@ -153,31 +152,8 @@ export async function canAccessCustomer(
     flagOn,
   });
 
-  if (user.role === 'lead') {
-    const dept = user.teamScope ? user.teamScope.dept : user.team;
-    if (dept === 'all') return true;
-    const sub = teamSubquery(dept, false);
-    if (!sub) return true;
-    if (effectiveAssigned) {
-      const okAssigned = await db.prepare(`SELECT 1 AS ok WHERE ? IN ${sub}`).bind(effectiveAssigned).first();
-      if (okAssigned) return true;
-    }
-    const okSeller = await db
-      .prepare(`SELECT 1 AS ok FROM customer_stats WHERE pos_id=? AND phone=? AND seller_id IN ${sub} LIMIT 1`)
-      .bind(posId, phone)
-      .first();
-    if (okSeller) return true;
-    const okOrder = await db
-      .prepare(`SELECT 1 AS ok FROM raw_pos_orders WHERE pos_id=? AND phone=? AND (seller_id IN ${sub} OR care_id IN ${sub}) LIMIT 1`)
-      .bind(posId, phone)
-      .first();
-    return !!okOrder;
-  }
-
-  const scopedIds = opts?.scopedIds
-    ?? (user.role === 'mentor'
-      ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
-      : await ownPosUserIds(db, user));
+  // Leader, Mentor: khách của team được gán và của mình; nhân viên: khách của mình (28/12/2026).
+  const scopedIds = opts?.scopedIds ?? await nguoiTrongPhamVi(db, user);
   if (!scopedIds.length) return false;
   if (effectiveAssigned && scopedIds.includes(effectiveAssigned)) return true;
 
@@ -441,12 +417,7 @@ export async function findCustomersAndOrders(
   // B3 (17/12/2026): Đọc công tắc `goi_cap_quyen_v1` và phạm vi nhân viên đúng 1 lần trước vòng lặp tìm khách.
   const needsCustomerTierCheck = custMap.size > 0 && !isOwner(user) && user.role !== 'director';
   const flagOnForLoop = needsCustomerTierCheck ? await isCallDelegationEnabled(db) : false;
-  const scopedIdsForLoop =
-    needsCustomerTierCheck && user.role !== 'lead'
-      ? user.role === 'mentor'
-        ? [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])]
-        : await ownPosUserIds(db, user)
-      : undefined;
+  const scopedIdsForLoop = needsCustomerTierCheck ? await nguoiTrongPhamVi(db, user) : undefined;
 
   const customers: CustomerSearchHit[] = [];
   for (const c of custMap.values()) {

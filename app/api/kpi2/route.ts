@@ -11,7 +11,7 @@ const headers = { 'Cache-Control': 'private, no-store' };
 
 async function scopeOf(user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>) {
   if (isOwner(user)) return { teams: null, staff: null };
-  if (user.role === 'staff') return { teams: [] as string[], staff: await ownPosUserIds(env.DB, user.email) };
+  if (user.role === 'staff') return { teams: [] as string[], staff: user.nguoiXem ?? await ownPosUserIds(env.DB, user.email) };
   return { teams: await managedTeams(env.DB, user), staff: await targetStaff(env.DB, user) };
 }
 

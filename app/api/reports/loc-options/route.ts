@@ -6,11 +6,15 @@ import { locOptions } from '@/lib/reports/loc-options';
 
 // Giá trị chọn của bộ lọc Bao gồm / Loại trừ (lib/reports/loc-options.ts), theo POS đang chọn. Đọc đơn 60 ngày nên chạy luồng nặng.
 export async function GET(request: Request) {
-  if (!(await getSessionUser())) return unauthorized();
+  const user = await getSessionUser();
+  if (!user) return unauthorized();
   const p = new URL(request.url).searchParams;
   const valid = new Set<string>(POS.map((x) => x.id));
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
   const posIds = requested.length ? requested : [...valid];
-  return Response.json(await heavyQuery(() => locOptions(env.DB, posIds)), { headers: { 'Cache-Control': 'private, no-store' } });
+  const value = await heavyQuery(() => locOptions(env.DB, posIds));
+  // Tài khoản xem theo phạm vi: ô chọn nhân viên chỉ có người mình được xem.
+  const duoc = user.nguoiXem && user.teamScope ? new Set(user.nguoiXem) : null;
+  return Response.json(duoc ? { ...value, tag: value.tag.map(({ count: _, ...x }) => x), marketer: value.marketer.map(({ count: _, ...x }) => x), staff: value.staff.filter((x) => duoc.has(x.value)) } : value, { headers: { 'Cache-Control': 'private, no-store' } });
 }

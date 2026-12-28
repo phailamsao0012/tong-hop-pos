@@ -22,13 +22,13 @@ async function addWithSession(id: string, extra: { status?: string; role?: strin
 }
 
 void test('tài khoản cũ mặc định hoat_dong, /api/auth/me có danh sách trang', async () => {
-  await addWithSession('cu', { views: ['overview', 'calls'] });
+  await addWithSession('cu', { role: 'director', views: ['overview', 'calls'] });
   const { GET } = await import('../app/api/auth/me/route');
   const me = await (await GET()).json() as { status: string; pages: string[]; demo: boolean };
   assert.equal(me.status, 'hoat_dong');
   assert.equal(me.demo, false);
   assert.ok(me.pages.includes('overview') && me.pages.includes('calls'));
-  assert.ok(!me.pages.includes('config'), 'nhân viên không có trang chủ hệ thống');
+  assert.ok(!me.pages.includes('config'), 'giám đốc không có trang chủ hệ thống');
 });
 
 void test('tài khoản cho_duyet: /api/auth/me trả status cho_duyet, pages [] và không POS nào; cổng API chặn 403 mọi route số liệu', async () => {

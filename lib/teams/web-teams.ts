@@ -16,6 +16,9 @@ export function toggleOffice(office: string | null | undefined, name: string): s
 /** Bản cũ trước mỗi lần lưu (team Sale/CSKH, team MKT, nguồn team), để lấy lại khi lưu nhầm. */
 export const WEB_TEAMS_BACKUP_KEY = 'web_teams_backup_v1';
 export const WEB_TEAM_ID = /^wt_[a-f0-9-]{36}$/;
+/** Một người trong phạm vi xem (nhân viên chỉ thấy mình; leader, mentor cộng chính mình; 28/12/2026): "ng_" + mã người trên POS. */
+export const NGUOI_ID = /^ng_[A-Za-z0-9_-]{1,80}$/;
+export const maNguoi = (posUserId: string) => `ng_${posUserId}`;
 const hasControl = (value: string) => { for (const char of value) if (char.charCodeAt(0) < 32) return true; return false; };
 
 export function parseWebTeams(value: string | null | undefined): WebTeam[] {
@@ -86,7 +89,7 @@ export function overlayWebTeams<G extends { id: string; name: string; members: {
 }
 
 /** Phạm vi xem của tài khoản Mentor / Leader: các team nó phụ trách. Bộ phận 'all' khi phụ trách cả team Sale lẫn CSKH. */
-export type TeamScope = { ids: string[]; dept: 'sale' | 'cskh' | 'all' };
+export type TeamScope = { ids: string[]; dept: 'sale' | 'cskh' | 'all' | 'mkt' };
 export function teamScopeFor(teams: WebTeam[], userId: string): TeamScope | null {
   const mine = teams.filter((t) => WEB_TEAM_ID.test(t.id) && (t.mentorUserId === userId || t.leaderUserId === userId));
   if (!mine.length) return null;

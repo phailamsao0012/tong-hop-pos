@@ -3,6 +3,7 @@ import { parseTeam, teamFilter, type HrUnit } from '@/lib/teams/team';
 import type { Team } from '@/lib/teams/team';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { marketingTeamFilter } from '@/lib/teams/marketing-teams';
+import { parseScope } from '@/lib/shared/seg-lens';
 import { locSql, parseLoc, type LocRule } from '@/lib/shared/loc-filter';
 
 export type MktLens = { id: string; name: string; sql: string; ordersSql?: string;
@@ -29,6 +30,13 @@ export async function resolveMktLens(db: D1Database, params: URLSearchParams): P
   for (const bind of filter.binds) sql = sql.replace('?', literal(bind));
   return { id, name: teams.find((t) => t.id === id)?.name ?? 'Không thuộc team MKT', sql };
 }
+
+/** Phạm vi MKT của tài khoản (?mscope=, chỉ scopeApi ghi): mã marketer được xem; null = không giới hạn. */
+export const mscopeIds = (p: URLSearchParams): string[] | null => parseScope(p.get('mscope'))?.filter((x) => x.startsWith('ng_')).map((x) => x.slice(3)) ?? null;
+export const mscopeSql = (p: URLSearchParams, cot: string): string => {
+  const ids = mscopeIds(p);
+  return ids === null ? '' : ids.length ? ` AND ${cot} IN (${ids.map(literal).join(',')})` : ' AND 0=1';
+};
 
 /** Lọc ngay nguồn đơn, giữ nguyên bind và thời gian sự kiện của câu báo cáo cũ. */
 export function lensSql(sql: string, lens: MktLens): string {

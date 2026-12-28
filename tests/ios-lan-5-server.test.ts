@@ -215,6 +215,10 @@ void test('B3b: khi customer_id giống SĐT đã bị băm HMAC, listCallDelega
     seedStaff('emp-l', 'NV820', 'Phạm Trưởng Nhóm', uidLeader, 'pos_b3_lead');
     seedStaff('emp-x', 'NV829', 'Vũ Người Khác', uidStranger, 'pos_b3_stranger');
 
+    // Cấp trên = Leader được gán team có người đang cầm khách (28/12/2026).
+    raw.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('web_teams_v1',?,?)")
+      .run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-000000000085', name: 'Team ảo', dept: 'cskh', memberIds: ['pos_b3_holder'], leaderUserId: uidLeader }]), nowIso);
+
     // Khách có customer_id mang định dạng giống SĐT -> khoá và record.customerId bị băm HMAC thành cid_<24hex>
     const phoneShapedCid = '0900008585';
     raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,name,phone,assigned_user_id,order_count,purchased_amount,fetched_at) VALUES (?,?,?,?,?,?,3,1500000,?)')
@@ -319,7 +323,7 @@ void test('B3b: khi customer_id giống SĐT đã bị băm HMAC, listCallDelega
         role: 'lead',
         views: ['calls', 'cskh-overview'],
         posIds: [POS_A],
-        team: 'cskh',
+        team: 'cskh', teamScope: { dept: 'cskh', ids: ['wt_00000000-0000-4000-8000-000000000085'] },
       },
       { grantId: 'legacy-grant-no-ref' },
     );

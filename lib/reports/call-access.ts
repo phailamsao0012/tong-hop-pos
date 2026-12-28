@@ -11,8 +11,7 @@ import { callChat } from '@/lib/chat/noi-bo';
 import { maskPhonesIn } from '@/lib/ops/audit';
 import { maskMiddlePhone, ownPosUserIds, type OrderViewer } from '@/lib/reports/order-access';
 import { POS } from '@/lib/shared/report-model';
-import { staffScope } from '@/lib/teams/staff-scope';
-import { teamSubquery } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/staff-scope';
 
 export const CALL_DELEGATION_FLAG_KEY = 'goi_cap_quyen_v1';
 
@@ -492,34 +491,8 @@ export async function resolveCustomerDialAccess(
     const myIds = await ownPosUserIds(db, user, vnDayOf(now));
     if (holderPosUserId && myIds.includes(holderPosUserId)) {
       isHolder = true;
-    } else if (user.role === 'mentor' && holderPosUserId) {
-      const teamIds = await staffScope(db, user, vnDayOf(now));
-      if (teamIds.includes(holderPosUserId)) isSuperior = true;
-    } else if (user.role === 'lead') {
-      const dept = user.teamScope ? user.teamScope.dept : user.team;
-      if (dept === 'all' && !user.teamScope?.ids?.length) {
-        isSuperior = true;
-      } else if (holderPosUserId) {
-        if (user.teamScope?.ids?.length) {
-          const teamIds = await staffScope(db, user, vnDayOf(now));
-          if (teamIds.includes(holderPosUserId)) isSuperior = true;
-        }
-        if (!isSuperior && dept !== 'all') {
-          const sub = teamSubquery(dept, false);
-          if (sub) {
-            const inDept = await db.prepare(`SELECT 1 AS ok WHERE ? IN ${sub}`).bind(holderPosUserId).first().catch(() => null);
-            if (inDept) isSuperior = true;
-          }
-          if (!isSuperior) {
-            const hrDept = await db
-              .prepare('SELECT 1 AS ok FROM hr_pos_team WHERE pos_user_id=? AND team=? LIMIT 1')
-              .bind(holderPosUserId, dept)
-              .first()
-              .catch(() => null);
-            if (hrDept) isSuperior = true;
-          }
-        }
-      }
+    } else if ((user.role === 'mentor' || user.role === 'lead') && holderPosUserId) {
+      isSuperior = (await nguoiTrongPhamVi(db, user, vnDayOf(now))).includes(holderPosUserId);
     }
   }
 

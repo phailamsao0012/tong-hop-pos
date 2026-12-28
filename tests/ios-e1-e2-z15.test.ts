@@ -87,7 +87,8 @@ void test('E1 + E2.1 + Z15 + E3.4: phân quyền 5 cấp bậc ở máy chủ, t
     userId: 'u_mentor', email: 'mentor@demo.test', role: 'mentor', views: ['mentor'], posIds: [POS_A], team: 'sale',
     teamScope: { dept: 'sale', ids: [WT_SALE1] },
   };
-  const leadSale: OrderViewer = { userId: 'u_lead_sale', email: 'lead.sale@demo.test', role: 'lead', views: ['sale-overview'], posIds: [POS_A], team: 'sale' };
+  const leadSale: OrderViewer = { userId: 'u_lead_sale', email: 'lead.sale@demo.test', role: 'lead', views: ['sale-overview'], posIds: [POS_A], team: 'sale', teamScope: { dept: 'sale', ids: [WT_SALE1] } };
+  const leadTrong: OrderViewer = { ...leadSale, teamScope: { dept: 'sale', ids: [] } };
   const directorPosA: OrderViewer = { userId: 'u_dir_a', email: 'dir@demo.test', role: 'director', views: null, posIds: [POS_A], team: 'all' };
   const ownerAll: OrderViewer = { userId: 'u_owner', email: 'owner@demo.test', role: 'owner', views: null, posIds: null, team: 'all' };
 
@@ -111,7 +112,9 @@ void test('E1 + E2.1 + Z15 + E3.4: phân quyền 5 cấp bậc ở máy chủ, t
   assert.equal((await loadAppOrderCard(db, mentorSale, `${POS_A}:DH101`))?.authorized, true);
   assert.equal((await loadAppOrderCard(db, mentorSale, `${POS_A}:DH102`))?.authorized, false);
 
-  // 3. Leader Sale xem được đơn cả bộ phận Sale trong POS_A (DH101), KHÔNG xem được đơn CSKH (DH102) và KHÔNG xem được đơn POS_B (DH201).
+  // 3. Leader Sale xem được đơn của team được gán trong POS_A (DH101), chưa gán team thì không đơn nào (28/12/2026);
+  assert.equal((await loadAppOrderCard(db, leadTrong, `${POS_A}:DH101`))?.authorized, false);
+  // KHÔNG xem được đơn CSKH (DH102) và KHÔNG xem được đơn POS_B (DH201).
   assert.equal((await loadAppOrderCard(db, leadSale, `${POS_A}:DH101`))?.authorized, true);
   assert.equal((await loadAppOrderCard(db, leadSale, `${POS_A}:DH102`))?.authorized, false);
   assert.equal((await loadAppOrderCard(db, leadSale, `${POS_B}:DH201`))?.authorized, false);

@@ -9,9 +9,9 @@ import { maskPhonesIn } from '@/lib/ops/audit';
 
 const enc = new TextEncoder();
 
-/** Vai trò thấy đủ SĐT khách: mọi vai trò (anh Vũ 06/11/2026: CSKH và trưởng nhóm "cho thấy đủ chứ" để gọi từ web).
- *  Giữ hàm để đổi lại một chỗ nếu sau này cần che. */
-export const seesFullPhone = (_role: Role) => true;
+/** Vai trò thấy đủ SĐT khách: mọi vai trò trừ Nhân viên (anh Vũ 28/12/2026: nhân viên thấy số đã che, bấm Gọi mới lấy số;
+ *  trưởng nhóm vẫn thấy đủ như anh chốt 06/11/2026). worker.ts che thêm một lượt ở mọi đường số liệu cho nhân viên. */
+export const seesFullPhone = (role: Role) => role !== 'staff';
 
 /** Trường chứa một SĐT. */
 const PHONE_KEY = /^(?:phone|phoneNumber|phone_number|bill_phone_number|receiverPhone)$/i;
@@ -101,6 +101,9 @@ export async function redactPhones<T>(value: T): Promise<T> {
 export async function privateJson(role: Role, body: unknown, init?: ResponseInit) {
   return Response.json(seesFullPhone(role) ? body : await redactPhones(body), init);
 }
+
+/** Đường số liệu mà worker.ts che SĐT thêm một lượt cho nhân viên. Đường /api/app/* tự che kiểu riêng, /api/voucher tự giấu theo quyền. */
+export const DUONG_CHE_SDT = /^\/api\/(?:reports|marketing|raw|data|search)(?:\/|$)/;
 
 /** Che SĐT trong một phản hồi JSON đã dựng sẵn (route giữ nguyên logic, chỉ bọc ở cuối). Lỗi / không phải JSON thì trả nguyên. */
 export async function privateResponse(role: Role, res: Response): Promise<Response> {

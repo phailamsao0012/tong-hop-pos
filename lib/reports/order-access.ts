@@ -1,16 +1,16 @@
 // Phân quyền xem đơn hàng 5 cấp bậc + Tóm tắt Thẻ Đơn (E2.1 / Z14) + Hồ sơ Chi tiết Đơn (E1, plan 16/12/2026).
 // Luật cốt lõi: POS luôn là lớp chặn đầu tiên; máy chủ kiểm quyền mỗi lần mở đơn hoặc mở thẻ đơn, không chỉ ẩn trên app.
 import { allowedPos, isOwner, NO_POS, type Access } from '@/lib/auth/access';
+import { ownPosUserIds } from '@/lib/auth/nguoi-cua-toi';
 import { phoneRef } from '@/lib/auth/phone-privacy';
 import { maskPhonesIn } from '@/lib/ops/audit';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { rawJsonOf } from '@/lib/pancake/raw-json';
 import { formatCustomerAuditInfo, resolveCustomerDialAccess } from '@/lib/reports/call-access';
 import { POS } from '@/lib/shared/report-model';
-import { todayVn } from '@/lib/shared/report-time';
-import { staffScope } from '@/lib/teams/staff-scope';
-import { teamSubquery } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/staff-scope';
 
+export { ownPosUserIds };
 export type OrderViewer = Access & {
   userId: string;
   email: string;
@@ -66,45 +66,6 @@ export function maskMiddlePhone(raw: string | null | undefined): string {
 
 const ph = (list: readonly string[]) => list.map(() => '?').join(',');
 
-/** Lấy danh sách mã tài khoản Pancake POS (pos_user_id) của chính người dùng đang đăng nhập. */
-export async function ownPosUserIds(db: D1Database, user: OrderViewer, today = todayVn()): Promise<string[]> {
-  const out = new Set<string>();
-  const empRows = await db
-    .prepare("SELECT id FROM hr_employees WHERE main_user_id=? AND status<>'da_nghi' AND (left_on IS NULL OR left_on>=?)")
-    .bind(user.userId, today)
-    .all<{ id: string }>()
-    .catch(() => ({ results: [] as { id: string }[] }));
-
-  let empId = empRows.results.length === 1 ? empRows.results[0].id : null;
-  if (!empId) {
-    const saved = await db
-      .prepare('SELECT value FROM app_settings WHERE key=?')
-      .bind(`user_employee:${user.userId}`)
-      .first<{ value: string }>()
-      .catch(() => null);
-    if (saved?.value) empId = saved.value;
-  }
-
-  if (empId) {
-    const posRows = await db
-      .prepare("SELECT pos_user_id FROM hr_pos_team WHERE employee_id=? AND status<>'da_nghi'")
-      .bind(empId)
-      .all<{ pos_user_id: string }>()
-      .catch(() => ({ results: [] as { pos_user_id: string }[] }));
-    for (const r of posRows.results) if (r.pos_user_id) out.add(r.pos_user_id);
-  }
-
-  if (user.email) {
-    const byEmail = await db
-      .prepare('SELECT DISTINCT user_id FROM pos_users WHERE lower(email)=lower(?)')
-      .bind(user.email)
-      .all<{ user_id: string }>()
-      .catch(() => ({ results: [] as { user_id: string }[] }));
-    for (const r of byEmail.results) if (r.user_id) out.add(r.user_id);
-  }
-  return [...out];
-}
-
 async function customerAssignedIn(
   db: D1Database,
   posId: string,
@@ -135,14 +96,13 @@ async function customerAssignedIn(
  * 0. POS là lớp đầu tiên: đơn ngoài allowedPos -> chặn tuyệt đối.
  * 1. Chủ hệ thống (owner): tất cả.
  * 2. Giám đốc (director): mọi đơn trong các POS được giao.
- * 3. Trưởng nhóm (lead): đơn của cả bộ phận mình (mọi team trong bộ phận).
- * 4. Mentor (mentor): đơn của người trong team mình.
- * 5. Nhân viên (staff): đơn mình lên, mình chốt, hoặc khách mình đang cầm.
+ * 3. Trưởng nhóm, Mentor: đơn của người trong team được gán và của chính mình.
+ * 4. Nhân viên (staff): đơn mình lên, mình chốt, hoặc khách mình đang cầm.
  */
 export async function canAccessOrder(
   db: D1Database,
   user: OrderViewer,
-  order: Pick<OrderRowCore, 'pos_id' | 'seller_id' | 'care_id' | 'creator_id' | 'first_confirmed_by' | 'customer_id' | 'phone'>,
+  order: Pick<OrderRowCore, 'pos_id' | 'seller_id' | 'care_id' | 'creator_id' | 'first_confirmed_by' | 'customer_id' | 'phone'> & { marketer_id?: string | null },
 ): Promise<boolean> {
   const validPos = allowedPos(user).filter((id) => id !== NO_POS);
   if (!validPos.includes(order.pos_id)) return false;
@@ -153,39 +113,13 @@ export async function canAccessOrder(
     .map((x) => (x ? String(x).trim() : ''))
     .filter(Boolean);
 
-  if (user.role === 'lead') {
-    const dept = user.teamScope ? user.teamScope.dept : user.team;
-    if (dept === 'all') return true;
-    const myIds = await ownPosUserIds(db, user);
-    if (actors.some((a) => myIds.includes(a))) return true;
-    if (!actors.length) return false;
-    const sub = teamSubquery(dept, false);
-    if (!sub) return true;
-    const row = await db
-      .prepare(`SELECT 1 AS ok WHERE ${actors.map(() => `? IN ${sub}`).join(' OR ')}`)
-      .bind(...actors)
-      .first();
-    if (row) return true;
-    const hrRow = await db
-      .prepare(`SELECT 1 AS ok FROM hr_pos_team WHERE pos_user_id IN (${ph(actors)}) AND team=? LIMIT 1`)
-      .bind(...actors, dept)
-      .first()
-      .catch(() => null);
-    return !!hrRow;
-  }
-
-  if (user.role === 'mentor') {
-    const teamIds = [...new Set([...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))])];
-    if (!teamIds.length) return false;
-    if (actors.some((a) => teamIds.includes(a))) return true;
-    return customerAssignedIn(db, order.pos_id, order.customer_id, order.phone, teamIds);
-  }
-
-  // Vai trò 'staff' (Nhân viên): đơn mình lên, mình bán/chăm, mình xác nhận chốt, hoặc khách mình đang cầm.
-  const myIds = await ownPosUserIds(db, user);
-  if (!myIds.length) return false;
-  if (actors.some((a) => myIds.includes(a))) return true;
-  return customerAssignedIn(db, order.pos_id, order.customer_id, order.phone, myIds);
+  // Leader, Mentor: người trong team được gán và chính mình (anh Vũ 28/12/2026, thay luật 16/12 "cả bộ phận"); nhân viên: chính mình.
+  const ids = await nguoiTrongPhamVi(db, user);
+  if (!ids.length) return false;
+  if (actors.some((a) => ids.includes(a))) return true;
+  // Phạm vi MKT đi theo ô Marketer trên đơn.
+  if (user.teamScope?.dept === 'mkt') return !!order.marketer_id && ids.includes(String(order.marketer_id).trim());
+  return customerAssignedIn(db, order.pos_id, order.customer_id, order.phone, ids);
 }
 
 /** Chuẩn hoá tham số id đơn ("<posId>:<orderId>" hoặc cặp posId + orderId). */
@@ -231,7 +165,7 @@ export type AppOrderCard =
 export async function loadAppOrderCard(db: D1Database, user: OrderViewer, pk: string): Promise<AppOrderCard | null> {
   const order = await db
     .prepare(
-      'SELECT id,pos_id,source_order_id,phone,customer_id,created_at,status_code,seller_id,care_id,creator_id,first_confirmed_at,first_confirmed_by,current_total,total_discount,net_total,total_quantity FROM raw_pos_orders WHERE id=?',
+      'SELECT id,pos_id,source_order_id,phone,customer_id,created_at,status_code,seller_id,care_id,creator_id,marketer_id,first_confirmed_at,first_confirmed_by,current_total,total_discount,net_total,total_quantity FROM raw_pos_orders WHERE id=?',
     )
     .bind(pk)
     .first<OrderRowCore>();

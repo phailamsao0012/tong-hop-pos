@@ -56,7 +56,7 @@ void test('M2: nhật ký tải Excel chỉ nhận trang có thật mà tài kho
   await loginAs(raw, 'staff', { views: ['dashboard'] });
   assert.equal((await send({ view: '__proto__', export: { file: 'a.xlsx', rows: 1 } })).status, 400);
   assert.equal((await send({ view: 'trang-la', export: { file: 'a.xlsx', rows: 1 } })).status, 400);
-  assert.equal((await send({ view: 'customers', export: { file: 'a.xlsx', rows: 1 } })).status, 400, 'không được xem trang Khách thì không ghi xuất Excel trang đó');
+  assert.equal((await send({ view: 'customers', export: { file: 'a.xlsx', rows: 1 } })).status, 403, 'không được xem trang Khách thì không ghi xuất Excel trang đó');
   assert.equal((await send({ view: 'export', export: { file: 'x\u0000\u001fy.xlsx', rows: 'Infinity' } })).status, 200);
   const row = raw.prepare("SELECT detail FROM audit_log WHERE action='export.file' ORDER BY at DESC LIMIT 1").get() as { detail: string };
   for (let i = 0; i < row.detail.length; i++) assert.ok(row.detail.charCodeAt(i) >= 32, 'còn ký tự điều khiển');

@@ -13,6 +13,27 @@ export const STAFF_OPEN: Record<string, readonly string[]> = {
   PUT: ['/api/prefs/metrics'],
 };
 
+/** Đợt 2 (28/12/2026): báo cáo mở cho nhân viên theo bộ phận; máy chủ đã thu về chính mình (wscope / mscope). Đường mới muốn mở phải ghi vào đây. */
+const CHUNG_GET = ['/api/reports/overview', '/api/reports/staff-compare', '/api/reports/staff-detail', '/api/reports/product-groups'];
+export const MKT_GET = ['/api/reports/marketing', '/api/reports/marketing/don', '/api/reports/marketing/products', '/api/marketing/marketer-detail', '/api/marketing/orders'];
+export const NHAN_VIEN_GET: Record<'sale' | 'cskh' | 'mkt', readonly string[]> = {
+  sale: [...CHUNG_GET, '/api/reports/sale-nguon'],
+  cskh: [...CHUNG_GET, '/api/reports/calls', '/api/reports/calls/history', '/api/reports/care', '/api/reports/care/ladder', '/api/reports/care/notes', '/api/reports/repurchase', '/api/reports/cskh-origin', '/api/reports/origin', '/api/reports/customers', '/api/reports/cskh-badge'],
+  mkt: MKT_GET,
+};
+/** Leader, Mentor đã gán team Sale / CSKH: đường số liệu đã thu về team (wscope) hoặc tự lọc theo nguoiXem. Đường số liệu mới không ghi ở đây thì đóng. */
+export const LEADER_GET: readonly string[] = [
+  ...new Set([...NHAN_VIEN_GET.sale, ...NHAN_VIEN_GET.cskh]),
+  '/api/reports/customers/detail', '/api/reports/customer-detail', '/api/reports/customer360', '/api/reports/cskh-analytics', '/api/reports/sale-analytics', '/api/reports/sale-quality', '/api/reports/sale-ladder',
+  '/api/reports/batches', '/api/reports/shift', '/api/reports/returns', '/api/reports/trend-cards', '/api/reports/loc-options', '/api/reports/kpi-extra',
+  '/api/raw/orders', '/api/raw/orders/detail', '/api/search', '/api/targets', '/api/targets/pos-share', '/api/kpi2', '/api/teams', '/api/employees', '/api/staff-settings', '/api/staff-status', '/api/staff-tenure',
+  '/api/voucher', '/api/voucher/bo', '/api/voucher/kiem',
+  '/api/app/khach-chi-tiet', '/api/app/khach-goi', '/api/app/khach-the', '/api/app/khach-tim', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/cuoc-goi-nv', '/api/app/cskh-s2',
+];
+export const nhanVienDuoc = (dept: string, path: string): boolean => (NHAN_VIEN_GET[dept as keyof typeof NHAN_VIEN_GET] ?? []).includes(path);
+/** Số của cả công ty, không lọc theo người: đóng với mọi tài khoản chỉ xem một team hoặc chính mình. */
+export const CA_CONG_TY: readonly string[] = ['/api/reports/chuyen-hom-nay', '/api/reports/van-don-carriers', '/api/reports/kpi-day', '/api/reports/data-moi', '/api/reports/pancake-ref', '/api/reports/advisor'];
+
 export const staffOpen = (method: string, url: URL): boolean =>
   (STAFF_OPEN[method] ?? []).includes(url.pathname)
   // Vỏ web chỉ hỏi giờ đồng bộ (lite=1); bảng đồng bộ đầy đủ không mở cho nhân viên.

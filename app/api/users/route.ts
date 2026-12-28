@@ -20,7 +20,7 @@ const MAX_USERS = 60;
 const parseList = (v: string) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
 const publicUser = (r: UserRow) => ({
   id: r.id, email: r.email, name: r.name, role: parseRole(r.role), disabled: !!r.disabled, createdAt: r.created_at, lastLoginAt: r.last_login_at,
-  title: r.title ?? '', managerId: r.manager_id, views: parseList(r.views_json), posIds: parseList(r.pos_ids_json), team: r.team === 'sale' || r.team === 'cskh' ? r.team : 'all',
+  title: r.title ?? '', managerId: r.manager_id, views: parseList(r.views_json), posIds: parseList(r.pos_ids_json), team: r.team === 'sale' || r.team === 'cskh' || r.team === 'mkt' ? r.team : 'all',
   demo: !!r.is_demo,
 });
 

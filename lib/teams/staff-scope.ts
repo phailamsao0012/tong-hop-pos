@@ -1,12 +1,13 @@
 import { allowedPos, MENTOR_REPORTS, mentorPage, scopeApi, type Access } from '@/lib/auth/access';
 import { MENTOR_SQL } from '@/lib/teams/hr-teams';
+import { ownPosUserIds } from '@/lib/auth/nguoi-cua-toi';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
 import { maskPhonesIn } from '@/lib/ops/audit';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { DATE_RE, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
-import { COUNTED_STAFF, WORKING, teamFilter, webTeamMembers } from '@/lib/teams/team';
-import { WEB_TEAM_ID } from '@/lib/teams/web-teams';
+import { COUNTED_STAFF, WORKING, scopeSet, teamFilter } from '@/lib/teams/team';
+import { NGUOI_ID, WEB_TEAM_ID } from '@/lib/teams/web-teams';
 import { POS } from '@/lib/shared/report-model';
 import { laAppIos } from '@/lib/shared/app-ios';
 import { HEAVY_TIMEOUT_MS, heavyQuery, singleFlight, withTimeout } from '@/lib/shared/heavy-query';
@@ -18,9 +19,9 @@ const ph = (ids: readonly string[]) => ids.map(() => '?').join(',');
 export async function staffScope(db: D1Database, user: ScopeUser, today = todayVn()): Promise<string[]> {
   // Mentor / Leader gán ở Cài đặt → Team (31/10/2026): người trong các team đó, bỏ người đã nghỉ.
   if (user.teamScope) {
-    const ids = user.teamScope.ids.filter((id) => WEB_TEAM_ID.test(id));
+    const ids = user.teamScope.ids.filter((id) => WEB_TEAM_ID.test(id) || NGUOI_ID.test(id));
     if (!ids.length) return [];
-    const rows = await db.prepare(`SELECT DISTINCT user_id FROM pos_users WHERE ${WORKING} AND user_id IN ${webTeamMembers(ids)}`).all<{ user_id: string }>();
+    const rows = await db.prepare(`SELECT DISTINCT user_id FROM pos_users WHERE ${WORKING} AND user_id IN ${scopeSet(ids)}`).all<{ user_id: string }>();
     return rows.results.map((r) => r.user_id).sort();
   }
   const linked = await db.prepare('SELECT id,status,left_on FROM hr_employees WHERE main_user_id=?').bind(user.userId).all<{ id: string; status: string; left_on: string | null }>();
@@ -42,6 +43,12 @@ export async function staffScope(db: D1Database, user: ScopeUser, today = todayV
     AND (t.employee_id=?${teamIds.length ? ` OR (t.department_id IN (${ph(teamIds)}) AND EXISTS (SELECT 1 FROM hr_assignments a WHERE a.employee_id=t.employee_id AND a.department_id=t.department_id AND a.is_primary=1 AND (a.start_on IS NULL OR a.start_on<=?) AND (a.end_on IS NULL OR a.end_on>=?)))` : ''})`)
     .bind(today, today, employeeId, ...teamIds, ...(teamIds.length ? [today, today] : [])).all<{ pos_user_id: string }>();
   return [...new Set(members.results.map((r) => r.pos_user_id).filter(Boolean))].sort();
+}
+
+/** Mọi mã người mà tài khoản không phải chủ hệ thống, giám đốc được xem: nhân viên chỉ chính mình; Mentor, Leader là team được gán và chính mình (28/12/2026). */
+export async function nguoiTrongPhamVi(db: D1Database, user: ScopeUser & { email?: string }, today = todayVn()): Promise<string[]> {
+  const minh = await ownPosUserIds(db, user, today);
+  return user.role === 'staff' ? minh : [...new Set([...(user.nguoiXem ?? []), ...(await staffScope(db, user, today)), ...minh])];
 }
 
 /** Bộ lọc bind bắt buộc; rỗng luôn phủ định, không bao giờ hiểu là tất cả. */

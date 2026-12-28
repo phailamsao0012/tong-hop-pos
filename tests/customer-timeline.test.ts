@@ -88,7 +88,7 @@ void test('customerId route: POS, assignment, seller, masking and audit', async 
   const request = (id: string) => new Request('http://local/api/reports/customer-detail?customerId=' + id);
   try {
     const userId = await loginAs(raw, 'staff', { views: [], posIds: ['thuy-san'] });
-    raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,email,name,fetched_at) VALUES (?,?,?,?,?,?)').run('u', 'thuy-san', 'seller-a', (userId + '@test').toUpperCase(), 'NV A', '2026-10-15');
+    raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,email,name,fetched_at) VALUES (?,?,?,?,?,?)').run('u', 'thuy-san', 'seller-a', (userId + '@test').toUpperCase(), 'NV A CSKH', '2026-10-15');
     const add = raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,phone,assigned_user_id,fetched_at) VALUES (?,?,?,?,?,?)');
     add.run('foreign', 'other', 'c', '0900000001', 'seller-a', '2026-10-15');
     add.run('own', 'thuy-san', 'c', '0900000001', 'seller-a', '2026-10-15');
@@ -103,8 +103,9 @@ void test('customerId route: POS, assignment, seller, masking and audit', async 
     assert.equal((await GET(request('own'))).status, 403);
     raw.exec("UPDATE customer_stats SET seller_id='seller-a'");
     assert.equal((await GET(request('own'))).status, 200);
+    // Nhân viên khác tick Khách hàng 360 vẫn chỉ xem khách của mình (28/12/2026).
     await loginAs(raw, 'staff', { views: ['customer360'], posIds: ['thuy-san'] });
-    assert.equal((await GET(request('own'))).status, 200);
+    assert.equal((await GET(request('own'))).status, 403);
     assert.equal((await GET(request('foreign'))).status, 403);
   } finally { logout(); raw.close(); }
 });

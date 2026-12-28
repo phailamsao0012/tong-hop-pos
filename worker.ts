@@ -8,6 +8,7 @@ import { SyncScheduler } from '@/lib/ops/scheduler';
 import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParams } from '@/lib/ops/view-log';
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
+import { DUONG_CHE_SDT, privateResponse, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { sessionGate } from '@/lib/auth/mfa-gate';
 import { DEMO_APP_PREFIX, demoReadOnly, forwardToDemo, handleDemoApp } from '@/lib/auth/demo-account';
@@ -157,7 +158,7 @@ async function takeLock(origin: string, key: string) {
 }
 
 // pii-4 (05/11/2026): che SĐT theo vai trò ở máy chủ, bản lưu trước đó không còn được trả.
-const CACHE_GEN = 'pii-4';
+const CACHE_GEN = 'pii-5';
 // Khóa dùng chung cho lượt đọc và lượt làm nóng (warmRecentReports), để hai bên không bao giờ lệch nhau.
 // `scope`: phạm vi người xem (lib/auth/access.ts cacheScopeFor) cho báo cáo có nội dung theo trang được cấp của từng tài khoản.
 const cacheKeys = (role: string, version: string, url: string, scope = '') => {
@@ -170,6 +171,8 @@ function heavyRun(request: Request, pathname: string, user: SessionUser | null, 
   if (!user || !isHeavyRoute(request.method, pathname, new URL(request.url).searchParams)) return run();
   return heavyRoute(`${user.userId}>${user.actingAs?.ownerId ?? ''}|${request.url}`, run);
 }
+/** Nhân viên thấy SĐT đã che ở mọi đường số liệu (28/12/2026), kể cả đường mới viết quên che. */
+const cheSdt = async (user: SessionUser | null, pathname: string, res: Response) => user && !seesFullPhone(user.role) && DUONG_CHE_SDT.test(pathname) ? privateResponse(user.role, res) : res;
 async function cachedReport(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, pathname: string, run: () => Promise<Response>, user: SessionUser | null = null) {
   if (request.method !== 'GET' || !cacheable(pathname) || !user) return run();
   const wrote = recentWrite(request);
@@ -342,7 +345,7 @@ async function batchReports(request: Request, env: Cloudflare.Env, ctx: Executio
     const sub = new Request(r.url.toString(), { method: 'GET', headers: h });
     const subStarted = Date.now();
     try {
-      const res = await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user);
+      const res = await cheSdt(user, subUrl.pathname, await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user));
       // Sổ lượt xem cho từng URL con (Đợt C 09/12/2026: trước đây lượt đi qua gộp báo cáo không vào sổ, vd. /api/reports/care).
       if (VIEW_LOG_API.test(subUrl.pathname)) {
         const sp = r.url.searchParams;
@@ -471,7 +474,7 @@ export default {
     try {
       const goi = () => cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
       const dau = await goi();
-      const upstream = request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau;
+      const upstream = await cheSdt(sessionUser, pathname, request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau);
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {

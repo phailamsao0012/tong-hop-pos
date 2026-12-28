@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { parseAccess, pendingAccess, type Access, type Role } from '@/lib/auth/access';
 import { mfaRequiredFor } from '@/lib/auth/mfa';
 import { ensureAuthSchema } from '@/lib/auth/auth-schema';
-import { WEB_TEAMS_KEY, parseWebTeams, teamScopeFor } from '@/lib/teams/web-teams';
+import { docPhamVi, type PhamVi } from '@/lib/auth/pham-vi';
 import { isWarmRun } from '@/lib/shared/warm-run';
 
 export type { Role } from '@/lib/auth/access';
@@ -12,6 +12,8 @@ export type SessionUser = Access & {
   userId: string;
   email: string;
   displayName: string;
+  /** Phạm vi xem theo vai trò (nhân viên, mentor, leader); null = chủ hệ thống, giám đốc. */
+  phamVi?: Omit<PhamVi, 'muc'> | null;
   role: Role;
   title: string;
   /** Đã bật mã ứng dụng hoặc có passkey. */
@@ -261,13 +263,11 @@ async function sessionUserFor(row: Omit<UserRow, 'expires_at'>): Promise<Session
   // Chờ duyệt: không trang nào, không POS nào (mã POS không tồn tại), không bắt bật 2 lớp. worker.ts còn chặn mọi API số liệu (pendingBlocks).
   if (status === 'cho_duyet') return { ...base, ...pendingAccess(), mfaEnabled: !!row.totp_enabled_at || Number(row.passkeys) > 0, mfaRequired: false, demo: false };
   const access = parseAccess(row);
-  // Mentor / Leader gán ở Cài đặt → Team (31/10/2026): chỉ đọc thêm cho hai vai trò này.
-  if (access.role === 'mentor' || access.role === 'lead') {
-    const teams = await env.DB.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>();
-    access.teamScope = teamScopeFor(parseWebTeams(teams?.value), row.id);
-  }
+  // Nhân viên chỉ thấy mình, Mentor / Leader thêm team được gán (28/12/2026). Mentor chưa gán team giữ trang Team của tôi theo web nhân sự.
+  const pv = await docPhamVi(env.DB, access.role, base, row.team);
+  if (pv && !(access.role === 'mentor' && !pv.teamScope?.ids.length)) { access.teamScope = pv.teamScope; access.nguoiXem = pv.nguoiXem; }
   const mfaEnabled = !!row.totp_enabled_at || Number(row.passkeys) > 0;
-  return { ...access, ...base, mfaEnabled, mfaRequired: mfaRequiredFor(access.role) };
+  return { ...access, ...base, phamVi: pv?.phamVi ?? null, mfaEnabled, mfaRequired: mfaRequiredFor(access.role) };
 }
 
 /** Người dùng đang đăng nhập (đọc cookie của request hiện tại). */

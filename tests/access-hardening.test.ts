@@ -20,9 +20,12 @@ void test('c. xuất Excel danh sách khách / cuộc gọi: nhân viên bị ch
   // Anh Vũ 06/11/2026: "giám đốc phải xuất được, trừ nhân viên mới k được".
   await loginAs(raw, 'staff', { views: VIEWS });
   for (const view of ['customers', 'dormant', 'calls']) assert.equal((await exportLog(view)).status, 403, `staff xuất ${view}`);
-  assert.equal((await exportLog('overview')).status, 200);
+  // Nhân viên không còn trang nào ngoài bộ phận mình (28/12/2026).
+  assert.equal((await exportLog('overview')).status, 400);
   for (const role of ['owner', 'director', 'lead'] as const) {
-    await loginAs(raw, role, { views: VIEWS });
+    const id = await loginAs(raw, role, { views: VIEWS });
+    // Leader phải có team mới mở được trang (28/12/2026).
+    if (role === 'lead') raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,'2026-12-28') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-0000000000c1', name: 'Team ảo', dept: 'cskh', memberIds: ['x'], leaderUserId: id }]));
     for (const view of ['customers', 'dormant', 'calls']) assert.equal((await exportLog(view)).status, 200, `${role} xuất ${view}`);
   }
   assert.equal(canExportView(parseAccess({ role: 'owner' }), 'customers'), true);
@@ -100,7 +103,7 @@ void test('f. KPI (GET /api/targets): nhân viên thường chỉ thấy KPI cá
   };
   try {
     const id = await loginAs(raw, 'staff');
-    raw.prepare("INSERT INTO pos_users (id,pos_id,user_id,name,email,is_active,fetched_at) VALUES (?,?,?,?,?,1,?)").run(`${pos}:kpi-own`, pos, 'kpi-own', 'NV thử', `${id}@test`, now);
+    raw.prepare("INSERT INTO pos_users (id,pos_id,user_id,name,email,is_active,fetched_at) VALUES (?,?,?,?,?,1,?)").run(`${pos}:kpi-own`, pos, 'kpi-own', 'NV thử SALE', `${id}@test`, now);
     raw.prepare("INSERT INTO pos_users (id,pos_id,user_id,name,email,is_active,fetched_at) VALUES (?,?,?,?,?,1,?)").run(`${pos}:kpi-other`, pos, 'kpi-other', 'NV khác', 'khac@test', now);
     const mine = await keys();
     assert.ok(mine.includes('employee:kpi-own'), 'thấy KPI của chính mình');

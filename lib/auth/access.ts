@@ -2,7 +2,7 @@
 import { POS } from '@/lib/shared/report-model';
 import type { Team } from '@/lib/teams/team';
 import type { TeamScope } from '@/lib/teams/web-teams';
-import { staffOpen } from '@/lib/auth/staff-paths';
+import { CA_CONG_TY, LEADER_GET, MKT_GET, nhanVienDuoc, staffOpen } from '@/lib/auth/staff-paths';
 
 export type Role = 'owner' | 'director' | 'lead' | 'mentor' | 'staff';
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Chủ hệ thống', director: 'Giám đốc', lead: 'Trưởng nhóm', mentor: 'Mentor', staff: 'Nhân viên' };
@@ -35,13 +35,24 @@ export type Access = {
   team: Team;
   /** Mentor / Leader được gán ở Cài đặt → Team: chỉ xem người trong các team này, chỉ trang của bộ phận đó. Không có = quyền cũ. */
   teamScope?: TeamScope | null;
+  /** Mọi mã người trên POS tài khoản được xem (nhân viên: chính mình; Mentor / Leader: team và mình). Có teamScope thì mã gửi lên ngoài danh sách bị từ chối. */
+  nguoiXem?: string[];
 };
 
 /** Trang theo bộ phận cho Mentor / Leader (anh Vũ 31/10/2026: "mentor hay lead của cskh chỉ xem đc mục cskh, tương tự với sale"). */
-export const DEPT_VIEWS: Record<'sale' | 'cskh', string[]> = {
+export const DEPT_VIEWS: Record<'sale' | 'cskh' | 'mkt', string[]> = {
+  mkt: ['marketing'],
   sale: ['sale-overview', 'compare'],
   cskh: ['cskh-overview', 'calls', 'care', 'origin', 'repurchase', 'dormant'],
 };
+/** Trang tick thêm còn tác dụng với Mentor / Leader đã gán team (28/12/2026: chỉ mục của bộ phận mình). */
+const TICK_CHUNG = ['tasks', 'mentor', 'voucher', 'returns', 'customers', 'customer360', 'raw-orders'];
+const TICK_BO_PHAN: Record<'sale' | 'cskh' | 'mkt', string[]> = {
+  mkt: ['tasks', 'voucher'],
+  sale: [...TICK_CHUNG, 'sale-analytics', 'sale-quality', 'sale-teams', 'batches', 'shift'],
+  cskh: [...TICK_CHUNG, 'cskh-analytics', 'cskh-teams'],
+};
+const tickDuoc = (s: TeamScope, view: string) => view.startsWith('giao-viec') || (s.dept === 'all' ? [...TICK_BO_PHAN.sale, ...TICK_BO_PHAN.cskh] : TICK_BO_PHAN[s.dept]).includes(view);
 const scopeViews = (s: TeamScope) => s.dept === 'all' ? [...DEPT_VIEWS.sale, ...DEPT_VIEWS.cskh] : DEPT_VIEWS[s.dept];
 
 /** Xuất Excel danh sách khách (Hồ sơ khách hàng, Khách lâu chưa mua) và lịch sử cuộc gọi: mọi vai trò trừ nhân viên
@@ -94,13 +105,17 @@ const IMPLIED: Record<string, string[]> = {
 /** Trang KPI CSKH / Sale của Mentor / Leader đã gán team: luôn mở, chỉ xem số team mình, không sửa (anh Vũ 07/12/2026 "Chỉ xem, không sửa").
  *  Ghi KPI vẫn chỉ chủ hệ thống (và giám đốc như cũ): scopeApi + canWriteTarget chặn ở máy chủ. */
 export const teamKpiViews = (a: Access): string[] => a.teamScope && (a.role === 'mentor' || a.role === 'lead')
-  ? (a.teamScope.dept === 'all' ? [...KPI_VIEWS] : [`${a.teamScope.dept}-kpi`]) : [];
+  ? (a.teamScope.dept === 'all' ? [...KPI_VIEWS] : a.teamScope.dept === 'mkt' ? [] : [`${a.teamScope.dept}-kpi`]) : [];
 const ticked = (a: Access, view: string) => !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
-// Mentor / Leader đã gán team (teamScope): trang mặc định của bộ phận + KPI team mình, CỘNG trang được tick trong tài khoản
+// Mentor / Leader đã gán team (teamScope): trang mặc định của bộ phận + KPI team mình, CỘNG trang được tick thuộc bộ phận đó (TICK_BO_PHAN)
 // (luật chung anh Vũ 07/12/2026: "nếu không tích thì giữ như mặc định, còn nếu tích thì theo tích"). Trang tick thêm hiện số theo quyền
 // POS / bộ phận / team của tài khoản; trang chỉ chủ hệ thống, trang giám đốc vẫn đóng.
-export const canView = (a: Access, view: string): boolean => a.teamScope
-  ? view === 'security' || scopeViews(a.teamScope).includes(view) || teamKpiViews(a).includes(view) || (!DIRECTOR_VIEWS.includes(view) && ticked(a, view))
+// Nhân viên (28/12/2026): chỉ mục của bộ phận mình, việc của mình và trang Voucher nếu được tick; trang tick khác không còn tác dụng.
+export const canView = (a: Access, view: string): boolean => a.teamScope && a.role === 'staff'
+  ? view === 'security' || view === 'voucher' && ticked(a, view) || !!a.teamScope.ids.length && (view === 'tasks' || scopeViews(a.teamScope).includes(view))
+  : a.teamScope && !a.teamScope.ids.length ? view === 'security'
+  : a.teamScope
+  ? view === 'security' || scopeViews(a.teamScope).includes(view) || teamKpiViews(a).includes(view) || (tickDuoc(a.teamScope, view) && ticked(a, view))
   : view === 'mentor' ? a.role === 'mentor' : a.role === 'mentor' ? view === 'security' : (view === 'security' || view === 'tasks') ? true : isOwner(a) ? true
   : view.startsWith('giao-viec') ? a.role === 'director' || a.role === 'lead'
   : DIRECTOR_VIEWS.includes(view) ? a.role === 'director'
@@ -214,6 +229,32 @@ export const MENTOR_APP_POST = [
   '/api/app/nhat-ky-xuat',
 ];
 
+/** Tham số chỉ người ở các đường số liệu. */
+const THAM_SO_NGUOI = ['sellerId', 'assigned', 'authorId', 'marketerId', 'staffId', 'staffIds', 'careId', 'mkt'];
+const SO_LIEU = /^\/api\/(?:reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|app\/(?:khach|don|cuoc|cskh|van))/;
+/** Câu từ chối khi yêu cầu vượt phạm vi của tài khoản có teamScope (nhân viên, Mentor / Leader); null = được. */
+function ngoaiPhamViXem(a: Access & { userId?: string }, s: TeamScope, method: string, url: URL): string | null {
+  const path = url.pathname, p = url.searchParams;
+  if (path === '/api/sync/pos' && method === 'GET' && p.get('lite') !== '1') return 'Bảng đồng bộ đầy đủ không mở cho phạm vi team.';
+  if (!SO_LIEU.test(path)) return null;
+  // Voucher giấy (tài khoản kho không gắn người bán): theo ô tick, lib/voucher tự che tên và số của khách ngoài phạm vi.
+  if (!s.ids.length && !(a.role === 'staff' && path.startsWith('/api/voucher'))) return 'Tài khoản chưa được cấp phạm vi xem. Nhờ chủ hệ thống gán ở Team & tài khoản.';
+  if (a.role === 'staff' && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !(method === 'GET' && nhanVienDuoc(s.dept, path))) return 'Tài khoản nhân viên không dùng được phần này.';
+  if (s.dept === 'mkt' && path.startsWith('/api/') && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !MKT_GET.includes(path)) return 'Phần này chưa mở cho phạm vi team Marketing.';
+  if (a.role !== 'staff' && s.dept !== 'mkt' && method === 'GET' && !LEADER_GET.includes(path)) return 'Phần này là số của cả công ty, không mở cho phạm vi team.';
+  if (a.role === 'staff' && p.get('assigned') === '__none') return 'Khách chưa ai cầm không thuộc phạm vi tài khoản của bạn.';
+  if (CA_CONG_TY.includes(path)) return 'Phần này là số của cả công ty, không mở cho phạm vi team.';
+  const nguoi = new Set([...(a.userId ? [a.userId] : []), ...(a.nguoiXem ?? s.ids.filter((x) => x.startsWith('ng_')).map((x) => x.slice(3)))]);
+  // Sale, CSKH lọc theo marketer trên chính đơn trong phạm vi của mình thì được (wscope vẫn áp).
+  if (a.nguoiXem || a.role === 'staff') for (const k of THAM_SO_NGUOI) if (s.dept === 'mkt' || k !== 'marketerId' && k !== 'mkt') {
+    for (const v of p.getAll(k).flatMap((x) => x.split(','))) if (v && v !== 'all' && !v.startsWith('__') && !nguoi.has(v)) return 'Người này ngoài phạm vi tài khoản của bạn.';
+  }
+  for (const v of (p.get('hrTeam') ?? '').split(',')) if (v.startsWith('wt_') && !s.ids.includes(v)) return 'Team này ngoài phạm vi tài khoản của bạn.';
+  const row = p.get('row') ?? '';
+  if (s.dept === 'mkt' && (row.startsWith('m:') && !nguoi.has(row.slice(2)))) return 'Người này ngoài phạm vi tài khoản của bạn.';
+  return null;
+}
+
 /** Kiểm tra và thu hẹp một yêu cầu API theo quyền: trả về lý do chặn, hoặc URL đã sửa tham số posIds/team. */
 export const MENTOR_REPORTS = ['/api/reports/customers', '/api/reports/customer360', '/api/reports/customer-detail', '/api/reports/care', '/api/reports/calls', '/api/reports/repurchase', '/api/reports/staff-detail', '/api/reports/staff-compare'];
 
@@ -259,6 +300,8 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     if (gate && !mentorPage(a, method, url) && !gate[1].some((v) => canView(a, v))) return { blocked: 'Tài khoản của bạn không được cấp quyền xem phần này.', url };
     // Nhân viên: đường không gắn với trang nào thì mặc định đóng (lib/auth/staff-paths.ts).
     if (!gate && a.role === 'staff' && !staffOpen(method, url)) return { blocked: 'Tài khoản nhân viên không dùng được phần này.', url };
+    const ngoai = a.teamScope ? ngoaiPhamViXem(a, a.teamScope, method, url) : null;
+    if (ngoai) return { blocked: ngoai, url };
   }
   const out = new URL(url);
   const allowed = allowedPos(a);
@@ -275,10 +318,13 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
     if (mentorPage(a, method, url)) out.searchParams.set('mentorScope', `${a.userId ?? '__none__'}:${crypto.randomUUID()}`);
     // Phạm vi lấy từ phiên, không nhận từ trình duyệt; mã team đã qua WEB_TEAM_ID. Nằm trong URL nên khóa cache tách theo phạm vi.
     out.searchParams.set('wscope', a.teamScope.ids.length ? a.teamScope.ids.join(',') : 'none');
+    // Phạm vi MKT đi theo ô Marketer trên đơn, không theo người bán (lib/shared/scope-filter.ts resolveMktLens).
+    if (a.teamScope.dept === 'mkt') { out.searchParams.delete('wscope'); out.searchParams.delete('team'); out.searchParams.set('mscope', a.teamScope.ids.length ? a.teamScope.ids.join(',') : 'none'); return { url: out }; }
+    out.searchParams.delete('mscope');
     out.searchParams.set('team', a.teamScope.dept === 'all' ? (a.team === 'all' ? parseScopeTeam(out.searchParams.get('team')) : a.team) : a.teamScope.dept);
     return { url: out };
   }
-  out.searchParams.delete('wscope');
+  out.searchParams.delete('wscope'); out.searchParams.delete('mscope');
   if (a.team !== 'all') out.searchParams.set('team', a.team);
   return { url: out };
 }

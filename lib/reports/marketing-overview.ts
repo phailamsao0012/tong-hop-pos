@@ -11,6 +11,7 @@ import { NET } from '@/lib/reports/stats';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { STAGES, SOURCE_FIELD, itemKey, productExists, saleItemPredicate, stageSql, type MarketingStage } from '@/lib/reports/marketing-report';
 import { MARKETING_TEAMS_KEY, parseMarketingTeams, UNASSIGNED_TEAM, marketingTeamFilter, marketingTeamGroupSql } from '@/lib/teams/marketing-teams';
+import { mscopeIds, mscopeSql } from '@/lib/shared/scope-filter';
 import { parseTeam, MKT_STAFF, khoaPhamVi, teamFilter, teamSubquery, leadSellerFilter, notSan } from '@/lib/teams/team';
 import { RANK_STAGES, type RankStage } from '@/lib/reports/mkt-rank';
 import { mktReadSource, withItems, type MktSource } from '@/lib/reports/mkt-source';
@@ -99,6 +100,9 @@ export async function mktScope(p: URLSearchParams, posIds: string[], start: stri
   const marketingTeam = marketingTeamFilter(marketingTeamId, marketingTeams, marketer);
   if (!marketingTeam) return null;
   if (checkedLens) marketingTeam.sql += branchFilter('o.marketer_id', p.get('branch'));
+  // Tài khoản MKT chỉ xem mình hoặc team mình (28/12/2026): mọi câu của trang đều qua marketingTeam.sql.
+  marketingTeam.sql += mscopeSql(p, 'o.marketer_id');
+  const mscope = mscopeIds(p);
   const teamGroup = marketingTeamGroupSql(marketingTeams, marketer);
   const namesSql = "SELECT user_id,MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id";
   const timeCol = basis === 'confirmed' ? 'o.first_confirmed_at' : 'o.created_at';
@@ -125,7 +129,7 @@ export async function mktScope(p: URLSearchParams, posIds: string[], start: stri
   const cohortWhere = `${scopeWith(leadSellerFilter('o.seller_id', team))} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
   const cohortBinds = [...posIds, ...marketingTeam.binds, ...extraBinds, startUtc, endUtc];
   const cskhSellers = teamSubquery('cskh')!, saleSellers = teamSubquery('sale')!;
-  return { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, scopeWith, extraBinds, PACKED_SQL };
+  return { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, scopeWith, extraBinds, PACKED_SQL, mscope };
 }
 /** src: nguồn đọc; test gọi thẳng để so hai nguồn. */
 export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
@@ -134,7 +138,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
   const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
   const sc = await mktScope(p, posIds, start, end, checkedLens, src);
   if (!sc) return null;
-  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers } = sc;
+  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, mscope } = sc;
   const sums = `COUNT(*) AS orders,COUNT(DISTINCT NULLIF(TRIM(o.phone),'')) AS phones,COALESCE(SUM(COALESCE(o.current_total,0)),0) AS gross,COALESCE(SUM(${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')}),0) AS net,
     SUM(${mktClosedSql('o')}) AS confirmed,SUM(o.status_code IN (2,3,16,4,5,15)) AS shipped,SUM(o.status_code IN (3,16)) AS delivered,SUM(o.status_code IN (4,5,15)) AS returned,SUM(o.status_code=6) AS cancelled,
     COALESCE(SUM(CASE WHEN o.status_code IN (4,5,15,6) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS refund_net,
@@ -275,7 +279,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     };
   });
   const teamIds = marketingTeamId === '__all'
-    ? [...new Set([...marketingTeams.map((t) => t.id), ...selectedTeamMap.keys(), ...cohortTeamMap.keys(), ...rankMaps[1].keys()])]
+    ? [...new Set([...marketingTeams.filter((t) => !mscope || t.memberIds.some((id) => mscope.includes(id))).map((t) => t.id), ...selectedTeamMap.keys(), ...cohortTeamMap.keys(), ...rankMaps[1].keys()])]
     : [marketingTeamId];
   const byTeam = teamIds.map((id) => {
     const current = selectedTeamMap.get(id) ?? aggregate();
@@ -327,7 +331,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
       care: r.care_id ? nameMap.get(r.care_id) ?? `NV ${r.care_id.slice(0, 8)}` : null,
       net: num(r.net), source: r.source, note: r.note === null ? null : che ? che(r.note) : '',
     })),
-    marketerOptions: personOptions('marketer_id'), sellerOptions: personOptions('seller_id'), careOptions: personOptions('care_id'),
+    marketerOptions: personOptions('marketer_id'), sellerOptions: mscopeIds(p) ? [] : personOptions('seller_id'), careOptions: mscopeIds(p) ? [] : personOptions('care_id'),
     sourceOptions: [...new Set(sources.map((r) => r.source).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'vi')),
     productOptions: (productOptions.results as ProductRow[]).map((r) => ({ key: r.product_key, name: r.product_name, orders: num(r.orders) })),
     definitions: {

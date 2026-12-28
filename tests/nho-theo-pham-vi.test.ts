@@ -35,13 +35,15 @@ void test('số nhớ sẵn không lẫn giữa Leader đã gán team, chủ h�
     };
     const chu: Access = { role: 'owner', views: [], posIds: null, team: 'all' };
     const leader = (id: string, dept: 'cskh' | 'sale'): Access => ({ role: 'lead', views: dept === 'sale' ? ['sale-quality'] : [], posIds: null, team: 'all', teamScope: { ids: [id], dept } });
+    // Tài khoản không có người nào trong phạm vi bị từ chối ngay ở cổng nên không tới được số nhớ sẵn.
     const khongAi: Access = { role: 'lead', views: ['calls', 'sale-quality'], posIds: null, team: 'all', teamScope: { ids: [], dept: 'all' } };
+    assert.ok(scopeApi(khongAi, 'GET', new URL('https://x/api/reports/cskh-badge')).blocked);
     const ky = `start=${todayVn()}&end=${todayVn()}&posIds=${PID}`;
     for (const [ten, doc, thu] of [
       ['huy hiệu số cuộc trên menu', (a: Access, them = '') => goi<{ callsToday: number }>(a, `/api/reports/cskh-badge?posIds=${PID}${them}`, huyHieu).then((r) => r.callsToday),
-        [[leader(T1, 'cskh'), '', 1], [chu, '', 2], [khongAi, '', 0], [chu, '&seg=sale', 0], [chu, '', 2], [leader(T1, 'cskh'), '', 1]]],
+        [[leader(T1, 'cskh'), '', 1], [chu, '', 2], [chu, '&seg=sale', 0], [chu, '', 2], [leader(T1, 'cskh'), '', 1]]],
       ['chất lượng số Sale', (a: Access, them = '') => goi<{ total: { customers: number } }>(a, `/api/reports/sale-quality?${ky}${them}`, chatLuongSo).then((r) => r.total.customers),
-        [[leader(T2, 'sale'), '', 1], [chu, '', 2], [khongAi, '', 0], [chu, '&seg=cskh', 0], [chu, '', 2]]],
+        [[leader(T2, 'sale'), '', 1], [chu, '', 2], [chu, '&seg=cskh', 0], [chu, '', 2]]],
       ['bậc thang mua lại bên Sale theo tháng', (a: Access, them = '') => goi<{ total: { t0: number } }>(a, `/api/reports/sale-ladder?posIds=${PID}${them}`, bacThangSale).then((r) => r.total.t0),
         [[leader(T2, 'sale'), '', 1], [chu, '', 2], [chu, '&staffId=t', 1], [leader(T2, 'sale'), '&staffId=t', 0], [chu, '&seg=cskh', 0], [chu, '', 2]]],
       ['bậc thang mua lại bên Sale theo nhóm', (a: Access, them = '') => goi<{ total: { t0: number }; other: number }>(a, `/api/reports/sale-ladder?by=group&${ky}${them}`, bacThangSale).then((r) => r.total.t0 + r.other),

@@ -111,7 +111,9 @@ void test('1.3 KPI cá nhân: quản lý A không thấy người của B; chủ
   assert.ok(!seenA.includes('employee:nv-tu-do'), 'A không thấy người ngoài team');
   assert.ok(!seenA.includes('team:team-b'), 'A không thấy KPI team B');
   const lead = await loginAs(raw, 'lead');
-  raw.prepare("UPDATE users SET manager_id=? WHERE id='u-nv-a'").run(lead);
+  // Leader xem theo team được gán, không theo ô quản lý (28/12/2026).
+  raw.prepare("UPDATE users SET manager_id=? WHERE id='u-nv-b'").run(lead);
+  raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,?)").run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-0000000000a1', name: 'Team ảo', dept: 'sale', memberIds: ['nv-a'], leaderUserId: lead }]), now);
   const seenLead = Object.keys(await items());
   assert.ok(seenLead.includes('employee:nv-a') && !seenLead.includes('employee:nv-b') && !seenLead.includes('team:team-b'));
   await loginAs(raw, 'owner');
@@ -224,7 +226,8 @@ void test('1.3 seeKpiOf: trang biết xem được KPI của ai để không c�
   assert.deepEqual(await seeOf(), ['nv-a'], 'giám đốc A chỉ xem được người mình quản lý');
   const lead = await loginAs(raw, 'lead');
   link(lead, 'nv-b');
-  assert.deepEqual(await seeOf(), ['nv-b'], 'trưởng nhóm chỉ xem được người mình quản lý');
+  raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,?)").run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-0000000000a1', name: 'Team ảo', dept: 'sale', memberIds: ['nv-b'], leaderUserId: lead }]), now);
+  assert.deepEqual(await seeOf(), ['nv-b'], 'trưởng nhóm chỉ xem được người trong team');
   await loginAs(raw, 'owner');
   assert.equal(await seeOf(), null, 'chủ xem hết');
   const { seesAllKpi, seesKpi } = await import('../lib/kpi/kpi-seen');

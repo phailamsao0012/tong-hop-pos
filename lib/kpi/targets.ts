@@ -88,7 +88,8 @@ export function withTargetAov(rows: TargetRow[], aov: Record<string, number>, up
  *  Team gán ở Cài đặt → Team (teamScope), hoặc team web nhân sự mà người này là Leader; giám đốc thêm các team của bộ phận mình. Nhân viên: không team nào. */
 export async function managedTeams(db: D1Database, user: Access & { userId: string }): Promise<string[] | null> {
   if (user.role === 'owner') return null;
-  if (user.teamScope) return [...user.teamScope.ids];
+  if (user.role === 'staff') return [];
+  if (user.teamScope) return user.teamScope.ids.filter((id) => !id.startsWith('ng_'));
   if (user.role !== 'director' && user.role !== 'lead' && user.role !== 'mentor') return [];
   const rows = await db.prepare(`SELECT DISTINCT t.department_id AS id FROM hr_pos_team t
     LEFT JOIN hr_employees e ON e.id=t.leader_employee_id
@@ -103,9 +104,11 @@ export async function visibleTargets(db: D1Database, user: Access & { email?: st
   if (user.role === 'owner') return items;
   const mine = (item: TargetRow) => item.scope === 'team' && !!teams?.includes(item.refId);
   if (user.role === 'mentor' && !user.teamScope) return items.filter((item) => mine(item) || (item.scope === 'employee' && !!ids?.includes(item.refId)));
+  // Tài khoản xem theo phạm vi (28/12/2026): KPI cấp POS là số cả công ty nên không trả.
+  if (user.teamScope) { const duoc = new Set(user.nguoiXem ?? ids ?? []); return items.filter((item) => (user.role !== 'staff' && mine(item)) || (item.scope === 'employee' && duoc.has(item.refId))); }
   // Nhân viên thường: KPI cá nhân chỉ của chính mình (không thấy KPI người khác, không thấy KPI team); KPI cấp POS giữ như cũ.
   if (user.role === 'staff') {
-    const own = new Set(await ownPosUserIds(db, user.email));
+    const own = new Set(user.nguoiXem ?? await ownPosUserIds(db, user.email));
     return items.filter((item) => item.scope === 'pos' || item.scope === 'dept_pos' || (item.scope === 'employee' && own.has(item.refId)));
   }
   // Giám đốc / trưởng nhóm: KPI cá nhân chỉ của người mình quản lý (ids = targetStaff), cộng KPI team mình cầm (plan sửa web 1.3, 17/11/2026:

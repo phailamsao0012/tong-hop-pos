@@ -4,8 +4,11 @@ import { listStaffSettings, saveStaffSettings } from '@/lib/teams/staff-settings
 
 // Ca làm việc theo giờ của từng nhân viên (không cố định): GET → danh sách; PUT {items:[{userId, shiftStart, shiftEnd}]} (chủ hệ thống).
 export async function GET() {
-  if (!(await getSessionUser())) return unauthorized();
-  return Response.json({ items: await listStaffSettings() }, { headers: { 'Cache-Control': 'private, no-store' } });
+  const user = await getSessionUser();
+  if (!user) return unauthorized();
+  // Leader, Mentor: chỉ người trong phạm vi (28/12/2026).
+  const items = (await listStaffSettings()).filter((x) => !user.nguoiXem || user.nguoiXem.includes(x.userId));
+  return Response.json({ items }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function PUT(request: Request) {

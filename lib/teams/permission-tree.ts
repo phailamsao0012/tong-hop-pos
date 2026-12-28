@@ -33,7 +33,7 @@ export function buildPermissionTree(viewers: Viewer[], teams: WebTeam[], nameOf:
     const depts = new Set(mine.map((t) => t.dept));
     const dept: Dept = mine.length ? (depts.size === 1 ? mine[0].dept : 'all') : own;
     const warnings: string[] = [];
-    if ((v.role === 'mentor' || v.role === 'lead') && !mine.length) warnings.push(`Chưa gán team nào: đang xem cả bộ phận ${deptLabel(own)}.`);
+    if ((v.role === 'mentor' || v.role === 'lead') && !mine.length) warnings.push('Chưa gán team nào: chưa xem được số.');
     if (mine.length && own !== 'all' && dept !== own) warnings.push(`Tài khoản đặt bộ phận ${deptLabel(own)} nhưng team phụ trách là ${deptLabel(dept)}.`);
     const pos = v.posIds ?? 'all';
     if (pos !== 'all' && !pos.length) warnings.push('Chưa cấp POS nào.');

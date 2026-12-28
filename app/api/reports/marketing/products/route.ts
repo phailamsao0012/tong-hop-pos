@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
 import { DATE_RE, vnRangeUtc } from '@/lib/shared/report-time';
-import { resolveMktLens } from '@/lib/shared/scope-filter';
+import { mscopeSql, resolveMktLens } from '@/lib/shared/scope-filter';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { branchFilter } from '@/lib/teams/branch';
 import { marketingTeamFilter } from '@/lib/teams/marketing-teams';
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const teamId = (p.get('mktTeam') ?? p.get('marketingTeamId') ?? '__all').trim();
   const mkt = marketingTeamFilter(teamId, (await mktTeams(env.DB)).teams, marketer);
   if (!mkt) return Response.json({ error: 'Team Marketing không còn tồn tại.' }, { status: 400 });
-  let extraSql = mkt.sql + (lens ? branchFilter('o.marketer_id', p.get('branch')) : '');
+  let extraSql = mkt.sql + (lens ? branchFilter('o.marketer_id', p.get('branch')) : '') + mscopeSql(p, 'o.marketer_id');
   const extraBinds = [...mkt.binds];
   const add = (key: string, sql: string) => { const v = (p.get(key) ?? '').trim().slice(0, 180); if (v) { extraSql += ` AND ${sql}`; extraBinds.push(v); } };
   add('marketerId', `${marketer}=?`);

@@ -17,3 +17,9 @@ export function shareOf(g: GoalShare, ids: string[]): number {
   if (t.all > 0) return t.sel / t.all;
   return g.company.all > 0 ? g.company.sel / g.company.all : 1;
 }
+
+/** Bản cho tài khoản xem theo phạm vi: chỉ người trong phạm vi; số cả công ty chỉ còn là tỉ lệ. */
+export function thuHepChia(s: GoalShare, nguoi: readonly string[]): GoalShare {
+  const loc = (m: Record<string, ShareAmount>) => Object.fromEntries(Object.entries(m).filter(([id]) => nguoi.includes(id)));
+  return { ...s, company: s.company.all > 0 ? { sel: s.company.sel / s.company.all, all: 1 } : { sel: 0, all: 0 }, byUser: loc(s.byUser), ...(s.empPos ? { empPos: loc(s.empPos) } : {}) };
+}

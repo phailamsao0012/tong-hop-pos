@@ -3,9 +3,9 @@ import { env } from 'cloudflare:workers';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { teamFilter } from '@/lib/teams/team';
 
-/** Khách này có thể nằm trong bảng Khách theo nhân viên của Mentor / Leader đang xem không: cùng bộ lọc với bảng (người trong team đang cầm, hoặc chưa ai cầm). */
-export async function khachTrongPhamVi(posId: string, customerId: string): Promise<boolean> {
-  return !!(await env.DB.prepare(`SELECT 1 AS co FROM pos_customers c WHERE c.id=? AND (c.assigned_user_id IS NULL OR (1=1${teamFilter('c.assigned_user_id', 'cskh', false)}))`)
+/** Khách này có thể nằm trong bảng Khách theo nhân viên của Mentor / Leader đang xem không: cùng bộ lọc với bảng (người trong team đang cầm, hoặc chưa ai cầm). Nhân viên chỉ khách của chính mình. */
+export async function khachTrongPhamVi(posId: string, customerId: string, chiCuaMinh = false): Promise<boolean> {
+  return !!(await env.DB.prepare(`SELECT 1 AS co FROM pos_customers c WHERE c.id=? AND (${chiCuaMinh ? '' : 'c.assigned_user_id IS NULL OR '}(1=1${teamFilter('c.assigned_user_id', 'cskh', false)}))`)
     .bind(`${posId}:${customerId}`).first());
 }
 

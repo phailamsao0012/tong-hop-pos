@@ -1012,7 +1012,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   useEffect(() => watchSystemTheme(), []);
   // Phạm vi xem của tài khoản: POS và nhóm bị khóa theo quyền; trang không được cấp thì chuyển về trang đầu tiên được cấp.
   // Mentor / Leader (Cài đặt → Team): khóa theo bộ phận của team phụ trách.
-  const lockedTeam = user.teamScope && user.teamScope.dept !== 'all' ? user.teamScope.dept : user.team;
+  const lockedTeam = user.teamScope && (user.teamScope.dept === 'sale' || user.teamScope.dept === 'cskh') ? user.teamScope.dept : user.team;
   useEffect(() => {
     setScope({ posIds: user.posIds, team: lockedTeam });
     if (lockedTeam !== 'all') setTeam(lockedTeam);

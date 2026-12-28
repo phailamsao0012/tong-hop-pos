@@ -4,6 +4,7 @@ import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { mktOrders } from '@/lib/reports/mkt-orders';
 import { POS } from '@/lib/shared/report-model';
 import { DATE_RE, vnRangeUtc } from '@/lib/shared/report-time';
+import { mscopeIds } from '@/lib/shared/scope-filter';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 
 /** Đơn sau ô "x đơn" (DT New / DT CSKH) của một marketer hoặc một team MKT. */
@@ -21,6 +22,8 @@ export async function GET(request: Request) {
   const db = env.DB;
   let marketerIds = marketerId ? [marketerId] : [];
   if (!marketerId && teamId) marketerIds = (await mktTeams(db)).teams.find((t) => t.id === teamId)?.memberIds ?? [];
+  const mscope = mscopeIds(p);
+  if (mscope) marketerIds = marketerIds.filter((id) => mscope.includes(id));
   if (!marketerIds.length) return Response.json({ orders: [], more: false });
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const body = await mktOrders(db, { posIds, marketerIds, kind, startUtc, endUtc, posName: (id) => POS.find((x) => x.id === id)?.name ?? id, status: (c) => ORDER_STATUS[c] ?? String(c) });

@@ -26,7 +26,7 @@ void test('lịch sử cuộc gọi theo đúng phạm vi của bảng: Leader, 
     await loginAs(f.raw, 'lead', { views: ['calls'] });
     const goi = async (a: Access, path: string, get: (r: Request) => Promise<Response>) => {
       const r = scopeApi(a, 'GET', new URL(`https://x${path}`));
-      assert.equal(r.blocked, undefined);
+      if (r.blocked) return Response.json({ error: r.blocked }, { status: 403 });
       return withSegLens(r.url, () => get(new Request(r.url)));
     };
     const ky = `start=${D}&end=${D}&posIds=${PID}`;
@@ -38,8 +38,8 @@ void test('lịch sử cuộc gọi theo đúng phạm vi của bảng: Leader, 
       ['tài khoản bộ phận CSKH, chưa gán team', { role: 'lead', views: ['calls'], posIds: null, team: 'cskh' }, ['a', 'b']],
       ['chủ hệ thống', { role: 'owner', views: [], posIds: null, team: 'all' }, ['a', 'b', 's']],
     ] as [string, Access, string[]][]) {
-      const b = await (await goi(a, `/api/reports/calls?${ky}`, bang)).json() as { staff: { authorId: string }[] };
-      assert.deepEqual(b.staff.map((s) => s.authorId).sort(), duoc, `${ten}: bảng`);
+      const b = await (await goi(a, `/api/reports/calls?${ky}`, bang)).json() as { staff?: { authorId: string }[] };
+      assert.deepEqual((b.staff ?? []).map((s) => s.authorId).sort(), duoc, `${ten}: bảng`);
       for (const u of ['a', 'b', 's']) {
         const res = await goi(a, `/api/reports/calls/history?${ky}&authorId=${u}&wscope=${T1}`, lichSu);
         assert.equal(res.status, duoc.includes(u) ? 200 : 403, `${ten}: lịch sử của ${u}`);
@@ -59,28 +59,29 @@ void test('lịch sử cuộc gọi trong app iPhone và trên web cùng một p
       INSERT INTO customer_notes(id,pos_id,customer_id,author_id,message,created_at,fetched_at) VALUES ${['a', 'b', 's', 'm'].map((u) => `('n${u}','${PID}','k${u}','${u}','gọi','${D}T03:00:00','${D}')`).join(',')}`);
     const hoi = async (duong: string, get: (r: Request) => Promise<Response>) => {
       const r = scopeApi((await getSessionUser())!, 'GET', new URL(`https://x${duong}${duong.includes('?') ? '&' : '?'}start=${D}&end=${D}&posIds=${PID}`));
-      assert.equal(r.blocked, undefined);
+      if (r.blocked) return Response.json({ error: r.blocked }, { status: 403 });
       return withSegLens(r.url, () => get(new Request(r.url)));
     };
     const tatCa = ['a', 'b', 's', 'm'];
     for (const [ten, role, team, gan, duoc] of [
       ['Leader đã gán team', 'lead', 'all', 'leaderUserId', ['a']],
-      ['Leader bộ phận CSKH, chưa gán team', 'lead', 'cskh', null, ['a', 'b']],
-      ['Leader chưa gán bộ phận', 'lead', 'all', null, tatCa],
+      // 28/12/2026: chưa gán team thì chưa thấy số của ai, kể cả khi tài khoản có ghi bộ phận.
+      ['Leader bộ phận CSKH, chưa gán team', 'lead', 'cskh', null, []],
+      ['Leader chưa gán bộ phận', 'lead', 'all', null, []],
       ['giám đốc chỉ xem CSKH', 'director', 'cskh', null, ['a', 'b']],
       ['giám đốc', 'director', 'all', null, tatCa],
       ['chủ hệ thống', 'owner', 'all', null, tatCa],
     ] as const) {
       const id = await loginAs(f.raw, role, { views: ['calls'], team });
       f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'], ...(gan ? { [gan]: id } : {}) }]));
-      const b = await (await hoi('/api/reports/calls', bang)).json() as { staff: { authorId: string }[] };
-      assert.deepEqual(b.staff.map((x) => x.authorId).sort(), [...duoc].sort(), `${ten}: bảng trên web`);
+      const b = await (await hoi('/api/reports/calls', bang)).json() as { staff?: { authorId: string }[] };
+      assert.deepEqual((b.staff ?? []).map((x) => x.authorId).sort(), [...duoc].sort(), `${ten}: bảng trên web`);
       for (const u of tatCa) {
         const dung = (duoc as readonly string[]).includes(u) ? 200 : 403;
         assert.equal((await hoi(`/api/reports/calls/history?authorId=${u}`, lichSu)).status, dung, `${ten}: web, lịch sử của ${u}`);
         assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${u}`, lichSuApp)).status, dung, `${ten}: app, lịch sử của ${u}`);
       }
-      assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${id}`, lichSuApp)).status, 200, `${ten}: app, của chính mình`);
+      assert.equal((await hoi(`/api/app/cuoc-goi-nv?authorId=${id}`, lichSuApp)).status, role === 'lead' && !gan ? 403 : 200, `${ten}: app, của chính mình`);
     }
     // Không được cấp trang Cuộc gọi: web chặn ngay ở cổng, trong app cũng chỉ mở được của chính mình.
     for (const [ten, role, sale] of [['Leader', 'lead', false], ['Leader đã gán team Sale', 'lead', true], ['giám đốc', 'director', false]] as const) {
@@ -89,8 +90,8 @@ void test('lịch sử cuộc gọi trong app iPhone và trên web cùng một p
       assert.ok(scopeApi((await getSessionUser())!, 'GET', new URL(`https://x/api/reports/calls/history?authorId=s&start=${D}&end=${D}`)).blocked, `${ten}: web chặn ở cổng`);
       for (const u of [...tatCa, id]) {
         const r = await hoi(`/api/app/cuoc-goi-nv?authorId=${u}`, lichSuApp);
-        assert.equal(r.status, u === id ? 200 : 403, `${ten} không có trang Cuộc gọi: app, lịch sử của ${u}`);
-        if (u !== id) assert.deepEqual(await r.json(), { error: 'Tài khoản của bạn không được cấp quyền xem phần này.' });
+        assert.equal(r.status, u === id && ten !== 'Leader' ? 200 : 403, `${ten} không có trang Cuộc gọi: app, lịch sử của ${u}`);
+        if (r.status === 403) assert.deepEqual(Object.keys(await r.json() as object), ['error']);
       }
     }
   } finally { logout(); f.raw.close(); }
@@ -107,21 +108,21 @@ void test('Khách theo nhân viên: Mentor, Leader đã gán team chỉ đọc �
     await loginAs(f.raw, 'lead', { views: ['care'] });
     const goi = async (a: Access, path: string, get: (r: Request) => Promise<Response>) => {
       const r = scopeApi(a, 'GET', new URL(`https://x${path}`));
-      assert.equal(r.blocked, undefined, r.blocked);
+      if (r.blocked) return Response.json({ error: r.blocked }, { status: 403 });
       return withSegLens(r.url, () => get(new Request(r.url)));
     };
     const cskh = { ids: [T1], dept: 'cskh' as const }, moi = ['ka', 'kb', 'ks', 'k0', 'la'];
     for (const [ten, a, khach, nguoi] of [
       ['Leader đã gán team', { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: cskh }, ['ka', 'k0'], ['a']],
       ['Mentor đã gán team', { role: 'mentor', views: ['care'], posIds: null, team: 'all', teamScope: cskh }, ['ka', 'k0'], ['a']],
-      ['gán vào không team nào', { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [], dept: 'cskh' } }, ['k0'], []],
+      ['gán vào không team nào', { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [], dept: 'cskh' } }, [], []],
       ['Leader chưa gán team', { role: 'lead', views: ['care'], posIds: null, team: 'all' }, moi, ['a', 'b', 's']],
       ['chủ hệ thống', { role: 'owner', views: [], posIds: null, team: 'all' }, moi, ['a', 'b', 's']],
     ] as [string, Access, string[], string[]][]) {
       if (a.teamScope) {
         // Bảng và khung ghi chú phải cùng một phạm vi: khách nào bảng hiện thì mở được, khách khác thì không.
         const hien = new Set<string>();
-        for (const assigned of ['all', '__none']) for (const r of (await (await goi(a, `/api/reports/care?posIds=${PID}&assigned=${assigned}`, bangKhach)).json() as { rows: { customerId: string }[] }).rows) hien.add(r.customerId);
+        for (const assigned of ['all', '__none']) for (const r of (await (await goi(a, `/api/reports/care?posIds=${PID}&assigned=${assigned}`, bangKhach)).json() as { rows?: { customerId: string }[] }).rows ?? []) hien.add(r.customerId);
         assert.deepEqual([...hien].sort(), [...khach].sort(), `${ten}: bảng`);
       }
       for (const k of moi) {
@@ -131,10 +132,10 @@ void test('Khách theo nhân viên: Mentor, Leader đã gán team chỉ đọc �
       }
       for (const u of ['a', 'b', 's']) assert.equal((await goi(a, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, nguoi.includes(u) ? 200 : 403, `${ten}: bậc thang của ${u}`);
     }
-    // Leader bên Sale được mở trang Khách theo nhân viên: bậc thang của người trong team mình, dù người đó là Sale.
+    // Khách theo nhân viên là mục của CSKH: Leader bên Sale tick rồi vẫn đóng (28/12/2026).
     f.raw.prepare("UPDATE app_settings SET value=? WHERE key='web_teams_v1'").run(JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'cskh', memberIds: ['a'] }, { id: T2, name: 'Team ảo Sale', dept: 'sale', memberIds: ['s'] }]));
     const benSale: Access = { role: 'lead', views: ['care'], posIds: null, team: 'all', teamScope: { ids: [T2], dept: 'sale' } };
-    for (const [u, dung] of [['s', 200], ['a', 403], ['b', 403]] as const) assert.equal((await goi(benSale, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, dung, `Leader bên Sale: bậc thang của ${u}`);
+    for (const [u, dung] of [['s', 403], ['a', 403], ['b', 403]] as const) assert.equal((await goi(benSale, `/api/reports/care/ladder?posIds=${PID}&assigned=${u}`, bacThang)).status, dung, `Leader bên Sale: bậc thang của ${u}`);
     // Hai POS có khách trùng mã: khách trong phạm vi ở POS này không mở đường sang khách cùng mã ở POS kia.
     f.raw.exec(`INSERT INTO pos_shops(id,name,shop_id,enabled) VALUES ('${PID2}','POS 2','2',1) ON CONFLICT(id) DO NOTHING;
       INSERT INTO pos_users(id,pos_id,user_id,name,is_active,fetched_at) VALUES ('${PID2}:b','${PID2}','b','Người B CSKH',1,'${D}');

@@ -12,7 +12,7 @@ import { vanDonReport } from '@/lib/reports/van-don-report';
 import { POS } from '@/lib/shared/report-model';
 import { giuSan } from '@/lib/shared/heavy-query';
 import { todayVn, vnRangeUtc } from '@/lib/shared/report-time';
-import { staffScope } from '@/lib/teams/staff-scope';
+import { nguoiTrongPhamVi, staffScope } from '@/lib/teams/staff-scope';
 import { teamFilter, type Team } from '@/lib/teams/team';
 import { oldClosedSql, sumOld } from '@/lib/zalo/don-cu';
 
@@ -185,11 +185,8 @@ export async function buildCskhS2Addon(db: D1Database, user: SessionUser, posIds
     .catch(() => ({ results: [] as { id: string | null; orders: number; net: number }[] }));
 
   let scopedPosUserIds: Set<string> | null = null;
-  if (!isOwner(user) && user.role !== 'director' && user.role !== 'lead') {
-    const ids = user.role === 'mentor'
-      ? [...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))]
-      : await ownPosUserIds(db, user);
-    scopedPosUserIds = new Set(ids);
+  if (!isOwner(user) && user.role !== 'director') {
+    scopedPosUserIds = new Set(await nguoiTrongPhamVi(db, user));
   }
   const filteredOldRows = scopedPosUserIds
     ? oldRows.results.filter((r) => !!r.id && scopedPosUserIds.has(r.id))
@@ -343,6 +340,7 @@ export async function loadScopedStaffCallsS7(
       if (user.team && user.team !== 'all' && user.team !== 'cskh') {
         return { status: 403, error: 'Chỉ cấp quản lý CSKH mới xem được lịch sử cuộc gọi bộ phận CSKH.' };
       }
+      if (![user.userId, ...(await nguoiTrongPhamVi(db, user))].includes(authorId)) return { status: 403, error: 'Nhân viên này ngoài phạm vi tài khoản của bạn.' };
     } else if (user.role === 'mentor') {
       const allowedStaff = new Set([user.userId, ...(await staffScope(db, user)), ...(await ownPosUserIds(db, user))]);
       if (!allowedStaff.has(authorId)) {

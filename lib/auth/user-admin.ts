@@ -46,7 +46,7 @@ export async function ownedTeamWrites(userId: string, role: string, value: unkno
 
 export const cleanViews = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(String).filter((x) => ALL_VIEWS.includes(x)))] : null;
 export const cleanPos = (v: unknown) => Array.isArray(v) ? [...new Set(v.map(String).filter((x) => POS.some((p) => p.id === x)))] : null;
-export const cleanTeam = (v: unknown) => v === 'sale' || v === 'cskh' ? v : v === 'all' ? 'all' : null;
+export const cleanTeam = (v: unknown) => v === 'sale' || v === 'cskh' || v === 'mkt' ? v : v === 'all' ? 'all' : null;
 export const cleanRole = (v: unknown): Role | null => v === 'owner' || v === 'director' || v === 'lead' || v === 'mentor' || v === 'staff' ? v : null;
 
 /** Hồ sơ nhân sự còn làm (ô nối hồ sơ). */

@@ -25,12 +25,13 @@ void test('scope: mentor gets own team, leader gets every team under them', () =
 
 const lead: Access = { role: 'lead', views: ['overview', 'marketing', 'sale-overview'], posIds: null, team: 'all', teamScope: { ids: [T1, T2], dept: 'cskh' } };
 
-void test('scope: department pages by default, plus the pages ticked on the account (anh Vũ 07/12/2026)', () => {
+void test('scope: department pages by default, ticked pages only inside the department (anh Vũ 28/12/2026)', () => {
   assert.ok(canView(lead, 'cskh-overview'));
   assert.ok(canView(lead, 'calls'));
-  for (const v of ['overview', 'marketing', 'sale-overview']) assert.ok(canView(lead, v), v);
+  for (const v of ['overview', 'marketing', 'sale-overview']) assert.equal(canView(lead, v), false, v);
+  assert.ok(canView({ ...lead, views: ['customers'] }, 'customers'));
   for (const v of ['mentor', 'config', 'cskh-teams']) assert.equal(canView(lead, v), false, v);
-  assert.equal(scopeApi(lead, 'GET', new URL('http://x/api/reports/marketing')).blocked, undefined);
+  assert.equal(scopeApi(lead, 'GET', new URL('http://x/api/reports/marketing')).blocked !== undefined, true);
   const untick: Access = { ...lead, views: [] };
   for (const v of ['overview', 'marketing', 'sale-overview']) assert.equal(canView(untick, v), false, v);
   assert.ok(scopeApi(untick, 'GET', new URL('http://x/api/reports/marketing')).blocked);
@@ -42,7 +43,7 @@ void test('scope: url carries the session scope, not the browser one', () => {
   assert.equal(r.url.searchParams.get('wscope'), `${T1},${T2}`);
   assert.equal(r.url.searchParams.get('team'), 'cskh');
   const none = scopeApi({ ...lead, teamScope: { ids: [], dept: 'cskh' } }, 'GET', new URL('http://x/api/reports/calls'));
-  assert.equal(none.url.searchParams.get('wscope'), 'none');
+  assert.match(none.blocked ?? '', /không được cấp quyền|chưa được cấp phạm vi/);
   const plain = scopeApi({ role: 'lead', views: ['calls'], posIds: null, team: 'all' }, 'GET', new URL(`http://x/api/reports/calls?wscope=${T3}`));
   assert.equal(plain.url.searchParams.has('wscope'), false);
 });

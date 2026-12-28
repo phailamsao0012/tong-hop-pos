@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     cskhUpsell(env.DB, posIds, startUtc, endUtc),
   ]);
   const ids = isOwner(user) || user.role === 'director' ? null
-    : user.role === 'staff' ? await ownPosUserIds(env.DB, user.email) : await targetStaff(env.DB, user) ?? [];
+    : user.role === 'staff' ? user.nguoiXem ?? await ownPosUserIds(env.DB, user.email) : await targetStaff(env.DB, user) ?? [];
   const keep = (m: QtyBySeller) => (ids ? Object.fromEntries(Object.entries(m).filter(([k]) => ids.includes(k))) : m);
   return Response.json({
     period: { start, end }, prevPeriod: { start: prev.start, end: prev.end, cutoff: prev.cutoff },
