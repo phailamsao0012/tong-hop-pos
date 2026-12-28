@@ -622,10 +622,10 @@ struct RootTabs: View {
         // Mục đầu của thanh (tài khoản giới hạn có thể không có Tổng quan).
         let dau = items.contains(where: { $0.tab == .overview }) ? MainTab.overview : (items.first?.tab ?? .overview)
         if !items.contains(where: { $0.tab == nav.main }) {
-            nav.tab = dau
+            nav.main = dau
         }
         if nav.tab == .home {
-            nav.tab = dau
+            if dau == .overview { nav.tab = .overview } else { nav.main = dau }
         }
     }
     /// Trạng thái đồng bộ, việc cần xử lý, việc chờ của web vệ tinh: hỏi cùng lúc.
