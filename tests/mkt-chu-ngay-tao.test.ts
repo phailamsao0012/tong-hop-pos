@@ -22,3 +22,9 @@ void test('trang Tăng trưởng và bảng Marketing: riêng dòng số MKT ghi
   assert.match(view, /DT chốt theo ngày tạo đơn/);
   assert.match(view, /doanh thu tính ROAS theo ngày tạo đơn/);
 });
+
+void test('định nghĩa gửi Hỏi AI nói rõ bảng ngày, tuần theo ngày tạo và Giờ vàng theo giờ chia, giờ chốt', () => {
+  const s = readFileSync(new URL('../lib/ai/ai-ask-pack.ts', import.meta.url), 'utf8');
+  assert.match(s, /số được chia;số đơn đã chia cho nhân viên, tính theo ngày tạo đơn/);
+  assert.match(s, /bảng Giờ vàng;số chia theo giờ đơn được chia, doanh thu theo giờ chốt đơn; không so trực tiếp/);
+});

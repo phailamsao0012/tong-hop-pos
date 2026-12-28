@@ -40,12 +40,14 @@ export async function hoursCsv(db: D1Database, start: string, end: string, ids: 
 }
 const definitions = `Định nghĩa — toàn công ty, mọi POS, chỉ người được tính MKT / CSKH / SALE; nhân sự theo bản chép hiện tại.
 so;dinh_nghia
-số được chia;số điện thoại được giao trong ngày
+số được chia;số đơn đã chia cho nhân viên, tính theo ngày tạo đơn
 chốt trong số chia;trong số đó đã chốt
 đơn chốt;đơn đã chốt, tính theo ngày tạo đơn
 doanh thu;tiền đơn chốt sau giảm trừ, triệu đồng, 1 chữ số thập phân
 hoàn;đơn hoàn
-tỷ lệ chốt;chốt trong số chia / số được chia`;
+tỷ lệ chốt;chốt trong số chia / số được chia
+bảng theo ngày, theo tuần, theo kỳ;số được chia, đơn chốt, doanh thu đều theo ngày tạo đơn
+bảng Giờ vàng;số chia theo giờ đơn được chia, doanh thu theo giờ chốt đơn; không so trực tiếp với bảng theo ngày, theo tuần`;
 export function limitAskPack(weeks: { week: string; csv: string }[], rest: string, max = 200_000) {
   const kept = [...weeks], notices: string[] = [];
   const render = () => [definitions, 'Theo tuần — 8 tuần đủ gần nhất', ...kept.map(w => w.csv), ...notices, rest].join('\n');
