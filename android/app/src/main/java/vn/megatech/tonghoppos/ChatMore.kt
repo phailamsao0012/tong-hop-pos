@@ -162,3 +162,67 @@ enum class ChatNen(val id: String, val ten: String, val sang: Long, val toi: Lon
         fun dat(map: Map<String, String>, roomId: String, nen: ChatNen) = if (nen == MAC_DINH) map - roomId else map + (roomId to nen.id)
     }
 }
+
+/** Thẻ chữ giàu nội dung như iPhone ChatRichCard: nhãn dán "[STICKER] 👍 | nhãn", bình chọn "[BÌNH CHỌN:id] câu | a || b". */
+sealed interface ChatRich {
+    data class Sticker(val emoji: String, val nhan: String) : ChatRich
+    data class Poll(val id: String, val cauHoi: String, val luaChon: List<String>) : ChatRich
+
+    companion object {
+        private const val ST = "[STICKER]"
+        private const val BC = "[BÌNH CHỌN:"
+        /** Nhãn dán nhanh, cùng bộ với iPhone. */
+        val NHAN_DAN = listOf("👍" to "Đã nhận, chuẩn rồi!", "🔥" to "Chốt đơn rực rỡ!", "⏳" to "Đang kiểm tra ngay", "❤️" to "Cảm ơn đồng đội!",
+            "⚡" to "Xử lý gấp giúp nhé", "🎉" to "Vượt KPI xuất sắc!", "✅" to "Đồng ý phương án", "📞" to "Vào họp ngay nhé")
+        val EMOJI = listOf("😀", "😂", "😍", "🥰", "😎", "🤔", "😅", "😭", "😡", "👍", "👏", "🙏", "💪", "🔥", "🎉", "❤️", "✅", "❌", "⏰", "📦", "🚚", "💰", "📈", "📞")
+        const val TOI_DA_LUA_CHON = 6
+
+        fun sticker(emoji: String, nhan: String) = "$ST $emoji | $nhan"
+        fun poll(id: String, cauHoi: String, luaChon: List<String>) = "$BC$id] ${cauHoi.replace("|", "/").trim()} | " +
+            luaChon.map { it.replace("|", "/").trim() }.filter { it.isNotEmpty() }.joinToString(" || ")
+
+        fun parse(raw: String): ChatRich? {
+            val s = raw.trim()
+            if (s.startsWith(ST)) {
+                val parts = s.removePrefix(ST).trim().split("|", limit = 2).map { it.trim() }
+                val e = parts.firstOrNull().orEmpty()
+                return if (e.isEmpty()) null else Sticker(e, parts.getOrNull(1).orEmpty())
+            }
+            if (s.startsWith(BC)) {
+                val close = s.indexOf(']'); if (close < 0) return null
+                val id = s.substring(BC.length, close)
+                val parts = s.substring(close + 1).trim().split("|", limit = 2).map { it.trim() }
+                if (parts.size != 2) return null
+                val opts = parts[1].split("||").map { it.trim() }.filter { it.isNotEmpty() }
+                return if (opts.size < 2) null else Poll(id, parts[0], opts)
+            }
+            return null
+        }
+
+        fun preview(r: ChatRich) = when (r) {
+            is Sticker -> "[Nhãn dán] ${r.emoji} ${r.nhan}".trim()
+            is Poll -> "[Bình chọn] ${r.cauHoi}"
+        }
+
+        /** Tạo bình chọn được khi có câu hỏi và ít nhất 2 phương án khác rỗng. */
+        fun taoDuoc(cauHoi: String, luaChon: List<String>) = cauHoi.isNotBlank() && luaChon.count { it.isNotBlank() } >= 2
+
+        /** Bấm phương án: bật/tắt lượt của mình (như iPhone, chọn được nhiều phương án). */
+        fun bau(votes: Map<Int, Set<String>>, idx: Int, me: String): Map<Int, Set<String>> {
+            val v = votes[idx].orEmpty()
+            return votes + (idx to (if (me in v) v - me else v + me))
+        }
+        fun tong(votes: Map<Int, Set<String>>) = votes.values.sumOf { it.size }
+        fun tiLe(votes: Map<Int, Set<String>>, idx: Int): Float { val t = tong(votes); return if (t == 0) 0f else votes[idx].orEmpty().size.toFloat() / t }
+    }
+}
+
+/** Xoá một ký tự nhìn thấy (emoji nhiều mã như ❤️ xoá một lần), cho nút xoá trong khay emoji. */
+fun String.dropLastGrapheme(): String {
+    if (isEmpty()) return this
+    val bi = java.text.BreakIterator.getCharacterInstance()
+    bi.setText(this)
+    bi.last()
+    val start = bi.previous()
+    return if (start == java.text.BreakIterator.DONE) "" else substring(0, start)
+}

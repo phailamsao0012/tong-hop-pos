@@ -351,6 +351,7 @@ private val Theirs get() = C.card
     val mine = m.senderId == me
     val showName = ChatRules.showSender(list, i, room, me)
     val wideCard = m.card is ChatCard.Zbs
+    val rich = remember(m.text, m.file, m.card) { if (m.file == null && m.card == null && !m.recalled) ChatRich.parse(m.text) else null }
     Row(Modifier.fillMaxWidth().padding(top = if (showName) 8.dp else 2.dp), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
         if (!mine && room.kind != ChatKind.Bot) {
             if (showName || room.kind == ChatKind.Direct && ChatRules.newDay(list, i)) Avatar(ChatStore.name(m.senderId, room), 30.dp) else Spacer(Modifier.width(30.dp))
@@ -367,6 +368,10 @@ private val Theirs get() = C.card
                     // C8: thẻ báo cáo có nút Chuyển tiếp riêng (chọn mục, thêm lời nhắn).
                     if (ChatForward.can(m)) TextButton(onForward) { Icon(Icons.AutoMirrored.Filled.Forward, null, Modifier.size(16.dp), tint = ZaloBlue); Spacer(Modifier.width(4.dp)); T("Chuyển tiếp", 12.sp, FontWeight.SemiBold, ZaloBlue) }
                 }
+                rich is ChatRich.Sticker -> Column(bubbleMod.padding(4.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                    StickerView(rich); T(ChatTime.hm(m.atMs), 10.sp, color = C.gray)
+                }
+                rich is ChatRich.Poll -> Box(bubbleMod) { PollCard(rich, ChatTime.hm(m.atMs)) }
                 else -> Column(bubbleMod.background(if (mine) Mine else Theirs).border(1.dp, if (mine) Color.Transparent else C.line, shape).padding(if (m.file?.kind == FileKind.Image && m.text.isEmpty()) 3.dp else 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     m.replyTo?.let { rid -> list.firstOrNull { it.id == rid }?.let { q -> QuoteBox(q, room) { onReplyTap(rid) } } }
@@ -812,6 +817,9 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
     val scope = rememberCoroutineScope()
     var text by remember(room.id) { mutableStateOf(ChatStore.drafts[room.id] ?: "") }
     var attach by remember { mutableStateOf(false) }
+    var drawer by remember { mutableStateOf(false) }
+    var poll by remember { mutableStateOf(false) }
+    val keyboardC = LocalSoftwareKeyboardController.current
     suspend fun read(uri: Uri, image: Boolean): ChatStore.Outgoing? = withContext(Dispatchers.IO) {
         runCatching {
             val cr = ctx.contentResolver
@@ -864,6 +872,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 DropdownMenu(attach, { attach = false }) {
                     DropdownMenuItem({ T("Ảnh", 14.sp) }, { attach = false; AppLock.expectExternal(); pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, leadingIcon = { Icon(Icons.Filled.Image, null) })
                     DropdownMenuItem({ T("Tệp", 14.sp) }, { attach = false; AppLock.expectExternal(); pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Filled.AttachFile, null) })
+                    if (room.kind == ChatKind.Group) DropdownMenuItem({ T("Bình chọn", 14.sp) }, { attach = false; poll = true }, leadingIcon = { Icon(Icons.Filled.Poll, null) })
                 }
             }
             OutlinedTextField(text, { text = it; ChatStore.drafts[room.id] = it; if (it.isNotEmpty()) ChatStore.typing(room.id) },
@@ -871,12 +880,19 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 shape = RoundedCornerShape(22.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = C.ink),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.line, unfocusedBorderColor = C.line, focusedContainerColor = C.cell, unfocusedContainerColor = C.cell))
+            IconButton({ drawer = !drawer; if (drawer) keyboardC?.hide() }) {
+                Icon(if (drawer) Icons.Filled.Keyboard else Icons.Filled.EmojiEmotions, "Nhãn dán và biểu tượng cảm xúc", tint = if (drawer) C.brand else C.inkSoft)
+            }
             val can = text.isNotBlank()
             // Ô trống: nút micro mở khay ghi âm (như iPhone); có chữ: nút gửi.
             if (can) IconButton({ send(text.trim(), null); text = "" }) { Icon(Icons.AutoMirrored.Filled.Send, "Gửi", tint = ZaloBlue) }
             else IconButton(onMic) { Icon(Icons.Filled.Mic, "Ghi âm tin thoại", tint = ZaloBlue) }
         }
+        if (drawer) StickerDrawer(onSticker = { raw -> send(raw, null) },
+            onEmoji = { e -> text += e; ChatStore.drafts[room.id] = text },
+            onBack = { if (text.isNotEmpty()) { text = text.dropLastGrapheme(); ChatStore.drafts[room.id] = text } })
     }
+    if (poll) PollCreateSheet({ poll = false }) { raw -> send(raw, null) }
 }
 
 

@@ -102,4 +102,26 @@ class ChatMoreTest {
         assertEquals(emptyMap<String, String>(), ChatNen.decode("x=khongco\n=bad\nrac"))
         assertEquals(0xFF0D1216, ChatNen.NgocMegatech.mau(true))
     }
+
+    @Test fun nhanDanVaBinhChon() {
+        val raw = ChatRich.sticker("👍", "Đã nhận, chuẩn rồi!")
+        assertEquals("[STICKER] 👍 | Đã nhận, chuẩn rồi!", raw)
+        assertEquals(ChatRich.Sticker("👍", "Đã nhận, chuẩn rồi!"), ChatRich.parse(raw))
+        assertNull(ChatRich.parse("[STICKER]  "))
+        assertNull(ChatRich.parse("chào cả nhóm"))
+        val p = ChatRich.poll("p1", "Họp mấy giờ?", listOf("9h", " ", "10h | sáng"))
+        assertEquals("[BÌNH CHỌN:p1] Họp mấy giờ? | 9h || 10h / sáng", p)
+        assertEquals(ChatRich.Poll("p1", "Họp mấy giờ?", listOf("9h", "10h / sáng")), ChatRich.parse(p))
+        assertNull(ChatRich.parse("[BÌNH CHỌN:p2] Chỉ một | a"))
+        assertEquals("[Bình chọn] Họp mấy giờ?", ChatRich.preview(ChatRich.parse(p)!!))
+        assertFalse(ChatRich.taoDuoc("Hỏi", listOf("a", "")))
+        assertTrue(ChatRich.taoDuoc("Hỏi", listOf("a", "b")))
+        var v = ChatRich.bau(emptyMap(), 0, "me")
+        v = ChatRich.bau(v, 1, "u2")
+        assertEquals(2, ChatRich.tong(v)); assertEquals(0.5f, ChatRich.tiLe(v, 0), 0.001f)
+        v = ChatRich.bau(v, 0, "me")
+        assertEquals(1, ChatRich.tong(v)); assertEquals(0f, ChatRich.tiLe(v, 0), 0.001f)
+        assertEquals("ab", "ab❤️".dropLastGrapheme())
+        assertEquals("", "".dropLastGrapheme())
+    }
 }

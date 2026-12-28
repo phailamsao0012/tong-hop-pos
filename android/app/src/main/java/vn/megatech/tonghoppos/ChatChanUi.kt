@@ -14,9 +14,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -209,6 +215,103 @@ object ChatNenKho {
             }
             Button({ ChatNenKho.dat(ctx, roomId, xem); dismiss() }, Modifier.fillMaxWidth(), enabled = xem != dangChon,
                 colors = ButtonDefaults.buttonColors(containerColor = C.brand)) { Text("Dùng hình nền này") }
+        }
+    }
+}
+
+/** Lượt bình chọn, như iPhone pollVotes: giữ trên máy trong lần chạy này (máy chủ chưa lưu lượt bầu). */
+object ChatBau {
+    var votes by mutableStateOf<Map<String, Map<Int, Set<String>>>>(emptyMap())
+    fun bau(pollId: String, idx: Int) { votes = votes + (pollId to ChatRich.bau(votes[pollId].orEmpty(), idx, ChatStore.me.id)) }
+}
+
+@Composable fun StickerView(s: ChatRich.Sticker) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(s.emoji, fontSize = 56.sp)
+        if (s.nhan.isNotEmpty()) Box(Modifier.clip(RoundedCornerShape(10.dp)).background(C.card.copy(alpha = .9f)).padding(horizontal = 8.dp, vertical = 3.dp)) { T(s.nhan, 12.sp, FontWeight.SemiBold) }
+    }
+}
+
+@Composable fun PollCard(p: ChatRich.Poll, time: String) {
+    val v = ChatBau.votes[p.id].orEmpty()
+    val me = ChatStore.me.id
+    Column(Modifier.width(260.dp).clip(RoundedCornerShape(14.dp)).background(C.card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Poll, null, Modifier.size(15.dp), tint = C.brand); Spacer(Modifier.width(6.dp))
+            T("Bình chọn nhóm", 12.sp, FontWeight.SemiBold, C.brand, modifier = Modifier.weight(1f))
+            T("${ChatRich.tong(v)} lượt", 11.sp, FontWeight.SemiBold, C.inkSoft)
+        }
+        T(p.cauHoi, 15.sp, FontWeight.Bold)
+        p.luaChon.forEachIndexed { i, opt ->
+            val nguoi = v[i].orEmpty()
+            val cua = me in nguoi
+            val tl = ChatRich.tiLe(v, i)
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.cell).clickable { ChatBau.bau(p.id, i) }) {
+                Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxHeight().fillMaxWidth(tl).background(C.brand.copy(alpha = if (cua) .22f else .11f))) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (cua) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null, Modifier.size(16.dp), tint = if (cua) C.brand else C.inkSoft)
+                    Spacer(Modifier.width(8.dp))
+                    T(opt, 13.sp, if (cua) FontWeight.SemiBold else FontWeight.Normal, C.ink, 1, Modifier.weight(1f))
+                    T("${nguoi.size}", 12.sp, FontWeight.Bold, if (cua) C.brand else C.inkSoft)
+                }
+            }
+        }
+        T("Chạm vào phương án để bình chọn · $time", 11.sp, color = C.inkSoft)
+    }
+}
+
+/** Khay dưới ô nhập (iPhone stickerAndEmojiDrawer): tab Nhãn dán nhanh và Emoji. */
+@Composable fun StickerDrawer(onSticker: (String) -> Unit, onEmoji: (String) -> Unit, onBack: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var ganDay by remember { mutableStateOf(listOf<String>()) }
+    Column(Modifier.fillMaxWidth().height(256.dp)) {
+        HorizontalDivider(color = C.line)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Nhãn dán nhanh", "Emoji").forEachIndexed { i, ten ->
+                Box(Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) C.brandSoft else androidx.compose.ui.graphics.Color.Transparent).clickable { tab = i }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    T(ten, 13.sp, FontWeight.Bold, if (tab == i) C.brand else C.inkSoft)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            if (tab == 1) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.Backspace, "Xoá", tint = C.inkSoft) }
+        }
+        if (tab == 0) LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(ChatRich.NHAN_DAN) { (e, nhan) ->
+                Column(Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(RoundedCornerShape(14.dp)).background(C.cell).clickable { onSticker(ChatRich.sticker(e, nhan)) }.padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(e, fontSize = 34.sp)
+                    T(nhan, 11.sp, FontWeight.SemiBold, C.ink, 2, Modifier.fillMaxWidth(), align = TextAlign.Center)
+                }
+            }
+        } else LazyVerticalGrid(GridCells.Fixed(8), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+            val ds = (ganDay + ChatRich.EMOJI).distinct()
+            items(ds) { e ->
+                Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).clickable { onEmoji(e); ganDay = (listOf(e) + ganDay).distinct().take(8) }, contentAlignment = Alignment.Center) { Text(e, fontSize = 26.sp) }
+            }
+        }
+    }
+}
+
+/** Tạo bình chọn: câu hỏi và 2 đến 6 phương án. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun PollCreateSheet(dismiss: () -> Unit, send: (String) -> Unit) {
+    var hoi by remember { mutableStateOf("") }
+    val chon = remember { mutableStateListOf("", "") }
+    SafeSheet(dismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.card) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            T("Tạo bình chọn", 17.sp, FontWeight.Bold)
+            OutlinedTextField(hoi, { hoi = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Câu hỏi") })
+            chon.forEachIndexed { i, v ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(v, { chon[i] = it.take(80) }, Modifier.weight(1f), singleLine = true, label = { Text("Phương án ${i + 1}") })
+                    if (chon.size > 2) IconButton({ chon.removeAt(i) }) { Icon(Icons.Filled.Close, "Bỏ phương án", tint = C.inkSoft) }
+                }
+            }
+            if (chon.size < ChatRich.TOI_DA_LUA_CHON) TextButton({ chon.add("") }) { Text("+ Thêm phương án") }
+            T("Mọi người chạm vào phương án để bình chọn, chọn được nhiều phương án.", 12.sp, color = C.inkSoft)
+            Button({ send(ChatRich.poll("p${System.currentTimeMillis()}", hoi, chon.toList())); dismiss() }, Modifier.fillMaxWidth(),
+                enabled = ChatRich.taoDuoc(hoi, chon), colors = ButtonDefaults.buttonColors(containerColor = C.brand)) { Text("Gửi bình chọn") }
         }
     }
 }

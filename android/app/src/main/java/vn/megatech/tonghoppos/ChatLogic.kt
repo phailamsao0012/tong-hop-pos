@@ -147,7 +147,7 @@ object ChatText {
             m.file?.kind == FileKind.Image -> "[Hình ảnh]" + if (m.text.isNotBlank()) " ${m.text}" else ""
             m.file?.kind == FileKind.Voice -> "[Tin nhắn thoại]"
             m.file != null -> "[Tệp] ${m.file.name}"
-            else -> m.text
+            else -> ChatRich.parse(m.text)?.let { ChatRich.preview(it) } ?: m.text
         }
         return who + body.replace('\n', ' ')
     }
