@@ -235,7 +235,16 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
         Row(Modifier.bringIntoViewRequester(bringIntoView)) {
             Column(Modifier.width(132.dp)) {
                 TextButton({ if (column == 0) descending = !descending else { column = 0; descending = false } }, Modifier.height(80.dp)) { T("Nhân viên") }
-                visible.forEach { s -> Column(Modifier.height(56.dp).padding(4.dp)) { T(s.name.orEmpty(), maxLines = 1); T(s.department.orEmpty(), 10.sp, maxLines = 1) } }
+                // Chạm tên mở trang riêng của người đó (StaffDetail.swift), cùng kỳ, POS, team.
+                visible.forEach { s ->
+                    val id = s.sellerId
+                    Column(Modifier.height(56.dp).then(if (id != null) Modifier.clickable {
+                        nav.push(Screen.StaffDetail(StaffDetailQuery(start, end, pos, team, AppPos.product, hrTeam, id, s.name.orEmpty(), s.department.orEmpty()), period))
+                    } else Modifier).padding(4.dp)) {
+                        T(if (id != null) "${s.name.orEmpty()} ›" else s.name.orEmpty(), maxLines = 1, weight = if (id != null) FontWeight.SemiBold else FontWeight.Normal)
+                        T(s.department.orEmpty(), 10.sp, maxLines = 1)
+                    }
+                }
             }
             Column(Modifier.horizontalScroll(horizontal)) {
                 Row { (1..5).forEach { c -> Column(Modifier.width(if (c == 4) 220.dp else 145.dp).height(80.dp)) {

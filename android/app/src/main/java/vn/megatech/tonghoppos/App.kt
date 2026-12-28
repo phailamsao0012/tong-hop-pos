@@ -342,6 +342,12 @@ sealed interface Screen {
     data object DeleteAccount : Screen
     /** Trang phụ cũ của Sale / CSKH (Trong ca, Data, Cuộc gọi…) mở từ mục số liệu. */
     data class SubTabPage(val dept: String, val page: String) : Screen
+    /** Trang một nhân viên (StaffDetail.swift), mở từ tên trong bảng từng nhân viên. */
+    data class StaffDetail(val q: StaffDetailQuery, val period: Period) : Screen
+    /** Đơn sau một con số của bảng Vận đơn theo người. */
+    data class VdctOrders(val start: String, val end: String, val pos: String, val cot: String, val bp: String, val nguoi: String?, val title: String) : Screen
+    /** Đơn sau một con số của khối Đơn MKT do CSKH chốt. */
+    data class MktOrders(val path: String, val title: String) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -373,6 +379,9 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.Compare -> SubPage("So sánh nhân viên") { CompareContent(s.team) }
         is Screen.Candidate -> CandidateScreen(s.id)
         Screen.DeleteAccount -> DeleteAccountScreen()
+        is Screen.StaffDetail -> StaffDetailScreen(s.q, s.period)
+        is Screen.VdctOrders -> VdctOrdersScreen(s)
+        is Screen.MktOrders -> MktOrdersScreen(s.path, s.title)
         is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }

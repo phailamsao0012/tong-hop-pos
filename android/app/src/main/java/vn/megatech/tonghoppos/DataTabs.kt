@@ -206,6 +206,8 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 }
             }
         } else if (sec.loading) Skeleton(180.dp)
+        // Đơn MKT do CSKH chốt (MktCskh.swift): theo team khi đang xem riêng một team; 403/404/405 thì ẩn.
+        MktCskhBlock(a, b, pos, team)
         // Xếp hạng marketer / team (MarketingRank.swift).
         val r = rank.data
         ErrorLine(rank.error.takeIf { r == null })
@@ -214,7 +216,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 T(if (byTeam) "Xếp hạng team Marketing" else "Xếp hạng marketer", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
                 SelectMenu(sort.title, MktSort.entries.map { it to it.title }, Icons.Filled.SwapVert, Modifier.widthIn(max = 200.dp)) { sort = it }
             }
-            T("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope", 11.sp, color = C.inkSoft)
+            T("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope · chạm tên marketer xem đơn", 11.sp, color = C.inkSoft)
             Segmented(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
             if (team != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 T("Đang xem riêng một team.", 12.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); OutlineButton("Xem mọi team") { team = null }
@@ -224,7 +226,12 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             else Panel(0.dp) {
                 rows.forEachIndexed { i, row ->
                     val teamId = row["marketingTeamId"].str
-                    Row(Modifier.fillMaxWidth().then(if (byTeam && teamId != null) Modifier.clickable { team = teamId; byTeam = false } else Modifier).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val marketerId = row["marketerId"].str
+                    // Bấm một marketer: đơn MKT đã chốt của người đó, đúng kỳ, đúng POS (như PersonKpiItem của iPhone).
+                    Row(Modifier.fillMaxWidth().then(if (byTeam && teamId != null) Modifier.clickable { team = teamId; byTeam = false }
+                        else if (!byTeam && !marketerId.isNullOrEmpty()) Modifier.clickable {
+                            nav.push(Screen.Orders(OrderQuery(a, b, if (pos.isEmpty()) emptyList() else listOf(pos), "closed", basis = "created", title = "Đơn MKT · ${MktSort.name(row)}", marketerId = marketerId, mktOnly = true)))
+                        } else Modifier).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Medal(i + 1); Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             T(MktSort.name(row), 13.sp, FontWeight.SemiBold, maxLines = 1)
@@ -232,6 +239,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                                 "${Fmt.int(row["createdOrders"].d)} đơn tạo", "XN ${Fmt.pct(row["confirmationRate"].dn)}").joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
                         }
                         T(sort.display(row, HideMoney.on), 13.sp, FontWeight.Bold)
+                        if (!byTeam && !marketerId.isNullOrEmpty()) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
                     }
                     if (i < rows.lastIndex) Divider0(40.dp)
                 }
@@ -306,6 +314,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             T(if (sent) "Đơn gửi & tỷ lệ hoàn theo ngày gửi hàng" else "Theo ngày vào Chờ xác nhận", 11.sp, color = C.inkSoft)
             VdTable(depts)
         }
+        // Theo từng hãng vận chuyển (S3) và Vận đơn theo người (anh duyệt 28/12): máy chủ chưa có thì tự ẩn.
+        CarrierCards(period, pos)
+        VanDonNguoiBlock(a, b, pos)
         // Người gọi xác nhận đơn (từng người).
         val conf = v["confirmers"].list.map { VdLine.from(it) }
         if (conf.isNotEmpty()) Panel {
