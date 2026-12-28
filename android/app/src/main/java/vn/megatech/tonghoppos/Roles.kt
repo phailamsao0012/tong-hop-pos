@@ -92,6 +92,7 @@ import kotlinx.coroutines.launch
 /** Mục đầu thanh dưới của tài khoản giới hạn ("cua-toi" / "team"). */
 @Composable fun CuaToiScreen() {
     val selectTab = LocalSelectTab.current
+    val nav = LocalNav.current
     val me = Auth.info
     val pv = me?.phamVi
     val laTeam = pv?.xem == "team"
@@ -101,6 +102,7 @@ import kotlinx.coroutines.launch
     LaunchedEffect(Unit) { HideMoney.load() }
     TabPage(header = {
         BigHeader(if (laTeam) "Team" else "Của tôi", "Xin chào") {
+            SquareAction(Icons.Filled.Search) { nav.push(Screen.Search) }
             SquareAction(if (HideMoney.on) Icons.Filled.VisibilityOff else Icons.Filled.Visibility) { HideMoney.toggle() }
         }
     }) {
@@ -129,12 +131,7 @@ import kotlinx.coroutines.launch
             else -> {
                 SoThangBlock(CuaToiChu.thang(truoc))
                 if (boPhan in listOf("sale", "cskh", "mkt")) TopBlock(boPhan, truoc, caBang = false)
-                if (pv?.muc?.contains("voucher") == true) Panel {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.QrCodeScanner, null, tint = C.brand); Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) { T("Kiểm mã voucher", 15.sp, FontWeight.Bold); T("Sắp có trên Android (đợt sau). Dùng trên iPhone hoặc web.", 12.sp, color = C.inkSoft) }
-                    }
-                }
+                if (pv?.muc?.contains("voucher") == true) VoucherCuaToiCard()
             }
         }
     }

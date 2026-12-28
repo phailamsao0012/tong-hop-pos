@@ -68,9 +68,17 @@ object DemoData {
     }
 
     /** Trả lời một lời gọi API bằng số ảo. Đường chưa có bản ảo: 404 (màn tự ẩn khối hoặc báo chưa tải được). */
-    fun respond(role: String, path: String, method: String, today: LocalDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))): Reply {
+    fun respond(role: String, path: String, method: String, today: LocalDate = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")), body: JSONObject? = null): Reply {
         val p = path.substringBefore('?')
         val q = query(path)
+        // Đợt 4 (voucher, Nhân sự, Tìm mọi thứ, Trang cá nhân) và Đợt 3 (Tin nhắn): tệp riêng.
+        val pvMuc = phamVi(role)?.second?.optJSONArray("muc")
+        val coVoucher = role == "owner" || (0 until (pvMuc?.length() ?: 0)).any { pvMuc!!.optString(it) == "voucher" }
+        if (p.startsWith("/api/") && p != "/api/auth/me") {
+            val me = if (p == "/api/app/ca-nhan") JSONObject(respond(role, "/api/auth/me", "GET", today).body) else null
+            DemoDot4.respond(role, p, q, method, body, coVoucher, me)?.let { return it }
+            DemoChat.respond(role, p, q, method, body)?.let { return it }
+        }
         val t = today.toString()
         val start = q["start"]?.takeIf { it.isNotEmpty() } ?: t
         val end = q["end"]?.takeIf { it.isNotEmpty() } ?: t

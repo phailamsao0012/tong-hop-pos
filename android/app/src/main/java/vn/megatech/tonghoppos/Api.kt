@@ -158,7 +158,7 @@ object Api {
     private suspend fun call(path: String, method: String, body: Any?): J = withContext(Dispatchers.IO) {
         // Bản debug dùng thử bằng số ảo: không gọi mạng, không đụng phiên thật.
         Demo.role?.let { role ->
-            val r = DemoData.respond(role, path, method)
+            val r = DemoData.respond(role, path, method, body = body as? JSONObject)
             val parsed = J.parse(r.body)
             if (r.code !in 200..299) throw ApiError(parsed["error"].sn ?: "Bản thử chưa có số này.", r.code)
             return@withContext parsed

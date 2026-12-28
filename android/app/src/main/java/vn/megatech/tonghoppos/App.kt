@@ -115,7 +115,7 @@ object Auth {
         catch (e: ApiError) { if (e.code == 401) { Api.session = null; expired = true }; State.SignedOut }
         catch (e: Exception) { if (Api.session != null) State.SignedIn.also { me = me } else State.SignedOut }
     }
-    suspend fun signOut() { Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
+    suspend fun signOut() { AppUpdates.reset(); Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
     /** Đã xoá tài khoản trên máy chủ: quên phiên và email đã nhớ. */
     suspend fun forgetAccount() { Api.session = null; Api.lastEmail = null; me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
     /**
@@ -265,6 +265,11 @@ object Privacy {
         var first = true
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { if (!first) Auth.refreshMe(); first = false }
     }
+    // Bản mới của app: hỏi lúc mở app và mỗi lần quay lại app (cách nhau ít nhất 3 giờ, trong AppUpdates).
+    LaunchedEffect(signedIn) {
+        if (!signedIn || Auth.info?.manCho == true) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { AppUpdates.check() }
+    }
     // Cách tính chỉ số (dùng chung với web) — tải khi đăng nhập xong / mở app.
     LaunchedEffect(signedIn) { if (signedIn) MetricPrefs.load() }
     val pendingId = Approvals.pendingOpen
@@ -348,6 +353,11 @@ sealed interface Screen {
     data class VdctOrders(val start: String, val end: String, val pos: String, val cot: String, val bp: String, val nguoi: String?, val title: String) : Screen
     /** Đơn sau một con số của khối Đơn MKT do CSKH chốt. */
     data class MktOrders(val path: String, val title: String) : Screen
+    /** Đợt 4: Trang cá nhân, Tìm mọi thứ, hồ sơ một nhân sự. */
+    data object Profile : Screen
+    data object Search : Screen
+    data class HrPerson(val id: String) : Screen
+    /** Đợt 3: một phòng chat. */
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -382,6 +392,9 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.StaffDetail -> StaffDetailScreen(s.q, s.period)
         is Screen.VdctOrders -> VdctOrdersScreen(s)
         is Screen.MktOrders -> MktOrdersScreen(s.path, s.title)
+        Screen.Profile -> ProfileScreen()
+        Screen.Search -> GlobalSearchScreen()
+        is Screen.HrPerson -> HrPersonScreen(s.id)
         is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }

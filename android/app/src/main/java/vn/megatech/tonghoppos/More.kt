@@ -100,42 +100,6 @@ val MORE_GROUPS = listOf(
     "Hệ thống" to listOf(PageItem("config", "Cấu hình & kết nối", Icons.Filled.Settings), PageItem("audit", "Nhật ký hoạt động", Icons.Filled.Assignment), PageItem("security", "Bảo mật tài khoản", Icons.Filled.Shield), PageItem("metrics", "Cách tính", Icons.Filled.Calculate)),
 )
 
-@Composable fun MoreTab() {
-    val nav = LocalNav.current; val scope = rememberCoroutineScope()
-    val me = Auth.me
-    TabPage("Vận hành thông minh · Trải nghiệm khác biệt") {
-        if (me != null) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(me["displayName"].s, 48.dp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { T(me["displayName"].s, 16.sp, FontWeight.Bold); T(me["title"].sn ?: me["email"].s, 12.sp, color = C.inkSoft) }; Tag(when (Auth.role) { "owner" -> "Chủ hệ thống"; "director" -> "Giám đốc"; "lead" -> "Trưởng nhóm"; else -> "Nhân viên" }) } }
-        if (Auth.info?.mucGioiHan == null && Demo.role == null) Panel(0.dp) { ScanQrRow(LocalContext.current as androidx.fragment.app.FragmentActivity) }
-        MORE_GROUPS.forEach { (title, pages) ->
-            val allowed = pages.filter { Auth.canView(it.id) }
-            if (allowed.isNotEmpty()) {
-                T(title, 13.sp, FontWeight.Bold, C.inkSoft)
-                Panel(0.dp) { allowed.forEachIndexed { i, p -> Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Page(p.id)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { IconBox(p.icon, C.brand); Spacer(Modifier.width(12.dp)); T(p.title, 14.sp, FontWeight.Medium, modifier = Modifier.weight(1f)); Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft) }; if (i < allowed.lastIndex) Divider0(58.dp) } }
-            }
-        }
-        T("Tài khoản", 13.sp, FontWeight.Bold, C.inkSoft)
-        Panel(0.dp) {
-            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.DeleteAccount) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBox(Icons.Filled.PersonRemove, C.bad); Spacer(Modifier.width(12.dp)); T("Xoá tài khoản", 14.sp, FontWeight.Medium, C.bad, modifier = Modifier.weight(1f)); Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft)
-            }
-        }
-        // Bản debug: đổi vai trò số ảo để xem giao diện từng vai trò.
-        if (BuildConfig.DEBUG && Demo.role != null) {
-            T("Bản thử · số ảo", 13.sp, FontWeight.Bold, C.inkSoft)
-            Panel(0.dp) {
-                DemoData.ROLES.forEach { r ->
-                    Row(Modifier.fillMaxWidth().clickable { Demo.set(r); AppPos.reset(); scope.launch { Auth.restore() } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        T(DemoData.roleTitle(r), 14.sp, if (Demo.role == r) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                        if (Demo.role == r) Icon(Icons.Filled.Check, null, tint = C.brand)
-                    }
-                }
-            }
-        }
-        PrimaryButton("Đăng xuất", Icons.Filled.Logout, C.bad) { scope.launch { Auth.signOut() } }
-        T("Phiên bản ${BuildConfig.VERSION_NAME} · MEGATECH POS Operations", 10.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth(), align = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-}
-
 @Composable fun PageScreen(id: String) {
     val content: @Composable () -> Unit = {
         when (id) {
@@ -157,6 +121,11 @@ val MORE_GROUPS = listOf(
             "repurchase" -> SubPage("Mua lại & Upsell") { RepurchaseContent() }
             "dormant" -> SubPage("Khách lâu chưa mua") { DormantContent() }
             "cskh-kpi" -> SubPage("KPI CSKH") { KpiContent() }
+            // Đợt 4
+            "voucher" -> VoucherScreen()
+            "hr" -> HrPeopleScreen()
+            "app-settings" -> AppSettingsScreen()
+            "giay-phep" -> LicenseScreen()
             else -> SubPage(id) { T("Trang này chưa có trong app.", 13.sp) }
         }
     }

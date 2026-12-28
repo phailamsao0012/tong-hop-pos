@@ -153,6 +153,9 @@ object Sync {
             Spacer(Modifier.width(6.dp))
             Column { T(Sync.title, 11.sp, FontWeight.SemiBold, C.ink); T(Sync.subtitle, 9.sp, color = C.inkSoft) }
         }
+        Box(Modifier.padding(start = 8.dp).size(38.dp).clip(CircleShape).background(C.card).border(1.dp, C.line, CircleShape).clickable { nav.push(Screen.Search) }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Search, "Tìm khách hàng và đơn hàng", tint = C.ink, modifier = Modifier.size(20.dp))
+        }
         Box(Modifier.padding(start = 8.dp).size(38.dp).clip(CircleShape).background(C.card).border(1.dp, C.line, CircleShape).clickable { nav.push(Screen.Alerts) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Notifications, null, tint = C.ink, modifier = Modifier.size(20.dp))
             if (Sync.alertCount > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(C.bad), contentAlignment = Alignment.Center) { T("${Sync.alertCount}", 9.sp, FontWeight.Bold, Color.White) }
