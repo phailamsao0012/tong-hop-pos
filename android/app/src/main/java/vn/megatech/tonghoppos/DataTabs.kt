@@ -123,10 +123,12 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             HeroCard("Doanh thu Sale", HideMoney.money(s["net"].d), scope, sec.data?.get("definitions")?.get("Sale")?.sn, onClick = { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumCell("Đơn chốt", "${Fmt.int(s["orders"].d)} đơn", "chờ XN + đã XN", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }
-                    NumCell("Tỷ lệ chốt", "", "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia", modifier = Modifier.weight(1f), extra = { RateChip(s["rate"].dn, "close") }) { nav.push(Screen.Orders(DrillDown.saleCreated(period, pos, product))) }
+                    NumCell("Tỷ lệ chốt", "", "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia · cả bộ phận Sale", modifier = Modifier.weight(1f), extra = { RateChip(s["rate"].dn, "close") }) { nav.push(Screen.Orders(DrillDown.saleCreated(period, pos, product))) }
                 }
                 NumCell("Giá trị TB đơn (AOV)", if (s["orders"].d > 0) HideMoney.money(s["net"].d / s["orders"].d) else "—", "doanh thu Sale ÷ đơn chốt Sale")
                 if (Nguong.chotSaleDo(s["rate"].dn)) T("Tỷ lệ chốt dưới 40%: tô đỏ.", 11.sp, color = C.bad)
+                // Thẻ này tính mọi người bán có hậu tố SALE; bảng dưới chỉ người có mã (và theo team khi đang chọn team).
+                T(TeamScope.hero("Sale", HrUnit.applies(TeamState.unit, "sale") != null), 11.sp, color = C.inkSoft)
             }
         } else if (sec.loading) Skeleton(180.dp)
         SectionHead("Theo nhân viên Sale")
@@ -160,6 +162,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     NumCell("Tự upsell", "${Fmt.int(c["self"]["orders"].d)} đơn", HideMoney.money(c["self"]["net"].d), modifier = Modifier.weight(1f))
                     NumCell("Từ MKT", "${Fmt.int(c["fromMkt"]["orders"].d)} đơn", HideMoney.money(c["fromMkt"]["net"].d), modifier = Modifier.weight(1f))
                 }
+                T(TeamScope.hero("CSKH", HrUnit.applies(TeamState.unit, "cskh") != null), 11.sp, color = C.inkSoft)
             }
         } else if (sec.loading) Skeleton(180.dp)
         SectionHead("Theo nhân viên CSKH")

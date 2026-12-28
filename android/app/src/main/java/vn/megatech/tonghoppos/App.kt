@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -482,14 +483,22 @@ val LocalNoBack = staticCompositionLocalOf { false }
         }
         return
     }
-    Scaffold(containerColor = C.cream, contentWindowInsets = WindowInsets(0), bottomBar = {
-        NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.drawBehind { drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
+    // Thanh dưới đo thật (kể cả phần thanh điều hướng của máy): trang trên chừa đúng chiều cao đó, nên dòng cuối của mọi tab
+    // (ví dụ "Hạng của tôi" ở Của tôi) không bị thanh che (QA 28/12). Lần vẽ đầu dùng 80dp + thanh điều hướng.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var barHeight by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
+    Box(Modifier.fillMaxSize().background(C.cream)) {
+        pages(Modifier.fillMaxSize().padding(bottom = barHeight ?: (80.dp + navInset)))
+        NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .onSizeChanged { with(density) { barHeight = it.height.toDp() } }
+            .drawBehind { drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
             items.forEach { b ->
                 NavigationBarItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { Icon(barIcon(b.icon), null) }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft, 1) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = C.brand, indicatorColor = Color.Transparent, unselectedIconColor = C.inkSoft))
             }
         }
-    }) { pad -> pages(Modifier.fillMaxSize().padding(pad)) }
+    }
 }
 
 // ---------- Tải dữ liệu ----------

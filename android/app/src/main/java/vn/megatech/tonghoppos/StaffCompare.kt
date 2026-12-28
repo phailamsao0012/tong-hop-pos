@@ -99,7 +99,7 @@ class CompareState(private val prefs: SharedPreferences) {
     } else T("Đang xem cả đội · bấm biểu đồ nhỏ ở cột So cùng kỳ để xem riêng từng người", 11.sp)
     ErrorLine(error)
     if (loading) T("Đang tải So cùng kỳ…", 11.sp)
-    TextButton(reload) { T("Làm mới So cùng kỳ") }
+    Spacer(Modifier.height(6.dp)); OutlineButton("Làm mới So cùng kỳ", reload)
     }
     result?.let { r ->
         val cutoff = r.compare?.cutoff

@@ -227,9 +227,9 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
             Modifier.bringIntoViewRequester(compareIntoView)) { compareTick++ }
         if (tableTeamError != null) HrTeamErrorView(tableTeamError!!) else ErrorLine(data.error)
         if (compareTeamError != null) HrTeamErrorView(compareTeamError!!)
-        else if (compareError != null) TextButton({ compareTick++ }) { T("Thử lại") }
+        else if (compareError != null) OutlineButton("Thử lại So cùng kỳ") { compareTick++ }
         if (table == null && data.loading) Thinking()
-        TextButton({ data.reload() }) { T("Làm mới bảng") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlineButton("Làm mới bảng") { data.reload() } }
         if (table != null && rows.isEmpty()) T("Không có dữ liệu")
         val visible = (if (expanded) rows else rows.take(10)) + listOfNotNull(table?.staffTotal?.takeIf { (it.people ?: 0.0) > 1 }?.row())
         Row(Modifier.bringIntoViewRequester(bringIntoView)) {

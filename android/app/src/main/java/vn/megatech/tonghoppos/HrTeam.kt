@@ -36,7 +36,7 @@ object TeamState {
         T(if (applies)
             "Đang xem riêng team ${unit.name} — số trên trang chỉ tính người đang thuộc team này bên web nhân sự (theo team hiện tại: người chuyển team thì số các kỳ trước đi theo team mới; người đã nghỉ không tính)."
         else "Trang này chưa lọc được theo team — đang hiện số cả nhóm $deptLabel, không riêng team ${unit.name}. Xem theo team ở Tổng quan, Sale › Nhân viên, CSKH › Tổng quan và Vận đơn.")
-        TextButton({ TeamState.clear() }) { T("Bỏ chọn team") }
+        OutlineButton("Bỏ chọn team") { TeamState.clear() }
     }
     if (BuildConfig.DEBUG) LaunchedEffect(DebugTour.tick) {
         if (DebugTour.target == "team-bo") TeamState.clear()
@@ -84,7 +84,7 @@ object TeamState {
             TextButton({ pick(null) }) { T("Mọi team") }
             if (data.loading) Thinking()
             ErrorLine(data.error)
-            if (data.error != null) TextButton({ data.reload() }) { T("Thử lại") }
+            if (data.error != null) OutlineButton("Thử lại") { data.reload() }
             ordered.groupBy { "${if (it.dept == "sale") "Sale" else "CSKH"} · ${it.office?.ifEmpty { "Khác" } ?: "Khác"}" }.forEach { (label, items) ->
                 T(label)
                 items.forEach { item ->
