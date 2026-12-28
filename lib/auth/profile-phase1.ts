@@ -98,7 +98,7 @@ export async function loadMyProfilePhase1(db: D1Database, user: SessionUser, tod
   const immutableName = code && !baseName.includes(code) ? `${baseName} · ${code}` : baseName;
 
   const deptCode = user.teamScope?.dept ?? teamRow?.team ?? user.team;
-  const department = deptCode === 'sale' ? 'Kinh doanh (Sale)' : deptCode === 'cskh' ? 'Chăm sóc khách hàng (CSKH)' : 'Điều hành chung';
+  const department = deptCode === 'sale' ? 'Kinh doanh (Sale)' : deptCode === 'cskh' ? 'Chăm sóc khách hàng (CSKH)' : deptCode === 'mkt' ? 'Marketing (MKT)' : 'Điều hành chung';
 
   const validPos = allowedPos(user).filter((id) => id !== NO_POS);
   const posNames = user.posIds === null

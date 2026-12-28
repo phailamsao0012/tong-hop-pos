@@ -1,14 +1,23 @@
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { loadMyProfilePhase1, saveMyAvatar, submitContactChangeRequest } from '@/lib/auth/profile-phase1';
+import { allowedPos, NO_POS } from '@/lib/auth/access';
 import { audit } from '@/lib/ops/audit';
+import { soCuaToi, THANG_RE } from '@/lib/reports/cua-toi';
+import { todayVn } from '@/lib/shared/report-time';
 
 // Trang Cá nhân Pha 1 (E1 + E3.5): xem hồ sơ công việc + mã NV (không sửa tên), đổi ảnh đại diện lưu ngay, gửi yêu cầu xin duyệt SĐT/Email.
-export async function GET() {
+// ?so=1 (&thang=YYYY-MM, bỏ trống = tháng này): kèm `soThang`, số tháng của chính mình (lib/reports/cua-toi.ts). Không xin thì không tính.
+export async function GET(request?: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  const profile = await loadMyProfilePhase1(env.DB, user);
-  return Response.json(profile, { headers: { 'Cache-Control': 'private, no-store' } });
+  const p = new URLSearchParams(request ? new URL(request.url).search : ''), today = todayVn(), thang = p.get('thang') || today.slice(0, 7);
+  if (!THANG_RE.test(thang)) return Response.json({ error: 'Tháng không hợp lệ.' }, { status: 400 });
+  const [profile, soThang] = await Promise.all([
+    loadMyProfilePhase1(env.DB, user),
+    p.get('so') === '1' ? soCuaToi(env.DB, user.phamVi, allowedPos(user).filter((id) => id !== NO_POS), thang, today) : undefined,
+  ]);
+  return Response.json(soThang === undefined ? profile : { ...profile, soThang }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function POST(request: Request) {
