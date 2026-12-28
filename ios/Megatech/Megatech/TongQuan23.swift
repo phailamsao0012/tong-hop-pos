@@ -104,9 +104,17 @@ struct TheDoanhThuCongTy: View {
                 Spacer(minLength: 0)
                 if hom, let d { TheXanhDuong(nay: d.0, qua: d.1).frame(width: 130, height: 50).padding(.top, 30) }
             }
+            // Bản 32: chiều cao hàng số cố định, có hay không có đường hôm nay (đổi Hôm nay / Tháng) thẻ không đổi cao.
+            .frame(minHeight: 80, alignment: .top)
             if let c = so?.1 {
                 TheXanhSoSanh(delta: (c >= 0 ? "+" : "−") + Fmt.shortMoney(abs(c)), note: hom ? "so cùng giờ hôm qua" : "so cùng thời điểm kỳ trước", good: c >= 0)
                     .foregroundStyle(.white)
+                    .id(key)
+            } else if !loi {
+                // Bản 32 (Mac kiểm 28/12): đang tải kỳ mới thì giữ chỗ dòng so sánh (khung xám), thẻ không co lại rồi xô thanh kỳ bên dưới,
+                // và không để số chênh của kỳ cũ nằm dưới nhãn kỳ mới.
+                TheXanhSoSanh(delta: "+0,00 tr", note: hom ? "so cùng giờ hôm qua" : "so cùng thời điểm kỳ trước")
+                    .foregroundStyle(.white).redacted(reason: .placeholder)
             }
             TheXanhChan(items: chan).padding(.top, 6)
         }

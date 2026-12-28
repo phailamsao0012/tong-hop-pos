@@ -38,7 +38,7 @@ private struct SoDangChay: View, Animatable {
 }
 
 /// Số chạy từ 0 lên `so` lần đầu hiện ra; lần sau `so` đổi thì chạy từ số đang hiện sang số mới.
-/// Đổi `khoa` (kỳ, POS...) thì chạy lại, vì đó là số của phạm vi khác.
+/// Đổi `khoa` (kỳ, POS...): bản 32 thôi chạy lại từ 0, số đi thẳng từ số cũ tới số mới (xem chú thích onChange).
 /// App đang khoá (AppLock.locked) thì giữ số 0 dưới màn che; vừa mở khoá mới chạy lên, lần mở khoá nào cũng vậy.
 /// Lùi từ trang con về thì KHÔNG chạy lại. Giảm chuyển động: hiện thẳng số cuối.
 /// Chỗ gọi tự lo ẩn tiền (thp_hide_money) và nhãn VoiceOver (đọc số cuối).
@@ -56,8 +56,10 @@ struct SoChay: View {
             .onAppear {
                 if !daChay { chay(tuDau: true) } else if hien != so, !dangKhoa { hien = so }
             }
+            // Bản 32 (Mac kiểm 28/12): đổi kỳ mà số đã nhớ sẵn thì `so` và `khoa` đổi cùng nhịp. Trước đây chạy hai hiệu ứng chồng nhau
+            // (lên số mới, rồi về 0 và chạy lại); hiệu ứng SwiftUI cộng dồn nên số đi qua giá trị âm. Nay chỉ một hiệu ứng: từ số đang
+            // hiện tới số mới. Chạy từ 0 chỉ còn lần đầu hiện ra và sau khi mở khoá app.
             .onChange(of: so) { _, _ in chay(tuDau: false) }
-            .onChange(of: khoa) { _, _ in chay(tuDau: true) }
             .onChange(of: dangKhoa) { _, k in
                 if k { hien = 0; daChay = false } else { chay(tuDau: true) }
             }
