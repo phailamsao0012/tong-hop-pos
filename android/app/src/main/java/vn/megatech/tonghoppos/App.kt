@@ -339,6 +339,8 @@ sealed interface Screen {
     /** Trang phòng ban mở từ tab Phòng ban: "sale", "cskh", "mkt". */
     data class Dept(val id: String, val page: String? = null) : Screen
     data object DeleteAccount : Screen
+    /** Trang phụ cũ của Sale / CSKH (Trong ca, Data, Cuộc gọi…) mở từ mục số liệu. */
+    data class SubTabPage(val dept: String, val page: String) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -370,6 +372,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.Compare -> SubPage("So sánh nhân viên") { CompareContent(s.team) }
         is Screen.Candidate -> CandidateScreen(s.id)
         Screen.DeleteAccount -> DeleteAccountScreen()
+        is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }
 }
@@ -451,10 +454,10 @@ val LocalNoBack = staticCompositionLocalOf { false }
                                 else if (BuildConfig.DEBUG && DebugTour.tour == "team") DebugTour.Team()
                                 else when (t) {
                                     MainTab.Overview -> if (Auth.info?.coCuaToi == true) CuaToiScreen() else OverviewTab()
-                                    MainTab.Sale -> SaleTab()
-                                    MainTab.Cskh -> CskhTab()
-                                    MainTab.Mkt -> MktTab()
-                                    MainTab.Ops -> CompositionLocalProvider(LocalNoBack provides true) { SubPage("Vận đơn") { PipelineContent() } }
+                                    MainTab.Sale -> SaleDataTab()
+                                    MainTab.Cskh -> CskhDataTab()
+                                    MainTab.Mkt -> MktDataTab()
+                                    MainTab.Ops -> VanDonTab()
                                     MainTab.Chat, MainTab.More -> MoreTab()
                                 }
                             }

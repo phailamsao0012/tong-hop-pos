@@ -136,6 +136,7 @@ private class DeptData(val sections: J, val mkt: J?)
             Card18 { T("Chưa được cấp quyền", 16.sp, FontWeight.Bold); T("Tài khoản này chưa được xem Tổng quan POS. Các phần khác xem ở Hôm nay và Phòng ban.", 13.sp, color = C.inkSoft) }
             return@TabPage
         }
+        ScopeBar()
         ScopeFilterPill(period, pos, product) { filterOpen = true }
         Segmented(seg, listOf("departments" to "Bốn bộ phận", "metrics" to "Số liệu & KH", "pos" to "Theo POS")) { seg = it }
         when (seg) {
@@ -158,7 +159,8 @@ private class DeptData(val sections: J, val mkt: J?)
 @Composable private fun ScopeFilterPill(period: Period, pos: String, product: String, open: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).clickable { open() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Tune, null, Modifier.size(18.dp), tint = C.brand); Spacer(Modifier.width(8.dp))
-        val parts = listOf(period.title, if (pos.isEmpty()) "Mọi POS" else Pos.short(pos), productName(product)) + listOfNotNull(TeamState.unit?.shortName?.let { "team $it" })
+        // Kỳ và POS chọn ở dải chip phía trên; pill này mở thêm nhóm đơn và team.
+        val parts = listOf("Nhóm đơn: " + productName(product)) + listOfNotNull(TeamState.unit?.shortName?.let { "team $it" })
         T(parts.joinToString(" · "), 14.sp, FontWeight.SemiBold, C.ink, 1, Modifier.weight(1f))
         Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(20.dp), tint = C.inkSoft)
     }
@@ -249,6 +251,7 @@ private fun canOpenDept(d: String) = when (d) {
     "sale" -> Auth.canView("sale-overview") || Auth.canView("overview")
     "cskh" -> Auth.canView("cskh-overview") || Auth.canView("overview")
     "mkt" -> Auth.canView("mkt-roas")
+    "vandon" -> Auth.canView("van-don") || Auth.canView("pipeline")
     else -> false
 }
 
@@ -286,17 +289,13 @@ private fun canOpenDept(d: String) = when (d) {
 
 /** Viên tỷ lệ: Sale chốt dưới 40% đỏ; hoàn ≥7% đỏ, ≥5% vàng, dưới 5% xanh. */
 @Composable fun RateChip(rate: Double?, kind: String) {
-    val level = when {
-        rate == null -> -1
-        kind == "close" -> if (rate < 40) 2 else 0
-        else -> if (rate >= 7) 2 else if (rate >= 5) 1 else 0
-    }
+    val level = if (kind == "close") Nguong.mucChot(rate) else Nguong.mucHoan(rate)
     val ink = when (level) { 2 -> C.bad; 1 -> C.warn; 0 -> C.good; else -> C.inkSoft }
     val fill = when (level) { 2 -> C.badSoft; 1 -> C.warnSoft; 0 -> C.good.copy(alpha = .14f); else -> C.cell }
     Box(Modifier.clip(CircleShape).background(fill).padding(horizontal = 8.dp, vertical = 3.dp)) { T(Fmt.pct(rate), 13.sp, FontWeight.Bold, ink, 1) }
 }
 
-private fun vanDonDefinition(sent: Boolean) = if (sent)
+fun vanDonDefinitionText(sent: Boolean) = if (sent)
     "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn chuyển đi = đơn giao cho đơn vị vận chuyển trong kỳ, theo ngày gửi hàng lần đầu (đã gửi, đã nhận, đã thu tiền, hoàn): đơn vào Chờ xác nhận từ kỳ trước mà trong kỳ mới gửi thì tính vào kỳ này. Doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào tổng công ty. Đã nhận, hoàn (đang hoàn, hoàn một phần, đã hoàn), giá trị hoàn, tỷ lệ hoàn theo số đơn và theo giá trị tính trên các đơn chuyển đi đó; kỳ ngắn thì tỷ lệ hoàn còn thấp vì đơn mới gửi chưa kịp hoàn. Đơn vào Chờ xác nhận, đã xác nhận, không xác nhận được vẫn theo ngày vào Chờ xác nhận lần đầu."
 else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào Chờ xác nhận trong kỳ (Sale, CSKH đưa sang, theo ngày vào Chờ xác nhận lần đầu), xét trạng thái hiện tại. Đơn chuyển đi = đã giao cho đơn vị vận chuyển (đã gửi, đã nhận, đã thu tiền, hoàn); doanh số chuyển đi = tiền các đơn đó, sau giảm giá, không cộng phí ship, không cộng vào tổng công ty. Hoàn = đang hoàn, hoàn một phần, đã hoàn; giá trị hoàn = tiền các đơn hoàn. Tỷ lệ hoàn theo số đơn và theo giá trị."
 
@@ -305,7 +304,8 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     val s = data?.sections
     if (s == null) { if (!failed) repeat(4) { Skeleton(150.dp) }; return }
     val defs = s["definitions"]
-    fun open(d: String): (() -> Unit)? = if (canOpenDept(d)) ({ nav.push(Screen.Dept(d)) }) else null
+    val selectTab = LocalSelectTab.current
+    fun open(d: String): (() -> Unit)? = if (canOpenDept(d)) ({ selectTab(when (d) { "sale" -> MainTab.Sale; "cskh" -> MainTab.Cskh; "mkt" -> MainTab.Mkt; else -> MainTab.Ops }) }) else null
     val gap = Arrangement.spacedBy(8.dp)
     // Sale
     val sale = s["sale"]
@@ -364,7 +364,7 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     val sh = s["shipping"]
     val sent = s["sentBasis"].s == "sent"
     val days = s["period"].let { p -> runCatching { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(p["start"].s), java.time.LocalDate.parse(p["end"].s)).toInt() + 1 }.getOrNull() } ?: 99
-    DeptBoard("Vận đơn", sh["total"]["net"].d, "", vanDonDefinition(sent), "Tính riêng, không cộng vào tổng công ty" + if (sent) " · theo ngày gửi hàng" else "", compactHero = true, onClick = null) {
+    DeptBoard("Vận đơn", sh["total"]["net"].d, "", vanDonDefinitionText(sent), "Tính riêng, không cộng vào tổng công ty" + if (sent) " · theo ngày gửi hàng" else "", compactHero = true, onClick = open("vandon")) {
         val rows = buildList {
             add("Sale" to sh["sale"]); add("CSKH" to sh["cskh"])
             if (sh["other"]["orders"].d > 0) add("Khác" to sh["other"])
@@ -418,7 +418,7 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     }
     if (info) {
         val defs = s["definitions"]
-        val body = listOf("Sale" to defs["Sale"].sn, "CSKH" to defs["CSKH"].sn, "MKT" to defs["MKT"].sn, "Vận đơn" to vanDonDefinition(s["sentBasis"].s == "sent"))
+        val body = listOf("Sale" to defs["Sale"].sn, "CSKH" to defs["CSKH"].sn, "MKT" to defs["MKT"].sn, "Vận đơn" to vanDonDefinitionText(s["sentBasis"].s == "sent"))
             .mapNotNull { (t, d) -> d?.let { "$t\n$it" } }.joinToString("\n\n")
         InfoSheet("Cách tính 4 bộ phận", body) { info = false }
     }

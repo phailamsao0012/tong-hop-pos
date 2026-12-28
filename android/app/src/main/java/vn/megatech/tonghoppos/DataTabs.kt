@@ -1,0 +1,360 @@
+package vn.megatech.tonghoppos
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Đợt 2 Android "đủ như iPhone": các mục số liệu Sale, CSKH, Marketing, Vận đơn (Tổng quan ở Overview.kt).
+// Mỗi mục: dải kỳ một chạm (Hôm nay | Hôm qua | 7 ngày | Tháng này | Tháng trước | Khác…), chọn POS, dòng "Đang xem…",
+// rồi các khối số; kỳ và POS chung giữa các mục (AppPos, như AppNav của iPhone) và truyền vào mọi khối.
+// Bấm vào số mở danh sách đơn đúng kỳ, đúng POS. Không cộng Sale với CSKH. Vận đơn không gọi là bán hàng / chốt / doanh thu.
+// Tài khoản xem mình / team: máy chủ tự thu số về mình / team; khối nào bị 403 thì ẩn, không báo lỗi.
+
+/** Số POS được cấp (tài khoản không phải chủ): dòng phạm vi ghi "N POS được cấp" thay "Tất cả POS". */
+private fun grantedPos(): Int = Auth.info?.takeIf { it.role != "owner" }?.posIds?.size ?: 0
+
+/** Bộ chọn kỳ + POS + dòng phạm vi dùng chung (PeriodChips + PosChipRow + ScopeLine của iPhone). */
+@Composable fun ScopeBar(pos: Boolean = true, team: Boolean = false) {
+    val period = AppPos.period
+    ChipRow {
+        QUICK_PERIODS.forEach { p -> Chip(p.title, period == p) { AppPos.period = p } }
+        PeriodMenu(period, options = listOf(Period.D30, Period.D60, Period.D90), label = if (period in QUICK_PERIODS) "Khác…" else period.title) { AppPos.period = it }
+        if (team) HrTeamChip()
+    }
+    if (pos) PosChipRow(AppPos.pos.ifEmpty { null }) { AppPos.pos = it ?: "" }
+    ScopeStrip(ScopeText.line(period, if (pos) AppPos.pos else null, AppPos.product, grantedPos()))
+}
+
+@Composable fun ScopeStrip(text: String) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.cell).padding(horizontal = 14.dp, vertical = 10.dp)) { T(text, 12.sp, color = C.ink) }
+}
+
+/** 403 / 404 / 405: khối ẩn (vai trò không được xem hoặc máy chủ cũ), không phải lỗi tải. */
+private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 404 || e.code == 405)
+
+/** /api/reports/sections theo kỳ, POS, nhóm đơn đang chọn; null khi khối bị ẩn. */
+@Composable private fun loadSections(): Loader<J?> {
+    val period = AppPos.period; val (a, b) = period.range
+    val ids = AppPos.ids; val product = AppPos.product
+    return load("sections", period.key, AppPos.pos, product) {
+        try { Api.sections(a, b, ids, product) } catch (e: Exception) { if (hidden(e)) null else throw e }
+    }
+}
+
+/** Ô số chạm được: nhãn ghi rõ là số gì, số, dòng phụ; đỏ khi vượt ngưỡng. */
+@Composable fun NumCell(label: String, value: String, note: String? = null, red: Boolean = false, modifier: Modifier = Modifier, extra: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(C.cell).then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(label, 12.sp, color = C.inkSoft, maxLines = 2, modifier = Modifier.weight(1f))
+            if (onClick != null) Icon(Icons.Filled.ChevronRight, null, Modifier.size(14.dp), tint = C.inkSoft)
+        }
+        if (extra != null) extra() else T(value, 17.sp, FontWeight.Bold, if (red) C.bad else C.ink, 1)
+        if (note != null) T(note, 11.sp, color = C.inkSoft, maxLines = 2)
+    }
+}
+
+/** Thẻ số chính của một mục: tiêu đề, số lớn, dòng phạm vi, (i) cách tính. */
+@Composable fun HeroCard(title: String, value: String, scope: String, definition: String?, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}) {
+    var info by remember { mutableStateOf(false) }
+    Card18(onClick = onClick) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) { T(title, 15.sp, FontWeight.SemiBold); T(scope, 11.sp, color = C.inkSoft) }
+            if (definition != null) CornerSquare(Icons.Outlined.Info) { info = true }
+        }
+        Rolling(value, 30.sp)
+        content()
+    }
+    if (info && definition != null) InfoSheet(title, definition) { info = false }
+}
+
+@Composable private fun LinkRow(title: String, sub: String? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { T(title, 14.sp, FontWeight.Medium); if (sub != null) T(sub, 11.sp, color = C.inkSoft) }
+        Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft)
+    }
+}
+
+/** Trang phụ cũ của Sale / CSKH (Trong ca, Data, Cuộc gọi…) mở như trang con có nút quay lại. */
+@Composable fun SubTabContent(dept: String, page: String) {
+    TabPage {
+        when (page) {
+            "shift" -> ShiftContent(); "batches" -> BatchesContent(); "pipeline" -> PipelineContent()
+            "calls" -> CallsContent(dept); "care" -> CareContent(); "repurchase" -> RepurchaseContent(); "dormant" -> DormantContent(); "cskh-kpi" -> KpiContent()
+            else -> CompareContent(dept)
+        }
+    }
+}
+
+@Composable private fun HideMoneyAction() {
+    LaunchedEffect(Unit) { HideMoney.load() }
+    SquareAction(if (HideMoney.on) Icons.Filled.VisibilityOff else Icons.Filled.Visibility) { HideMoney.toggle() }
+}
+
+// ---------- Sale ----------
+
+@Composable fun SaleDataTab() {
+    val nav = LocalNav.current
+    val period = AppPos.period; val pos = AppPos.pos; val product = AppPos.product
+    val sec = loadSections()
+    TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("Sale", "Bộ phận Sale · chốt từ Chờ xác nhận") { HideMoneyAction() } }) {
+        ScopeBar(team = true)
+        HrTeamNotice(HrUnit.applies(TeamState.unit, "sale") != null, "Sale")
+        ErrorLine(sec.error.takeIf { sec.data == null })
+        val s = sec.data?.get("sale")
+        if (s != null && !s.isNull) {
+            val scope = ScopeText.text(period, pos, product, grantedPos())
+            HeroCard("Doanh thu Sale", HideMoney.money(s["net"].d), scope, sec.data?.get("definitions")?.get("Sale")?.sn, onClick = { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Đơn chốt", "${Fmt.int(s["orders"].d)} đơn", "chờ XN + đã XN", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }
+                    NumCell("Tỷ lệ chốt", "", "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia", modifier = Modifier.weight(1f), extra = { RateChip(s["rate"].dn, "close") }) { nav.push(Screen.Orders(DrillDown.saleCreated(period, pos, product))) }
+                }
+                NumCell("Giá trị TB đơn (AOV)", if (s["orders"].d > 0) HideMoney.money(s["net"].d / s["orders"].d) else "—", "doanh thu Sale ÷ đơn chốt Sale")
+                if (Nguong.chotSaleDo(s["rate"].dn)) T("Tỷ lệ chốt dưới 40%: tô đỏ.", 11.sp, color = C.bad)
+            }
+        } else if (sec.loading) Skeleton(180.dp)
+        SectionHead("Theo nhân viên Sale")
+        T("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.", 11.sp, color = C.inkSoft)
+        StaffTableBlock("sale", period, pos)
+        val links = SALE_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
+        if (links.isNotEmpty()) Panel(0.dp) { links.forEachIndexed { i, t -> LinkRow(t.title) { nav.push(Screen.SubTabPage("sale", t.id)) }; if (i < links.lastIndex) Divider0(12.dp) } }
+    }
+}
+
+// ---------- CSKH ----------
+
+@Composable fun CskhDataTab() {
+    val nav = LocalNav.current
+    val period = AppPos.period; val pos = AppPos.pos; val product = AppPos.product
+    val sec = loadSections()
+    TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("CSKH", "Khách cũ và khách MKT đưa về") { HideMoneyAction() } }) {
+        ScopeBar(team = true)
+        HrTeamNotice(HrUnit.applies(TeamState.unit, "cskh") != null, "CSKH")
+        ErrorLine(sec.error.takeIf { sec.data == null })
+        val c = sec.data?.get("cskh")
+        if (c != null && !c.isNull) {
+            val scope = ScopeText.text(period, pos, product, grantedPos())
+            // Số CSKH tính riêng, không cộng với Sale.
+            HeroCard("Doanh thu CSKH", HideMoney.money(c["net"].d), scope, sec.data?.get("definitions")?.get("CSKH")?.sn, onClick = { nav.push(Screen.Orders(DrillDown.cskhClosed(period, pos, product))) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Đơn chốt CSKH", "${Fmt.int(c["orders"].d)} đơn", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.cskhClosed(period, pos, product))) }
+                    NumCell("Giá trị TB đơn", c["aov"].dn?.let { HideMoney.money(it) } ?: "—", "doanh thu CSKH ÷ đơn chốt", modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Tự upsell", "${Fmt.int(c["self"]["orders"].d)} đơn", HideMoney.money(c["self"]["net"].d), modifier = Modifier.weight(1f))
+                    NumCell("Từ MKT", "${Fmt.int(c["fromMkt"]["orders"].d)} đơn", HideMoney.money(c["fromMkt"]["net"].d), modifier = Modifier.weight(1f))
+                }
+            }
+        } else if (sec.loading) Skeleton(180.dp)
+        SectionHead("Theo nhân viên CSKH")
+        T("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.", 11.sp, color = C.inkSoft)
+        StaffTableBlock("cskh", period, pos)
+        val links = CSKH_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
+        if (links.isNotEmpty()) Panel(0.dp) { links.forEachIndexed { i, t -> LinkRow(t.title) { nav.push(Screen.SubTabPage("cskh", t.id)) }; if (i < links.lastIndex) Divider0(12.dp) } }
+    }
+}
+
+// ---------- Marketing ----------
+
+@Composable fun MktDataTab() {
+    val nav = LocalNav.current
+    val period = AppPos.period; val pos = AppPos.pos
+    val (a, b) = period.range
+    var byTeam by rememberSaveable { mutableStateOf(false) }
+    var team by rememberSaveable { mutableStateOf<String?>(null) }
+    var sort by rememberSaveable { mutableStateOf(MktSort.Net) }
+    val sec = loadSections()
+    val rank = load("mkt-rank", period.key, pos, team) {
+        try { Api.marketingRank(a, b, pos, team) } catch (e: Exception) { if (hidden(e)) null else throw e }
+    }
+    val scope = ScopeText.text(period, pos, "all", grantedPos())
+    TabPage(refreshing = (sec.loading || rank.loading) && rank.data != null, onRefresh = { sec.reload(); rank.reload() }, header = { BigHeader("Marketing", "Đơn có Marketer · chốt = đã xác nhận") { HideMoneyAction() } }) {
+        ScopeBar()
+        val m = sec.data?.get("mkt")
+        if (m != null && !m.isNull) {
+            HeroCard("Doanh thu MKT", HideMoney.money(m["net"].d), scope, sec.data?.get("definitions")?.get("MKT")?.sn) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("DT New (khách mới)", m["newNet"].dn?.let { HideMoney.money(it) } ?: "—", modifier = Modifier.weight(1f))
+                    NumCell("Đơn đã xác nhận", Fmt.int(m["orders"].d), modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Đơn lên", Fmt.int(m["created"].d), "đơn MKT tạo trong kỳ", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) }
+                    NumCell("Tỷ lệ chốt", Fmt.pct(m["rate"].dn), "${Fmt.int(m["closedNow"].d)} ÷ ${Fmt.int(m["created"].d)} đơn lên", modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Chi phí quảng cáo", m["cost"].dn?.let { HideMoney.money(it) } ?: "—", if (m["cost"].isNull) "chưa có số liệu" else if (pos.isNotEmpty()) "chi phí của mọi POS" else null, modifier = Modifier.weight(1f))
+                    NumCell("Giá trị TB đơn", m["aov"].dn?.let { HideMoney.money(it) } ?: "—", "doanh thu ÷ đơn XN", modifier = Modifier.weight(1f))
+                }
+            }
+        } else if (sec.loading) Skeleton(180.dp)
+        // Xếp hạng marketer / team (MarketingRank.swift).
+        val r = rank.data
+        ErrorLine(rank.error.takeIf { r == null })
+        if (r != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(if (byTeam) "Xếp hạng team Marketing" else "Xếp hạng marketer", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
+                SelectMenu(sort.title, MktSort.entries.map { it to it.title }, Icons.Filled.SwapVert, Modifier.widthIn(max = 200.dp)) { sort = it }
+            }
+            T("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope", 11.sp, color = C.inkSoft)
+            Segmented(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
+            if (team != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                T("Đang xem riêng một team.", 12.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); OutlineButton("Xem mọi team") { team = null }
+            }
+            val rows = MktSort.sort((if (byTeam) r["byTeam"] else r["byMarketer"]).list, sort)
+            if (rows.isEmpty()) Panel { T(if (byTeam) "Không có team hoặc đơn Marketing trong phạm vi đang chọn." else "Không có đơn gắn Marketer trong phạm vi đang chọn.", 13.sp, color = C.inkSoft) }
+            else Panel(0.dp) {
+                rows.forEachIndexed { i, row ->
+                    val teamId = row["marketingTeamId"].str
+                    Row(Modifier.fillMaxWidth().then(if (byTeam && teamId != null) Modifier.clickable { team = teamId; byTeam = false } else Modifier).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Medal(i + 1); Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            T(MktSort.name(row), 13.sp, FontWeight.SemiBold, maxLines = 1)
+                            T(listOfNotNull(if (byTeam) "${Fmt.int(row["marketerCount"].d)} người" else row["marketingTeamName"].str,
+                                "${Fmt.int(row["createdOrders"].d)} đơn tạo", "XN ${Fmt.pct(row["confirmationRate"].dn)}").joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
+                        }
+                        T(sort.display(row, HideMoney.on), 13.sp, FontWeight.Bold)
+                    }
+                    if (i < rows.lastIndex) Divider0(40.dp)
+                }
+            }
+            r["summary"].takeIf { it.isObject }?.let { sum ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumCell("Tổng đơn tạo", Fmt.int(sum["createdOrders"].d), modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) }
+                    NumCell("Tổng ${sort.title.lowercase()}", sort.display(sum, HideMoney.on), modifier = Modifier.weight(1f))
+                }
+            }
+            T("Xếp hạng không lọc theo sản phẩm của sheet chi phí.", 11.sp, color = C.inkSoft)
+        } else if (rank.loading) Skeleton(200.dp)
+    }
+}
+
+// ---------- Vận đơn ----------
+
+/**
+ * Vận đơn tính riêng, không cộng vào tổng công ty. Đơn chuyển đi, doanh số chuyển đi, người lên đơn; không gọi là bán hàng,
+ * chốt hay doanh thu. Số từ /api/reports/van-don; cách tính theo sentBasis (ngày gửi hàng hoặc ngày vào Chờ xác nhận).
+ */
+@Composable fun VanDonTab() {
+    val nav = LocalNav.current
+    val period = AppPos.period; val pos = AppPos.pos
+    val (a, b) = period.range
+    val applied = HrUnit.applies(TeamState.unit, "all")
+    val d = load("van-don", period.key, pos, applied?.id) {
+        try { Api.vanDonReport(a, b, AppPos.ids, applied?.id) } catch (e: Exception) { if (hidden(e)) null else throw e }
+    }
+    val scope = ScopeText.text(period, pos, "all", grantedPos())
+    var info by remember { mutableStateOf(false) }
+    TabPage(refreshing = d.loading && d.data != null, onRefresh = { d.reload() }, header = { BigHeader("Vận đơn", "Tính riêng, không cộng vào tổng công ty") { HideMoneyAction() } }) {
+        ScopeBar(team = true)
+        HrTeamNotice(applied != null, "Tất cả")
+        ErrorLine(d.error.takeIf { d.data == null })
+        val v = d.data
+        if (v == null) {
+            if (d.loading) { Skeleton(180.dp); Skeleton(140.dp) }
+            else if (d.error == null) Panel { T("Tài khoản này chưa được xem Vận đơn.", 13.sp, color = C.inkSoft) }
+            return@TabPage
+        }
+        val sent = VdBasis.sent(v["sentBasis"].str)
+        val short = VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)
+        val t = VdLine.from(v["total"])
+        Card18(onClick = { nav.push(Screen.Orders(DrillDown.vanDon(period, pos))) }) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    T("Đơn chuyển đi", 15.sp, FontWeight.SemiBold)
+                    T(scope + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng", 11.sp, color = C.inkSoft)
+                }
+                CornerSquare(Icons.Outlined.Info) { info = true }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Rolling("${Fmt.int(t.sent)} đơn", 30.sp); Spacer(Modifier.weight(1f))
+                if (t.returnRate != null) Row(verticalAlignment = Alignment.CenterVertically) { T("Hoàn ", 12.sp, color = C.inkSoft); RateChip(t.returnRate, "refund") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumCell("Doanh số chuyển đi", HideMoney.money(t.sentNet), modifier = Modifier.weight(1f))
+                NumCell("Đã giao nhận", Fmt.int(t.delivered), if (t.sent > 0) "${Fmt.pct(t.delivered / t.sent * 100)} đơn chuyển đi" else null, modifier = Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NumCell("Đơn vào Chờ xác nhận", Fmt.int(t.closed), "${Fmt.int(t.waiting)} còn chờ", modifier = Modifier.weight(1f))
+                NumCell("Không xác nhận được", Fmt.int(t.failed), t.failRate?.let { Fmt.pct(it) + " đơn vào chờ XN" }, modifier = Modifier.weight(1f))
+            }
+            if (short) T(VdBasis.SHORT_NOTE, 11.sp, color = C.inkSoft)
+            T("Chạm để xem danh sách đơn vào Chờ xác nhận trong kỳ.", 11.sp, color = C.inkSoft)
+        }
+        // Đối soát hoàn theo bộ phận người lên đơn (mỗi dòng riêng, không cộng Sale với CSKH).
+        val depts = v["sellerDepts"].list.map { VdLine.from(it) }.filter { it.label == "Sale" || it.label == "CSKH" || it.sent > 0 }
+        if (depts.isNotEmpty()) Panel {
+            T("Đối soát hoàn theo bộ phận người lên đơn", 15.sp, FontWeight.Bold)
+            T(if (sent) "Đơn gửi & tỷ lệ hoàn theo ngày gửi hàng" else "Theo ngày vào Chờ xác nhận", 11.sp, color = C.inkSoft)
+            VdTable(depts)
+        }
+        // Người gọi xác nhận đơn (từng người).
+        val conf = v["confirmers"].list.map { VdLine.from(it) }
+        if (conf.isNotEmpty()) Panel {
+            T("Người gọi xác nhận đơn", 15.sp, FontWeight.Bold)
+            T("Đơn vào Chờ xác nhận theo người gọi xác nhận · $scope", 11.sp, color = C.inkSoft)
+            conf.sortedByDescending { it.closed }.forEachIndexed { i, c ->
+                Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        T(c.label, 13.sp, FontWeight.SemiBold, maxLines = 1)
+                        T("${Fmt.int(c.closed)} vào chờ XN · ${Fmt.int(c.confirmed)} đã XN · ${Fmt.int(c.failed)} không XN được", 11.sp, color = C.inkSoft, maxLines = 1)
+                    }
+                    T(Fmt.pct(c.confirmRate), 13.sp, FontWeight.Bold)
+                }
+                if (i < conf.lastIndex) Divider0()
+            }
+        }
+        val reasons = v["reasons"].list
+        if (reasons.isNotEmpty()) Panel {
+            T("Lý do chưa xác nhận được", 15.sp, FontWeight.Bold)
+            reasons.forEach { r -> Row { T(r["reason"].s, 13.sp, modifier = Modifier.weight(1f)); T(Fmt.int(r["n"].d) + " đơn", 13.sp, FontWeight.SemiBold) } }
+        }
+        v["syncedAt"].sn?.let { T("Số Pancake · đồng bộ ${Fmt.dateTime(it)}", 11.sp, color = C.inkSoft) }
+        if (info) InfoSheet("Cách tính Vận đơn", vanDonDefinitionText(sent)) { info = false }
+    }
+}
+
+/** Bảng theo bộ phận người lên đơn: cột đầu cố định, phần số cuộn ngang. */
+@Composable private fun VdTable(rows: List<VdLine>) {
+    Row {
+        Column(Modifier.width(64.dp)) {
+            Box(Modifier.height(30.dp), contentAlignment = Alignment.CenterStart) { T("Bộ phận", 11.sp, FontWeight.Bold, C.inkSoft) }
+            rows.forEach { r -> Box(Modifier.height(46.dp), contentAlignment = Alignment.CenterStart) { T(r.label, 13.sp, FontWeight.SemiBold) } }
+        }
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            listOf("Vào chờ XN", "Đơn chuyển đi", "Doanh số chuyển đi", "Hoàn", "% hoàn đơn", "% hoàn giá trị").forEachIndexed { col, head ->
+                Column(horizontalAlignment = Alignment.End) {
+                    Box(Modifier.height(30.dp), contentAlignment = Alignment.CenterEnd) { T(head, 11.sp, FontWeight.Bold, C.inkSoft, 1) }
+                    rows.forEach { r ->
+                        Box(Modifier.height(46.dp), contentAlignment = Alignment.CenterEnd) {
+                            when (col) {
+                                0 -> T(Fmt.int(r.closed), 13.sp, FontWeight.SemiBold)
+                                1 -> T(Fmt.int(r.sent), 13.sp, FontWeight.SemiBold)
+                                2 -> T(HideMoney.money(r.sentNet), 13.sp)
+                                3 -> Column(horizontalAlignment = Alignment.End) { T(Fmt.int(r.returned), 13.sp, FontWeight.SemiBold); T(HideMoney.money(r.returnedNet), 11.sp, color = C.inkSoft) }
+                                4 -> RateChip(r.returnRate, "refund")
+                                else -> RateChip(r.returnRateNet, "refund")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    T("Hoàn từ 7% tô đỏ, từ 5% tô vàng.", 11.sp, color = C.inkSoft)
+}
