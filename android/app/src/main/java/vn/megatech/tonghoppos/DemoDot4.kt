@@ -40,6 +40,9 @@ object DemoDot4 {
                 "dungLuong" to 12_582_912, "sha256" to "0".repeat(64), "tai" to "/api/app/android/tai", "coMoi" to (q["maBan"]?.toIntOrNull()?.let { it < 9999 } ?: false), "batBuoc" to false))
             "/api/app/android/tai" -> err(404, "Bản thử không có tệp cài.")
             "/api/app/khach-tim" -> ok(khachTim(q["q"] ?: "", q["posIds"] ?: ""))
+            // Duyệt đăng nhập máy tính (số ảo): mã QR "…/qr/ao-qr-…" mở một yêu cầu hạn 2 phút; số đúng là 27. Không tự bật yêu cầu khi hỏi định kỳ.
+            "/api/auth/approvals" -> if (method == "POST") ok(duyet(body ?: JSONObject())) else q["id"]?.let { id ->
+                if (id.startsWith("ao-qr")) ok(o("item" to duyetItem(id))) else err(404, "Mã đã hết hạn hoặc đã dùng.") } ?: ok(o("items" to a(emptyList())))
             "/api/app/ca-nhan" -> if (q["so"] == "1") null else if (method == "GET") ok(profile(role, me)) else ok(o("ok" to false, "message" to "Bản thử không gửi yêu cầu đi đâu.", "profile" to profile(role, me)))
             else -> null
         }
@@ -269,6 +272,16 @@ object DemoDot4 {
                 "statusName" to if (i % 2 == 0) "Đã giao" else "Đã xác nhận", "net" to 380_000 + i * 20_000, "primaryProduct" to "Sản phẩm mẫu", "sellerName" to "NV Mẫu 1",
                 "createdAt" to "2026-12-2${i}T03:00:00Z", "customerName" to k.ten, "maskedPhone" to k.phone, "carrierName" to "SPX", "trackingCode" to "SPXAO00$i") }),
         )
+    }
+
+    // ---------- Duyệt đăng nhập (số ảo) ----------
+    const val SO_DUNG_AO = 27
+    fun duyetItem(id: String, now: java.time.Instant = java.time.Instant.now()) = o("id" to id, "kind" to "qr", "device" to "Chrome · Windows (máy ảo)", "place" to "Hà Nội", "ip" to "10.0.0.1",
+        "createdAt" to now.toString(), "expiresAt" to now.plusSeconds(120).toString(), "choices" to a(listOf(14, SO_DUNG_AO, 63)))
+    private fun duyet(b: JSONObject): JSONObject = when {
+        b.optString("decision") != "approve" -> o("ok" to true, "status" to "denied")
+        b.optInt("number", -1) == SO_DUNG_AO -> o("ok" to true, "status" to "approved")
+        else -> o("ok" to true, "status" to "wrong-number")
     }
 
     // ---------- Trang cá nhân ----------

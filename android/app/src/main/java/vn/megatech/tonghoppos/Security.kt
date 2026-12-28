@@ -63,9 +63,7 @@ object Approvals {
     /** Bản debug: id nhận qua intent, mở khi đã đăng nhập. */
     var pendingOpen by mutableStateOf<String?>(null)
     private val seen = mutableSetOf<String>()
-    private val qrId = Regex("/qr/([A-Za-z0-9_-]+)")
-
-    fun parse(raw: String): String? = qrId.find(raw)?.groupValues?.get(1)
+    fun parse(raw: String): String? = DuyetDangNhap.qrId(raw)
     fun close() { current?.let { seen += it["id"].s }; current = null }
     suspend fun poll() {
         if (current != null) return
@@ -88,60 +86,86 @@ object Approvals {
             .addOnFailureListener { e -> AppLock.finishExternal(); Notice.show("Không mở được máy quét: ${e.message ?: "lỗi không rõ"}", true) }
         } catch (e: RuntimeException) { AppLock.finishExternal(); Notice.show("Không mở được máy quét", true) }
     }
-    suspend fun decide(id: String, number: Int?, approve: Boolean) {
-        val msg = try {
-            val r = Api.send("/api/auth/approvals", "POST", mapOf("id" to id, "number" to number, "decision" to if (approve) "approve" else "deny"))
-            when (r["status"].s) {
-                "approved" -> "Đã cho máy tính đăng nhập" to false
-                "wrong-number" -> "Sai số — đã chặn yêu cầu. Nếu bạn không đăng nhập, hãy đổi mật khẩu." to true
-                else -> "Đã chặn" to true
-            }
-        } catch (e: ApiError) { (e.message ?: "Yêu cầu đã hết hạn.") to true } catch (e: Exception) { "Không kết nối được máy chủ." to true }
-        Notice.show(msg.first, msg.second)
-        close()
-    }
+    /** Gửi quyết định; kết quả hiện trong tấm duyệt (như iPhone), người dùng bấm "Xong" mới đóng. */
+    suspend fun decide(id: String, number: Int?, approve: Boolean): DuyetKetQua = try {
+        val r = Api.send("/api/auth/approvals", "POST", DuyetDangNhap.than(id, number, approve))
+        if (approve) DuyetDangNhap.ketQua(r["status"].str) else DuyetKetQua(false, "Đã chặn")
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+    catch (e: ApiError) { DuyetKetQua(false, e.message ?: "Yêu cầu đã hết hạn.") }
+    catch (e: Exception) { DuyetKetQua(false, "Không kết nối được máy chủ.") }
 }
 
-/** Sheet "Đăng nhập trên máy tính?": máy nào, ở đâu, chọn đúng số rồi xác nhận bằng vân tay / khuôn mặt. */
+/**
+ * Sheet duyệt đăng nhập (iPhone ApprovalSheet): máy nào, ở đâu, chọn đúng số rồi xác nhận bằng vân tay / khuôn mặt
+ * (máy không có khoá màn hình thì mật khẩu MEGATECH). Kết quả hiện ngay trong tấm; hết hạn thì khoá nút xác nhận.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun ApprovalSheet(act: FragmentActivity, item: J) {
     val scope = rememberCoroutineScope()
-    val id = item["id"].s
+    val y = DuyetYeuCau.from(item) ?: run { LaunchedEffect(Unit) { Approvals.close() }; return }
+    val id = y.id
     var pick by remember(id) { mutableStateOf<Int?>(null) }
     var busy by remember(id) { mutableStateOf(false) }
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    SafeSheet({ Approvals.close() }, sheetState = state, containerColor = C.card) {
+    var result by remember(id) { mutableStateOf<DuyetKetQua?>(null) }
+    var nhac by remember(id) { mutableStateOf<String?>(null) }
+    var now by remember(id) { mutableStateOf(java.time.Instant.now()) }
+    LaunchedEffect(id) { while (true) { now = java.time.Instant.now(); delay(1000) } }
+    val conLai = DuyetDangNhap.conLai(y, now)
+    val het = DuyetDangNhap.hetHan(y, now)
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !busy })
+    SafeSheet({ if (!busy) Approvals.close() }, sheetState = state, containerColor = C.card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val phone = Regex("iPhone|iPad|Android|app MEGATECH", RegexOption.IGNORE_CASE).containsMatchIn(item["device"].s)
-            T(if (phone) "Đăng nhập trên điện thoại khác?" else "Đăng nhập trên máy tính?", 18.sp, FontWeight.Bold, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
+            val phone = Regex("iPhone|iPad|Android", RegexOption.IGNORE_CASE).containsMatchIn(y.device ?: "")
+            T(DuyetDangNhap.tieuDe(y), 18.sp, FontWeight.Bold, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.cell).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (phone) Icons.Filled.PhoneIphone else Icons.Filled.Computer, null, tint = C.brand, modifier = Modifier.size(32.dp)); Spacer(Modifier.width(12.dp))
                 Column {
-                    T(item["device"].sn ?: "Máy không rõ", 14.sp, FontWeight.Bold)
-                    T(listOfNotNull(item["place"].sn, item["ip"].sn, Fmt.ago(item["createdAt"].sn)).joinToString(" · "), 12.sp, color = C.inkSoft)
-                    T(if (item["kind"].s == "qr") "Quét mã QR trên máy tính" else "Vừa nhập đúng mật khẩu tài khoản của bạn", 11.sp, color = C.inkSoft)
+                    T(y.device ?: "Máy không rõ", 14.sp, FontWeight.Bold, maxLines = 2)
+                    T(DuyetDangNhap.dongPhu(y, y.createdAt?.let { Fmt.ago(it) }), 12.sp, color = C.inkSoft, maxLines = 2)
+                    T(DuyetDangNhap.cachDen(y), 11.sp, color = C.inkSoft)
                 }
             }
-            T(if (phone) "Chọn số đang hiện trên điện thoại kia" else "Chọn số đang hiện trên máy tính", 13.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
+            val r = result
+            if (r != null) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(if (r.ok) Icons.Filled.CheckCircle else Icons.Filled.Block, null, tint = if (r.ok) C.good else C.bad, modifier = Modifier.size(44.dp))
+                    T(r.cau, 14.sp, FontWeight.SemiBold, align = TextAlign.Center)
+                }
+                Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(C.brand).clickable { Approvals.close() }, contentAlignment = Alignment.Center) {
+                    T("Xong", 15.sp, FontWeight.Bold, Color.White)
+                }
+                return@Column
+            }
+            T(if (y.laQr) "Chọn số đang hiện trên máy tính" else "Chọn số đang hiện trên màn đăng nhập", 13.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                item["choices"].list.forEach { c ->
-                    val n = c.i; val on = pick == n
-                    Box(Modifier.size(68.dp).clip(RoundedCornerShape(14.dp)).background(if (on) C.brand else C.card).border(1.dp, if (on) C.brand else C.line, RoundedCornerShape(14.dp)).clickable(enabled = !busy) { pick = n }, contentAlignment = Alignment.Center) {
-                        T(n.toString().padStart(2, '0'), 28.sp, FontWeight.ExtraBold, if (on) Color.White else C.ink)
+                y.choices.forEach { n ->
+                    val on = pick == n
+                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(if (on) C.brand else C.card).border(if (on) 2.dp else 1.dp, if (on) C.brand else C.line, RoundedCornerShape(18.dp))
+                        .clickable(enabled = !busy && !het) { pick = n }, contentAlignment = Alignment.Center) {
+                        T(n.toString(), 30.sp, FontWeight.ExtraBold, if (on) Color.White else C.ink)
                     }
                 }
             }
-            val ready = pick != null && !busy
+            if (het) T(DuyetDangNhap.HET_HAN, 13.sp, FontWeight.SemiBold, C.bad, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
+            else conLai?.let { T(DuyetDangNhap.demNguoc(it), 12.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center) }
+            val ready = DuyetDangNhap.xacNhanDuoc(pick, busy, het)
             Row(Modifier.fillMaxWidth().height(50.dp).thinkingBorder(busy, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(if (ready || busy) C.brand else C.brand.copy(alpha = .35f)).clickable(enabled = ready) {
-                val go = { AppLock.approve(act, id, pick) }
+                val so = pick ?: return@clickable
+                nhac = null
                 // Luôn xác thực, dùng mật khẩu MEGATECH nếu máy không có khóa màn hình.
-                AppLock.authenticate(act, "Cho máy tính đăng nhập", "Xác thực để duyệt đăng nhập MEGATECH") { ok -> if (ok) go() }
+                AppLock.authenticate(act, "Cho máy tính đăng nhập", "Xác thực để duyệt đăng nhập MEGATECH") { ok ->
+                    if (!ok) { nhac = DuyetDangNhap.CHUA_XAC_THUC; return@authenticate }
+                    scope.launch { busy = true; result = Approvals.decide(id, so, true); busy = false }
+                }
             }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                run { Icon(Icons.Filled.Fingerprint, null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); T("Xác nhận bằng vân tay / khuôn mặt", 14.sp, FontWeight.Bold, Color.White) }
+                Icon(Icons.Filled.Fingerprint, null, tint = Color.White, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                T(if (busy) "Đang xác nhận…" else "Xác nhận bằng vân tay / khuôn mặt", 14.sp, FontWeight.Bold, Color.White)
             }
-            Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).clickable(enabled = !busy) { scope.launch { busy = true; Approvals.decide(id, null, false); busy = false } }, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(C.card).border(1.5.dp, C.bad.copy(alpha = .5f), RoundedCornerShape(14.dp))
+                .clickable(enabled = !busy) { scope.launch { busy = true; result = Approvals.decide(id, null, false); busy = false } }, contentAlignment = Alignment.Center) {
                 T("Không phải tôi · chặn", 14.sp, FontWeight.Bold, C.bad)
             }
+            nhac?.let { T(it, 12.sp, color = C.bad, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center) }
         }
     }
 }

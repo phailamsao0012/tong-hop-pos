@@ -217,7 +217,6 @@ object AppLock {
             }
         }
     }
-    fun approve(act: FragmentActivity, id: String, number: Int?) { act.lifecycleScope.launch { Approvals.decide(id, number, true) } }
     fun finishPassword(request: PasswordRequest, success: Boolean) {
         if (passwordRequest !== request) return
         passwordRequest = null; authing = false
