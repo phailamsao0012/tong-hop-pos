@@ -25,6 +25,8 @@ doanh số ăn bao nhiêu; không đạt KPI thì không nhận đủ lương c�
 ## 3. Cách tính giữ nguyên
 - Doanh số xét hoa hồng: đơn giao thành công tới hết ngày cuối tháng, như đang tính. Thử việc giữ như hiện nay.
 - Lương cơ bản tính đủ tháng (chưa trừ ngày nghỉ).
+- Xét KPI cho lương cơ bản: dùng đúng số đang hiện ở trang KPI, để nhân viên không thấy hai kết quả khác nhau. Tháng chưa hết
+  thì hiện theo tiến độ ngày và ghi "tạm tính"; chốt lương theo KPI cả tháng.
 - Khi chuyển sang kiểu mới, các khoảng trống giữa hai bậc cũ được nhập thành mốc 0% để không ai bị đổi tiền.
 
 ## 4. Không làm
