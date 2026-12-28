@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const FILES = ['app/mkt-headline.tsx', 'app/mkt-trend-panel.tsx', 'app/staff-profile.tsx', 'lib/shared/num-detail.ts', 'lib/ops/ad-costs.ts', 'lib/bot/advisor.ts', 'lib/reports/exec-report.ts', 'lib/reports/mkt-orders.ts'];
 
-test('chữ giải thích số MKT ghi theo ngày tạo đơn, không ghi theo ngày xác nhận', () => {
+void test('chữ giải thích số MKT ghi theo ngày tạo đơn, không ghi theo ngày xác nhận', () => {
   for (const f of FILES) {
     const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
     assert.ok(!/theo ngày xác nhận/i.test(s), `${f} còn ghi "theo ngày xác nhận"`);
@@ -13,7 +13,7 @@ test('chữ giải thích số MKT ghi theo ngày tạo đơn, không ghi theo n
   }
 });
 
-test('trang Tăng trưởng và bảng Marketing: riêng dòng số MKT ghi theo ngày tạo đơn', () => {
+void test('trang Tăng trưởng và bảng Marketing: riêng dòng số MKT ghi theo ngày tạo đơn', () => {
   const growth = readFileSync(new URL('../app/growth-view.tsx', import.meta.url), 'utf8');
   assert.match(growth, /từng marketer, theo ngày tạo đơn/);
   const view = readFileSync(new URL('../app/marketing-view.tsx', import.meta.url), 'utf8');
