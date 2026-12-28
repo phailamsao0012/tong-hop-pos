@@ -32,14 +32,15 @@ private fun grantedPos(): Int = Auth.info?.takeIf { it.role != "owner" }?.posIds
 
 /** Bộ chọn kỳ + POS + dòng phạm vi dùng chung (PeriodChips + PosChipRow + ScopeLine của iPhone). */
 @Composable fun ScopeBar(pos: Boolean = true, team: Boolean = false) {
-    val period = AppPos.period
+    val ps = posScope()
+    val period = ps.period
     ChipRow {
-        QUICK_PERIODS.forEach { p -> Chip(p.title, period == p) { AppPos.period = p } }
-        PeriodMenu(period, options = listOf(Period.D30, Period.D60, Period.D90), label = if (period in QUICK_PERIODS) "Khác…" else period.title) { AppPos.period = it }
-        if (team) HrTeamChip()
+        QUICK_PERIODS.forEach { p -> Chip(p.title, period == p) { ps.period = p } }
+        PeriodMenu(period, options = listOf(Period.D30, Period.D60, Period.D90), label = if (period in QUICK_PERIODS) "Khác…" else period.title) { ps.period = it }
+        if (team && !ps.scoped) HrTeamChip()
     }
-    if (pos) PosChipRow(AppPos.pos.ifEmpty { null }) { AppPos.pos = it ?: "" }
-    ScopeStrip(ScopeText.line(period, if (pos) AppPos.pos else null, AppPos.product, grantedPos()))
+    if (pos) PosChipRow(ps.pos.ifEmpty { null }) { ps.pos = it ?: "" }
+    ScopeStrip(ScopeText.line(period, if (pos) ps.pos else null, ps.product, grantedPos()))
 }
 
 @Composable fun ScopeStrip(text: String) {
@@ -51,9 +52,10 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 
 /** /api/reports/sections theo kỳ, POS, nhóm đơn đang chọn; null khi khối bị ẩn. */
 @Composable private fun loadSections(): Loader<J?> {
-    val period = AppPos.period; val (a, b) = period.range
-    val ids = AppPos.ids; val product = AppPos.product
-    return load("sections", period.key, AppPos.pos, product) {
+    val ps = posScope()
+    val period = ps.period; val (a, b) = period.range
+    val ids = ps.ids; val product = ps.product
+    return load("sections", period.key, ps.pos, product) {
         try { Api.sections(a, b, ids, product) } catch (e: Exception) { if (hidden(e)) null else throw e }
     }
 }
@@ -110,12 +112,13 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 // ---------- Sale ----------
 
 @Composable fun SaleDataTab() {
+    val ps = posScope()
     val nav = LocalNav.current
-    val period = AppPos.period; val pos = AppPos.pos; val product = AppPos.product
+    val period = ps.period; val pos = ps.pos; val product = ps.product
     val sec = loadSections()
     TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("Sale", "Bộ phận Sale · chốt từ Chờ xác nhận") { HideMoneyAction() } }) {
         ScopeBar(team = true)
-        HrTeamNotice(HrUnit.applies(TeamState.unit, "sale") != null, "Sale")
+        HrTeamNotice(HrUnit.applies(currentTeam(), "sale") != null, "Sale")
         ErrorLine(sec.error.takeIf { sec.data == null })
         val s = sec.data?.get("sale")
         if (s != null && !s.isNull) {
@@ -128,7 +131,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 NumCell("Giá trị TB đơn (AOV)", if (s["orders"].d > 0) HideMoney.money(s["net"].d / s["orders"].d) else "—", "doanh thu Sale ÷ đơn chốt Sale")
                 if (Nguong.chotSaleDo(s["rate"].dn)) T("Tỷ lệ chốt dưới 40%: tô đỏ.", 11.sp, color = C.bad)
                 // Thẻ này tính mọi người bán có hậu tố SALE; bảng dưới chỉ người có mã (và theo team khi đang chọn team).
-                T(TeamScope.hero("Sale", HrUnit.applies(TeamState.unit, "sale") != null), 11.sp, color = C.inkSoft)
+                T(TeamScope.hero("Sale", HrUnit.applies(currentTeam(), "sale") != null), 11.sp, color = C.inkSoft)
             }
         } else if (sec.loading) Skeleton(180.dp)
         SectionHead("Theo nhân viên Sale")
@@ -142,12 +145,13 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 // ---------- CSKH ----------
 
 @Composable fun CskhDataTab() {
+    val ps = posScope()
     val nav = LocalNav.current
-    val period = AppPos.period; val pos = AppPos.pos; val product = AppPos.product
+    val period = ps.period; val pos = ps.pos; val product = ps.product
     val sec = loadSections()
     TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("CSKH", "Khách cũ và khách MKT đưa về") { HideMoneyAction() } }) {
         ScopeBar(team = true)
-        HrTeamNotice(HrUnit.applies(TeamState.unit, "cskh") != null, "CSKH")
+        HrTeamNotice(HrUnit.applies(currentTeam(), "cskh") != null, "CSKH")
         ErrorLine(sec.error.takeIf { sec.data == null })
         val c = sec.data?.get("cskh")
         if (c != null && !c.isNull) {
@@ -162,7 +166,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     NumCell("Tự upsell", "${Fmt.int(c["self"]["orders"].d)} đơn", HideMoney.money(c["self"]["net"].d), modifier = Modifier.weight(1f))
                     NumCell("Từ MKT", "${Fmt.int(c["fromMkt"]["orders"].d)} đơn", HideMoney.money(c["fromMkt"]["net"].d), modifier = Modifier.weight(1f))
                 }
-                T(TeamScope.hero("CSKH", HrUnit.applies(TeamState.unit, "cskh") != null), 11.sp, color = C.inkSoft)
+                T(TeamScope.hero("CSKH", HrUnit.applies(currentTeam(), "cskh") != null), 11.sp, color = C.inkSoft)
             }
         } else if (sec.loading) Skeleton(180.dp)
         SectionHead("Theo nhân viên CSKH")
@@ -175,12 +179,13 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 
 // ---------- Marketing ----------
 
-@Composable fun MktDataTab() {
+@Composable fun MktDataTab(initialTeam: String? = null) {
+    val ps = posScope()
     val nav = LocalNav.current
-    val period = AppPos.period; val pos = AppPos.pos
+    val period = ps.period; val pos = ps.pos
     val (a, b) = period.range
     var byTeam by rememberSaveable { mutableStateOf(false) }
-    var team by rememberSaveable { mutableStateOf<String?>(null) }
+    var team by rememberSaveable { mutableStateOf(initialTeam) }
     var sort by rememberSaveable { mutableStateOf(MktSort.Net) }
     val sec = loadSections()
     val rank = load("mkt-rank", period.key, pos, team) {
@@ -262,12 +267,13 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
  * chốt hay doanh thu. Số từ /api/reports/van-don; cách tính theo sentBasis (ngày gửi hàng hoặc ngày vào Chờ xác nhận).
  */
 @Composable fun VanDonTab() {
+    val ps = posScope()
     val nav = LocalNav.current
-    val period = AppPos.period; val pos = AppPos.pos
+    val period = ps.period; val pos = ps.pos
     val (a, b) = period.range
-    val applied = HrUnit.applies(TeamState.unit, "all")
+    val applied = HrUnit.applies(currentTeam(), "all")
     val d = load("van-don", period.key, pos, applied?.id) {
-        try { Api.vanDonReport(a, b, AppPos.ids, applied?.id) } catch (e: Exception) { if (hidden(e)) null else throw e }
+        try { Api.vanDonReport(a, b, ps.ids, applied?.id) } catch (e: Exception) { if (hidden(e)) null else throw e }
     }
     val scope = ScopeText.text(period, pos, "all", grantedPos())
     var info by remember { mutableStateOf(false) }

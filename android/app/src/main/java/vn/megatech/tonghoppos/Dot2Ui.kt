@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
     Panel {
         T("Vận đơn theo người", 15.sp, FontWeight.Bold)
         T(VdctChu.MO_TA, 11.sp, color = C.inkSoft)
-        T("Người lên đơn · ${ScopeText.text(AppPos.period, pos)}", 11.sp, color = C.inkSoft)
+        T("Người lên đơn · ${ScopeText.text(posScope().period, pos)}", 11.sp, color = C.inkSoft)
         if (b == null) {
             if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
             return@Panel

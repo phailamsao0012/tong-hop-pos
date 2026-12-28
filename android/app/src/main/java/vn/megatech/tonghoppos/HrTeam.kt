@@ -31,7 +31,7 @@ object TeamState {
 }
 
 @Composable fun HrTeamNotice(applies: Boolean, deptLabel: String) {
-    val unit = TeamState.unit ?: return
+    val unit = currentTeam() ?: return
     Column {
         T(if (applies)
             "Đang xem riêng team ${unit.name} — số trên trang chỉ tính người đang thuộc team này bên web nhân sự (theo team hiện tại: người chuyển team thì số các kỳ trước đi theo team mới; người đã nghỉ không tính)."

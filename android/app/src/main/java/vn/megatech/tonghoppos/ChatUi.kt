@@ -509,20 +509,54 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
 
 // ---------- Thẻ thông báo / báo cáo ----------
 
-/** Mở đường dẫn `app://…` của thẻ: trang có sẵn trên Android thì mở, chưa có thì báo. */
-@Composable fun rememberDenOpener(): (String) -> Unit {
+/**
+ * Mở đường dẫn `app://…` của thẻ (C6/C7 của iPhone): đẩy thêm một trang trong tab Tin nhắn, mang đúng kỳ và POS của thẻ;
+ * bộ lọc chung của app không đổi. Trang chưa có trên Android thì báo.
+ */
+@Composable fun rememberDenOpener(): (String, String) -> Unit {
     val nav = LocalNav.current
-    val select = LocalSelectTab.current
-    return { den ->
-        val l = BaoCaoLink.parse(den)
-        when (l?.host) {
-            "sale", "sale-team" -> nav.push(Screen.Dept("sale"))
-            "cskh" -> nav.push(Screen.Dept("cskh"))
-            "mkt", "marketing" -> nav.push(Screen.Dept("mkt"))
-            "van-don", "ops", "hang" -> select(MainTab.Ops)
-            "tong-quan" -> select(MainTab.Overview)
-            null -> Notice.show("Đường dẫn này không mở được.", true)
-            else -> Notice.show("Trang ${l?.pageName ?: ""} chưa có trên Android, xem trên web hoặc iPhone.")
+    return { den, title ->
+        val d: BaoCaoDich? = BaoCaoLink.parse(den)?.dich(title)
+        if (d == null) Notice.show("Đường dẫn này không mở được.", true)
+        else when (d) {
+            is BaoCaoDich.ChuaCo -> Notice.show("Trang ${d.pageName} chưa có trên Android, xem trên web hoặc iPhone.")
+            is BaoCaoDich.Don -> nav.push(Screen.Orders(d.q))
+            is BaoCaoDich.Viec -> ChatStore.rooms.firstOrNull { it.bot == "viec" }?.let { nav.push(Screen.ChatRoom(it.id)) }
+                ?: Notice.show("Xem việc quá hạn ở mục Giao việc trên web.")
+            is BaoCaoDich.TongQuan -> nav.push(Screen.Overview(d.pos.ifEmpty { null }, d.period))
+            is BaoCaoDich.NhanVien -> {
+                val r = d.period.range
+                nav.push(Screen.StaffDetail(StaffDetailQuery(r.first, r.second, d.pos, d.team, "all", null, d.id, d.name, d.department), d.period))
+            }
+            is BaoCaoDich.Marketer -> {
+                val r = d.period.range
+                nav.push(Screen.Orders(OrderQuery(r.first, r.second, if (d.pos.isEmpty()) emptyList() else listOf(d.pos), "closed", basis = "created",
+                    title = "Đơn MKT · ${d.name}", marketerId = d.id, mktOnly = true)))
+            }
+            else -> nav.push(Screen.Report(d))
+        }
+    }
+}
+
+/** Trang số mở từ thẻ: Sale / CSKH / Marketing / Vận đơn hoặc bảng nhân viên một team, với bộ lọc riêng của thẻ. */
+@Composable fun BaoCaoDestination(d: BaoCaoDich) {
+    val scope = remember(d) {
+        when (d) {
+            is BaoCaoDich.Bo -> PosScope(d.pos, d.period, d.product ?: "all", scoped = true)
+            is BaoCaoDich.BangNhanVien -> PosScope(d.pos, d.period, "all", scoped = true)
+            else -> PosScope(scoped = true)
+        }
+    }
+    CompositionLocalProvider(LocalPosScope provides scope) {
+        when (d) {
+            is BaoCaoDich.Bo -> CompositionLocalProvider(LocalBackTitle provides when (d.dept) { "sale" -> "Sale"; "cskh" -> "CSKH"; "mkt" -> "Marketing"; else -> "Vận đơn" }) {
+                when (d.dept) { "sale" -> SaleDataTab(); "cskh" -> CskhDataTab(); "mkt" -> MktDataTab(d.team); else -> VanDonTab() }
+            }
+            is BaoCaoDich.BangNhanVien -> SubPage(d.title) {
+                ScopeBar()
+                StaffTableBlock(d.dept, scope.period, scope.pos, d.team?.let { HrUnit(it, d.title, d.dept) })
+            }
+            else -> SubPage("Tin nhắn") { T("Trang này chưa có trên Android.", 13.sp, color = C.inkSoft) }
         }
     }
 }
@@ -539,9 +573,9 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
             Row { T(r.label, 13.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); T(r.value, 13.sp, FontWeight.Bold, if (r.alert) C.bad else C.ink) }
             HorizontalDivider(color = C.line)
         }
-        Button({ open(c.primaryAction) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = C.brandDeep)) { T(c.primaryTitle, 14.sp, FontWeight.Bold, Color.White) }
+        Button({ open(c.primaryAction, c.primaryTitle) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = C.brandDeep)) { T(c.primaryTitle, 14.sp, FontWeight.Bold, Color.White) }
         val st = c.secondaryTitle; val sa = c.secondaryAction
-        if (st != null && sa != null) OutlinedButton({ open(sa) }, Modifier.fillMaxWidth()) { T(st, 14.sp, FontWeight.SemiBold, C.brand) }
+        if (st != null && sa != null) OutlinedButton({ open(sa, st) }, Modifier.fillMaxWidth()) { T(st, 14.sp, FontWeight.SemiBold, C.brand) }
         T(time, 10.sp, color = C.gray, modifier = Modifier.align(Alignment.End))
     }
 }
@@ -550,7 +584,7 @@ private fun sacColor(sac: String?): Color = when (sac) { "tot" -> C.good; "xau" 
 private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.good; l.trim().startsWith("−") || l.trim().startsWith("-") -> C.bad; else -> C.inkSoft }
 
 /** Thẻ báo cáo bấm được (BaoCaoCard.swift kiểu B): khối xanh số chính, lưới ô số, các tab mục, nút. Chỉ đọc số máy chủ gửi. */
-@Composable fun BaoCaoCardView(bc: BaoCao, senderTag: String, chuyenTu: String?, time: String, open: (String) -> Unit) {
+@Composable fun BaoCaoCardView(bc: BaoCao, senderTag: String, chuyenTu: String?, time: String, open: (String, String) -> Unit) {
     val anSo = HideMoney.on
     fun so(s: String) = if (anSo) "•••" else s
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(16.dp))) {
@@ -563,7 +597,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
             T(bc.tieuDe, 16.sp, FontWeight.Bold, Color.White, 2)
             bc.phu?.let { T(it, 12.sp, color = Color.White.copy(alpha = .85f)) }
             bc.oDau?.let { o ->
-                Column(Modifier.padding(top = 6.dp).then(if (o.den != null) Modifier.clickable { open(o.den) } else Modifier)) {
+                Column(Modifier.padding(top = 6.dp).then(if (o.den != null) Modifier.clickable { open(o.den, o.nhan) } else Modifier)) {
                     T(o.nhan, 12.sp, color = Color.White.copy(alpha = .85f))
                     Row(verticalAlignment = Alignment.Bottom) {
                         T(so(o.so), 28.sp, FontWeight.Bold, Color.White)
@@ -587,7 +621,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { o ->
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (o.xau) C.badSoft else C.cell)
-                            .then(if (o.den != null) Modifier.clickable { open(o.den) } else Modifier).padding(10.dp)) {
+                            .then(if (o.den != null) Modifier.clickable { open(o.den, o.nhan) } else Modifier).padding(10.dp)) {
                             T(o.nhan, 11.sp, color = C.inkSoft, maxLines = 2)
                             T(so(o.so), 17.sp, FontWeight.Bold, if (o.xau) C.bad else sacColor(o.tt ?: o.sac))
                             o.lech?.takeIf { it.isNotBlank() && !anSo }?.let { T(BaoCao.muiTen(it), 11.sp, FontWeight.SemiBold, lechColor(it)) }
@@ -613,12 +647,12 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 MucView(m, anSo, open)
             }
             bc.ghiChu?.takeIf { it.isNotBlank() }?.let { T(it, 11.sp, color = C.inkSoft) }
-            bc.nut.forEach { n -> OutlinedButton({ open(n.den) }, Modifier.fillMaxWidth()) { T(n.ten, 13.sp, FontWeight.SemiBold, C.brand) } }
+            bc.nut.forEach { n -> OutlinedButton({ open(n.den, n.ten) }, Modifier.fillMaxWidth()) { T(n.ten, 13.sp, FontWeight.SemiBold, C.brand) } }
         }
     }
 }
 
-@Composable private fun MucView(m: BaoCaoMuc, anSo: Boolean, open: (String) -> Unit) {
+@Composable private fun MucView(m: BaoCaoMuc, anSo: Boolean, open: (String, String) -> Unit) {
     var all by remember(m) { mutableStateOf(false) }
     var noteOpen by remember(m) { mutableStateOf(false) }
     val rows = m.dong.orEmpty()
@@ -626,7 +660,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
     fun so(s: String) = if (anSo) "•••" else s
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (m.kieu == "chu-y") rows.take(n).forEach { d ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).then(if (d.den != null) Modifier.clickable { open(d.den) } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).then(if (d.den != null) Modifier.clickable { open(d.den, d.ten ?: "") } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.padding(top = 5.dp).size(7.dp).clip(CircleShape).background(C.bad)); Spacer(Modifier.width(8.dp))
                 T(d.title, 13.sp, color = C.ink, modifier = Modifier.weight(1f))
                 if (d.den != null) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.gray)
@@ -641,7 +675,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
                 HorizontalDivider(color = C.line)
             }
             rows.take(n).forEach { d ->
-                Row(Modifier.fillMaxWidth().then(if (d.den != null) Modifier.clickable { open(d.den) } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().then(if (d.den != null) Modifier.clickable { open(d.den, d.ten ?: "") } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (d.tt != null) { Box(Modifier.size(7.dp).clip(CircleShape).background(sacColor(d.tt))); Spacer(Modifier.width(6.dp)) }
                     if (cot != null) {
                         T(d.tenCot, 13.sp, FontWeight.SemiBold, C.ink, 1, Modifier.weight(1.4f))

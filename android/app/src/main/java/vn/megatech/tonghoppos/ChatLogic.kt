@@ -454,7 +454,58 @@ data class BaoCaoLink(val host: String, val q: Map<String, String>) {
         "tong-quan" -> "Tổng quan"; "sale" -> "Sale"; "sale-team" -> "So sánh team Sale"; "cskh" -> "CSKH"; "mkt", "marketing" -> "Marketing"
         "van-don", "ops" -> "Vận đơn"; "nhan-vien" -> "Hồ sơ nhân viên"; "don" -> "Danh sách đơn"; "hang" -> "Hãng vận chuyển"; "viec" -> "Giao việc"; else -> "Tổng quan"
     }
+    /** C5: có `ngay` thì today/yesterday là đúng ngày đó, month là từ ngày 1 của tháng đó tới `ngay` (BaoCaoLink.period của iPhone). */
+    fun period(today: String = VNDate.today().toString()): Period = period(q["period"], q["ngay"], today)
+
+    /** Trang mở ra khi bấm một ô / một dòng của thẻ (BaoCaoDestination của iPhone), kèm đúng kỳ và POS của thẻ. */
+    fun dich(title: String, today: String = VNDate.today().toString()): BaoCaoDich {
+        val p = period(today); val ten = personName(title)
+        fun nz(k: String) = q[k]?.takeIf { it.isNotEmpty() }
+        return when (host) {
+            "sale" -> BaoCaoDich.Bo("sale", p, pos)
+            "cskh" -> BaoCaoDich.Bo("cskh", p, pos)
+            "van-don", "ops" -> BaoCaoDich.Bo("van-don", p, pos)
+            "mkt", "marketing" -> when {
+                nz("marketer") != null -> BaoCaoDich.Marketer(nz("marketer")!!, ten.ifEmpty { "Marketer" }, p, pos)
+                else -> BaoCaoDich.Bo("mkt", p, pos, team = nz("team"), product = nz("sp"))
+            }
+            "sale-team" -> {
+                val dept = if (q["dept"] == "cskh") "cskh" else "sale"
+                BaoCaoDich.BangNhanVien(dept, nz("team"), if (nz("team") == null) "Bảng nhân viên" else ten, p, pos)
+            }
+            "nhan-vien" -> when {
+                q["dept"] == "mkt" -> nz("id")?.let { BaoCaoDich.Marketer(it, ten.ifEmpty { "Marketing" }, p, pos) } ?: BaoCaoDich.Bo("mkt", p, pos)
+                else -> {
+                    val dept = q["dept"] ?: ""
+                    BaoCaoDich.NhanVien(q["id"] ?: "", ten, dept, if (dept == "sale" || dept == "cskh") dept else "all", p, pos)
+                }
+            }
+            "don" -> {
+                val group = q["group"] ?: ""; val r = p.range
+                BaoCaoDich.Don(OrderQuery(r.first, r.second, if (pos.isEmpty()) emptyList() else listOf(pos), group, basis = q["basis"] ?: "created",
+                    title = orderTitle(group, title), team = if (q["team"] == "sale" || q["team"] == "cskh") q["team"]!! else "all", dem = nz("dem") ?: ""))
+            }
+            "viec" -> BaoCaoDich.Viec
+            "hang" -> BaoCaoDich.ChuaCo(pageName)
+            else -> BaoCaoDich.TongQuan(p, pos)
+        }
+    }
+
     companion object {
+        fun isDay(s: String) = Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(s)
+        fun period(raw: String?, ngay: String?, today: String): Period {
+            if (ngay != null && isDay(ngay)) {
+                if (raw == "month") return if (ngay == today) Period.Month else Period.Custom(ngay.take(8) + "01", ngay)
+                if (ngay == today && (raw == null || raw == "today")) return Period.Today
+                return Period.Custom(ngay, ngay)
+            }
+            return when (raw) { "yesterday" -> Period.Yesterday; "week", "7d" -> Period.Week; "month" -> Period.Month; else -> Period.Today }
+        }
+        /** "Tên NV SALE: 12 đơn" → "Tên NV SALE". */
+        fun personName(s: String) = s.substringBefore(':').trim()
+        fun orderTitle(group: String, fallback: String) = when (group) {
+            "di" -> "Đơn đi"; "di-hoan" -> "Đơn hoàn"; "di-huy" -> "Đơn hủy"; else -> fallback.ifEmpty { "Đơn hàng" }
+        }
         fun parse(den: String): BaoCaoLink? {
             val s = den.trim()
             val rest = s.substringAfter("://", "").ifEmpty { return null }
@@ -465,4 +516,19 @@ data class BaoCaoLink(val host: String, val q: Map<String, String>) {
             return BaoCaoLink(host, q)
         }
     }
+}
+
+/** Trang đích của một đường dẫn trong thẻ báo cáo; mỗi trang mang kỳ và POS riêng của thẻ, không đổi bộ lọc chung của app. */
+sealed interface BaoCaoDich {
+    /** Trang số của một bộ phận: "sale", "cskh", "mkt", "van-don". Marketing có thể đặt sẵn team / nhóm sản phẩm. */
+    data class Bo(val dept: String, val period: Period, val pos: String, val team: String? = null, val product: String? = null) : BaoCaoDich
+    /** Bảng từng nhân viên của bộ phận, lọc đúng team của thẻ (mã team kể cả wt_…). */
+    data class BangNhanVien(val dept: String, val team: String?, val title: String, val period: Period, val pos: String) : BaoCaoDich
+    data class NhanVien(val id: String, val name: String, val department: String, val team: String, val period: Period, val pos: String) : BaoCaoDich
+    /** Marketer không bán hàng: mở đơn MKT của người đó (trang nhân viên chỉ có số bán hàng). */
+    data class Marketer(val id: String, val name: String, val period: Period, val pos: String) : BaoCaoDich
+    data class Don(val q: OrderQuery) : BaoCaoDich
+    data object Viec : BaoCaoDich
+    data class TongQuan(val period: Period, val pos: String) : BaoCaoDich
+    data class ChuaCo(val pageName: String) : BaoCaoDich
 }

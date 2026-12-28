@@ -336,7 +336,7 @@ sealed interface Screen {
     data class Orders(val q: OrderQuery) : Screen
     data class Order(val id: String) : Screen
     data class Customer(val posId: String, val phone: String) : Screen
-    data class Overview(val pos: String? = null) : Screen
+    data class Overview(val pos: String? = null, val period: Period = Period.Today) : Screen
     data class Page(val id: String) : Screen
     data object Alerts : Screen
     data class Calls(val team: String) : Screen
@@ -359,6 +359,8 @@ sealed interface Screen {
     data class HrPerson(val id: String) : Screen
     /** Đợt 3: một phòng chat. */
     data class ChatRoom(val id: String) : Screen
+    /** Trang số mở từ một ô / dòng của thẻ báo cáo, với kỳ và POS của thẻ. */
+    data class Report(val d: BaoCaoDich) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -383,7 +385,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.Orders -> OrderListScreen(s.q)
         is Screen.Order -> OrderDetailScreen(s.id)
         is Screen.Customer -> CustomerScreen(s.posId, s.phone)
-        is Screen.Overview -> OverviewScreen(s.pos)
+        is Screen.Overview -> OverviewScreen(s.pos, s.period)
         is Screen.Page -> PageScreen(s.id)
         Screen.Alerts -> AlertsScreen()
         is Screen.Calls -> SubPage(if (s.team == "sale") "Cuộc gọi & đơn chốt Sale" else "Cuộc gọi CSKH") { CallsContent(s.team) }
@@ -397,6 +399,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         Screen.Search -> GlobalSearchScreen()
         is Screen.HrPerson -> HrPersonScreen(s.id)
         is Screen.ChatRoom -> ChatRoomScreen(s.id)
+        is Screen.Report -> BaoCaoDestination(s.d)
         is Screen.SubTabPage -> CompositionLocalProvider(LocalBackTitle provides ((SALE_TABS + CSKH_TABS).firstOrNull { it.id == s.page }?.title ?: "")) { SubTabContent(s.dept, s.page) }
         is Screen.Dept -> CompositionLocalProvider(LocalBackTitle provides DEPT_TITLES[s.id]) { when (s.id) { "sale" -> SaleTab(s.page); "cskh" -> CskhTab(s.page); else -> MktTab() } }
     }

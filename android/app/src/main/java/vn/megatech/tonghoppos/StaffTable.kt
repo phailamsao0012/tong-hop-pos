@@ -50,9 +50,11 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable fun StaffTableBlock(team: String, period: Period, pos: String) {
+/** forceTeam: team đặt sẵn của thẻ báo cáo (dòng "sale-team"), thay team đang chọn của app. */
+@Composable fun StaffTableBlock(team: String, period: Period, pos: String, forceTeam: HrUnit? = null) {
     val nav = LocalNav.current
-    val applied = HrUnit.applies(TeamState.unit, team)
+    val scopeProduct = posScope().product
+    val applied = forceTeam ?: HrUnit.applies(currentTeam(), team)
     val hrTeam = applied?.id
     var tableTeamError by remember(hrTeam, period.key, pos) { mutableStateOf<String?>(null) }
     var compareTeamError by remember(hrTeam, period.key, pos) { mutableStateOf<String?>(null) }
@@ -239,7 +241,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
                 visible.forEach { s ->
                     val id = s.sellerId
                     Column(Modifier.height(56.dp).then(if (id != null) Modifier.clickable {
-                        nav.push(Screen.StaffDetail(StaffDetailQuery(start, end, pos, team, AppPos.product, hrTeam, id, s.name.orEmpty(), s.department.orEmpty()), period))
+                        nav.push(Screen.StaffDetail(StaffDetailQuery(start, end, pos, team, scopeProduct, hrTeam, id, s.name.orEmpty(), s.department.orEmpty()), period))
                     } else Modifier).padding(4.dp)) {
                         T(if (id != null) "${s.name.orEmpty()} ›" else s.name.orEmpty(), maxLines = 1, weight = if (id != null) FontWeight.SemiBold else FontWeight.Normal)
                         T(s.department.orEmpty(), 10.sp, maxLines = 1)

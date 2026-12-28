@@ -139,4 +139,34 @@ class ChatTest {
         assertEquals("NV", ChatText.initials("123"))
         assertEquals("1,5 MB", ChatText.size(1_572_864)); assertEquals("180 KB", ChatText.size(184_320))
     }
+
+    @Test fun baoCaoLinkMoTrangDungKyVaPos() {
+        val today = "2026-12-28"
+        fun d(den: String, title: String = "") = BaoCaoLink.parse(den)!!.dich(title, today)
+        // C5: ngày của thẻ là ngày đó; month là từ ngày 1 tới ngày của thẻ; hôm nay giữ mốc nhanh.
+        assertEquals(Period.Custom("2026-12-27", "2026-12-27"), BaoCaoLink.parse("app://sale?ngay=2026-12-27")!!.period(today))
+        assertEquals(Period.Custom("2026-12-01", "2026-12-27"), BaoCaoLink.parse("app://sale?period=month&ngay=2026-12-27")!!.period(today))
+        assertEquals(Period.Month, BaoCaoLink.parse("app://sale?period=month&ngay=2026-12-28")!!.period(today))
+        assertEquals(Period.Today, BaoCaoLink.parse("app://sale?ngay=2026-12-28")!!.period(today))
+        assertEquals(Period.Week, BaoCaoLink.parse("app://sale?period=7d")!!.period(today))
+        assertEquals(Period.Today, BaoCaoLink.parse("app://sale?ngay=sai")!!.period(today))
+        assertEquals(BaoCaoDich.Bo("cskh", Period.Custom("2026-12-27", "2026-12-27"), "mgt-apex"), d("app://cskh?ngay=2026-12-27&pos=mgt-apex"))
+        assertEquals(BaoCaoDich.Bo("van-don", Period.Yesterday, ""), d("app://ops?period=yesterday&pos=all"))
+        assertEquals(BaoCaoDich.Bo("mkt", Period.Today, "", team = "mt1", product = "gentadox"), d("app://mkt?team=mt1&sp=gentadox"))
+        assertEquals(BaoCaoDich.Marketer("mk9", "MKT Mẫu 2", Period.Today, ""), d("app://mkt?marketer=mk9", "MKT Mẫu 2: 12 đơn"))
+        assertEquals(BaoCaoDich.Marketer("mk9", "MKT Mẫu 2", Period.Today, ""), d("app://nhan-vien?dept=mkt&id=mk9", "MKT Mẫu 2"))
+        assertEquals(BaoCaoDich.BangNhanVien("cskh", "wt_1", "Team Mẫu", Period.Today, ""), d("app://sale-team?dept=cskh&team=wt_1", "Team Mẫu: 30 đơn"))
+        assertEquals(BaoCaoDich.BangNhanVien("sale", null, "Bảng nhân viên", Period.Today, ""), d("app://sale-team"))
+        assertEquals(BaoCaoDich.NhanVien("s1", "NV Mẫu 1 SALE", "sale", "sale", Period.Today, "bio-nano"), d("app://nhan-vien?id=s1&dept=sale&pos=bio-nano", "NV Mẫu 1 SALE: 3 đơn"))
+        assertEquals("all", (d("app://nhan-vien?id=s1&dept=khac") as BaoCaoDich.NhanVien).team)
+        val don = (d("app://don?group=di-hoan&ngay=2026-12-20&pos=megaroot&team=cskh&dem=chot-don-cu", "Hoàn") as BaoCaoDich.Don).q
+        assertEquals("2026-12-20", don.start); assertEquals("2026-12-20", don.end); assertEquals(listOf("megaroot"), don.posIds)
+        assertEquals("Đơn hoàn", don.title); assertEquals("cskh", don.team); assertEquals("chot-don-cu", don.dem); assertEquals("created", don.basis)
+        assertEquals("Đơn đi lạ", (d("app://don?group=khac&team=mkt", "Đơn đi lạ") as BaoCaoDich.Don).q.title)
+        assertEquals("all", (d("app://don?team=mkt") as BaoCaoDich.Don).q.team)
+        assertEquals(BaoCaoDich.Viec, d("app://viec"))
+        assertEquals(BaoCaoDich.ChuaCo("Hãng vận chuyển"), d("app://hang?ma=VTP"))
+        assertEquals(BaoCaoDich.TongQuan(Period.Today, "thuy-san"), d("app://tong-quan?pos=thuy-san"))
+        assertEquals(BaoCaoDich.TongQuan(Period.Today, ""), d("app://la-lam"))
+    }
 }

@@ -151,7 +151,7 @@ fun byDay(series: List<J>, key: String): List<Pair<String, Double>> {
     val (a, b) = period.range
     val posIds = if (pos.isEmpty()) emptyList() else listOf(pos)
     fun q(group: String, basis: String, title: String, ids: List<String> = posIds) = Screen.Orders(OrderQuery(a, b, ids, group, basis = basis, title = title, team = team, product = product))
-    val applied = HrUnit.applies(TeamState.unit, team)
+    val applied = HrUnit.applies(currentTeam(), team)
     val report = data.today
     val t = report?.get("current")?.get("total"); val p = report?.get("compare")?.get("total")
     if (BuildConfig.DEBUG) DebugTour.TeamAnchor("team-center")
@@ -341,9 +341,9 @@ fun byDay(series: List<J>, key: String): List<Pair<String, Double>> {
 }
 
 // ---------- Tổng quan POS ----------
-@Composable fun OverviewScreen(initialPos: String?) {
+@Composable fun OverviewScreen(initialPos: String?, initialPeriod: Period = Period.Today) {
     val nav = LocalNav.current
-    var period by remember { mutableStateOf<Period>(Period.Today) }
+    var period by remember { mutableStateOf(initialPeriod) }
     var pos by remember { mutableStateOf(initialPos) }
     var explain by remember { mutableStateOf<Explain?>(null) }
     val (a, b) = period.range
@@ -429,5 +429,5 @@ data class Explain(val title: String, val value: String, val definition: String,
 
 // Dùng lại nguyên văn câu báo chung; không thêm giao diện khi chưa chọn team.
 @Composable fun UnfilteredTeamNotice(dept: String = "Tất cả") {
-    if (TeamState.unit != null) HrTeamNotice(false, dept)
+    if (currentTeam() != null) HrTeamNotice(false, dept)
 }

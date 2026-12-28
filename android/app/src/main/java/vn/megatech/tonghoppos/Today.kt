@@ -39,15 +39,28 @@ import java.time.format.DateTimeFormatter
 // Mọi số lấy từ API web, app không tự tính cách khác; chọn POS nào chỉ tính POS đó (AppPos).
 
 /** POS chung của cả app (như AppNav.pos của iPhone): "" = mọi POS được xem. */
-object AppPos {
-    var pos by mutableStateOf("")
-    /** Kỳ và nhóm đơn chung của tab Tổng quan (AppNav.period / product của iPhone). */
-    var period by mutableStateOf<Period>(Period.Month)
-    var product by mutableStateOf("all")
-    val ids: List<String> get() = if (pos.isEmpty()) emptyList() else listOf(pos)
+object AppPos : PosScope() {
     /** Đổi tài khoản / phạm vi xem: bỏ POS và nhóm đơn đang chọn. */
     fun reset() { pos = ""; product = "all"; period = Period.Month }
 }
+
+/**
+ * Kỳ, POS, nhóm đơn của một trang. AppPos là bộ lọc chung; trang mở từ thẻ báo cáo trong Tin nhắn dùng một bộ riêng
+ * mang kỳ và POS của thẻ (AppNav riêng của BaoCaoDestination trên iPhone), nên bộ lọc chung không đổi.
+ */
+open class PosScope(pos: String = "", period: Period = Period.Month, product: String = "all", val scoped: Boolean = false) {
+    var pos by mutableStateOf(pos)
+    /** Kỳ và nhóm đơn chung của tab Tổng quan (AppNav.period / product của iPhone). */
+    var period by mutableStateOf<Period>(period)
+    var product by mutableStateOf(product)
+    val ids: List<String> get() = if (pos.isEmpty()) emptyList() else listOf(pos)
+}
+
+val LocalPosScope = staticCompositionLocalOf<PosScope> { AppPos }
+/** Bộ lọc của trang đang vẽ: AppPos, hoặc bộ riêng của trang mở từ thẻ báo cáo. */
+@Composable fun posScope(): PosScope = LocalPosScope.current
+/** Team con đang chọn; trang mở từ thẻ báo cáo không mang team của app (số của thẻ là mọi team). */
+@Composable fun currentTeam(): HrUnit? = if (LocalPosScope.current.scoped) null else TeamState.unit
 
 /** Ẩn số tiền như app ngân hàng (con mắt ở đầu trang), nhớ trên máy. */
 object HideMoney {
