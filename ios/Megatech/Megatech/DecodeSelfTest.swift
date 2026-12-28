@@ -831,6 +831,54 @@ enum DecodeSelfTest {
                     && VoucherStore.loai403(e403(#"{"error":"x","loai403":"nut"}"#)) == "nut" && VoucherStore.loai403(e403(#"{"error":"x"}"#)) == nil)
         }
 
+        // Bản 31: khối "Đơn MKT do CSKH chốt" (api.md 28/12), trang một người lên đơn Vận đơn, ô tìm.
+        do {
+            func cb(_ j: String) -> API.MktCskhBao? { try? JSONDecoder().decode(API.MktCskhBao.self, from: Data(j.utf8)) }
+            let d1 = #"{"row":"all","id":"all","name":"Cả bộ phận MKT","teamName":null,"orders":100,"net":50000000,"cskhOrders":30,"cskhNet":20000000,"saleOrders":68,"saleNet":29000000,"otherOrders":2,"otherNet":1000000,"cskhOrderRate":30,"cskhNetRate":40}"#
+            let mau = cb(#"{"period":{"start":"2026-12-01","end":"2026-12-28"},"basis":"created","limited":false,"row":"all","total":"# + d1
+                         + #","teams":[],"marketers":[{"row":"m:x","id":"x","name":"MKT Mẫu","teamName":"Team A","orders":0,"net":0,"cskhOrders":0,"cskhNet":0,"saleOrders":0,"saleNet":0,"otherOrders":0,"otherNet":0,"cskhOrderRate":null,"cskhNetRate":null}],"#
+                         + #""products":[{"key":"GEN","name":"SP Mẫu","orders":40,"quantity":55,"lineTotal":21000000,"cskhOrders":12,"cskhQuantity":20,"cskhLineTotal":9000000,"cskhOrderRate":30}],"#
+                         + #""gifts":{"key":"qua","name":"Quà tặng, phụ kiện","orders":25,"quantity":30,"cskhOrders":5,"cskhQuantity":6,"cskhOrderRate":20},"definitions":{"a":"x"}}"#)
+            r.check("V31_CSKH_DECODE", mau?.total?.cskhOrders == 30 && mau?.total?.otherOrders == 2 && mau?.products?.first?.key == "GEN"
+                    && mau?.gifts?.lineTotal == nil && mau?.gifts?.cskhOrders == 5 && mau.map { MktCskhChu.an($0) } == false)
+            r.check("V31_CSKH_TI_LE_NULL", MktCskhChu.tiLe(mau?.marketers?.first?.cskhOrderRate) == "–" && MktCskhChu.tiLe(30) == Fmt.pct(30))
+            let han = cb(#"{"limited":true,"total":null,"teams":[],"marketers":[],"products":[],"gifts":null}"#)
+            r.check("V31_CSKH_LIMITED_AN", han.map { MktCskhChu.an($0) } == true
+                    && MktCskhChu.an(API.APIError(message: "x", status: 404)) && MktCskhChu.an(API.APIError(message: "x", status: 403))
+                    && !MktCskhChu.an(API.APIError(message: "x", status: 500)))
+            r.check("V31_CSKH_DONG_XEM", MktCskhChu.dongXem(marketerId: "a", teamId: "t") == "m:a" && MktCskhChu.dongXem(marketerId: nil, teamId: "t") == "t:t"
+                    && MktCskhChu.dongXem(marketerId: "", teamId: nil) == "all")
+            r.check("V31_CSKH_PATH", API.mktCskhDonPath(start: "2026-12-01", end: "2026-12-28", pos: "", cell: "chotCskh", row: "m:a", sp: "qua")
+                    == "/api/reports/marketing/don?start=2026-12-01&end=2026-12-28&posIds=&basis=created&cell=chotCskh&row=m%3Aa&sp=qua")
+            let s = "2020-01-01", e = "2030-12-31"
+            if let demo = demoGet(&r, "V31_CSKH_DEMO_200", API.mktCskhPath(start: s, end: e, pos: "", row: "all"), as: API.MktCskhBao.self), let t = demo.total {
+                let cong = (demo.teams ?? []).reduce(0) { $0 + $1.orders }
+                r.check("V31_CSKH_DEMO_CONG", t.orders > 0 && t.orders == t.cskhOrders + t.saleOrders + t.otherOrders && cong == t.orders)
+                if let don = demoGet(&r, "V31_DON_DEMO_200", API.mktCskhDonPath(start: s, end: e, pos: "", cell: "chotCskh", row: "all", sp: nil), as: API.MktDonBao.self) {
+                    r.check("V31_DON_DEMO_KHOP", don.count == t.cskhOrders && Int(don.count ?? 0) == don.orders?.count)
+                }
+                if let m = demo.marketers?.first,
+                   let mm = demoGet(&r, "V31_CSKH_DEMO_M_200", API.mktCskhPath(start: s, end: e, pos: "", row: m.row), as: API.MktCskhBao.self) {
+                    r.check("V31_CSKH_DEMO_M_SP", mm.row == m.row && mm.total?.orders == t.orders && (mm.products ?? []).allSatisfy { $0.orders <= m.orders })
+                }
+            } else { r.check("V31_CSKH_DEMO_TOTAL", false) }
+            if let vd = demoGet(&r, "V31_VD_DEMO_200", "/api/reports/van-don?start=\(s)&end=\(e)&posIds=", as: API.VanDon.self) {
+                let mot = vd.sellers?.first
+                r.check("V31_VD_DEMO_DONG", mot?.team?.isEmpty == false && mot?.delivered != nil)
+                if let mot {
+                    let o = VdNguoiTrang.oSo(mot, hideMoney: true)
+                    let nhan = o.map(\.0)
+                    r.check("V31_VD_NHAN", nhan.contains("Đơn vào Chờ xác nhận") && nhan.contains("Đơn chuyển đi") && nhan.contains("Doanh số chuyển đi")
+                            && !nhan.contains { SearchText.fold($0).contains("chot") || SearchText.fold($0).contains("doanh thu") }
+                            && o.first { $0.0 == "Doanh số chuyển đi" }?.1 == "•••")
+                }
+            }
+            let cu = try? JSONDecoder().decode(API.VanDonSellerRow.self, from: Data(#"{"key":"k","label":"NV Mẫu","dept":null,"closed":1,"sent":1,"sentNet":1,"returned":0,"returnedNet":0,"returnRate":null,"returnRateNet":null}"#.utf8))
+            r.check("V31_VD_MAY_CU", cu != nil && cu?.team == nil && cu?.confirmed == nil && VdNguoiTrang.oSo(cu!, hideMoney: false).count == 7)
+            r.check("V31_XEM_CHA", XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").cha == "Vận đơn"
+                    && XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").tieuDe == "NV Mẫu")
+        }
+
         // Bản 25: mốc giờ Cuộc gọi (duToi, duToiNhan), 403 nguyên văn, khoá nút voucher, ghi chú mục.
         do {
             func jd<T: Decodable>(_ t: T.Type, _ j: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(j.utf8)) }

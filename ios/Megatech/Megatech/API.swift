@@ -7,6 +7,10 @@ extension API {
         let closed: Double; let sent: Double; let sentNet: Double
         let returned: Double; let returnedNet: Double
         let returnRate: Double?; let returnRateNet: Double?
+        // Bản 31: trang một người lên đơn đọc thêm các ô này (máy chủ có sẵn); máy chủ cũ thiếu thì để trống.
+        var team: String? = nil
+        var confirmed: Double? = nil; var failed: Double? = nil; var delivered: Double? = nil
+        var confirmRate: Double? = nil
         var id: String { key }
     }
 }

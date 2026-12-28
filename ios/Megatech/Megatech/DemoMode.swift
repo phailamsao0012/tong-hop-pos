@@ -1638,6 +1638,8 @@ enum DemoMode {
                     "key": s.id,
                     "label": s.name,
                     "dept": s.dept,
+                    "team": s.hrTeamName,
+                    "delivered": Double(sent.filter(\.isDelivered).count),
                     "closed": Double(sub.filter(\.isConfirmed).count),
                     "sent": Double(sent.count),
                     "sentNet": sNet,
@@ -2740,6 +2742,82 @@ enum DemoMode {
                 "teams": teams,
                 "products": products
             ], 200)
+
+        // Bản 31: khối "Đơn MKT do CSKH chốt" và danh sách đơn khi bấm số (số ảo, cùng thế giới Demo).
+        case "/api/reports/marketing/cskh", "/api/reports/marketing/don":
+            let chot = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter { $0.isFromMkt && $0.isConfirmed }
+            let mkt = w.staffList.filter { $0.teamKey == "mkt" }
+            let teamOf = Dictionary(mkt.map { ($0.id, $0.hrTeamId) }, uniquingKeysWith: { a, _ in a })
+            let row = q["row"] ?? "all"
+            func trongDong(_ o: OrderSpec, _ r: String) -> Bool {
+                if r.hasPrefix("m:") { return o.marketerId == String(r.dropFirst(2)) }
+                if r.hasPrefix("t:") { return teamOf[o.marketerId ?? ""] == String(r.dropFirst(2)) }
+                return true
+            }
+            if path == "/api/reports/marketing/don" {
+                let cell = q["cell"] ?? "chot"
+                guard ["chot", "chotCskh", "chotSale", "chotKhac"].contains(cell) else { return (["error": "Ô không hợp lệ."], 400) }
+                var ds = chot.filter { trongDong($0, row) }
+                if cell == "chotCskh" { ds = ds.filter { $0.team == "cskh" } }
+                if cell == "chotSale" { ds = ds.filter { $0.team == "sale" } }
+                if cell == "chotKhac" { ds = ds.filter { $0.team != "sale" && $0.team != "cskh" } }
+                if let sp = q["sp"], !sp.isEmpty {
+                    ds = ds.filter { o in o.items.contains { sp == "qua" ? $0.bonus : (!$0.bonus && $0.name == sp) } }
+                }
+                return ([
+                    "cell": cell, "kind": "orders", "count": Double(ds.count), "money": ds.reduce(0.0) { $0 + $1.net },
+                    "sent": Double(ds.filter(\.isShipped).count), "bad": Double(ds.filter(\.isReturned).count),
+                    "truncated": false, "limit": 200,
+                    "orders": ds.prefix(200).map { o -> [String: Any] in
+                        ["id": o.id, "orderId": o.orderId, "pos": o.posName, "closedAt": o.firstConfirmedAt.map { $0 as Any } ?? NSNull(), "createdAt": o.createdAt,
+                         "customer": o.customerName, "phone": o.maskedPhone, "items": o.items.map { ["name": $0.name, "qty": $0.quantity] as [String: Any] },
+                         "seller": o.sellerName, "status": o.statusName, "statusCode": o.statusCode, "bad": o.isReturned, "net": o.net]
+                    },
+                    "phones": [Any]()
+                ] as [String: Any], 200)
+            }
+            func dong(_ r: String, id: String, name: String, teamName: Any, _ arr: [OrderSpec]) -> [String: Any] {
+                let c = arr.filter { $0.team == "cskh" }, sa = arr.filter { $0.team == "sale" }
+                let kh = arr.filter { $0.team != "sale" && $0.team != "cskh" }
+                let net = arr.reduce(0.0) { $0 + $1.net }, cNet = c.reduce(0.0) { $0 + $1.net }
+                return ["row": r, "id": id, "name": name, "teamName": teamName,
+                        "orders": Double(arr.count), "net": net,
+                        "cskhOrders": Double(c.count), "cskhNet": cNet,
+                        "saleOrders": Double(sa.count), "saleNet": sa.reduce(0.0) { $0 + $1.net },
+                        "otherOrders": Double(kh.count), "otherNet": kh.reduce(0.0) { $0 + $1.net },
+                        "cskhOrderRate": arr.isEmpty ? NSNull() as Any : Double(c.count) / Double(arr.count) * 100 as Any,
+                        "cskhNetRate": net > 0 ? cNet / net * 100 as Any : NSNull() as Any]
+            }
+            var teamDefs: [(String, String)] = []
+            for s in mkt where !teamDefs.contains(where: { $0.0 == s.hrTeamId }) { teamDefs.append((s.hrTeamId, s.hrTeamName)) }
+            let teams = teamDefs.map { t in dong("t:\(t.0)", id: t.0, name: t.1, teamName: NSNull(), chot.filter { teamOf[$0.marketerId ?? ""] == t.0 }) }
+                .filter { ($0["orders"] as? Double ?? 0) > 0 }.sorted { ($0["orders"] as? Double ?? 0) > ($1["orders"] as? Double ?? 0) }
+            let marketers = mkt.map { s in dong("m:\(s.id)", id: s.id, name: s.name, teamName: s.hrTeamName, chot.filter { $0.marketerId == s.id }) }
+                .filter { ($0["orders"] as? Double ?? 0) > 0 }.sorted { ($0["orders"] as? Double ?? 0) > ($1["orders"] as? Double ?? 0) }
+            let rieng = chot.filter { trongDong($0, row) }
+            var spTen: [String] = []
+            for o in rieng { for i in o.items where !i.bonus && !spTen.contains(i.name) { spTen.append(i.name) } }
+            let products: [[String: Any]] = spTen.map { ten in
+                let co = rieng.filter { $0.items.contains { !$0.bonus && $0.name == ten } }
+                let c = co.filter { $0.team == "cskh" }
+                let sl: ([OrderSpec]) -> Double = { a in Double(a.flatMap(\.items).filter { !$0.bonus && $0.name == ten }.reduce(0) { $0 + $1.quantity }) }
+                let tien: ([OrderSpec]) -> Double = { a in a.flatMap(\.items).filter { !$0.bonus && $0.name == ten }.reduce(0.0) { $0 + $1.total } }
+                return ["key": ten, "name": ten, "orders": Double(co.count), "quantity": sl(co), "lineTotal": tien(co),
+                        "cskhOrders": Double(c.count), "cskhQuantity": sl(c), "cskhLineTotal": tien(c),
+                        "cskhOrderRate": co.isEmpty ? NSNull() as Any : Double(c.count) / Double(co.count) * 100 as Any]
+            }.sorted { ($0["orders"] as? Double ?? 0) > ($1["orders"] as? Double ?? 0) }
+            let coQua = rieng.filter { $0.items.contains(where: \.bonus) }
+            let quaC = coQua.filter { $0.team == "cskh" }
+            let slQua: ([OrderSpec]) -> Double = { a in Double(a.flatMap(\.items).filter(\.bonus).reduce(0) { $0 + $1.quantity }) }
+            let gifts: Any = coQua.isEmpty ? NSNull() as Any : ["key": "qua", "name": "Quà tặng, phụ kiện", "orders": Double(coQua.count), "quantity": slQua(coQua),
+                                                          "cskhOrders": Double(quaC.count), "cskhQuantity": slQua(quaC),
+                                                          "cskhOrderRate": Double(quaC.count) / Double(coQua.count) * 100] as [String: Any]
+            return ([
+                "period": ["start": start, "end": end], "basis": "created", "limited": false, "row": row,
+                "total": dong("all", id: "all", name: "Cả bộ phận MKT", teamName: NSNull(), chot),
+                "teams": teams, "marketers": marketers, "products": products, "gifts": gifts,
+                "definitions": ["rate": "Số ảo Demo: tỉ lệ = đơn MKT do CSKH chốt chia đơn MKT đã chốt."]
+            ] as [String: Any], 200)
 
         case "/api/reports/marketing":
             let allCurMkt = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter(\.isFromMkt)

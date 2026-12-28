@@ -1001,6 +1001,7 @@ struct VanDonView: View {
                     MTTimeframeBar(period: periodBinding)
                     ScopeFilterPill(period: periodBinding, pos: posBinding, team: true, hidePeriod: true)
                 }
+                NutTimNguoiTeam(dept: "vandon")
                 HrTeamNotice(applies: applied != nil, deptLabel: "Tất cả")
                 if let teamError { HrTeamErrorView(message: teamError) { nav?.hrUnit = nil } }
                 else if let error, data == nil { StateView(error: error) { await load() } }
@@ -1390,6 +1391,16 @@ struct VanDonView: View {
         }
     }
 
+    private func moNguoiLenDon(_ row: API.VanDonSellerRow) {
+        let q = XemQuery(loai: .vdNguoi, id: row.key, ten: row.label, dept: "vandon")
+        if activeSection != nil {
+            activeSection = nil
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); nav?.push(.xem(q)) }
+        } else {
+            nav?.push(.xem(q))
+        }
+    }
+
     @ViewBuilder private func sellers(_ d: API.VanDon) -> some View {
         if let rows = d.sellers, !rows.isEmpty {
             let t = d.total
@@ -1399,7 +1410,15 @@ struct VanDonView: View {
                 Text("Người lên đơn").mtFont(.cardHeader)
                 MTStickyColumnTable(rows: rows, total: total, columns: Column.allCases,
                                     title: { $0.rawValue }, sort: { _ in }, firstTitle: "Người lên đơn", scope: dataScope) { row in
-                    Text(row.label).mtFont(.body)
+                    if row.key == t.key {
+                        Text(row.label).mtFont(.body)
+                    } else {
+                        // Bản 31: chạm tên mở trang một người lên đơn (số Vận đơn của người đó).
+                        Button { moNguoiLenDon(row) } label: {
+                            Text(row.label).mtFont(.body).foregroundStyle(Color.ink).underline(color: Palette.muted.opacity(0.5))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 } cell: { row, column in
                     switch column {
                     case .dept: Text(row.dept ?? "—")

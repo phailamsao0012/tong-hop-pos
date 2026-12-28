@@ -233,6 +233,10 @@ struct MarketingView: View {
 
                 MktChart(points: d.timeline, bucket: d.bucket, blocked: posLimited)
                 revenueSplit(d.current, scope: periodLabel(d))
+                // Bản 31: khối "Đơn MKT do CSKH chốt" (cả bộ phận, team, marketer, sản phẩm). Máy chủ cũ: khối tự ẩn.
+                MktCskhKhoi(start: d.period.start, end: d.period.end, pos: pos, marketerId: marketerId, teamId: teamId,
+                            nguoiTrongTeam: teamId.map { t in Set(d.people.filter { $0.teamId == t }.map(\.id)) },
+                            dangLocSanPham: product != nil)
                 drilldownMenu(d)
 
                 #if DEBUG

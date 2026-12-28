@@ -7,20 +7,20 @@ import SwiftUI
 
 /// Một trang "xem riêng": một marketer, một team MKT, hoặc một team Sale / CSKH.
 struct XemQuery: Hashable {
-    enum Loai: String, Hashable { case mktNguoi, mktTeam, team }
+    enum Loai: String, Hashable { case mktNguoi, mktTeam, team, vdNguoi }
     let loai: Loai
     let id: String
     let ten: String
-    /// "sale" | "cskh" | "mkt".
+    /// "sale" | "cskh" | "mkt" | "vandon".
     let dept: String
 
     var tieuDe: String {
         switch loai {
-        case .mktNguoi: ten
+        case .mktNguoi, .vdNguoi: ten
         case .mktTeam, .team: ten.lowercased().hasPrefix("team") ? ten : "Team \(ten)"
         }
     }
-    var cha: String { dept == "mkt" ? "MKT" : dept == "cskh" ? "CSKH" : "Sale" }
+    var cha: String { dept == "mkt" ? "MKT" : dept == "cskh" ? "CSKH" : dept == "vandon" ? "Vận đơn" : "Sale" }
 }
 
 /// Trang đích của Route.xem.
@@ -44,6 +44,10 @@ struct XemTrang: View {
                 Text("Số gộp và bảng nhân viên của team này (người đang thuộc team bên web nhân sự), theo kỳ và POS đang chọn.")
                     .coChu(13.5).foregroundStyle(Palette.muted).chuTrenNen().fixedSize(horizontal: false, vertical: true)
                 CompareView(team: q.dept, embedded: true, mode: .full, rieng: HrUnit(id: q.id, name: q.ten, dept: q.dept))
+            }
+        case .vdNguoi:
+            DeptPage(title: q.tieuDe, parent: q.cha) {
+                VdNguoiTrang(key: q.id, ten: q.ten)
             }
         }
     }
@@ -111,7 +115,7 @@ struct TimNguoiTeamPhieu: View {
 
     private var period: Period { nav?.period ?? NavMemory.period }
     private var pos: String { nav?.pos ?? NavMemory.pos }
-    private var tenBoPhan: String { dept == "mkt" ? "MKT" : dept == "cskh" ? "CSKH" : "Sale" }
+    private var tenBoPhan: String { dept == "mkt" ? "MKT" : dept == "cskh" ? "CSKH" : dept == "vandon" ? "Vận đơn" : "Sale" }
 
     var body: some View {
         NavigationStack {
@@ -197,6 +201,14 @@ enum XemNguon {
             }
             return teams + nguoi
         }
+        if dept == "vandon" {
+            // Vận đơn: người lên đơn có trong bảng sellers[] (đúng kỳ, POS). Không có team riêng.
+            let v = try await API.vanDon(start: r.0, end: r.1, posIds: ids)
+            return (v.sellers ?? []).filter { !$0.key.isEmpty }.map { s in
+                XemMuc(kieu: .nguoi, id: s.key, ten: s.label, phu: [s.dept, s.team].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+                       route: .xem(XemQuery(loai: .vdNguoi, id: s.key, ten: s.label, dept: "vandon")))
+            }
+        }
         // Sale / CSKH: người từ bảng nhân viên của bộ phận (đúng kỳ, POS), team từ danh sách team bên web nhân sự.
         async let ovReq = API.overview(start: r.0, end: r.1, posIds: ids, team: dept, compare: "none")
         async let tmReq = try? HrTeamCache.list()
@@ -212,5 +224,97 @@ enum XemNguon {
                    route: .xem(XemQuery(loai: .team, id: t.id, ten: HrUnit(id: t.id, name: t.name, dept: t.dept).shortName, dept: dept)))
         }
         return teams + nguoi
+    }
+}
+
+// MARK: - Vận đơn: trang một người lên đơn
+
+/// Số Vận đơn của MỘT người lên đơn: lấy đúng dòng `sellers[]` có key đó trong /api/reports/van-don (đường đã có).
+/// Đây là số Vận đơn: "Đơn vào Chờ xác nhận", "Đơn chuyển đi", "Doanh số chuyển đi", không gọi chốt hay doanh thu.
+struct VdNguoiTrang: View {
+    let key: String
+    let ten: String
+    @Environment(AppNav.self) private var nav: AppNav?
+    @AppStorage("thp_hide_money") private var hideMoney = false
+    @State private var ownPeriod: Period = .today
+    @State private var ownPos = ""
+    @State private var dong: API.VanDonSellerRow?
+    @State private var daTai = false
+    @State private var loi: String?
+
+    private var period: Period { nav?.period ?? ownPeriod }
+    private var pos: String { nav?.pos ?? ownPos }
+    private var periodBinding: Binding<Period> { Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 }) }
+    private var posBinding: Binding<String> { Binding(get: { nav?.pos ?? ownPos }, set: { ownPos = $0; nav?.pos = $0 }) }
+    private var taiKey: String { "\(period.khoa)|\(pos)|\(key)" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MT.cardGap) {
+            MTTimeframeBar(period: periodBinding)
+            ScopeFilterPill(period: periodBinding, pos: posBinding, hidePeriod: true)
+            if let loi {
+                StateView(error: loi, compact: true) { await tai() }
+            } else if !daTai {
+                StateView(loading: "Đang tải số Vận đơn…", compact: true)
+            } else if let d = dong {
+                Panel {
+                    Text("Số Vận đơn của người lên đơn này").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                    Text(phamVi(d)).mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 8) {
+                        ForEach(VdNguoiTrang.oSo(d, hideMoney: hideMoney), id: \.0) { o in
+                            HStack {
+                                Text(o.0).mtFont(.body).foregroundStyle(Color.ink)
+                                Spacer()
+                                Text(o.1).mtFont(.body).monospacedDigit().foregroundStyle(Color.ink)
+                            }
+                            Divider()
+                        }
+                    }
+                }
+            } else {
+                Panel {
+                    Text("\(ten) không có đơn Vận đơn trong kỳ và POS đang chọn.").mtFont(.body).foregroundStyle(Palette.muted)
+                }
+            }
+        }
+        .task(id: taiKey) { await tai() }
+    }
+
+    private func phamVi(_ d: API.VanDonSellerRow) -> String {
+        var s = ScopeText.text(period: period, pos: pos, granted: 0)
+        if let b = d.dept, !b.isEmpty { s = "\(b) · " + s }
+        if let t = d.team, !t.isEmpty { s = "\(t) · " + s }
+        return s + ". Số Vận đơn, tính riêng, không cộng vào tổng công ty."
+    }
+
+    /// Các ô số theo thứ tự hiện, kèm chữ đúng tên nghiệp vụ Vận đơn. Ô máy chủ không trả thì bỏ.
+    static func oSo(_ d: API.VanDonSellerRow, hideMoney: Bool) -> [(String, String)] {
+        let tien: (Double) -> String = { hideMoney ? "•••" : Fmt.shortMoney($0) }
+        var o: [(String, String)] = [("Đơn vào Chờ xác nhận", Fmt.int(d.closed))]
+        if let c = d.confirmed { o.append(("Đã xác nhận", Fmt.int(c))) }
+        if let f = d.failed { o.append(("Không xác nhận", Fmt.int(f))) }
+        if let r = d.confirmRate { o.append(("Tỷ lệ xác nhận", Fmt.pct(r))) }
+        o.append(("Đơn chuyển đi", Fmt.int(d.sent)))
+        o.append(("Doanh số chuyển đi", tien(d.sentNet)))
+        if let g = d.delivered { o.append(("Đã giao", Fmt.int(g))) }
+        o.append(("Hoàn", Fmt.int(d.returned)))
+        o.append(("Giá trị hoàn", tien(d.returnedNet)))
+        o.append(("% hoàn theo đơn", Fmt.pct(d.returnRate)))
+        o.append(("% hoàn theo giá trị", Fmt.pct(d.returnRateNet)))
+        return o
+    }
+
+    @MainActor private func tai() async {
+        let k = taiKey, r = period.range, ids = pos.isEmpty ? [] : [pos]
+        loi = nil
+        do {
+            let v = try await API.vanDon(start: r.0, end: r.1, posIds: ids)
+            guard k == taiKey else { return }
+            dong = v.sellers?.first { $0.key == key }
+            daTai = true
+        } catch {
+            guard k == taiKey, !Task.isCancelled else { return }
+            loi = LoadError.text(error) ?? "Chưa tải được số Vận đơn."
+        }
     }
 }
