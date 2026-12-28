@@ -1,4 +1,4 @@
-// Che SĐT khách theo vai trò ở máy chủ (lib/auth/phone-privacy.ts): chủ hệ thống, giám đốc thấy đủ; trưởng nhóm, nhân viên chỉ thấy
+// Che SĐT khách theo vai trò ở máy chủ (lib/auth/phone-privacy.ts): nhân viên chỉ thấy
 // 3 số cuối ở mọi báo cáo khách, và vẫn mở được hồ sơ khách bằng mã tham chiếu. Số liệu demo + SĐT giả, không có dữ liệu thật.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { env } from 'cloudflare:workers';
 import { demoWorld } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
-import { openPhoneRef, phonePseudonym, phoneRef, redactPhones } from '../lib/auth/phone-privacy';
+import { DUONG_CHE_SDT, openPhoneRef, phonePseudonym, phoneRef, privateResponse, redactPhones } from '../lib/auth/phone-privacy';
 
 const DAYS = ['2026-09-29', '2026-09-30', '2026-10-01'];
 /** SĐT đầy đủ (VN) lẫn ở bất cứ đâu trong thân phản hồi. */
@@ -53,11 +53,15 @@ const otherPos = () => (raw.prepare('SELECT id FROM pos_shops WHERE id<>? LIMIT 
 const firstPhone = () => (raw.prepare('SELECT phone FROM raw_pos_orders WHERE pos_id=? AND phone IS NOT NULL LIMIT 1').get(posId) as { phone: string }).phone;
 const firstOrderId = () => (raw.prepare('SELECT id FROM raw_pos_orders WHERE pos_id=? AND phone IS NOT NULL LIMIT 1').get(posId) as { id: string }).id;
 
-// Anh Vũ 06/11/2026: CSKH và trưởng nhóm "cho thấy đủ chứ" (để gọi từ web): mọi vai trò thấy đủ SĐT khách.
+// Anh Vũ 06/11/2026: trưởng nhóm "cho thấy đủ chứ". Anh Vũ 28/12/2026: riêng Nhân viên thấy số đã che, bấm Gọi mới lấy số (che lần cuối ở worker.ts, privateResponse).
 for (const [label, mod, url] of ROUTES) {
-  void test(`${label}: mọi vai trò thấy đủ SĐT (anh Vũ 06/11/2026)`, async () => {
+  void test(`${label}: trưởng nhóm trở lên thấy đủ SĐT, nhân viên thấy số che`, async () => {
     // /api/data đọc bảng nhập tay (rỗng trong dữ liệu demo): chỉ kiểm không bị chặn.
-    for (const role of ['owner', 'director', 'lead', 'staff'] as const) {
+    const nv = await call('staff', mod, url());
+    assert.equal(nv.status, 200, nv.text.slice(0, 200));
+    assert.match(new URL(`https://x${url()}`).pathname, DUONG_CHE_SDT);
+    assert.doesNotMatch(await (await privateResponse('staff', Response.json(JSON.parse(nv.text)))).text(), FULL_PHONE, `${label}: nhân viên không được nhận đủ SĐT`);
+    for (const role of ['owner', 'director', 'lead'] as const) {
       const r = await call(role, mod, url());
       assert.equal(r.status, 200, `${role} ${r.text.slice(0, 200)}`);
       if (!mod.endsWith('/data/route')) assert.match(r.text, FULL_PHONE, `${label}: ${role} phải thấy đủ SĐT`);
@@ -65,15 +69,19 @@ for (const [label, mod, url] of ROUTES) {
   });
 }
 
-void test('hồ sơ khách: nhân viên mở bằng SĐT và mã tham chiếu; POS ngoài phạm vi bị chặn; mã hỏng bị từ chối', async () => {
+void test('hồ sơ khách: nhân viên chỉ mở bằng mã tham chiếu, số vẫn che; POS ngoài phạm vi bị chặn; mã hỏng bị từ chối', async () => {
   const list = JSON.parse((await call('staff', '../app/api/reports/customers/route', ROUTES[0][2]())).text) as { customers: { phone: string; phoneRef?: string; posId: string }[] };
   const c = list.customers.find((x) => x.posId === posId)!;
-  for (const role of ['owner', 'director', 'lead', 'staff'] as const) {
+  for (const role of ['owner', 'director', 'lead'] as const) {
     const full = await call(role, '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?posId=${posId}&phone=${firstPhone()}`);
     assert.equal(full.status, 200, role);
     assert.match(full.text, FULL_PHONE);
   }
-  const other = await call('staff', '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?posId=${posId}&phone=${firstPhone()}`, { posIds: ['pos-khac'] });
+  assert.equal((await call('staff', '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?posId=${posId}&phone=${firstPhone()}`)).status, 400);
+  const che = await call('staff', '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?ref=${encodeURIComponent(await phoneRef(posId, firstPhone()))}`);
+  assert.equal(che.status, 200);
+  assert.doesNotMatch(che.text, FULL_PHONE);
+  const other = await call('staff', '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?ref=${encodeURIComponent(await phoneRef(posId, firstPhone()))}`, { posIds: ['pos-khac'] });
   assert.equal(other.status, 403);
   if (c.phoneRef) {
     const bad = await call('staff', '../app/api/reports/customers/detail/route', `/api/reports/customers/detail?ref=${encodeURIComponent(c.phoneRef.slice(0, -2) + 'AA')}`);
