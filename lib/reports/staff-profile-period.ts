@@ -2,7 +2,7 @@
 // Cùng nguồn và cùng cách tính với phần theo tháng của hồ sơ (lib/reports/staff-profile.ts), chỉ đổi từ tháng sang kỳ chọn:
 // - Sale / CSKH: bảng stats_daily theo người bán: DT chốt = closed_net, đơn chốt = closed_orders theo ngày tạo đơn (27/11/2026);
 //   TL chốt = đơn lên trong kỳ đã chốt ÷ đơn lên (như cột tỷ lệ từng tháng); TL hủy = cancelRateOf (lib/reports/metrics.ts, như Tổng quan).
-// - MKT: bảng stats_daily_mkt theo marketer (doanh số, đơn theo ngày xác nhận), như phần theo tháng.
+// - MKT: bảng stats_daily_mkt theo marketer (doanh số, đơn theo ngày tạo đơn), như phần theo tháng.
 // - Sản phẩm: stats_daily_seller_product (số lượng trên đơn chốt, không tính quà tặng), như "Sản phẩm tháng này".
 // So với kỳ trước cùng độ dài, ngay trước kỳ chọn. Không quét bảng đơn gốc.
 import { CANCEL_RATE_RED, chuNguong, CLOSE_RATE_RED } from '@/lib/shared/close-rate';

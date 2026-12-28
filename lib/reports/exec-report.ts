@@ -82,7 +82,7 @@ export async function execReport(posIds: string[], asked: string) {
     total: one(sums[0]), prevTotal: one(sums[1]),
     teams: parts.map((t, i) => ({ key: t.key, label: t.label, current: one(sums[2 + i * 2]), previous: one(sums[3 + i * 2]) })),
     definitions: {
-      teams: 'Sale = đơn của người bán thuộc bộ phận Sale; CSKH = đơn của người bán thuộc bộ phận CSKH; Số MKT = đơn đã xác nhận có Marketer được tính doanh số (tên có hậu tố MKT…), theo ngày xác nhận. Chỉ tính người có hậu tố MKT, CSKH, SALE trong tên Pancake. Một đơn có thể vừa là số MKT vừa thuộc Sale / CSKH, nên ba thanh không cộng thành tổng.',
+      teams: 'Sale = đơn của người bán thuộc bộ phận Sale; CSKH = đơn của người bán thuộc bộ phận CSKH; Số MKT = đơn đã xác nhận có Marketer được tính doanh số (tên có hậu tố MKT…), theo ngày tạo đơn. Chỉ tính người có hậu tố MKT, CSKH, SALE trong tên Pancake. Một đơn có thể vừa là số MKT vừa thuộc Sale / CSKH, nên ba thanh không cộng thành tổng.',
       pace: 'So cùng số ngày đầu tháng trước, ngày cuối tính tới cùng giờ hiện tại. Dự báo cuối tháng = doanh thu trung bình mỗi ngày đã qua × số ngày của tháng.',
     },
   };

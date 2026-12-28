@@ -42,7 +42,7 @@ export async function mktSheetCheck(opts: { posIds: string[]; start: string; end
   const [sheetRows, confRows, createdRows, nameRows, sources, costRows] = await db.batch([
     db.prepare(`SELECT marketer_id AS m, day AS d, SUM(phones) AS phones, SUM(orders) AS orders, SUM(revenue) AS revenue FROM ${sheetStatsSource(opts.posIds, opts.start, opts.end)} WHERE day>=? AND day<=? GROUP BY 1,2`)
       .bind(opts.start, opts.end),
-    // Mốc ngày xác nhận lần đầu: đúng như ô Doanh thu MKT.
+    // Mốc ngày xác nhận lần đầu (ô Doanh thu MKT theo ngày tạo đơn từ 27/11/2026).
     db.prepare(`SELECT ${mk} AS m, ${bucketExpr('o.first_confirmed_at', 'day')} AS d, COUNT(*) AS closed, COALESCE(SUM(${net}),0) AS net, ${split('1')}
       FROM raw_pos_orders o WHERE ${base} AND o.marketer_id IN ${MKT_STAFF} AND o.first_confirmed_at>=? AND o.first_confirmed_at<? AND ${mktClosedStatus('o.status_code')}${seg} GROUP BY 1,2`)
       .bind(...opts.posIds, cur.startUtc, cur.endUtc),

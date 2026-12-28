@@ -16,7 +16,7 @@ const columns = [
   ['cost', 'Chi phí', 'Chi phí QC trong đoạn; không thay đổi theo POS.', money],
   ['phones', 'Số về', 'SĐT duy nhất theo marketer trong cả kỳ, gán vào ngày xuất hiện đầu tiên.', (n: number) => vi.format(n)],
   ['costPerLead', 'CP/số', 'Chi phí ÷ số về của marketer có chi phí trong cả kỳ (như số chính).', money],
-  ['newOrders', 'Đơn New', 'Đơn MKT chốt theo ngày xác nhận lần đầu, người bán thuộc Sale.', (n: number) => vi.format(n)],
+  ['newOrders', 'Đơn New', 'Đơn MKT đã xác nhận, theo ngày tạo đơn, người bán thuộc Sale.', (n: number) => vi.format(n)],
   ['closeRate', 'Tỷ lệ chốt', 'Đơn New ÷ số về × 100%.', (n: number) => pct(n)],
   ['newNet', 'DT chốt', 'Doanh thu đơn Sale chốt trong đoạn (trước gọi DT New).', money],
   ['roas', 'ROAS', 'DT chốt của marketer có chi phí trong cả kỳ ÷ chi phí; nút CSKH hiển thị —.', (n: number) => `${n.toFixed(2).replace('.', ',')}×`],

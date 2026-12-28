@@ -52,7 +52,7 @@ export function mktCellDetail(cell: MktCell, m: MktNumbers, ctx: { name: string;
         ...(m.otherNet ? [{ label: 'Người bán khác', value: m.otherNet, kind: 'money' as const }] : []),
         { label: 'Doanh thu', value: m.net, kind: 'money', strong: true },
       ];
-      return { title: 'Doanh thu MKT', scope, op: 'sum', parts, how: `Đơn chốt theo ngày xác nhận lần đầu, sau giảm giá, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt) · ${m.closed} đơn.`, prev: ctx.prevNet === undefined ? undefined : { value: ctx.prevNet, kind: 'money' }, hint };
+      return { title: 'Doanh thu MKT', scope, op: 'sum', parts, how: `Đơn tạo trong kỳ đã xác nhận, tính theo ngày tạo đơn, sau giảm giá, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt) · ${m.closed} đơn.`, prev: ctx.prevNet === undefined ? undefined : { value: ctx.prevNet, kind: 'money' }, hint };
     }
     case 'newNet': return {
       title: 'Doanh thu chốt (New)', scope,

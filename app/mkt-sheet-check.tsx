@@ -142,7 +142,7 @@ export function MktSheetCheck({ start, end, posIds }: { start: string; end: stri
           <span className="text-[12.5px] font-semibold text-ink-2">So sheet với</span>
           <SegmentedControl<Target> size="sm" ariaLabel="So sheet với doanh thu POS nào" value={target} onChange={setTarget} options={TARGETS.map((k) => ({ value: k, label: TARGET_LABEL[k], title: TARGET_TITLE[k] }))} />
           <SegmentedControl<Basis> size="sm" ariaLabel="POS tính theo" value={basis} onChange={setBasis} options={[
-            { value: 'confirmed', label: 'Ngày xác nhận', title: 'Đơn chốt và doanh thu tính vào ngày đơn được xác nhận lần đầu (như ô Doanh thu MKT)' },
+            { value: 'confirmed', label: 'Ngày xác nhận', title: 'Đơn chốt và doanh thu tính vào ngày đơn được xác nhận lần đầu (ô Doanh thu MKT thì theo ngày tạo đơn)' },
             { value: 'created', label: 'Ngày tạo đơn', title: 'Đơn tạo trong ngày, tính phần tới nay đã chốt' },
           ]} />
           {(basisPick || targetPick) && best && <button type="button" onClick={() => { setBasis(null); setTarget(null); }} className="text-[12px] text-ink-3 underline-offset-2 hover:text-primary hover:underline">Theo gợi ý</button>}

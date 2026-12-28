@@ -168,7 +168,7 @@ function OrdersSheet({ pick, start, end, posIds, team, onClose }: { pick: { row:
     <SheetContent className="overflow-y-auto sm:max-w-5xl">
       <SheetHeader className="pr-12">
         <SheetTitle>{pick ? `${pick.kind === 'new' ? 'Đơn New' : 'Đơn CSKH'} · ${pick.row.name}` : ''}</SheetTitle>
-        <SheetDescription>{pick?.kind === 'new' ? 'Đơn MKT do Sale chốt' : 'Đơn MKT do CSKH chốt'}, theo ngày xác nhận lần đầu, {dmy(start)}–{dmy(end)}, POS đang chọn.</SheetDescription>
+        <SheetDescription>{pick?.kind === 'new' ? 'Đơn MKT do Sale chốt' : 'Đơn MKT do CSKH chốt'}, đã xác nhận, theo ngày tạo đơn, {dmy(start)}–{dmy(end)}, POS đang chọn.</SheetDescription>
       </SheetHeader>
       <div className="px-4 pb-6">
         {error && <p className="text-[13px] text-bad">Không tải được danh sách đơn.</p>}
@@ -408,7 +408,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
           note={!c.cost ? 'Chưa có chi phí trong phạm vi này (sheet chưa gửi hoặc chưa nhập).' : `${vi.format(c.marketers)} marketer có chi phí`} onClick={onOpen} />}
         <Giant icon={BadgeDollarSign} tone="var(--primary)" label={`${revLabel} (${REV_WHO[shown]})`} value={shortMoney(c.net)} raw={c.net} format={short} unit="₫"
           d={delta(c.net, p.net)} prevText={was(shortMoney(p.net))} spark={spark((m) => m.net, shortMoney)}
-          note={`${vi.format(c.closed)} đơn ${shown === 'all' ? 'trên data MKT · gồm New, CSKH và người bán chưa có hậu tố' : `${REV_WHO[shown]} trên data MKT`} · theo ngày xác nhận, sau giảm trừ`} onClick={onOpen} />
+          note={`${vi.format(c.closed)} đơn ${shown === 'all' ? 'trên data MKT · gồm New, CSKH và người bán chưa có hậu tố' : `${REV_WHO[shown]} trên data MKT`} · theo ngày tạo đơn, sau giảm trừ`} onClick={onOpen} />
         {!noCost && <Giant icon={TrendingUp} tone="var(--t-purple)" label="ROAS · theo đơn New" value={roasText(c.roas)} raw={c.roas} format={(n) => roasText(n)}
           d={roasD} prevText={was(roasText(p.roas))} spark={spark((m) => m.roas, roasText)}
           note={shown === 'cskh' ? 'Chi phí QC tính cho đơn New, xem nút Sale' : c.roas === null ? 'Cần chi phí trong phạm vi này để tính ROAS.' : `1 ₫ quảng cáo mang về ${c.roas.toFixed(2).replace('.', ',')} ₫ doanh thu New${partial ? ` · chỉ tính ${shortMoney(c.coveredNet)} doanh thu của marketer có chi phí` : ''}`}

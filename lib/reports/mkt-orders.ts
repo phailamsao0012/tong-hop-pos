@@ -1,6 +1,6 @@
 // Danh sách đơn sau ô "x đơn" ở cột DT New / DT CSKH của bảng Marketer (anh Vũ 07/11/2026: bấm vào ra chi tiết số đơn).
 // Cùng điều kiện với số trên bảng (lib/ops/ad-costs.ts newSplitSql, lib/reports/mkt-analytics.ts closedWhere):
-// đơn chốt theo ngày xác nhận lần đầu, bỏ trạng thái 0/17/6/7, marketer được tính doanh số, người bán thuộc Sale (New) hoặc CSKH.
+// đơn đã xác nhận, theo ngày tạo đơn, bỏ trạng thái 0/17/6/7, marketer được tính doanh số, người bán thuộc Sale (New) hoặc CSKH.
 import { NET } from '@/lib/reports/stats';
 import { MKT_STAFF, teamSubquery } from '@/lib/teams/team';
 import { mktClosedStatus } from '@/lib/reports/mkt-closed';

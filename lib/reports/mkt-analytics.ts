@@ -3,7 +3,7 @@ import { adCostSource } from '@/lib/ops/cost-allocation';
 import { saleTeamSql } from '@/lib/teams/sale-team-filter';
 // Phân tích Marketing đầu trang Tổng quan (anh Vũ 09/10/2026: "các con số phải đấm vào mặt", "rõ ràng theo khoảng thời gian, theo ngày,
 // theo nhân sự, theo từng con sản phẩm, theo đủ thứ"). Chi phí lấy ở ad_costs (Google Sheet CPQC Daily + nhập tay), doanh thu / đơn / số ở đơn Pancake.
-// Cách tính giống trang Chi phí & ROAS (lib/ad-costs.ts roasReport): doanh thu = đơn chốt theo ngày xác nhận lần đầu, sau giảm trừ;
+// Cách tính giống trang Chi phí & ROAS (lib/ad-costs.ts roasReport): doanh thu = đơn đã xác nhận, theo ngày tạo đơn, sau giảm trừ;
 // số = SĐT khác nhau trên đơn tạo trong kỳ của từng marketer; ROAS, chi phí / đơn, chi phí / số chỉ tính marketer có chi phí trong phạm vi đang xem.
 // Sản phẩm: cột "Sản phẩm" của sheet (lưu ở ad_costs.campaign). Đơn Pancake thuộc sản phẩm đó khi nhãn đơn hoặc tên sản phẩm trong đơn chứa đúng tên ấy
 // (so không dấu, bỏ dấu cách); "Kháng sinh" / "Combo" dùng nhóm chính của web. Một đơn nhiều sản phẩm được tính ở mỗi sản phẩm.

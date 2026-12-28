@@ -301,8 +301,8 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const headsOf = (g: ColGroup, all: boolean) => g === 'chot' ? <>
     {/* Bỏ cột Số đã chốt, thay bằng Số về (anh Vũ 08/12/2026: "số chốt với đơn new là 1 mà… cái cần là số về, số chốt, đơn new"). Số đã chốt còn trong khung rê chuột. */}
     <SortTh k="newPhones" label="Số về" hint="SĐT khác nhau trên đơn tạo trong kỳ đã chia cho Sale, là mẫu số của TL chốt. Rê chuột: trong đó đã chốt, chưa chốt, đơn tạo." sort={sort} />
-    <SortTh k="atConfirmed" label="Đơn New" hint="Đơn chốt do người bán Sale (New): xác nhận lần đầu trong kỳ, kể cả sau đó hủy / hoàn (đã chốt là chốt); trừ đơn xoá." sort={sort} />
-    <SortTh k="rate" label="TL chốt" hint={`Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (đơn chốt trong kỳ có thể gồm đơn tạo từ kỳ trước). Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`} sort={sort} />
+    <SortTh k="atConfirmed" label="Đơn New" hint="Đơn chốt do người bán Sale (New): đã xác nhận, xếp vào kỳ theo mốc ngày đang chọn, kể cả sau đó hủy / hoàn (đã chốt là chốt); trừ đơn xoá." sort={sort} />
+    <SortTh k="rate" label="TL chốt" hint={`Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (xem theo ngày xác nhận thì đơn chốt có thể gồm đơn tạo từ kỳ trước). Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`} sort={sort} />
     <SortTh k="whRate" label="Kho XN / Số về" hint="Đơn New kho đã nhận (sang Đang đóng hàng trở đi, kể cả hủy / hoàn sau đó) ÷ Số về, tối đa 100%. Đơn Sale mới chốt mà kho chưa nhận đóng thì chưa tính. Dòng nhỏ: số đơn. Bấm để xem từng đơn." sort={sort} />
     <SortTh k="newNet" label="DT chốt" hint="Tiền mọi đơn New đã chốt trong kỳ, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt). Dòng nhỏ: sau hoàn hủy. Rê chuột: tiền hoàn hủy, DT / SĐT, AOV." sort={sort} />
     <SortTh k="newReceivedNet" label="DT New đã nhận" hint="Tiền các đơn New đã chốt mà khách đã nhận hàng / đã trả tiền (trạng thái Đã nhận, Đã thu tiền). Luôn ≤ DT chốt. Dòng nhỏ: % của DT chốt, số đơn." sort={sort} />
@@ -310,7 +310,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <SortTh k="cskhNet" label="DT CSKH" hint="Đơn chốt do người bán CSKH, cùng cách đếm, không cộng vào Đơn New. Số lớn: tiền; dòng nhỏ: số đơn CSKH, sau hoàn hủy." sort={sort} />
   </> : g === 'chiphi' ? <>
     <SortTh k="cost" label="Chi phí" hint="Chi phí QC trên sheet CPQC (và nhập tay) theo ngày. Số như bảng Marketer cũ ở khối số chính." sort={sort} />
-    {!all && <Th className="n" hint="DT chốt theo ngày xác nhận lần đầu (đơn New khi xem Tất cả), cùng số dùng tính ROAS.">DT chốt</Th>}
+    {!all && <Th className="n" hint="DT chốt theo ngày tạo đơn (đơn New khi xem Tất cả), cùng số dùng tính ROAS.">DT chốt</Th>}
     <Th className="n" hint="Chi phí ÷ đơn New của người có chi phí.">CP / đơn New</Th>
     <Th className="n" hint="Chi phí ÷ số của người có chi phí.">CP / số</Th>
     <Th className="n" hint="Chi phí ÷ DT chốt của người có chi phí.">% CP / DT chốt</Th>
@@ -524,7 +524,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="text-[12.5px] font-semibold text-ink-2">Xem nhóm cột</span>
             <SegmentedControl<ViewGroup> size="sm" ariaLabel="Nhóm cột bảng xếp hạng" value={colGroup} onChange={setColGroup} options={[{ value: 'tatca' as const, label: 'Tất cả' }, ...COL_GROUPS.filter((g) => g.value !== 'chiphi' || !noCost)]} />
-            {(colGroup === 'chiphi' || (colGroup === 'tatca' && !noCost)) && <span className="text-[11.5px] text-ink-3">Chi phí, ROAS theo ngày xác nhận lần đầu, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</span>}
+            {(colGroup === 'chiphi' || (colGroup === 'tatca' && !noCost)) && <span className="text-[11.5px] text-ink-3">Chi phí theo ngày trên sheet; doanh thu tính ROAS theo ngày tạo đơn, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</span>}
           </div>
           {(colGroup === 'chiphi' || colGroup === 'tatca') && rankingMode === 'marketer' && !noCost && <MktSheetBar start={start} end={end} posIds={posIds} unmatchedSheet={costApi.data?.unmatchedSheet} onSheet={setSheet} />}
           {rankingMode === 'team' ? (teamRows.length ? <>
