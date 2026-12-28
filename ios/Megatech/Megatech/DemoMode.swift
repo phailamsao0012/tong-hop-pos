@@ -2291,8 +2291,11 @@ enum DemoMode {
             return (carePayload, 200)
 
         case "/api/reports/cskh-origin":
-            let baseCusts = w.customers.filter { posIds.isEmpty || posIds.contains($0.posId) }
             let cskhStaff = w.staffList.filter { $0.teamKey == "cskh" }
+            // Bản 32: số ảo theo kỳ đang chọn, chỉ khách có đơn CSKH đã xác nhận trong kỳ (như máy chủ), không cố định 24 khách.
+            let cskhIds = Set(cskhStaff.map(\.id))
+            let refsKy = Set(filterOrders(w.orders, posIds: posIds, start: start, end: end).filter { $0.isConfirmed && cskhIds.contains($0.sellerId) }.map(\.customerRef))
+            let baseCusts = w.customers.filter { (posIds.isEmpty || posIds.contains($0.posId)) && refsKy.contains($0.ref) }
             let groups = ["CB2 (Bencid + Glucan)", "Gentadox", "Bio Nano Shield"].map { g -> [String: Any] in
                 let cnt = baseCusts.filter { $0.tags.contains(g) }.count
                 return ["label": g, "customers": Double(cnt)]
