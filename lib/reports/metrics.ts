@@ -95,7 +95,7 @@ export const METRIC_DEFS = {
 
 /** Ngưỡng màu tỷ lệ chốt dùng chung web, app, bot: ≥ good xanh, ≥ warn vàng, dưới là đỏ.
  *  Anh Vũ 06/12/2026 "Chốt tỉ lệ chốt 40 nhé": một hằng số CLOSE_RATE_RED (lib/shared/close-rate.ts), dưới 40% đỏ, từ 40% xanh (bỏ mức vàng, nên warn = good). */
-export const RATE_THRESHOLDS = { good: CLOSE_RATE_RED, warn: CLOSE_RATE_RED } as const;
+export const RATE_THRESHOLDS = { get good() { return CLOSE_RATE_RED; }, get warn() { return CLOSE_RATE_RED; } };
 /** Lớp chữ màu tỷ lệ chốt Sale: xanh từ 40%, dưới là đỏ; không có số thì không tô. */
 export const rateTextClass = (rate: number | null | undefined) => rate === null || rate === undefined ? '' : rate >= RATE_THRESHOLDS.good ? 'text-good' : 'text-bad';
 export const rateLevel = (rate: number | null | undefined): 'good' | 'warn' | 'bad' =>

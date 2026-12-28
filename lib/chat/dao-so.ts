@@ -1,6 +1,7 @@
 // Số cho Dynamic Island / màn khoá trên app iPhone (giao diện 2.0 đợt 5, anh duyệt 12/12/2026; anh 15/12 "làm ngay").
 // Hàm thuần: nhận số báo cáo tổng quan sếp (lib/zalo/boss-data.ts, mọi POS) → chữ đã định dạng cho đảo. Không số thật trong test.
 // Cùng cách app tự tính khi mở: doanh thu công ty, so cùng giờ hôm qua (Sale + CSKH), vòng = tỷ lệ chốt Sale (đỏ dưới 40%), CSKH, ROAS MKT.
+import { CLOSE_RATE_RED as SALE_RED_BELOW } from '@/lib/shared/close-rate';
 import { money, pct } from '@/lib/zalo/boss-report';
 
 export type DaoInput = {
@@ -13,8 +14,7 @@ export type DaoState = {
   mode: 'revenue'; headlineValue: string; compactValue: string; deltaText: string; primaryProgress: number; primaryLabel: string;
   secondaryProgress: number; isWarning: boolean; saleText: string; cskhText: string; mktText: string;
 };
-/** Ngưỡng đỏ tỷ lệ chốt Sale (luật anh: dưới 40% đỏ). */
-export const SALE_RED_BELOW = 40;
+export { SALE_RED_BELOW };
 const NB = ' ';
 const pct0 = (v: number | null) => (v == null ? '—' : `${Math.round(v)}%`);
 

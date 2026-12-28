@@ -2,6 +2,7 @@
 
 // Bảng "Chi tiết theo người" ở trang Vận đơn, theo mẫu bảng của sếp (anh Vũ duyệt 28/12/2026). Tên cột theo luật Vận đơn, dòng nhỏ dưới tên
 // là chữ trong bảng của sếp để dễ đối chiếu. Cách tính: lib/reports/van-don-chi-tiet.ts.
+import { chuNguong, RETURN_RATE_RED } from '@/lib/shared/close-rate';
 import { useState, useSyncExternalStore } from 'react';
 import { ChevronDown, Table2, X } from 'lucide-react';
 import { STATUS_NAMES } from '@/lib/pancake/order-status';
@@ -164,7 +165,7 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
     <ChartCard id="vd-chi-tiet" icon={Table2} title="Chi tiết theo người" loading={loading && !data} info={GHI_CHU.join(' ')}
       action={data?.khoi.length ? <button type="button" className="btn" onClick={() => void xuat(data, period)}>Xuất Excel</button> : undefined}>
       {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data ? null : !data.khoi.length ? <EmptyState text="Chưa có đơn trong kỳ" /> : <>
-        <p className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ 7% tô đỏ. Bấm một số để xem danh sách đơn.</p>
+        <p className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ {chuNguong(RETURN_RATE_RED)}% tô đỏ. Bấm một số để xem danh sách đơn.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <SegmentedControl className="max-lg:hidden" ariaLabel="Số hiện trong bảng" options={rong ? XEM : XEM.slice(0, 3)} value={kieuXem} onChange={setChon} />
           <span className={kieuXem === 'du' ? 'flex gap-2' : 'hidden'}>{NHOM.map((n) => { const hien = !an.includes(n.ma); return <button key={n.ma} type="button" className={`btn ${hien ? 'border-primary text-primary' : ''}`} aria-pressed={hien} disabled={hien && an.length === NHOM.length - 1} onClick={() => setAn(hien ? [...an, n.ma] : an.filter((x) => x !== n.ma))}>{hien ? 'Ẩn' : 'Hiện'}: {n.ten}</button>; })}</span>

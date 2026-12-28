@@ -6,15 +6,13 @@
 // gộp thành một nguồn "Không thuộc team MKT".
 // Hôm nay đọc đơn gốc qua chỉ mục (pos_id, created_at) — sổ stats_hourly chỉ có tới hết hôm qua (dựng ban đêm). Các ngày trọn đã có sổ đọc sổ.
 import { CLOSED } from '@/lib/reports/stats';
-import { LOW_RATE } from '@/lib/zalo/low-rate';
+import { CLOSE_RATE_RED as SOURCE_LOW } from '@/lib/shared/close-rate';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { teamFilter, type HrUnit } from '@/lib/teams/team';
 import { hourlyThrough } from '@/lib/reports/so-theo-gio';
 
 /** Mỗi cặp Sale × team MKT cần ít nhất ngần này số mới xét (anh chốt 08/12/2026). */
 export const SOURCE_MIN_BASE = 5;
-/** Ngưỡng tỷ lệ chốt (dùng chung ngưỡng đỏ TL chốt Sale, 40%). */
-export const SOURCE_LOW = LOW_RATE;
 /** Cặp phải thấp hơn mức chung của chính team MKT đó hôm nay ít nhất ngần này điểm %. */
 export const SOURCE_GAP = 10;
 /** Nguồn yếu chung: ít nhất ngần này Sale đủ số với nguồn, và mọi Sale đó đều dưới ngưỡng. */

@@ -25,7 +25,7 @@ import { MktProductsCard, MktRecentCard } from './mkt-compact-cards';
 import { MktCskhCard } from './mkt-cskh-card';
 import { MktCrossCard, type SaleTeamOption } from './mkt-cross-card';
 import { MarketerDetailSheet } from './mkt-marketer-detail';
-import { cancelRateClass, closeRateClass, ratePct, ratePctCapped, returnRateClass } from '@/lib/shared/close-rate';
+import { CANCEL_RATE_RED, cancelRateClass, chuNguong, CLOSE_RATE_RED, closeRateClass, ratePct, ratePctCapped, RETURN_RATE_RED, returnRateClass } from '@/lib/shared/close-rate';
 import { ProductSplitHover, splitUrl } from './mkt-product-hover';
 import { NumDetail } from './num-detail';
 import { MktCellDialog, type CellPick, type CellValues } from './mkt-cell-dialog';
@@ -302,7 +302,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     {/* Bỏ cột Số đã chốt, thay bằng Số về (anh Vũ 08/12/2026: "số chốt với đơn new là 1 mà… cái cần là số về, số chốt, đơn new"). Số đã chốt còn trong khung rê chuột. */}
     <SortTh k="newPhones" label="Số về" hint="SĐT khác nhau trên đơn tạo trong kỳ đã chia cho Sale, là mẫu số của TL chốt. Rê chuột: trong đó đã chốt, chưa chốt, đơn tạo." sort={sort} />
     <SortTh k="atConfirmed" label="Đơn New" hint="Đơn chốt do người bán Sale (New): xác nhận lần đầu trong kỳ, kể cả sau đó hủy / hoàn (đã chốt là chốt); trừ đơn xoá." sort={sort} />
-    <SortTh k="rate" label="TL chốt" hint="Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (đơn chốt trong kỳ có thể gồm đơn tạo từ kỳ trước). Dưới 40% tô đỏ." sort={sort} />
+    <SortTh k="rate" label="TL chốt" hint={`Đơn New ÷ SĐT trên đơn chia cho Sale, tối đa 100% (đơn chốt trong kỳ có thể gồm đơn tạo từ kỳ trước). Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`} sort={sort} />
     <SortTh k="whRate" label="Kho XN / Số về" hint="Đơn New kho đã nhận (sang Đang đóng hàng trở đi, kể cả hủy / hoàn sau đó) ÷ Số về, tối đa 100%. Đơn Sale mới chốt mà kho chưa nhận đóng thì chưa tính. Dòng nhỏ: số đơn. Bấm để xem từng đơn." sort={sort} />
     <SortTh k="newNet" label="DT chốt" hint="Tiền mọi đơn New đã chốt trong kỳ, kể cả đơn hủy / hoàn sau đó (đã chốt là chốt). Dòng nhỏ: sau hoàn hủy. Rê chuột: tiền hoàn hủy, DT / SĐT, AOV." sort={sort} />
     <SortTh k="newReceivedNet" label="DT New đã nhận" hint="Tiền các đơn New đã chốt mà khách đã nhận hàng / đã trả tiền (trạng thái Đã nhận, Đã thu tiền). Luôn ≤ DT chốt. Dòng nhỏ: % của DT chốt, số đơn." sort={sort} />
@@ -319,8 +319,8 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <SortTh k="atPacked" label="Đơn đi" hint="Đơn New đã vào Đang đóng hàng trở đi (đóng hàng, chờ lấy, đã gửi, đã nhận, hoàn, hủy sau đóng hàng). Rê chuột: Đã cho ĐVVC." sort={sort} />
     <SortTh k="shipNet" label="DT chuyển" hint="Tiền các đơn ở cột Đơn đi (đã đóng hàng trở đi), kể cả đơn hủy / hoàn sau đó; luôn ≤ DT chốt. Dòng nhỏ đã trừ hoàn hủy." sort={sort} />
     <SortTh k="goRate" label="Tỉ lệ đi" hint="Đơn đi ÷ Đơn New." sort={sort} />
-    <SortTh k="cancelRate" label="Hủy" hint="Số lớn: tiền đơn New đã chốt rồi hủy khi chưa giao ĐVVC. Dòng nhỏ: tỉ lệ hủy = số đơn đó ÷ Đơn New, từ 5% tô đỏ. Sắp xếp theo tỉ lệ." sort={sort} />
-    <SortTh k="returnRate" label="Hoàn" hint="Số lớn: tiền đơn New đang hoàn / đã hoàn + hủy sau khi đã giao ĐVVC. Dòng nhỏ: tỉ lệ hoàn = số đơn đó ÷ Đơn New, từ 7% tô đỏ. Sắp xếp theo tỉ lệ." sort={sort} />
+    <SortTh k="cancelRate" label="Hủy" hint={`Số lớn: tiền đơn New đã chốt rồi hủy khi chưa giao ĐVVC. Dòng nhỏ: tỉ lệ hủy = số đơn đó ÷ Đơn New, từ ${chuNguong(CANCEL_RATE_RED)}% tô đỏ. Sắp xếp theo tỉ lệ.`} sort={sort} />
+    <SortTh k="returnRate" label="Hoàn" hint={`Số lớn: tiền đơn New đang hoàn / đã hoàn + hủy sau khi đã giao ĐVVC. Dòng nhỏ: tỉ lệ hoàn = số đơn đó ÷ Đơn New, từ ${chuNguong(RETURN_RATE_RED)}% tô đỏ. Sắp xếp theo tỉ lệ.`} sort={sort} />
     <SortTh k="delivered" label="Đã nhận" hint="Đơn đã nhận / đã thu tiền theo mốc. Rê chuột: % giao thành công." sort={sort} />
   </>;
   const groupHeads = colGroup === 'tatca' ? <>{headsOf('chot', true)}{!noCost && headsOf('chiphi', true)}{headsOf('giao', true)}</> : headsOf(colGroup, false);

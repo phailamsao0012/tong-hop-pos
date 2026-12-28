@@ -1,4 +1,5 @@
 'use client';
+import { datNguong, type Nguong } from '@/lib/shared/close-rate';
 import { usePosIds } from './pos-store';
 
 import { currentStaffProfile, setProfileEnabled, subscribeStaffProfile } from './staff-profile-link';
@@ -190,6 +191,7 @@ const CatalogPanel = lazy(() => import('./catalog-panel').then((m) => ({ default
 const TargetsPanel = lazy(() => import('./targets-panel').then((m) => ({ default: m.TargetsPanel })));
 const DeptPosKpiPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.DeptPosKpiPanel })));
 const HolidaysPanel = lazy(() => import('./kpi-dept-pos-panel').then((m) => ({ default: m.HolidaysPanel })));
+const CanhBaoPanel = lazy(() => import('./canh-bao-panel').then((m) => ({ default: m.CanhBaoPanel })));
 const TopCaiDatPanel = lazy(() => import('./top-bo-phan').then((m) => ({ default: m.TopCaiDatPanel })));
 const AlertPanel = lazy(() => import('./alert-panel').then((m) => ({ default: m.AlertPanel })));
 const WatchPanel = lazy(() => import('./watch-panel').then((m) => ({ default: m.WatchPanel })));
@@ -869,12 +871,14 @@ function Surface({
 }
 installApiFetch();
 
-export default function Dashboard({ user, initialView, initialPath, demo = false }: { user: SessionUser; initialView?: string; initialPath?: string; demo?: boolean }) {
+export default function Dashboard({ user, initialView, initialPath, demo = false, nguong }: { user: SessionUser; nguong?: Nguong; initialView?: string; initialPath?: string; demo?: boolean }) {
   const [workBoss, setWorkBoss] = useState(false);
   useEffect(() => { let live = true; fetch('/api/giao-viec/me', { cache: 'no-store' }).then(r => r.json() as Promise<{ boss?: boolean }>).then(d => { if (live) setWorkBoss(d.boss === true); }).catch(() => {}); return () => { live = false; }; }, []);
   // KPI team: chủ hệ thống đặt; leader / mentor / giám đốc xem KPI team mình cầm (05/11/2026). Các tab Giao việc khác theo người được giao việc.
   // Trang nhân sự (people, person, org, levels, recruit) ở web nhân sự: bản demo không có web đó nên ô tìm không đưa ra (G1b bước 3, 06/12/2026).
   const canNavigate = useCallback((id: string) => demo && id in CRM_VIEWS ? false : id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user, demo]);
+  // Ngưỡng đỏ chung lấy cùng trang, đặt một lần trước khi vẽ; sửa ở Cài đặt › Cảnh báo thì trang đó tự đặt lại.
+  useState(() => { if (nguong) datNguong(nguong); });
   setSnapshotScope(user.userId);
   datDuongDong(user.phamVi ? (duong) => biDong(user, duong) : null);
   // Trang mở thẳng bằng ?view= chỉ biết ở trình duyệt: phần phụ thuộc trang hiện tại ngoài Suspense (thanh tab bộ phận) vẽ sau khi gắn để khớp HTML máy chủ.
@@ -2167,7 +2171,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             </p>
           </Surface>)}
               {cfgSection === 'data' && <><div id="lich-dong-bo"><SchedulerPanel Surface={Surface} /></div><CatalogPanel /></>}
-              {cfgSection === 'alert' && <><div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div><WatchPanel /></>}
+              {cfgSection === 'alert' && <>{isOwner(user) && <CanhBaoPanel />}<div id="canh-bao-telegram"><AlertPanel Surface={Surface} /></div><WatchPanel /></>}
               {cfgSection === 'sys' && <><div id="lich-tinh-nang"><LichNangPanel Surface={Surface} /></div><div id="sao-luu"><BackupPanel Surface={Surface} /></div></>}
               {cfgSection === 'look' && <CritterSettingPanel Surface={Surface} demo={demo} />}
             </div>

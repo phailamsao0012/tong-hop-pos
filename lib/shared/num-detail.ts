@@ -1,6 +1,7 @@
 // Khung chi tiết khi rê chuột vào một con số (anh Vũ 19/11/2026 "với tất cả các con số, khi đưa chuột vào đều ra chi tiết của con số đó",
 // plan đã duyệt "ok plan rê chuột"). File này chỉ dựng NỘI DUNG khung từ số trang đã có (không gọi API, không tính lại theo cách khác);
 // giao diện ở app/num-detail.tsx. Mỗi khung 3 phần: tên đủ + phạm vi; các số tạo ra nó (cộng hoặc chia ra đúng số đang hiện); so kỳ trước.
+import { chuNguong, CLOSE_RATE_RED } from '@/lib/shared/close-rate';
 
 export type NumKind = 'money' | 'count' | 'pct' | 'x';
 export type DetailPart = { label: string; value: number | null; kind: NumKind; strong?: boolean; tone?: 'good' | 'warn' | 'bad' };
@@ -86,8 +87,8 @@ export function mktCellDetail(cell: MktCell, m: MktNumbers, ctx: { name: string;
       const r = m.phones > 0 ? Math.min(100, m.closed / m.phones * 100) : null;
       return {
         title: 'Tỷ lệ chốt', scope, op: 'div', cap: 100,
-        parts: [{ label: 'Đơn chốt', value: m.closed, kind: 'count' }, { label: 'Số (SĐT)', value: m.phones, kind: 'count' }, { label: 'Tỷ lệ chốt', value: r, kind: 'pct', strong: true, tone: r === null ? undefined : r < 40 ? 'bad' : 'good' }],
-        how: 'Đơn chốt ÷ số, tối đa 100%. Dưới 40% tô đỏ.',
+        parts: [{ label: 'Đơn chốt', value: m.closed, kind: 'count' }, { label: 'Số (SĐT)', value: m.phones, kind: 'count' }, { label: 'Tỷ lệ chốt', value: r, kind: 'pct', strong: true, tone: r === null ? undefined : r < CLOSE_RATE_RED ? 'bad' : 'good' }],
+        how: `Đơn chốt ÷ số, tối đa 100%. Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`,
       };
     }
     case 'cpc': return {

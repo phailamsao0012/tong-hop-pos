@@ -1,4 +1,5 @@
 // Tách khỏi app/api/reports/shift/route.ts (cải tổ B4, 05/11/2026): chỉ dời chỗ, câu SQL và số liệu giữ nguyên.
+import { CLOSE_RATE_RED } from '@/lib/shared/close-rate';
 import { env } from 'cloudflare:workers';
 import type { Role } from '@/lib/auth/access';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
@@ -103,7 +104,7 @@ export async function shiftReport(user: { role: Role }, p: URLSearchParams, posI
   const now = Date.now();
   const alerts: { kind: 'rate' | 'sync' | 'overload' | 'error'; level: 'high' | 'medium'; title: string; detail: string; at: string | null }[] = [];
   for (const s of staff) {
-    if (s.received >= 10 && (s.rate ?? 0) < 40) alerts.push({ kind: 'rate', level: 'high', title: 'Tỷ lệ chốt thấp', detail: `${s.name} đang dưới 40% (${(s.rate ?? 0).toFixed(1).replace('.', ',')}% · ${s.closed}/${s.received} số)`, at: null });
+    if (s.received >= 10 && (s.rate ?? 0) < CLOSE_RATE_RED) alerts.push({ kind: 'rate', level: 'high', title: 'Tỷ lệ chốt thấp', detail: `${s.name} đang dưới ${CLOSE_RATE_RED}% (${(s.rate ?? 0).toFixed(1).replace('.', ',')}% · ${s.closed}/${s.received} số)`, at: null });
     if (s.pending >= 20) alerts.push({ kind: 'overload', level: 'medium', title: 'Nhân viên quá tải', detail: `${s.name} đang có ${s.pending} đơn mới chưa chốt trong ngày`, at: null });
   }
   for (const s of shops.results) {

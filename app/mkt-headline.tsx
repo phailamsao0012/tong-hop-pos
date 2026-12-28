@@ -16,7 +16,7 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@
 import { CountUp } from './ui/count-up';
 import { Th, DeltaPill, EmptyState, StatusChip, orderStatusTone, SegmentedControl, SortTh, TableWrap, delta, dmy, money, posName, short, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
-import { closeRateClass, ratePctCapped } from '@/lib/shared/close-rate';
+import { chuNguong, CLOSE_RATE_RED, closeRateClass, ratePctCapped } from '@/lib/shared/close-rate';
 import { NumDetail } from './num-detail';
 import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
 import { POS } from '@/lib/shared/report-model';
@@ -245,7 +245,7 @@ function BreakdownTable({ rows, first, onPick, onOrders, totalCost: _totalCost, 
       <div className="max-w-full overflow-x-auto"><SegmentedControl<SortKey> size="sm" ariaLabel="Xếp hạng theo" value={bar.some((x) => x.k === sort.key) ? sort.key : ('' as SortKey)} onChange={(k) => { sort.setKey(k); sort.setDesc(k !== 'cpcLow'); }} options={bar.map((x) => ({ value: x.k, label: x.label }))} /></div>
     </div>}
     <TableWrap stickyFirst><table className="tbl [&_td]:px-2 [&_th]:px-2">
-      <thead><tr><SortTh k="name" label={first} sort={sort} align="left" />{!noCost && <SortTh k="cost" label="Chi phí" sort={sort} className={on('cost')} />}<SortTh k="net" label="Doanh thu" sort={sort} className={on('net')} />{split && <><SortTh k="newNet" label="DT chốt" sort={sort} className={on('newNet')} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} className={on('cskhNet')} /></>}{!noCost && <SortTh k="roas" label="ROAS" sort={sort} className={on('roas')} />}<SortTh k="closed" hint="Xem Tất cả: chỉ đơn New (người bán Sale chốt), không gồm đơn CSKH, như bảng xếp hạng marketer chính." label="Đơn chốt" sort={sort} className={on('closed')} /><SortTh k="phones" label="Số" sort={sort} className={on('phones')} /><SortTh k="rate" label="TL chốt" hint="Đơn chốt ÷ Số, tối đa 100%. Dưới 40% tô đỏ." sort={sort} className={on('rate')} />{!noCost && <><SortTh k="cpc" label="CP/đơn New" sort={sort} className={on('cpcLow')} /><SortTh k="cpl" label="CP/số" sort={sort} /><SortTh k="share" label="% CP/DT chốt" sort={sort} /></>}</tr></thead>
+      <thead><tr><SortTh k="name" label={first} sort={sort} align="left" />{!noCost && <SortTh k="cost" label="Chi phí" sort={sort} className={on('cost')} />}<SortTh k="net" label="Doanh thu" sort={sort} className={on('net')} />{split && <><SortTh k="newNet" label="DT chốt" sort={sort} className={on('newNet')} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} className={on('cskhNet')} /></>}{!noCost && <SortTh k="roas" label="ROAS" sort={sort} className={on('roas')} />}<SortTh k="closed" hint="Xem Tất cả: chỉ đơn New (người bán Sale chốt), không gồm đơn CSKH, như bảng xếp hạng marketer chính." label="Đơn chốt" sort={sort} className={on('closed')} /><SortTh k="phones" label="Số" sort={sort} className={on('phones')} /><SortTh k="rate" label="TL chốt" hint={`Đơn chốt ÷ Số, tối đa 100%. Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`} sort={sort} className={on('rate')} />{!noCost && <><SortTh k="cpc" label="CP/đơn New" sort={sort} className={on('cpcLow')} /><SortTh k="cpl" label="CP/số" sort={sort} /><SortTh k="share" label="% CP/DT chốt" sort={sort} /></>}</tr></thead>
       <tbody>{shown.map((r) => {
         const share = r.m.costShare == null ? null : r.m.costShare * 100;
         const rk = rankBar && !r.id.startsWith('__') ? ++rank : null;

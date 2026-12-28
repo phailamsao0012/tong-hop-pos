@@ -2,9 +2,8 @@
 // "gửi cho các đầu lead và mentor"). Mặc định Claude chọn, anh "ok hợp lý": tỷ lệ của hôm nay, chỉ xét người đã có ≥ 10 số,
 // mỗi người báo tối đa 1 lần trong một khung báo cáo, xét mỗi 15 phút. Tỷ lệ = đơn lên hôm nay đã chốt ÷ đơn lên hôm nay
 // (cách tính mặc định của web, lib/reports/overview-report.ts). Đọc bảng tổng hợp stats_daily, một câu cho mọi team.
-import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
+import { CLOSE_RATE_RED as LOW_RATE, chuNguong } from '@/lib/shared/close-rate';
 
-export const LOW_RATE = RATE_THRESHOLDS.good;
 export const LOW_RATE_MIN_BASE = 10;
 export const LOW_RATE_EVERY_MIN = 15;
 export const LOW_RATE_KEY = 'zalo_low_rate_v1';
@@ -43,7 +42,7 @@ export function lowRateText(team: string, time: string, low: (SellerToday & { ra
   const lines = low.slice(0, 8).map((r) => `• ${r.name}: ${pct0(r.rate)} (${r.closed}/${r.base} số)`);
   if (low.length > 8) lines.push(`• … và ${low.length - 8} người khác`);
   return [
-    `🔴 Tỷ lệ chốt dưới ${LOW_RATE}% · ${team} · hôm nay tới ${time}`,
+    `🔴 Tỷ lệ chốt dưới ${chuNguong(LOW_RATE)}% · ${team} · hôm nay tới ${time}`,
     ...lines,
     '→ Leader / Mentor xem lại cách chốt và số được chia của các bạn này.',
     `Tỷ lệ = đơn lên hôm nay đã chốt ÷ đơn lên hôm nay; chỉ xét người có từ ${LOW_RATE_MIN_BASE} số.`,

@@ -7,7 +7,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { posCode, posShortName } from '@/lib/shared/pos-short';
-import { cancelRateClass, closeRateClass, ratePct, ratePctCapped, returnRateClass } from '@/lib/shared/close-rate';
+import { cancelRateClass, chuNguong, CLOSE_RATE_RED, closeRateClass, ratePct, ratePctCapped, returnRateClass } from '@/lib/shared/close-rate';
 import type { MarketerDetail, MdAgg } from '@/lib/reports/mkt-marketer-detail';
 import { ProfileLink } from './staff-profile-link';
 import { DeltaPill, SegmentedControl, TableWrap, Th, delta, money, pct, shortMoney, vi } from './ui-kit';
@@ -107,7 +107,7 @@ export function MarketerDetailSheet({ marketerId, onClose, posIds, page, saleTea
             <section>
               <h3 className="mb-2 text-[14px] font-semibold text-ink">Sale chốt cho {data?.name}</h3>
               <TableWrap stickyFirst><table className="tbl compact">
-                <thead><tr><Th>Sale</Th><Th>POS · team</Th><Th className="n" hint="SĐT trên đơn của marketer tạo trong kỳ, được gán cho Sale này.">SĐT nhận</Th><Th className="n">Đơn chốt</Th><Th className="n" hint="Đơn chốt ÷ SĐT nhận. Dưới 40% đỏ.">TL chốt</Th><Th className="n">Doanh thu</Th><Th className="n">AOV</Th><Th className="n">Đơn đi</Th><Th className="n">Tỉ lệ đi</Th><Th className="n">Tỉ lệ hủy</Th><Th className="n">Tỉ lệ hoàn</Th><Th className="n" hint="Phần doanh thu của marketer do Sale này chốt.">% DT</Th></tr></thead>
+                <thead><tr><Th>Sale</Th><Th>POS · team</Th><Th className="n" hint="SĐT trên đơn của marketer tạo trong kỳ, được gán cho Sale này.">SĐT nhận</Th><Th className="n">Đơn chốt</Th><Th className="n" hint={`Đơn chốt ÷ SĐT nhận. Dưới ${chuNguong(CLOSE_RATE_RED)}% đỏ.`}>TL chốt</Th><Th className="n">Doanh thu</Th><Th className="n">AOV</Th><Th className="n">Đơn đi</Th><Th className="n">Tỉ lệ đi</Th><Th className="n">Tỉ lệ hủy</Th><Th className="n">Tỉ lệ hoàn</Th><Th className="n" hint="Phần doanh thu của marketer do Sale này chốt.">% DT</Th></tr></thead>
                 <tbody>{people.map((g) => g.rows.length === 1
                   ? row(g.name, g.rows[0], <span className="inline-flex items-center gap-1"><PosChip id={g.rows[0].posId} />{teamOf.get(g.rows[0].sellerId) ?? ''}</span>, false, g.name)
                   : <Fragment key={g.name}>

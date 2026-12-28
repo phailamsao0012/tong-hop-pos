@@ -2,13 +2,13 @@
 // 2 ảnh: ảnh 1 tổng quan (3 số lớn Sale / CSKH / MKT kèm số đưa về, KPI ngày + tháng từng bộ phận, từng team Sale / CSKH,
 // khối Marketing, bảng POS); ảnh 2 chi tiết & cảnh báo. Luôn giao diện sáng. Gửi 8h / 12h / 17h / 22h cho người nhận loại 'boss'.
 // Phần này thuần (không đụng cloudflare:workers) để test được; số lấy ở lib/zalo/boss-data.ts.
+import { CANCEL_RATE_RED as BOSS_CANCEL_RED, CLOSE_RATE_RED as BOSS_CLOSE_RED, RETURN_RATE_RED as BOSS_RETURN_RED } from '@/lib/shared/close-rate';
 import { daysInMonthOf, kpiDay, type KpiDay } from '@/lib/kpi/kpi-day';
 import type { SpNewRow } from '@/lib/zalo/new-theo-sp';
 import { oldLine, type OldClosed } from '@/lib/zalo/don-cu';
 
-export const BOSS_CLOSE_RED = 40; // tỉ lệ chốt dưới 40% tô đỏ (mọi trang)
-export const BOSS_RETURN_RED = 7; // hoàn từ 7%
-export const BOSS_CANCEL_RED = 5; // hủy từ 5%
+// Ngưỡng đỏ dùng chung với web, chủ hệ thống đổi ở Cài đặt › Cảnh báo (lib/shared/close-rate.ts).
+export { BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED };
 export const COACH_MIN_BASE = 20; // "cần kèm": chốt thấp nhất trong người có từ 20 số
 export const OUTSIDE_TEAM = 'Ngoài team';
 

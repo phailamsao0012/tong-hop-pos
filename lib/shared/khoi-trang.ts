@@ -110,6 +110,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('config', 'lich-dong-bo', 'Đồng bộ nền', ['lịch đồng bộ', 'đồng bộ ngay', 'đồng bộ pancake'], 'data'),
   b('config', 'danh-muc-pancake', 'Danh mục dữ liệu Pancake có thể kéo về', ['danh mục pancake', 'endpoint pancake'], 'data'),
   // Cài đặt: Cảnh báo, Hệ thống
+  b('config', 'canh-bao-dat-tay', 'Cảnh báo gửi vào app', ['đặt cảnh báo', 'ngưỡng đỏ', 'ngưỡng tỉ lệ chốt', 'ngưỡng hoàn hủy'], 'alert'),
   b('config', 'canh-bao-telegram', 'Cảnh báo Telegram', ['cảnh báo', 'telegram', 'ngưỡng chốt nóng'], 'alert'),
   b('config', 'canh-gac', 'Canh gác 24/7', ['canh gác', 'canh máy', 'báo khi đồng bộ ngừng'], 'alert'),
   b('config', 'sao-luu', 'Sao lưu đêm', ['sao lưu', 'khôi phục', 'backup'], 'sys'),

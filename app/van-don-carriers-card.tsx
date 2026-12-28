@@ -4,7 +4,7 @@
 // tỉ lệ nhận / hoàn (hoàn ≥ 7% đỏ, như mọi trang), doanh số chuyển đi; kèm số đơn gắn thẻ VTP / SPX để thấy đơn gắn thẻ lệch ĐVVC thật.
 import { Truck } from 'lucide-react';
 import type { CarrierRow } from '@/lib/reports/van-don-carriers';
-import { returnRateClass, ratePct } from '@/lib/shared/close-rate';
+import { chuNguong, ratePct, RETURN_RATE_RED, returnRateClass } from '@/lib/shared/close-rate';
 import { ChartCard, EmptyState, TableWrap, Th, money, pct, shortMoney, vi } from './ui-kit';
 import { useApi } from './use-api';
 
@@ -36,7 +36,7 @@ export function VanDonCarriersCard({ start, end, posIds }: { start: string; end:
       collapse={{ storageKey: 'vd-collapse-carriers', summary: data ? `VTP ${vi.format(by('VTP')?.orders ?? 0)} · SPX ${vi.format(by('SPX')?.orders ?? 0)} đơn` : undefined }}>
       {!data ? null : !data.rows.length ? <EmptyState text="Không có đơn gửi trong kỳ." /> : (
         <TableWrap stickyFirst><table className="tbl compact">
-          <thead><tr><Th>ĐVVC</Th><Th className="n" hint="Đơn gửi lần đầu trong kỳ.">Đơn gửi</Th><Th className="n">Đang giao</Th><Th className="n">Đã nhận</Th><Th className="n">Hoàn</Th><Th className="n">Hủy</Th><Th className="n" hint="Đã nhận ÷ Đơn gửi.">Tỉ lệ nhận</Th><Th className="n" hint="Hoàn ÷ Đơn gửi. Từ 7% tô đỏ.">Tỉ lệ hoàn</Th><Th className="n">Doanh số chuyển đi</Th><Th className="n" hint="Đơn có gắn thẻ VTP trên Pancake.">Thẻ VTP</Th><Th className="n" hint="Đơn có gắn thẻ SPX trên Pancake.">Thẻ SPX</Th></tr></thead>
+          <thead><tr><Th>ĐVVC</Th><Th className="n" hint="Đơn gửi lần đầu trong kỳ.">Đơn gửi</Th><Th className="n">Đang giao</Th><Th className="n">Đã nhận</Th><Th className="n">Hoàn</Th><Th className="n">Hủy</Th><Th className="n" hint="Đã nhận ÷ Đơn gửi.">Tỉ lệ nhận</Th><Th className="n" hint={`Hoàn ÷ Đơn gửi. Từ ${chuNguong(RETURN_RATE_RED)}% tô đỏ.`}>Tỉ lệ hoàn</Th><Th className="n">Doanh số chuyển đi</Th><Th className="n" hint="Đơn có gắn thẻ VTP trên Pancake.">Thẻ VTP</Th><Th className="n" hint="Đơn có gắn thẻ SPX trên Pancake.">Thẻ SPX</Th></tr></thead>
           <tbody>{data.rows.map((r) => line(r))}</tbody>
           <tfoot>{line(data.total, true)}</tfoot>
         </table></TableWrap>

@@ -2,6 +2,7 @@ import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { ALL_VIEWS, pagesFor } from '@/lib/auth/access';
 import { phamViChoApp } from '@/lib/auth/pham-vi';
 import { passwordHashOf } from '@/lib/auth/auth-db';
+import { nguongNay } from '@/lib/shared/close-rate';
 import { hasPassword, providersOf } from '@/lib/auth/self-signup';
 
 // App iOS (12/12/2026, hợp đồng mục 10 plan app iOS): thêm pages (trang mở được; Chờ duyệt = []), status ('hoat_dong' | 'cho_duyet'),
@@ -14,5 +15,5 @@ export async function GET() {
   const pages = user.status === 'cho_duyet' ? [] : pagesFor(user.demo ? { role: 'director', views: ALL_VIEWS, posIds: null, team: 'all' } : user);
   // nguoiXem chỉ dùng ở máy chủ. phamVi: app và web chọn giao diện theo đây (28/12/2026).
   const { nguoiXem: _bo, ...ra } = user;
-  return Response.json({ ...ra, phamVi: phamViChoApp(user.demo ? { role: 'director', views: ALL_VIEWS, posIds: null, team: 'all' } : user), pages, hasPassword: hasPassword(hash), providers }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ ...ra, /** Ngưỡng đỏ chung: tỉ lệ chốt, hoàn, hủy. */ nguong: nguongNay(), phamVi: phamViChoApp(user.demo ? { role: 'director', views: ALL_VIEWS, posIds: null, team: 'all' } : user), pages, hasPassword: hasPassword(hash), providers }, { headers: { 'Cache-Control': 'no-store' } });
 }

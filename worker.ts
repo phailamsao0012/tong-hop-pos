@@ -8,6 +8,7 @@ import { SyncScheduler } from '@/lib/ops/scheduler';
 import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParams } from '@/lib/ops/view-log';
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
+import { khoaNguong, napNguong } from '@/lib/canh-bao/kho';
 import { DUONG_CHE_SDT, privateResponse, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { isCanonicalPath } from '@/lib/auth/path-guard';
 import { sessionGate } from '@/lib/auth/mfa-gate';
@@ -179,7 +180,7 @@ async function cachedReport(request: Request, env: Cloudflare.Env, ctx: Executio
   let version = '';
   try {
     const v = await dataVersion(env, wrote);
-    version = pathname === '/api/sync/pos' ? `${v.v}|${v.s}` : v.v;
+    version = pathname === '/api/sync/pos' ? `${v.v}|${v.s}` : v.v + khoaNguong();
   } catch { return run(); }
   // Khóa gồm cả vai trò và nguồn team (Pancake / web nhân sự): một số báo cáo che bớt số theo vai trò (vd. đơn chia CSKH chỉ chủ hệ thống / giám đốc thấy).
   // URL đã được phân quyền thu hẹp (POS/nhóm của tài khoản) trước khi tới đây.
@@ -296,7 +297,8 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   } finally { if (warmingSince === mine) warmingSince = 0; }
 }
 async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
-  const version = (await dataVersion(env, true)).v;
+  await napNguong(env.DB);
+  const version = (await dataVersion(env, true)).v + khoaNguong();
   const started = Date.now();
   // Bỏ mục hết lượt làm nóng (quá 3 giờ, hoặc qua 30 phút mà kỳ dài) cùng cookie, trước khi chọn.
   for (const [k, e] of recentReports) if (warmExpired(e, started)) { recentReports.delete(k); recentCookies.delete(k); }
@@ -417,6 +419,8 @@ export default {
     }
     // Nguồn team cho báo cáo (Pancake hay web nhân sự): đọc lại tối đa mỗi phút.
     if (pathname.startsWith('/api/')) await refreshTeamSource();
+    // Ngưỡng đỏ chung (Cài đặt › Cảnh báo, 28/12/2026): đọc lại tối đa mỗi phút.
+    if (pathname.startsWith('/api/')) await napNguong(env.DB);
     // Phân quyền tập trung: mọi API (trừ đăng nhập/webhook) được thu hẹp theo POS/nhóm của tài khoản, phần không được cấp thì chặn.
     let scoped = request;
     // Nhật ký hoạt động: mọi API thay đổi dữ liệu (POST/PUT/PATCH/DELETE) và các lần xuất/xem toàn bộ được ghi lại kèm người dùng.
@@ -521,7 +525,11 @@ export default {
       return;
     }
     ctx.waitUntil(import('@/lib/zalo/zalo-poll').then((m) => m.maybeZaloPoll()).catch(() => console.error('zalo poll failed')));
+    // Ảnh, thẻ báo cáo và cảnh báo cùng tô đỏ theo ngưỡng đang đặt.
+    await napNguong(env.DB);
     ctx.waitUntil(import('@/lib/zalo/zalo-tick').then((m) => m.maybeZaloTick(controller.scheduledTime)).catch(() => console.error('zalo tick failed')));
+    // Cảnh báo đặt tay (28/12/2026): gửi vào app theo giờ đã chọn ở Cài đặt › Cảnh báo; chưa bật cảnh báo nào thì chỉ đọc cấu hình.
+    ctx.waitUntil(import('@/lib/canh-bao/gui').then((m) => m.luotCanhBao(env.DB, controller.scheduledTime)).catch((error) => console.error('canh bao failed', error)));
     // Dynamic Island trên app iPhone: số mọi POS mỗi 15 phút 7h–23h (giao diện 2.0 đợt 5).
     ctx.waitUntil(import('@/lib/chat/dao').then((m) => m.maybeIslandTick(controller.scheduledTime)).catch(() => console.error('island tick failed')));
     ctx.waitUntil(import('@/lib/bot/stuck-alert').then((m) => m.maybeStuckAlert(controller.scheduledTime)).catch((error) => console.error('stuck alert failed', error)));

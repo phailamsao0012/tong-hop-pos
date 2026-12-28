@@ -21,7 +21,7 @@ const FILES: Record<string, string[]> = {
   'thoi-quen-xem': ['thoi-quen-xem-view'],
   'ai-ask': ['ai-ask-view'],
   config: ['dashboard', 'team-sheet-panel', 'staff-name', 'permission-tree-panel', 'marketing-teams-panel', 'hr-sync-panel',
-    'kpi-dept-pos-panel', 'targets-panel', 'top-bo-phan', 'catalog-panel', 'watch-panel'],
+    'kpi-dept-pos-panel', 'targets-panel', 'top-bo-phan', 'canh-bao-panel', 'catalog-panel', 'watch-panel'],
 };
 const src = (f: string) => readFileSync(new URL(`../app/${f}.tsx`, import.meta.url), 'utf8');
 

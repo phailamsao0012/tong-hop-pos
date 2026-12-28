@@ -2,10 +2,11 @@
 
 // Khối theo nhóm sản phẩm (25/09/2026): "Khách bắt nguồn từ đâu" (Tổng quan CSKH) và "Chốt theo nhóm sản phẩm" (Tổng quan Sale).
 // Người xem chọn cách chia: nhóm chính (Kháng sinh · Combo · Khác, nhận diện theo nhãn / sản phẩm / cả hai), từng nhãn, từng sản phẩm.
+import { CANCEL_RATE_RED, chuNguong, RETURN_RATE_RED } from '@/lib/shared/close-rate';
 import { StaffName } from './staff-name';
 import type { ReactNode } from 'react';
 import { groupStaffCommon, staffCommonTotal, staffRowsWithCommon, type StaffCommon } from '@/lib/reports/staff-merge';
-import { returnTone } from '@/lib/shared/return-tone';
+import { cancelTone, returnTone, vangHoanTu } from '@/lib/shared/return-tone';
 import type { RateCellValue } from './return-cancel-tip';
 import {
   useEffect,
@@ -543,10 +544,10 @@ export const useMergedTagPref = (team: string) =>
   usePref<(typeof TAG_PREFS)[number]>(`thp_tags_bang_${team}`, 'hide', TAG_PREFS);
 
 /** Ô Hoàn, Hủy: rê chuột (điện thoại: chạm) hiện số đơn, doanh số hoàn / hủy và phép chia (app/return-cancel-tip.ts). Khung mở sang trái, vào phía trong bảng. */
-function RateCell({ rate, count, unit, tip }: { rate: number | null; count: number; unit: string; tip?: TipRows }) {
+function RateCell({ rate, mau, count, unit, tip }: { rate: number | null; mau: string; count: number; unit: string; tip?: TipRows }) {
   const body = <>{pct(rate)}<span className="block text-[11px] font-normal text-ink-3">{vi.format(count)} {unit}</span></>;
   return (
-    <td className={`n font-semibold ${toneCls(rate)}`}>
+    <td className={`n font-semibold ${mau}`}>
       {tip ? <Tooltip side="left" content={<TipContent {...tip} />}><button type="button" className="cursor-help text-right">{body}</button></Tooltip> : body}
     </td>
   );
@@ -554,13 +555,13 @@ function RateCell({ rate, count, unit, tip }: { rate: number | null; count: numb
 export function RateCells({ v }: { v?: RateCellValue }) {
   if (!v) return <><td className="n font-semibold">—</td><td className="n font-semibold">—</td></>;
   return <>
-    <RateCell rate={v.ret} count={v.returned} unit="đơn hoàn" tip={v.tip?.ret} />
-    <RateCell rate={v.cancel} count={v.cancelled} unit="đơn hủy" tip={v.tip?.cancel} />
+    <RateCell rate={v.ret} mau={MAU[returnTone(v.ret)]} count={v.returned} unit="đơn hoàn" tip={v.tip?.ret} />
+    <RateCell rate={v.cancel} mau={MAU[cancelTone(v.cancel)]} count={v.cancelled} unit="đơn hủy" tip={v.tip?.cancel} />
   </>;
 }
 /** Tỷ lệ hoàn / hủy từng người (từ báo cáo tổng quan, cùng cách tính ô Hoàn, Hủy đầu trang); khóa '' là dòng tổng. */
 export type StaffRates = Map<string, RateCellValue>;
-const toneCls = (v: number | null) => ({ red: 'text-bad', amber: 'text-warn', green: 'text-good', none: '' })[returnTone(v)];
+const MAU = { red: 'text-bad', amber: 'text-warn', green: 'text-good', none: '' };
 
 export function SaleGroupBlock({
   start,
@@ -1049,7 +1050,7 @@ export function SaleGroupBlock({
                     sort={sort}
                     title={renderPacked ? 'Doanh thu các đơn chốt trong kỳ đã vào Đang đóng hàng trở đi (bấm để xem đơn) · dòng nhỏ: % trên doanh thu và số đơn đã đóng' : 'Đơn chốt kho đã chuyển sang Đang đóng hàng (hoặc đã đi tiếp)'}
                   />
-                  {rates && <><SortTh k="__ret" label="Hoàn" sort={sort} title="Tỷ lệ hoàn, cùng cách tính ô Hoàn đầu trang · đỏ từ 7%, vàng từ 5%, xanh dưới 5%" /><SortTh k="__cancel" label="Hủy" sort={sort} title="Đơn hủy ÷ đơn lên, cùng cách tính ô Hủy đầu trang · đỏ từ 7%, vàng từ 5%, xanh dưới 5%" /></>}
+                  {rates && <><SortTh k="__ret" label="Hoàn" sort={sort} title={`Tỷ lệ hoàn, cùng cách tính ô Hoàn đầu trang · đỏ từ ${chuNguong(RETURN_RATE_RED)}%, vàng từ ${chuNguong(vangHoanTu())}%`} /><SortTh k="__cancel" label="Hủy" sort={sort} title={`Đơn hủy ÷ đơn lên, cùng cách tính ô Hủy đầu trang · đỏ từ ${chuNguong(CANCEL_RATE_RED)}%`} /></>}
                   <SortTh k="closedNet" label="Doanh thu" sort={sort} title="Dòng nhỏ: giá trị một đơn (doanh thu ÷ đơn chốt) · phần trong doanh thu bộ phận" />
                   <SortTh k="delivered" label="Đơn đã nhận" sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
                   <SortTh k="deliveredNet" label="DT đã nhận" sort={sort} title="Doanh thu đã nhận: trong các đơn chốt của kỳ (theo ngày tạo đơn), tổng giá trị đơn nay ở Đã nhận / Đã thu tiền · dòng nhỏ: % trên doanh thu và phần Pancake đã thu tiền từ hãng vận chuyển" />

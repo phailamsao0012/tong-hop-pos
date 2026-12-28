@@ -1,6 +1,7 @@
 // Ảnh báo cáo tổng quan cho sếp (anh Vũ 14/11/2026, mẫu đã chốt: https://claude.ai/artifact/TyXGkhnrCa3f3NpneSPsMs).
 // Luôn giao diện sáng. Vẽ bằng next/og (satori): mọi khối nhiều con phải display:flex, không dùng grid / table.
 // Chiều cao tính trước theo số dòng (bossImageHeight) vì ImageResponse cần chiều cao cố định.
+import { chuNguong, CLOSE_RATE_RED } from '@/lib/shared/close-rate';
 import React from 'react';
 import {
   BOSS_CANCEL_RED, BOSS_CLOSE_RED, BOSS_RETURN_RED, COACH_MIN_BASE, closeRate, coach, coachMkt, leadsSplitLines, money, num, prevWordOf, rateText, rateVsPrev, rateVsText, signed, vsPrev, vsText, warnings,
@@ -223,7 +224,7 @@ function Part2({ d }: { d: BossData }) {
     </Col>
   );
   return (
-    <Frame title="MEGATECH · Chi tiết & cảnh báo" d={d} foot="Cần kèm: người chốt thấp nhất (dưới 40%) trong người có từ 20 số; MKT: TL chốt = đơn New chốt ÷ số new, từ 20 số new. Top Marketing ghi DT New và TL chốt. Mọi số tính lại từ đơn gốc như trang Điều hành, không dùng số AI.">
+    <Frame title="MEGATECH · Chi tiết & cảnh báo" d={d} foot={`Cần kèm: người chốt thấp nhất (dưới ${chuNguong(CLOSE_RATE_RED)}%) trong người có từ 20 số; MKT: TL chốt = đơn New chốt ÷ số new, từ 20 số new. Top Marketing ghi DT New và TL chốt. Mọi số tính lại từ đơn gốc như trang Điều hành, không dùng số AI.`}>
       <Title>CẦN CHÚ Ý</Title>
       {(w.length ? w : ['Không có gì cần chú ý']).map((t, i) => (
         <Txt key={i} style={{ height: H.warn - 10, marginBottom: 10, alignItems: 'center', padding: '0 16px', borderRadius: 12, fontSize: 22, background: w.length ? C.badSoft : C.soft, color: w.length ? '#7f1d1d' : C.muted }}>{t}</Txt>

@@ -3,6 +3,7 @@
 // Bảng "Sale × nguồn MKT" ở Tổng quan Sale (plan 2026-12-07-chot-theo-nguon, anh Vũ 08/12/2026 "ok plan chốt theo nguồn"):
 // tỷ lệ chốt từng Sale tách theo team MKT, đỏ dưới 40%. Bấm ô mở danh sách đơn của ô đó, giữ POS, kỳ, phạm vi Sale.
 // Cách tính: lib/reports/sale-nguon.ts (đơn tạo trong kỳ, có Marketer; đã chốt ÷ đơn lên, như tỷ lệ chốt mặc định của web).
+import { chuNguong, CLOSE_RATE_RED as LOW } from '@/lib/shared/close-rate';
 import { useMemo, useState } from 'react';
 import { Split } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -12,7 +13,7 @@ import type { SourceAnalysis } from '@/lib/reports/sale-nguon';
 import { ChartCard, EmptyState, SkeletonTable, TableWrap, pct, vi } from './ui-kit';
 import { useApi } from './use-api';
 
-const LOW = 40, MIN = 5, GAP = 10;
+const MIN = 5, GAP = 10;
 type Cell = { sellerId: string; seller: string; team: string; teamName: string };
 type Orders = { orders: { id: string; pos_id: string; created_at: string; status_code: number; marketer_id: string; closed: number }[] };
 
@@ -36,7 +37,7 @@ export function SaleNguonBlock({ q, periodLabel }: { q: string; periodLabel: str
   const teams = data?.teams ?? [];
   return (
     <ChartCard icon={Split} title="Sale × nguồn MKT" subtitle={`${periodLabel} · tỷ lệ chốt từng Sale theo team MKT đưa số · bấm ô xem đơn`}
-      info="Đơn tạo trong kỳ của người bán Sale, chỉ đơn có Marketer; team MKT theo Chia team MKT. Tỷ lệ = đơn đã chốt ÷ đơn lên (như tỷ lệ chốt mặc định của web). Đỏ: dưới 40%. Ô nền đỏ: đủ 5 số, dưới 40% và thấp hơn mức chung của nguồn từ 10 điểm (điều kiện cảnh báo Zalo).">
+      info={`Đơn tạo trong kỳ của người bán Sale, chỉ đơn có Marketer; team MKT theo Chia team MKT. Tỷ lệ = đơn đã chốt ÷ đơn lên (như tỷ lệ chốt mặc định của web). Đỏ: dưới ${chuNguong(LOW)}%. Ô nền đỏ: đủ 5 số, dưới ${chuNguong(LOW)}% và thấp hơn mức chung của nguồn từ 10 điểm (điều kiện cảnh báo Zalo).`}>
       {api.loading && !data ? <SkeletonTable rows={4} /> : !data?.sellers.length ? <EmptyState text="Chưa có đơn Sale có Marketer trong kỳ" /> : (
         <TableWrap stickyFirst>
           <table className="tbl">

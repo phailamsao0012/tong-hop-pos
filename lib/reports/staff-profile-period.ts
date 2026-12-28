@@ -5,6 +5,7 @@
 // - MKT: bảng stats_daily_mkt theo marketer (doanh số, đơn theo ngày xác nhận), như phần theo tháng.
 // - Sản phẩm: stats_daily_seller_product (số lượng trên đơn chốt, không tính quà tặng), như "Sản phẩm tháng này".
 // So với kỳ trước cùng độ dài, ngay trước kỳ chọn. Không quét bảng đơn gốc.
+import { CANCEL_RATE_RED, chuNguong, CLOSE_RATE_RED } from '@/lib/shared/close-rate';
 import { addDays } from '@/lib/shared/report-time';
 import { cancelRateOf } from '@/lib/reports/metrics';
 import { profileBasics, type ProfileDept } from '@/lib/reports/staff-profile';
@@ -92,8 +93,8 @@ export function periodBody(who: { id: string; name: string; dept: ProfileDept; p
     products,
     definitions: {
       scope: `Số của đúng người này, ${posSel.length ? 'các POS đang chọn' : 'mọi POS có tài khoản'}, từ bảng tính sẵn theo ngày (cùng nguồn phần theo tháng bên dưới). So với ${prev.days} ngày liền trước.`,
-      rate: 'TL chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ. Dưới 40% tô đỏ.',
-      cancel: 'TL hủy = đơn lên trong kỳ đã hủy ÷ đơn lên trong kỳ (như Tổng quan). Từ 5% tô đỏ.',
+      rate: `TL chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ. Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`,
+      cancel: `TL hủy = đơn lên trong kỳ đã hủy ÷ đơn lên trong kỳ (như Tổng quan). Từ ${chuNguong(CANCEL_RATE_RED)}% tô đỏ.`,
       products: 'Sản phẩm: số lượng trên đơn chốt trong kỳ, không tính quà tặng.',
     },
   };

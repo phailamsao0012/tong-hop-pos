@@ -59,7 +59,7 @@ export const PHAN_BOT: Record<BotId, readonly PhanBot[]> = {
   ],
   vandon: [
     { id: 'chuyen-di', ten: 'Đơn chuyển đi', moTa: 'và doanh số chuyển đi' },
-    { id: 'hoan-huy', ten: 'Hoàn, hủy', moTa: 'đỏ khi hoàn từ 7%, hủy từ 5%' },
+    { id: 'hoan-huy', ten: 'Hoàn, hủy', moTa: 'đỏ theo ngưỡng ở Cài đặt, Cảnh báo' },
     { id: 'du-an', ten: 'Theo dự án', moTa: 'từ đầu tháng' },
     { id: 'hang', ten: 'Theo hãng', moTa: 'trong khoảng giờ báo cáo' },
     { id: 'hang-thang', ten: 'Theo hãng, từ đầu tháng', moTa: 'đã nhận, hoàn, hủy' },
@@ -70,7 +70,7 @@ export const PHAN_BOT: Record<BotId, readonly PhanBot[]> = {
   ],
   hop: [{ id: 'nhac', ten: 'Nhắc trước giờ họp', moTa: 'giờ, nơi họp' }],
   'canh-bao': [
-    { id: 'chot-thap', ten: 'Nhân viên chốt thấp', moTa: 'tỉ lệ chốt dưới 40%' },
+    { id: 'chot-thap', ten: 'Nhân viên chốt thấp', moTa: 'tỉ lệ chốt dưới ngưỡng đỏ' },
     { id: 'nguon', ten: 'Nguồn Marketing chốt thấp', moTa: 'theo từng nguồn số' },
     { id: 'lau', ten: 'Nhân viên lâu không nhận số', moTa: 'báo leader Sale' },
   ],

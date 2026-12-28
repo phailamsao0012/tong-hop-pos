@@ -1,8 +1,11 @@
+import { env } from 'cloudflare:workers';
 import { redirect } from 'next/navigation';
 import { getSessionUser, hasAnyUser } from '@/lib/auth/auth';
 import Dashboard from './dashboard';
 import { ensureDemoSeed, isDemo } from '@/lib/demo/mode';
 import { isOwner } from '@/lib/auth/access';
+import { napNguong } from '@/lib/canh-bao/kho';
+import { nguongNay } from '@/lib/shared/close-rate';
 import { isReadOnly } from '@/lib/ops/read-only';
 import { CritterPreview } from './loading-critter/preview';
 import { StickPreview } from './stickman/preview';
@@ -24,7 +27,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ v
   if (demo && sp['xem-thu'] === 'nguoi-que' && isOwner(user)) return <><StickPreview /><DemoRibbon /></>;
   // Trang mở thẳng bằng ?view=: máy chủ vẽ đúng trang đó để HTML khớp với trình duyệt (menu, thanh tab bộ phận).
   const view = sp.view;
-  const dashboard = <Dashboard user={user} initialView={typeof view === 'string' ? view : undefined} demo={demo} />;
+  await napNguong(env.DB);
+  const dashboard = <Dashboard nguong={nguongNay()} user={user} initialView={typeof view === 'string' ? view : undefined} demo={demo} />;
   if (demo) return <>{dashboard}<DemoRibbon /></>;
   // Bản PC chạy song song (04/11/2026): nhãn nhỏ để không nhầm với web chính.
   return isReadOnly() ? <>{dashboard}<div className="demo-ribbon" role="note">Bản PC · chỉ xem, sửa ở tonghopposmegatech.io.vn</div></> : dashboard;

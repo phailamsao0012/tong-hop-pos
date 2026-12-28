@@ -16,7 +16,7 @@ const SECTIONS: { id: SettingsSection; group: 'Công ty' | 'Của tôi'; name: s
   { id: 'kpi', group: 'Công ty', name: 'Mục tiêu & chỉ số', sub: 'Mục tiêu tháng, cách tính từng con số', icon: Target, tone: 'orange', keys: 'mục tiêu tháng kpi doanh số đơn chốt chỉ số cách tính tỉ lệ hoàn hủy ngưỡng top 1-2-3 xếp hạng' },
   // Mục Lương (30/11/2026): bậc hoa hồng từng cơ chế và gán cơ chế từng người. Cả trang Cài đặt chỉ chủ hệ thống vào.
   { id: 'data', group: 'Công ty', name: 'Dữ liệu Pancake', sub: 'Kết nối POS, đồng bộ nền, danh mục', icon: Database, tone: 'blue', keys: 'pancake api key shop id kết nối pos đồng bộ lịch sử đơn khách ghi chú cuộc gọi danh mục sản phẩm' },
-  { id: 'alert', group: 'Công ty', name: 'Cảnh báo', sub: 'Telegram, đơn kẹt, canh máy', icon: Bell, tone: 'purple', keys: 'telegram cảnh báo đơn kẹt chờ xác nhận canh gác canh máy nhắn tin' },
+  { id: 'alert', group: 'Công ty', name: 'Cảnh báo', sub: 'Ngưỡng đỏ, tin vào app, Telegram, canh máy', icon: Bell, tone: 'purple', keys: 'ngưỡng đỏ tỉ lệ chốt hoàn hủy bot cảnh báo telegram cảnh báo đơn kẹt chờ xác nhận canh gác canh máy nhắn tin' },
   { id: 'sys', group: 'Công ty', name: 'Hệ thống', sub: 'Lịch tính nặng, AI, sao lưu', icon: Server, tone: 'teal', keys: 'sao lưu khôi phục backup bản sao google drive lịch tính nặng ai ram giờ cao điểm' },
   { id: 'me', group: 'Của tôi', name: 'Tài khoản của tôi', sub: 'Mật khẩu, Face ID, thiết bị tin cậy', icon: UserRound, tone: 'gray', keys: 'đổi mật khẩu passkey face id thiết bị tin cậy mã ứng dụng tự khóa màn hình bảo mật' },
   { id: 'look', group: 'Của tôi', name: 'Hiển thị', sub: 'Con vật chờ tải', icon: Sparkles, tone: 'gray', keys: 'con vật chờ tải người que hình chờ' },

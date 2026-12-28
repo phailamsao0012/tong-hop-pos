@@ -2,6 +2,7 @@
 // khi rê chuột vào sẽ có tổng số là bao nhiêu, chưa chốt bao nhiêu"). Một bảng, nút chọn nhóm cột Chốt | Chi phí | Giao hàng.
 // File này chỉ dựng nội dung khung rê chuột từ số trang đã có (lib/reports/marketing-overview.ts, lib/reports/mkt-analytics.ts);
 // không tính lại số nào theo cách khác. Các cột cũ bỏ khỏi bảng (Đơn tạo, Sau HH, Tiền HH, DT/SĐT, AOV, Cho ĐVVC, % giao TC, Hoàn/hủy) nằm ở khung.
+import { CANCEL_RATE_RED, chuNguong, RETURN_RATE_RED } from '@/lib/shared/close-rate';
 import type { DetailPart, NumDetailSpec } from './num-detail';
 
 export type ColGroup = 'chot' | 'chiphi' | 'giao';
@@ -134,7 +135,7 @@ export function cancelReturnDetail(kind: 'cancel' | 'return', x: RankNums, ctx: 
       { label: 'Đơn hủy', value: x.newCancelled, kind: 'count' },
       { label: 'Đơn hoàn', value: x.newReturned, kind: 'count' },
     ],
-    how: cancel ? 'Chia trên mọi đơn New đã chốt (kể cả đơn hủy). Từ 5% tô đỏ.' : 'Chia trên mọi đơn New đã chốt (kể cả đơn hủy). Từ 7% tô đỏ.',
+    how: cancel ? `Chia trên mọi đơn New đã chốt (kể cả đơn hủy). Từ ${chuNguong(CANCEL_RATE_RED)}% tô đỏ.` : `Chia trên mọi đơn New đã chốt (kể cả đơn hủy). Từ ${chuNguong(RETURN_RATE_RED)}% tô đỏ.`,
   };
 }
 

@@ -57,9 +57,9 @@ export const GOI_METRICS: GoiMetric[] = [
   { code: 'vd.ds', label: 'Doanh số chuyển đi', group: 'vandon' },
   { code: 'vd.hang', label: 'Theo hãng', group: 'vandon' },
   { code: 'vd.duan', label: 'Theo dự án (tháng)', group: 'vandon' },
-  { code: 'canh.tl', label: `TL chốt dưới ${BOSS_CLOSE_RED}%`, group: 'canhbao' },
-  { code: 'canh.hoan', label: `Hoàn từ ${BOSS_RETURN_RED}%`, group: 'canhbao' },
-  { code: 'canh.huy', label: `Hủy từ ${BOSS_CANCEL_RED}%`, group: 'canhbao' },
+  { code: 'canh.tl', get label() { return `TL chốt dưới ${BOSS_CLOSE_RED}%`; }, group: 'canhbao' },
+  { code: 'canh.hoan', get label() { return `Hoàn từ ${BOSS_RETURN_RED}%`; }, group: 'canhbao' },
+  { code: 'canh.huy', get label() { return `Hủy từ ${BOSS_CANCEL_RED}%`; }, group: 'canhbao' },
 ];
 export const METRIC_CODES: ReadonlySet<string> = new Set(GOI_METRICS.map((m) => m.code));
 export const metricLabel = (code: string) => GOI_METRICS.find((m) => m.code === code)?.label ?? code;

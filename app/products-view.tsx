@@ -1,6 +1,7 @@
 'use client';
 
 // Sản phẩm (giai đoạn 4b · 26/09/2026): sản phẩm bán chạy so kỳ trước, tỷ trọng theo nhóm, xu hướng theo ngày của sản phẩm dẫn đầu, hoàn theo sản phẩm.
+import { returnRateClass } from '@/lib/shared/close-rate';
 import { usePosIds } from './pos-store';
 import { compareText } from '@/lib/shared/periods';
 import { usePeriod } from './period-store';
@@ -138,7 +139,7 @@ export function ProductsView() {
                       <td className="n">{x.prevRevenue ? <DeltaPill variant="plain" value={x.growth} /> : <span className="text-[11px] text-ink-3">mới</span>}<span className="block text-[11px] text-ink-3">{shortMoney(x.prevRevenue)}</span></td>
                       <td className="n">{vi.format(x.qty)}</td>
                       <td className="n">{vi.format(x.orders)}</td>
-                      <td className={`n ${x.returnRate !== null && x.returnRate >= 8 ? 'text-bad' : ''}`}>{pct(x.returnRate)}<span className="block text-[11px] text-ink-3">{vi.format(x.returnedQty)} sp</span></td>
+                      <td className={`n ${returnRateClass(x.returnRate)}`}>{pct(x.returnRate)}<span className="block text-[11px] text-ink-3">{vi.format(x.returnedQty)} sp</span></td>
                       <td>{spark.has(x.name) ? <Spark points={spark.get(x.name)!} /> : <span className="text-[11px] text-ink-4">—</span>}</td>
                     </tr>
                   ))}</tbody>

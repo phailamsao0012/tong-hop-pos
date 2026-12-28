@@ -8,7 +8,7 @@
 //   Số tính cho: ai · cập nhật 14:05
 //   [Mở web]  [nút phụ]                                 ← nút inline, link mang sẵn bộ lọc
 import { millions, signedShort } from '@/lib/kpi/kpi-pace';
-import { returnTone } from '@/lib/shared/return-tone';
+import { cancelTone, returnTone } from '@/lib/shared/return-tone';
 import { rateLevel } from '@/lib/reports/metrics';
 import { VN_OFFSET_HOURS } from '@/lib/shared/report-time';
 
@@ -43,10 +43,10 @@ export const pct = (n: number | null | undefined, digits = 1) => n === null || n
 /** Số nguyên có chấm ngăn nghìn: "1.234". */
 export const num = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
-/** Mức màu cùng ngưỡng với web: hoàn/hủy ≥7% đỏ, ≥5% vàng; tỷ lệ chốt dưới 25% đỏ, dưới 40% vàng. */
+/** Mức màu cùng ngưỡng với web: ngưỡng chung ở lib/shared/close-rate.ts, mặc định hoàn ≥7% đỏ, ≥5% vàng; hủy ≥5% đỏ; tỷ lệ chốt dưới 40% đỏ. */
 export function levelOf(metric: 'return' | 'cancel' | 'closeRate', value: number | null | undefined): Exclude<Level, 'info' | 'task' | 'security' | 'morning'> {
   if (metric === 'closeRate') { const l = rateLevel(value); return l === 'bad' ? 'red' : l === 'warn' ? 'yellow' : 'green'; }
-  const t = returnTone(value ?? null);
+  const t = metric === 'cancel' ? cancelTone(value ?? null) : returnTone(value ?? null);
   return t === 'red' ? 'red' : t === 'amber' ? 'yellow' : 'green';
 }
 /** Icon màu kèm số khi vượt ngưỡng: "🟡 5,2%", dưới ngưỡng chỉ "3,1%". */
