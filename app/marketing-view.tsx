@@ -34,6 +34,7 @@ import { POS } from '@/lib/shared/report-model';
 import { mktCellDetail, type MktNumbers } from '@/lib/shared/num-detail';
 import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, whConfirmedDetail, whRate, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
 import { MktSheetBar, SheetLine } from './mkt-sheet-bar';
+import { KhiMo, useLaNhanVien } from './quyen-xem';
 import type { SheetCompare } from '@/lib/shared/mkt-sheet-compare';
 
 type Basis = 'created' | 'confirmed';
@@ -151,6 +152,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const [detailId, setDetailId] = useState<string | null>(null);
   // Bấm ô ở bảng xếp hạng: khung danh sách đơn / số của ô đó (anh Vũ duyệt 11/12/2026 "ok popup đơn chốt").
   const [pick, setPick] = useState<CellPick | null>(null);
+  const laNhanVien = useLaNhanVien();
   const saleTeamList = useApi<{ teams: SaleTeamOption[] }>('/api/teams?list=1&team=sale', { keep: true });
   const sort = useSort<SortKey>('rank');
   // Chọn POS nào chỉ hiện người có tài khoản trên POS đó (anh Vũ 04/11/2026: "chỉ có tên của các thành viên trong pos đó thôi");
@@ -430,32 +432,32 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
         onStart={setStart} onEnd={setEnd}
         loading={loading} onReload={reload} onExport={exportExcel} exportDisabled={!data} />
       <PosChips posIds={posIds} onChange={setPosIds} />
-      <div className="flex flex-wrap items-center gap-2">
+      <KhiMo duong="/api/teams?list=1&team=sale"><div className="flex flex-wrap items-center gap-2">
         <span className="text-[12.5px] font-semibold text-ink-2">Team Sale</span>
         <Select value={saleTeam} items={{ __all: 'Tất cả team Sale', ...Object.fromEntries(saleTeams.map((t) => [t.id, t.name])) }} onValueChange={(v) => setSaleTeam(String(v))}>
           <SelectTrigger className="min-w-48" aria-label="Team Sale"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="__all">Tất cả team Sale</SelectItem>{saleTeams.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
         </Select>
         {saleTeam !== '__all' && <span className="text-[11.5px] text-ink-3">Chỉ đơn do người của team này bấm xác nhận · không hiện chi phí (chi phí là của Marketing)</span>}
-      </div>
+      </div></KhiMo>
       <SegmentHintNote />
       {onOpenRoas && <MktHeadline start={start} end={end} posIds={posIds} onOpen={onOpenRoas}
         marketerId={marketerId === '__all' ? null : marketerId} onMarketer={(id) => setMarketerId(id ?? '__all')}
         teamId={marketingTeamId === '__all' ? null : marketingTeamId} onTeam={(id) => { setMarketingTeamId(id ?? '__all'); setMarketerId('__all'); }}
         saleTeam={saleTeam === '__all' ? null : saleTeam} onDetail={setDetailId} />}
       <MarketerDetailSheet marketerId={detailId} onClose={() => setDetailId(null)} posIds={posIds} page={{ start, end }} saleTeams={saleTeams} />
-      {saleTeam === '__all' && <MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} />}
-      <AdvisorPanel dept="mkt" />
+      {saleTeam === '__all' && <KhiMo duong="/api/marketing/trend"><MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} /></KhiMo>}
+      <KhiMo duong="/api/reports/advisor"><AdvisorPanel dept="mkt" /></KhiMo>
       {/* Bỏ số lặp (đợt S, 06/12/2026): DT MKT giữ ở thẻ "Số chính Marketing"; khối theo kỳ chỉ hiện khi không có thẻ đó. */}
-      {!onOpenRoas && <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />}
+      {!onOpenRoas && <KhiMo duong="/api/reports/trend-cards"><TrendNotes depts={['mkt']} mktTeam={marketingTeamId} /></KhiMo>}
       <Toolbar>
         <span className="px-1 text-[12.5px] font-semibold text-ink-2">Cách tính</span>
-        <MarketingTeamSelect teams={marketingTeams} onPos={onPos} value={marketingTeamId} onChange={(v) => { setMarketingTeamId(v); setMarketerId('__all'); }} />
+        {!laNhanVien && <MarketingTeamSelect teams={marketingTeams} onPos={onPos} value={marketingTeamId} onChange={(v) => { setMarketingTeamId(v); setMarketerId('__all'); }} />}
         <Select value={basis} items={BASES} onValueChange={(v) => setBasis(v as Basis)}>
           <SelectTrigger className="min-w-48" aria-label="Mốc thời gian"><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(BASES).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
         </Select>
-        <FilterSelect label="marketer" value={marketerId} onChange={setMarketerId} options={(data?.marketerOptions ?? []).filter((x) => !onPos || onPos(x.id))} />
+        {!laNhanVien && <FilterSelect label="marketer" value={marketerId} onChange={setMarketerId} options={(data?.marketerOptions ?? []).filter((x) => !onPos || onPos(x.id))} />}
         <FilterSelect label="Sale" value={sellerId} onChange={setSellerId} options={(data?.sellerOptions ?? []).filter((x) => !onPos || onPos(x.id))} />
         <FilterSelect label="CSKH" value={careId} onChange={setCareId} options={(data?.careOptions ?? []).filter((x) => !onPos || onPos(x.id))} />
         <Select value={productKey} items={{ __all: 'Tất cả sản phẩm', ...Object.fromEntries((data?.productOptions ?? []).map((x) => [x.key, x.name])) }} onValueChange={(v) => setProductKey(String(v))}>
@@ -516,7 +518,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
               <button type="button" aria-pressed={rankingMode === 'team'} onClick={() => { setRankingMode('team'); if (sort.key === 'team') sort.setKey('newNet'); }}>Theo team</button>
               <button type="button" aria-pressed={rankingMode === 'marketer'} onClick={() => setRankingMode('marketer')}>Theo nhân viên</button>
             </fieldset>
-            <MarketingTeamSelect teams={marketingTeams} onPos={onPos} value={marketingTeamId} label="Lọc team trong xếp hạng" onChange={(v) => { setMarketingTeamId(v); setMarketerId('__all'); }} />
+            {!laNhanVien && <MarketingTeamSelect teams={marketingTeams} onPos={onPos} value={marketingTeamId} label="Lọc team trong xếp hạng" onChange={(v) => { setMarketingTeamId(v); setMarketerId('__all'); }} />}
             <Select value={sort.key} items={rankingMode === 'team' ? TEAM_SORTS : SORTS} onValueChange={(v) => sort.setKey(v as SortKey)}><SelectTrigger className="min-w-44" aria-label="Sắp xếp xếp hạng Marketing"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(rankingMode === 'team' ? TEAM_SORTS : SORTS).filter(([k]) => (rankingMode !== 'team' || k !== 'team') && (!noCost || (k !== 'cost' && k !== 'roas'))).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
           </div>}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -540,12 +542,12 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
               </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
             <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
         </ChartCard>
-        <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} onPick={setPick} />
+        <KhiMo duong="/api/reports/marketing/cskh"><MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} onPick={setPick} /></KhiMo>
         <MktCellDialog pick={pick} query={url.split('?')[1] ?? ''} stage={otherStages ? 'confirmed' : rankStage} stageLabel={STAGES[otherStages ? 'confirmed' : rankStage]}
           scopeLabel={dialogScope} onClose={() => setPick(null)} onPick={(c) => setPick((p) => p && { ...p, cell: c })} />
 
-        <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}
-          onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+        <KhiMo duong="/api/marketing/cross"><MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}
+          onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></KhiMo>
         <MktProductsCard rows={data.byProduct} totalOrders={s.orders} totalNet={s.net} />
         <MktRecentCard rows={data.recentOrders} basis={basis} />
         <Definitions items={data.definitions} />

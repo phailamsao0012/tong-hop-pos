@@ -110,7 +110,7 @@ import {
   reportScope,
   upsellSummary,
 } from '@/lib/reports/report-metrics';
-import { installApiFetch } from './api-fetch';
+import { datDuongDong, installApiFetch } from './api-fetch';
 import { setScope } from './access-store';
 import { DEPT_LAYOUT, firstDeptOf, layoutFor } from '@/lib/shared/nav-structure';
 import { PAGE_LIST, type PageId } from '@/lib/shared/page-list';
@@ -200,6 +200,7 @@ import { AiBotGlyph } from './ai-bot';
 import { LongWaitNote } from './long-wait';
 import { usePeriod } from './period-store';
 import { useViewLog } from './view-log-client';
+import { DongPhamVi, QuyenXem, biDong } from './quyen-xem';
 
 const MentorView = lazy(() => import('./mentor-view').then((m) => ({ default: m.MentorView })));
 
@@ -875,6 +876,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   // Trang nhân sự (people, person, org, levels, recruit) ở web nhân sự: bản demo không có web đó nên ô tìm không đưa ra (G1b bước 3, 06/12/2026).
   const canNavigate = useCallback((id: string) => demo && id in CRM_VIEWS ? false : id === 'giao-viec-kpi' ? workBoss || ['director', 'lead', 'mentor'].includes(user.role) : id.startsWith('giao-viec') ? workBoss : canView(user, id), [workBoss, user, demo]);
   setSnapshotScope(user.userId);
+  datDuongDong(user.phamVi ? (duong) => biDong(user, duong) : null);
   // Trang mở thẳng bằng ?view= chỉ biết ở trình duyệt: phần phụ thuộc trang hiện tại ngoài Suspense (thanh tab bộ phận) vẽ sau khi gắn để khớp HTML máy chủ.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -886,7 +888,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     const fromPath = startRoute && (startRoute.view.startsWith('giao-viec') || canView(user, startRoute.view)) ? startRoute.view : undefined;
     const v = fromPath ?? (typeof window === 'undefined' ? initialView : new URLSearchParams(window.location.search).get('view'));
     if (user.role === 'mentor' && !user.teamScope) return v === 'security' ? v : 'mentor';
-    return v && navigation.some((n) => n.id === v) && !(v in CRM_VIEWS) ? (v as View) : 'center';
+    return v && navigation.some((n) => n.id === v) && !(v in CRM_VIEWS) ? (v as View) : canView(user, 'center') ? 'center' : (NAV_GROUPS.flatMap((g) => g.ids).find((id) => canView(user, id)) ?? 'security') as View;
   });
   setPageDept(PAGE_DEPT.get(view) ?? null);
   // Mở thẳng đường dẫn trang nhân sự (vd /nhan-su): chuyển sang trang đó trên web nhân sự, không rơi về Điều hành (G1b bước 3).
@@ -1646,7 +1648,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     : data.mode === 'demo' ? 'minh họa' : dateText(data.updatedAt);
 
   return (
-    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+    <QuyenXem value={user}><SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <Sidebar collapsible="offcanvas" className="border-r-0">
         <SidebarHeader data-no-st className="px-4 pt-5 pb-4">
           <div className="flex items-center gap-2.5">
@@ -1664,13 +1666,13 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         </SidebarContent>
         <SidebarFooter className="px-3 pb-4 pt-1">
           <div className="mb-2 flex items-center justify-between gap-2 sm:hidden"><span className="text-[11px] text-[var(--sb-ink-2)]">Giao diện</span><ThemeSwitch /></div>
-          <SidebarStatus good={posHealth.filter((p) => !p.bad && !p.unconnected).length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
+          {biDong(user, '/api/connection') === null && <SidebarStatus good={posHealth.filter((p) => !p.bad && !p.unconnected).length} bad={badPos.map((p) => ({ name: p.name, reason: p.reason }))}
             sub={data.mode === 'demo'
               ? 'Chờ kết nối nguồn dữ liệu'
               : data.mode === 'empty'
                 ? lastSyncIso ? `Cập nhật ${dateTimeText(lastSyncIso)}` : 'Chờ đồng bộ dữ liệu báo cáo'
               : `Cập nhật ${dateText(data.updatedAt)}`}
-            onOpen={canView(user, 'config') ? () => openSettings('data') : undefined} />
+            onOpen={canView(user, 'config') ? () => openSettings('data') : undefined} />}
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="min-w-0 bg-canvas">
@@ -1701,7 +1703,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             <kbd className="shrink-0 rounded border border-line px-1.5 text-[11px]">Ctrl K</kbd>
           </button>
           <button type="button" className="btn icon ml-auto md:hidden" title="Tìm mọi thứ" aria-label="Tìm mọi thứ" onClick={() => setFindOpen(true)}><Search size={15} /></button>
-          <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden lg:inline-flex" />
+          {biDong(user, '/api/connection') === null && <SyncPill lastSyncAt={lastSyncIso} state={syncState} detail={syncDetail} busy={refresh.busy} className="hidden lg:inline-flex" />}
           </>}
           {user.role === 'mentor' && <span className="ml-auto" />}
           <ThemMenu onPresent={user.role !== 'mentor' ? startPresenting : undefined} onTv={view === 'center' && tvRoom ? () => window.dispatchEvent(new Event('thp-tv')) : undefined} showMetrics={user.role !== 'mentor'}
@@ -1741,7 +1743,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
           <DangXemOwner value={barOwns}><PageTitleCtx.Provider value={pageNames}>
-          {team !== 'all' && !hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
+          {(user.phamVi?.trangThai !== 'ok' || !['security', 'voucher'].includes(view)) && <DongPhamVi />}
+          {team !== 'all' && !hrUnit && !user.phamVi && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
               {PAGE_DEPT.get(view) && PAGE_DEPT.get(view) !== team ? <span><strong>Trang {TEAM_LABELS[PAGE_DEPT.get(view)!]} đang chọn {TEAM_LABELS[team]}</strong>: chỉ tính người vừa thuộc {TEAM_LABELS[PAGE_DEPT.get(view)!]} vừa thuộc {TEAM_LABELS[team]}. Bấm &quot;Tất cả&quot; hoặc &quot;{TEAM_LABELS[PAGE_DEPT.get(view)!]}&quot; ở thanh trên để xem số.</span>
@@ -2321,6 +2324,6 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         onBlock={(blk, r) => openBlock(blk, r.dept)}
         onRoute={(r: PageRoute) => { if (r.view === 'customers') { const q = takeNavHint('cust.q'); if (q) setSearchQuery(q); } goTo(r.view as View, r.dept); }} />}
       <Toaster />
-    </SidebarProvider>
+    </SidebarProvider></QuyenXem>
   );
 }

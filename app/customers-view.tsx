@@ -19,6 +19,7 @@ import { addDays, todayVn } from '@/lib/shared/report-time';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
+import { GoiKhach } from './quyen-xem';
 import { Th,
   Avatar, ChartCard, Definitions, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dt, money, pct, posVar, scrollToEl, short, shortMoney, toast, vi, type SortState, type Tone,
@@ -313,7 +314,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2"><h3 className="display truncate text-xl font-semibold tracking-[-.02em] text-ink" title={selected.name}>{selected.name || 'Khách chưa có tên'}</h3>{selSeg && <StatusChip tone={selSeg.tone}>{selSeg.label}</StatusChip>}</div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
-                        <span className="flex items-center gap-1"><Phone size={12} aria-hidden="true" /><span className="num">{selected.phone}</span></span>
+                        <span className="flex items-center gap-1"><Phone size={12} aria-hidden="true" /><span className="num">{selected.phone}</span><GoiKhach khach={selected} /></span>
                         <span className="flex items-center gap-1"><PosBadge posId={selected.posId} size={16} />{selected.posName}</span>
                         <span className="flex items-center gap-1"><ShoppingBag size={12} aria-hidden="true" /><span className="num">{selected.successOrders}</span> đơn thành công / <span className="num">{selected.orders}</span> đơn</span>
                         <span className="flex items-center gap-1"><Calendar size={12} aria-hidden="true" />Khách từ <span className="num">{dt(detail?.profile?.customerSince ?? selected.firstOrderAt)}</span></span>

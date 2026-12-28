@@ -79,6 +79,7 @@ import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { PeriodBars, TrendNotes } from './overview-trends';
 import { StaleChip } from './stale-chip';
 import { TeamKpiProgress } from './team-kpi-progress';
+import { KhiMo } from './quyen-xem';
 import { Th,
   ChartCard,
   EmptyState,
@@ -347,7 +348,7 @@ export function TeamOverviewView({
         extra={barStatus ? undefined : <GlobalStatusFilter size="md" className="md:hidden" />}
       />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
-      {team === 'sale' && <DataMoiTile posIds={posIds} />}
+      {team === 'sale' && <KhiMo duong="/api/reports/data-moi"><DataMoiTile posIds={posIds} /></KhiMo>}
       {segment && (
         <output className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-primary/40 bg-tint px-3 py-2 text-[13px] text-ink">
           <span>Đang lọc nhóm đơn <b>{PRODUCT_SEGMENTS[segment]}</b> như ở Tổng quan POS: ô số, biểu đồ và bảng nhân viên tính theo nhóm này; các khối khác vẫn tính mọi nhóm.</span>
@@ -519,7 +520,7 @@ export function TeamOverviewView({
               </>
             )}
           </div>
-          {!focusId && <AdvisorPanel dept={team} />}
+          {!focusId && <KhiMo duong="/api/reports/advisor"><AdvisorPanel dept={team} /></KhiMo>}
           {/* Ô tự giãn lấp kín hàng, không để ô lẻ đứng một mình (anh Vũ 21/10/2026). */}
           <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {team === 'cskh' && !mktLens && (
@@ -561,7 +562,7 @@ export function TeamOverviewView({
           </div>
           {!focusId && !mktLens && !segment && <LazyBlock id={team === 'sale' ? 'top-sale' : 'top-cskh'}><TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} /></LazyBlock>}
           {/* Bỏ số lặp (đợt S, 06/12/2026): Tổng quan CSKH bỏ khối theo kỳ (lặp doanh thu ở thẻ số phía trên). */}
-          {!focusId && !mktLens && team !== 'cskh' && <TrendNotes depts={[team]} team={team} />}
+          {!focusId && !mktLens && team !== 'cskh' && <KhiMo duong="/api/reports/trend-cards"><TrendNotes depts={[team]} team={team} /></KhiMo>}
           {kpi && team === 'cskh' && !mktLens && (
             <LazyBlock><TeamKpiProgress
               team="cskh"
@@ -659,13 +660,13 @@ export function TeamOverviewView({
           </div>
           {/* Số cả cửa hàng: ẩn khi đang xem riêng một nhân viên để ảnh chụp không lộ số người khác. */}
           {!focusId && !mktLens && (
-            <LazyBlock><PancakeReference
+            <KhiMo duong="/api/reports/pancake-ref"><LazyBlock><PancakeReference
               posIds={posIds}
               start={start}
               end={end}
               title="Số tham chiếu Pancake · cả cửa hàng"
               note={`Toàn bộ đơn của POS đang chọn (mọi bộ phận), như màn Thống kê Pancake · % so kỳ trước`}
-            /></LazyBlock>
+            /></LazyBlock></KhiMo>
           )}
 
           {team === 'cskh' && !mktLens && (

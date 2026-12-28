@@ -18,6 +18,7 @@ import { StaffPicker } from './staff-picker';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { StaleChip } from './stale-chip';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, dt, money, pct, scrollToEl, shortMoney, vi, type SortState } from './ui-kit';
+import { GoiKhach } from './quyen-xem';
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Marketer = { marketerId: string; marketerName: string; orders: number; net: number };
@@ -256,7 +257,7 @@ export function OriginView() {
                           <StatusChip tone={o.origin === 'self' ? 'green' : 'blue'}>{o.origin === 'self' ? 'Tự ups' : `MKT · ${o.marketerName ?? ''}`}</StatusChip>
                           <span className="ml-auto num font-semibold text-ink">{money(o.net)}</span>
                         </div>
-                        <div className="mt-1 text-xs text-ink-2">{[o.customer, o.phone].filter(Boolean).join(' · ')}</div>
+                        <div className="mt-1 text-xs text-ink-2">{[o.customer, o.phone].filter(Boolean).join(' · ')} <GoiKhach khach={o} /></div>
                         {!!o.items?.length && (
                           <ul className="m-0 mt-1.5 list-none space-y-0.5 rounded-lg bg-surface-2 px-2 py-1.5 text-xs">
                             {o.items.map((it, k) => (

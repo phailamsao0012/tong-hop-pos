@@ -66,7 +66,7 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
     const noiBo = [...C, ...S];
     const team = (id: string, dept: string, memberIds: string[], leaderUserId: string) => ({ id, name: 'Team ảo', dept, office: null, memberIds, leaderUserId, mentorUserId: null });
     const luu = (key: string, v: unknown) => raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(v), '2026-12-08');
-    let soLuot = 0;
+    let soLuot = 0, goi = 0;
     for (const [role, dept, thay, la] of [
       ['staff', 'cskh', [C[0]], noiBo], ['staff', 'sale', [S[0]], noiBo], ['staff', 'mkt', [M[0]], M],
       ['lead', 'cskh', C.slice(0, 2), noiBo], ['lead', 'sale', S.slice(0, 2), noiBo], ['lead', 'mkt', M.slice(0, 2), M],
@@ -90,11 +90,12 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
         const chu = await res.text();
         assert.ok(res.status < 500, `${role} ${dept} ${ten} ${res.status} ${chu.slice(0, 200)}`);
         assert.deepEqual(cam.filter((x) => chu.includes(x)), [], `${role} ${dept} ${ten}: có người ngoài phạm vi`);
+        if (res.status === 200 && r.url.pathname === '/api/reports/calls') { const c = (JSON.parse(chu) as { coverage: { notes: number; customers: number; rieng?: boolean } }).coverage; assert.deepEqual([c.notes, c.customers, c.rieng], [0, 0, true], 'không gửi số ghi chú của cả công ty'); goi++; }
         if (res.status === 200) soLuot++;
       }
       logout();
     }
     t.diagnostic(`${soLuot} lượt gọi`);
-    assert.ok(soLuot > 60);
+    assert.ok(soLuot > 60 && goi > 0);
   } finally { raw.close(); }
 });

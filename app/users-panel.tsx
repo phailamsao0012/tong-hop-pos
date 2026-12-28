@@ -18,8 +18,22 @@ import { ZaloButton, ZaloLinkGuide } from './zalo-link-guide';
 import { PendingUsers } from './pending-users';
 import { ChatReports } from './chat-reports';
 
-type User = { employeeId: string | null; id: string; email: string; name: string; role: Role; primary?: boolean; disabled: boolean; createdAt: string; lastLoginAt: string | null; title: string; managerId: string | null; views: string[]; posIds: string[]; team: Team; demo?: boolean };
-type Draft = { demo: boolean; posUserId: string; manageTeams: string[]; employeeId: string; email: string; name: string; password: string; role: Role; title: string; managerId: string; views: string[]; posIds: string[]; team: Team };
+/** Bộ phận của tài khoản: thêm MKT (28/12/2026). Nút Tất cả / Sale / CSKH trên trang không có MKT nên không sửa TEAM_LABELS dùng chung. */
+type Bo = Team | 'mkt';
+const BO_LABELS: Record<Bo, string> = { ...TEAM_LABELS, mkt: 'MKT' };
+const teamCua = (b: Bo): Team => b === 'mkt' ? 'all' : b;
+/** Chỉ cấp Marketing (và khách) thì bộ phận là MKT. */
+const boTheoMuc = (l: DeptLevels, cu: Bo): Bo => LEVEL_DEPTS.filter(({ key }) => key !== 'khach' && (l[key as DeptKey] ?? 'none') !== 'none').every(({ key }) => key === 'mkt') && (l.mkt ?? 'none') !== 'none' ? 'mkt' : teamForLevels(l, teamCua(cu));
+/** Tài khoản đang xem được số của ai, theo đúng máy chủ tính. */
+function PhamViO({ u }: { u: User }) {
+  const p = u.phamVi;
+  if (!p) return <>{BO_LABELS[u.team]} · cả bộ phận</>;
+  if (p.trangThai !== 'ok') return <span className="whitespace-normal text-warn" title={p.loiNhac ?? undefined}>{p.ly_do === 'chua_gan_team' ? 'Chưa gán team' : p.ly_do === 'chua_noi_ho_so' ? 'Chưa nối hồ sơ' : 'Chưa rõ bộ phận'}: chưa xem được số</span>;
+  const bo = p.boPhan === 'tat_ca' ? 'Sale + CSKH' : p.boPhan ? BO_LABELS[p.boPhan] : '';
+  return <span className="whitespace-normal">{bo} · {p.xem === 'minh' ? `chỉ mình (${p.nguoi.map((x) => x.ten).join(', ')})` : p.team.map((t) => t.ten).join(', ')}</span>;
+}
+type User = { employeeId: string | null; id: string; email: string; name: string; role: Role; primary?: boolean; disabled: boolean; createdAt: string; lastLoginAt: string | null; title: string; managerId: string | null; views: string[]; posIds: string[]; team: Bo; demo?: boolean; phamVi?: SessionUser['phamVi'] };
+type Draft = { demo: boolean; posUserId: string; manageTeams: string[]; employeeId: string; email: string; name: string; password: string; role: Role; title: string; managerId: string; views: string[]; posIds: string[]; team: Bo };
 type SurfaceComponent = React.ComponentType<{ title: string; description?: string; children: React.ReactNode; action?: React.ReactNode }>;
 
 const VIEW_GROUPS: [string, string[]][] = [
@@ -92,7 +106,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
     } catch (e) { toast(e instanceof Error ? e.message : 'Không gửi được yêu cầu.', { kind: 'error' }); return false; }
     finally { setBusy(false); }
   };
-  const startEdit = (u: User) => { setLevels(levelsFromViews(u.views, u.team)); setEditing(u.id); setDraft({ demo: !!u.demo, posUserId: '', manageTeams: teamsOwnedBy(posData?.teams ?? [], u.id), employeeId: u.employeeId ?? '', email: u.email, name: u.name, password: '', role: u.role, title: u.title, managerId: u.managerId ?? '', views: u.views, posIds: u.posIds, team: u.team }); scrollToEl(document.getElementById('user-form'), { block: 'start' }); };
+  const startEdit = (u: User) => { setLevels(levelsFromViews(u.views, teamCua(u.team))); setEditing(u.id); setDraft({ demo: !!u.demo, posUserId: '', manageTeams: teamsOwnedBy(posData?.teams ?? [], u.id), employeeId: u.employeeId ?? '', email: u.email, name: u.name, password: '', role: u.role, title: u.title, managerId: u.managerId ?? '', views: u.views, posIds: u.posIds, team: u.team }); scrollToEl(document.getElementById('user-form'), { block: 'start' }); };
   const cancelEdit = () => { setLevels(levelsFromViews(PRESETS.staff, 'all')); setEditing(null); setDraft(emptyDraft()); };
   const save = async () => {
     const before = editing ? users.find((u) => u.id === editing)?.role : undefined;
@@ -119,7 +133,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
     const next = { ...levels, [key]: level };
     const governed = new Set(LEVEL_DEPTS.flatMap((dept) => dept.sections.flatMap((section) => section.tabs.map(([id]) => id))));
     setLevels(next);
-    setDraft({ ...draft, views: [...new Set([...draft.views.filter((id) => !governed.has(id)), ...viewsForLevels(next)])], team: teamForLevels(next, draft.team) });
+    setDraft({ ...draft, views: [...new Set([...draft.views.filter((id) => !governed.has(id)), ...viewsForLevels(next)])], team: boTheoMuc(next, draft.team) });
   };
   /** Chọn người POS: điền tên, POS họ làm, hồ sơ; tích sẵn team có tên họ. Bỏ chọn thì giữ nguyên những gì đã điền. */
   const pickPosPerson = (id: string) => {
@@ -146,7 +160,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
     if (!r?.ok) { toast(((await r?.json().catch(() => ({}))) as { error?: string } | undefined)?.error ?? 'Không mở được.', { kind: 'error' }); return; }
     window.location.href = '/';
   };
-  const changeViews = (views: string[]) => { setDraft({ ...draft, views }); setLevels(levelsFromViews(views, draft.team)); };
+  const changeViews = (views: string[]) => { setDraft({ ...draft, views }); setLevels(levelsFromViews(views, teamCua(draft.team))); };
   const managers = useMemo(() => users.filter((u) => u.role !== 'staff' && u.id !== editing), [users, editing]);
   const nameOf = (id: string | null) => users.find((u) => u.id === id)?.name ?? '';
   // Chủ hệ thống gốc (tạo sớm nhất) mới cấp / bỏ quyền chủ hệ thống và sửa được tài khoản chủ hệ thống khác (30/09/2026).
@@ -186,7 +200,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
               <label className="block"><span className={FIELD_LABEL}>{editing ? 'Mật khẩu mới' : 'Mật khẩu ban đầu'}</span><Input type="password" placeholder={editing ? 'Để trống nếu giữ nguyên' : 'Từ 8 ký tự'} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} autoComplete="new-password" /></label>
               {!editingOwner && (
                 <div><span className={FIELD_LABEL}>Vai trò</span>
-                  <Select value={draft.role} items={{ ...(isPrimary ? { owner: ROLE_LABELS.owner } : {}), director: ROLE_LABELS.director, lead: ROLE_LABELS.lead, mentor: ROLE_LABELS.mentor, staff: ROLE_LABELS.staff }} onValueChange={(v) => { const role = v as Role; setDraft({ ...draft, role, views: PRESETS[role] }); setLevels(levelsFromViews(PRESETS[role], draft.team)); }}>
+                  <Select value={draft.role} items={{ ...(isPrimary ? { owner: ROLE_LABELS.owner } : {}), director: ROLE_LABELS.director, lead: ROLE_LABELS.lead, mentor: ROLE_LABELS.mentor, staff: ROLE_LABELS.staff }} onValueChange={(v) => { const role = v as Role; setDraft({ ...draft, role, views: PRESETS[role] }); setLevels(levelsFromViews(PRESETS[role], teamCua(draft.team))); }}>
                     <SelectTrigger className="w-full" aria-label="Vai trò"><SelectValue /></SelectTrigger>
                     <SelectContent>{isPrimary && <SelectItem value="owner">Chủ hệ thống (đủ quyền như bạn)</SelectItem>}<SelectItem value="director">Giám đốc</SelectItem><SelectItem value="lead">Trưởng nhóm</SelectItem><SelectItem value="mentor">Mentor</SelectItem><SelectItem value="staff">Nhân viên</SelectItem></SelectContent>
                   </Select>
@@ -240,7 +254,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                       </div>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-xs text-ink-3">Điền nhanh các trang bên dưới, vẫn chỉnh từng trang được. Phạm vi dữ liệu dùng Nhóm được xem hiện có; Của tôi không giới hạn dữ liệu theo cá nhân. Trang chỉ chủ hệ thống không được cấp thêm.</p>
+                  <p className="mt-1.5 text-xs text-ink-3">Điền nhanh các trang bên dưới, vẫn chỉnh từng trang được. Người xem được số của ai do vai trò quyết định: Nhân viên chỉ chính mình, Mentor và Leader thêm người trong team được gán. Trang chỉ chủ hệ thống không được cấp thêm.</p>
                 </fieldset>
                 <fieldset>
                   <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-2"><legend>Trang được xem <span className="num text-ink-3">({draft.views.length}/{ALL_VIEWS.length})</span></legend><span className="flex gap-1 font-normal"><button type="button" className="link text-xs" onClick={() => changeViews(ALL_VIEWS)}>Tất cả</button><span className="text-ink-4">·</span><button type="button" className="link text-xs" onClick={() => changeViews([])}>Bỏ hết</button></span></div>
@@ -259,7 +273,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                     <option value="">Chưa liên kết</option>
                     {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.code} · {employee.name}</option>)}
                   </select>
-                  <span className="mt-1 block font-normal">Mentor chưa liên kết hồ sơ sẽ không thấy dữ liệu. Liên kết chính thức từ web nhân sự được ưu tiên.</span>
+                  <span className="mt-1 block font-normal">Nhân viên chưa liên kết hồ sơ sẽ không thấy số nào. Liên kết chính thức từ web nhân sự được ưu tiên.</span>
                 </label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <fieldset>
@@ -267,12 +281,12 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                     <div className="flex flex-wrap gap-x-3 gap-y-1">{POS_CHON.map((p) => <label key={p.id} className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] transition-colors duration-[var(--dur)] hover:bg-surface-2"><input type="checkbox" className={CHECK} checked={draft.posIds.includes(p.id)} onChange={() => setDraft({ ...draft, posIds: toggle(draft.posIds, p.id) })} />{p.name}</label>)}</div>
                   </fieldset>
                   <div>
-                    <span className={FIELD_LABEL}>Nhóm được xem</span>
-                    <Select value={draft.team} items={TEAM_LABELS} onValueChange={(v) => { setDraft({ ...draft, team: v as Team }); setLevels(levelsFromViews(draft.views, v as Team)); }}>
-                      <SelectTrigger className="w-48" aria-label="Nhóm được xem"><SelectValue /></SelectTrigger>
-                      <SelectContent>{(Object.keys(TEAM_LABELS) as Team[]).map((t) => <SelectItem key={t} value={t}>{TEAM_LABELS[t]}</SelectItem>)}</SelectContent>
+                    <span className={FIELD_LABEL}>Bộ phận</span>
+                    <Select value={draft.team} items={BO_LABELS} onValueChange={(v) => { setDraft({ ...draft, team: v as Bo }); setLevels(levelsFromViews(draft.views, teamCua(v as Bo))); }}>
+                      <SelectTrigger className="w-48" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
+                      <SelectContent>{(Object.keys(BO_LABELS) as Bo[]).map((t) => <SelectItem key={t} value={t}>{BO_LABELS[t]}</SelectItem>)}</SelectContent>
                     </Select>
-                    <p className="mt-1 text-xs text-ink-3">Chọn Sale hoặc CSKH thì nút đổi nhóm trên thanh trên bị khóa theo.</p>
+                    <p className="mt-1 text-xs text-ink-3">Nhân viên chỉ thấy mục của bộ phận này. Để Tất cả thì lấy theo đuôi tên trên POS (SALE, CSKH, MKT).</p>
                   </div>
                 </div>
               </>
@@ -289,7 +303,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
       {owner && users.length > 0 && (
         <TableWrap className="mt-5" minWidth={960}>
           <table className="tbl">
-            <thead><tr><Th>Tên</Th><Th>Email</Th><Th>Vai trò · chức vụ</Th><Th>Quản lý</Th><Th className="n">Trang</Th><Th>POS</Th><Th>Nhóm</Th><Th>Đăng nhập gần nhất</Th><Th className="n">Thao tác</Th></tr></thead>
+            <thead><tr><Th>Tên</Th><Th>Email</Th><Th>Vai trò · chức vụ</Th><Th>Quản lý</Th><Th className="n">Trang</Th><Th>POS</Th><Th>Xem được số của</Th><Th>Đăng nhập gần nhất</Th><Th className="n">Thao tác</Th></tr></thead>
             <tbody>
               {users.map((u) => {
                 const me = u.id === currentUser.userId;
@@ -301,7 +315,7 @@ export function UsersPanel({ currentUser, Surface }: { currentUser: SessionUser;
                     <td className="mut text-xs">{nameOf(u.managerId) || '—'}</td>
                     <td className="n text-xs" title={u.role === 'owner' ? 'Mọi trang' : u.views.map((v) => VIEW_LABELS[v]).join(', ')}>{u.role === 'owner' ? 'Tất cả' : `${u.views.length}/${ALL_VIEWS.length}`}</td>
                     <td className="max-w-[220px] truncate text-xs" title={u.role === 'owner' || !u.posIds.length ? 'Tất cả POS' : u.posIds.map((id) => POS.find((p) => p.id === id)?.name ?? id).join(', ')}>{u.role === 'owner' || !u.posIds.length ? 'Tất cả' : u.posIds.map((id) => POS.find((p) => p.id === id)?.name ?? id).join(', ')}</td>
-                    <td className="text-xs">{u.role === 'owner' ? 'Tất cả' : TEAM_LABELS[u.team]}</td>
+                    <td className="text-xs">{u.role === 'owner' ? 'Tất cả' : <PhamViO u={u} />}</td>
                     <td className="num mut text-xs">{dt(u.lastLoginAt, true)}</td>
                     <td className="n">
                       <span className="inline-flex items-center justify-end gap-1">

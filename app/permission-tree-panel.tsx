@@ -27,12 +27,14 @@ import {
   type TreeTeam,
   type Viewer,
 } from '@/lib/teams/permission-tree';
+import type { MarketingTeam } from '@/lib/teams/marketing-teams';
 import { officeLabel, type WebTeam } from '@/lib/teams/web-teams';
 import { ChartCard, ErrorBox } from './ui-kit';
 import { useApi } from './use-api';
 
 type Data = {
   teams: WebTeam[];
+  mkt?: MarketingTeam[];
   people: { id: string; name: string }[];
   viewers?: Viewer[];
 };
@@ -90,7 +92,9 @@ function Node({ a, team }: { a?: TreeAccount; team?: TreeTeam }) {
         aria-expanded={open}
         className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-tint px-2.5 py-0.5 text-[12px] font-semibold text-primary disabled:cursor-default"
       >
-        {people
+        {a?.role === 'staff'
+          ? 'Chỉ chính mình'
+          : people
           ? `${people.length} người`
           : a?.role === 'director'
             ? 'Cả công ty'
@@ -359,6 +363,7 @@ export function PermissionTreePanel() {
         data.viewers ?? [],
         data.teams,
         new Map(data.people.map((p) => [p.id, p.name])),
+        data.mkt,
       ),
     [data],
   );

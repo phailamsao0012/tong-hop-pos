@@ -25,6 +25,10 @@ type Pending = { url: string; signal: AbortSignal | null; resolve: (r: Response)
 let queue: Pending[] = [];
 let timer = 0;
 
+/** Câu từ chối cho đường mà tài khoản này không được mở (app/quyen-xem.tsx): trả lời ngay ở trình duyệt, khỏi gọi máy chủ rồi nhận 403. */
+let duongDong: ((duong: string) => string | null) | null = null;
+export const datDuongDong = (f: typeof duongDong) => { duongDong = f; };
+
 export function installApiFetch() {
   if (typeof window === 'undefined') return;
   const w = window as Window & { __thpFetch?: boolean };
@@ -105,6 +109,8 @@ export function installApiFetch() {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (!url.startsWith('/api/')) return original(input, init);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const dong = method === 'GET' ? duongDong?.(url) : null;
+    if (dong) return Response.json({ error: dong }, { status: 403 });
     const outer = init?.signal ?? null;
     // Trang Sale mà đang chọn CSKH (hoặc ngược lại): mọi lời gọi đọc số cũng mang ?seg=, kể cả chỗ gọi fetch trực tiếp.
     if (method === 'GET' && typeof input === 'string' && segLensNow()) input = withSeg(input, segLensNow())!;

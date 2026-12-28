@@ -33,5 +33,12 @@ void test('sơ đồ quyền: Giám đốc → Leader → Mentor, mỗi người
   assert.deepEqual(t.loneMentors.map((m) => m.name), ['Mentor 3', 'Mentor 4']);
   assert.match(t.loneMentors[1].warnings[0], /Chưa gán team nào/);
   assert.deepEqual(t.others.map((a) => a.name), ['Nhân viên demo']);
+  assert.deepEqual(t.others[0].people, ['Nhân viên demo'], 'nhân viên chỉ thấy chính mình'); assert.deepEqual(t.loneMentors[1].people, [], 'chưa gán team: không ai');
   assert.ok(![...t.top, ...t.others].some((a) => a.role === 'owner'));
+});
+
+void test('sơ đồ quyền: leader team MKT có bộ phận Marketing, không bị báo thiếu team', () => {
+  const mkt = [{ id: 'mk_1', name: 'MKT demo', memberIds: ['x'], leaderUserId: 'l9', mentorUserId: null }];
+  const t = buildPermissionTree([{ id: 'l9', name: 'Leader MKT', role: 'lead', team: 'mkt', posIds: null }], teams, new Map([['x', 'NV X MKT']]), mkt);
+  assert.deepEqual([t.leaders[0].dept, t.leaders[0].people, t.leaders[0].warnings], ['mkt', ['NV X MKT'], []]);
 });

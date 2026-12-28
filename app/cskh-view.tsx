@@ -31,6 +31,7 @@ import { GroupOptions } from './product-group-blocks';
 import type { GroupBasis, GroupDim } from '@/lib/reports/product-groups';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
+import { GoiKhach } from './quyen-xem';
 import { Th,
   ChartCard, ContextLine, Definitions, Donut, ErrorBox, EmptyState, Funnel, HoverReveal, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar, Tooltip, heat,
   dmy, dt, money, pct, posName, posVar, shortMoney, toast, useMotionOK, useSort, vi, type SortState,
@@ -362,7 +363,7 @@ function ProfilesView({ initialQ }: { initialQ: string }) {
                   {data.customers.map((c, i) => (
                     <tr key={customerKeyOf(c)} tabIndex={0} onClick={() => void open(c)} onKeyDown={rowKeys(() => void open(c))} className={rowCls()}>
                       <td className="num text-[11px] text-ink-4">{(page - 1) * 50 + i + 1}</td>
-                      <td><div className="flex items-center gap-2"><div className="min-w-0"><div className="max-w-[18rem] font-medium leading-snug text-ink [overflow-wrap:anywhere]" title={c.name}>{c.name || 'Khách chưa có tên'}</div><div className="num text-[11px] text-ink-3">{c.phone}</div></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
+                      <td><div className="flex items-center gap-2"><div className="min-w-0"><div className="max-w-[18rem] font-medium leading-snug text-ink [overflow-wrap:anywhere]" title={c.name}>{c.name || 'Khách chưa có tên'}</div><div className="num text-[11px] text-ink-3">{c.phone}</div><GoiKhach khach={c} /></div><HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></div></td>
                       <td className="text-xs"><PosBadge posId={c.posId} size={16} className="mr-1.5" />{c.posName}</td>
                       <td className="text-xs">{c.sellerName}</td>
                       <td className="n">{vi.format(c.successOrders)}{!periodMode && <span className="text-xs text-ink-3"> / {vi.format(c.orders)}</span>}</td>
@@ -516,7 +517,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
                       <tr key={customerKeyOf(c)} tabIndex={0} onClick={() => void open(c)} onKeyDown={rowKeys(() => void open(c))} className={rowCls()}>
                         <td className="num text-[11px] text-ink-4">{(page - 1) * 50 + i + 1}</td>
                         <td className="font-medium text-ink"><span className="inline-flex items-center gap-2">{c.name || 'Khách chưa có tên'}<HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></span></td>
-                        <td className="num text-xs">{c.phone}</td>
+                        <td className="num text-xs">{c.phone} <GoiKhach khach={c} /></td>
                         <td className="text-xs"><PosBadge posId={c.posId} size={16} className="mr-1.5" />{c.posName}</td>
                         <td className="num">{dt(c.lastSuccessAt)}</td>
                         <td className="n text-bad">{c.daysSinceSuccess ?? '—'} ngày</td>

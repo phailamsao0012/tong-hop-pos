@@ -28,7 +28,7 @@ export async function GET() {
   const viewerRows = await viewerAccounts();
   return Response.json({
     accounts: accounts.results,
-    viewers: viewerRows.results.map((r) => { const a = parseAccess(r); return { id: r.id, name: r.name, role: a.role, team: a.team === 'all' ? null : a.team, posIds: a.posIds }; }),
+    viewers: viewerRows.results.map((r) => { const a = parseAccess(r); return { id: r.id, name: r.name, role: a.role, team: r.team === 'mkt' ? 'mkt' : a.team === 'all' ? null : a.team, posIds: a.posIds }; }),
     source: values.get(TEAM_SOURCE_KEY) === 'hr' ? 'hr' : 'web',
     teams: parseWebTeams(values.get(WEB_TEAMS_KEY)),
     mkt: parseMarketingTeams(values.get(MARKETING_TEAMS_KEY)),

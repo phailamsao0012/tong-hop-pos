@@ -19,6 +19,7 @@ import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/ca
 import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
+import { GoiKhach, useLaNhanVien } from './quyen-xem';
 import { Th,
   Avatar, BackfillNotice, ChartCard, Definitions, EmptyState, ErrorBox, HoverReveal, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dmy, dt, money, pct, posVar, scrollToEl, short, shortMoney, timeOnly, TipContent, toast, Tooltip, useSort, vi, type SortState,
@@ -53,6 +54,7 @@ const rowKeys = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => {
 };
 
 export function CareView() {
+  const laNhanVien = useLaNhanVien();
   const team = 'cskh'; // trang này chỉ hiện nhân viên CSKH (bỏ qua nút Tất cả/Sale/CSKH ở thanh trên)
   const [posIds, setPosIds] = usePosIds();
   const [assignedLocal, setAssigned] = useState('all');
@@ -154,11 +156,12 @@ export function CareView() {
         actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!report || exporting}><FileDown size={14} />{exporting ? 'Đang xuất…' : 'Xuất Excel danh sách'}</Button></>} />
       <CskhFocusBar />
       <Toolbar>
+        {!laNhanVien && <>
         <span className="px-1 text-sm font-semibold text-ink-2">Phân công</span>
         <Select value={assigned} items={{ all: 'Tất cả nhân viên', ...Object.fromEntries(staffOptions), __none: 'Chưa phân công' }} onValueChange={(v) => setAssigned(String(v))}>
           <SelectTrigger className="min-w-44" aria-label="Nhân viên phân công"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Tất cả nhân viên</SelectItem>{staffOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}<SelectItem value="__none">Chưa phân công</SelectItem></SelectContent>
-        </Select>
+        </Select></>}
         <span className="px-1 text-sm font-semibold text-ink-2">Chưa note từ</span>
         <Select value={DAY_OPTIONS.includes(String(minDays)) ? String(minDays) : 'custom'} items={{ ...Object.fromEntries(DAY_OPTIONS.map((d) => [d, dayLabel(d)])), custom: `${minDays} ngày` }} onValueChange={(v) => { if (v !== 'custom') setMinDays(Number(v)); }}>
           <SelectTrigger className="min-w-28" aria-label="Số ngày chưa note"><SelectValue /></SelectTrigger>
@@ -257,7 +260,7 @@ export function CareView() {
                                 <Avatar name={r.name || r.phone || '?'} size="sm" />
                                 <div className="min-w-0">
                                   <div className="truncate font-medium text-ink" title={r.name}>{r.name || <span className="text-ink-3">Không tên</span>}</div>
-                                  <div className="flex flex-wrap items-center gap-x-1.5 text-[11px]"><span style={{ color: posVar(r.posId) }}>{r.posName}</span><span className="text-ink-4">·</span><span className="num text-ink-2">{r.phone ?? '—'}</span></div>
+                                  <div className="flex flex-wrap items-center gap-x-1.5 text-[11px]"><span style={{ color: posVar(r.posId) }}>{r.posName}</span><span className="text-ink-4">·</span><span className="num text-ink-2">{r.phone ?? '—'}</span><GoiKhach khach={r} /></div>
                                 </div>
                               </div>
                             </td>
@@ -302,7 +305,7 @@ export function CareView() {
             {selected && (
               <div id="care-detail" className="scroll-mt-16">
                 <ChartCard icon={MessageSquareText} title={selected.name || selected.phone || 'Khách hàng'} subtitle={`${selected.posName} · ${selected.phone ?? 'không có SĐT'} · ${selected.assignedName ? `phân công: ${selected.assignedName}` : 'chưa phân công'}`}
-                  action={<Button size="sm" variant="ghost" onClick={close}>Đóng</Button>}>
+                  action={<span className="flex flex-wrap items-center gap-2"><GoiKhach khach={selected} /><Button size="sm" variant="ghost" onClick={close}>Đóng</Button></span>}>
                   <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Đã nhận · đã chi</div><div className="text-ink"><span className="num text-[13px]">{vi.format(selected.succeedOrders)}</span> đơn · <span className="num text-[13px]">{money(selected.purchased)}</span></div></div>
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Lần mua cuối</div><div className="num text-[13px] text-ink">{selected.lastOrderAt ? dt(selected.lastOrderAt, true) : '—'}</div></div>

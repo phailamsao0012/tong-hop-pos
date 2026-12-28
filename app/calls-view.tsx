@@ -33,6 +33,7 @@ import { Th,
 } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { CallsTeamTable } from './calls-team-table';
+import { GoiKhach } from './quyen-xem';
 import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type NhanSoi } from '@/lib/reports/calls-rules';
 
 // cuoc… (luật đếm cuộc 30/11/2026) tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ chưa có; thiếu thì lấy số ghi chú.
@@ -48,7 +49,7 @@ const withCalls = (s: StaffRaw): Staff => {
 const pctText = (r: number | null) => r === null ? '—' : `${Math.round(r * 100)}%`;
 const oneDecimal = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 type Backfill = { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[];
-type Report = { period: { start: string; end: string; days: string[] }; staff: StaffRaw[]; coverage: { customers: number; notes: number; firstNote: string | null; lastFetch: string | null; backfill?: Backfill; pendingCustomers?: number; unknownAuthorNotes?: number; unknownAuthors?: number; duToi?: DuToi | null }; definitions: Record<string, string> };
+type Report = { period: { start: string; end: string; days: string[] }; staff: StaffRaw[]; coverage: { /** Tài khoản có phạm vi riêng: máy chủ không gửi số ghi chú của cả công ty. */ rieng?: boolean; customers: number; notes: number; firstNote: string | null; lastFetch: string | null; backfill?: Backfill; pendingCustomers?: number; unknownAuthorNotes?: number; unknownAuthors?: number; duToi?: DuToi | null }; definitions: Record<string, string> };
 // Trường luật đếm cuộc (30/11/2026) đều tuỳ chọn: số "lần cuối" lưu trên trình duyệt từ bản cũ không có, không được làm vỡ trang.
 type HistoryItem = { id: string; posId: string; posName: string; day: string; createdAt: string; author: string; customer: string; phone: string | null; message: string; source: string; assignedTo: string | null; customerSuccessOrders: number | null; customerPurchased: number | null; orders: { id: string; orderId: string; statusName: string; net: number; confirmedAt: string | null; items: string; seller: string | null }[];
   nhan?: NhanSoi[]; khongNgheMayLan?: number | null; gopVao?: string | null; gopVaoLuc?: string | null; gio?: number | null };
@@ -281,11 +282,11 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
               tooltip={{ period: periodLabel, current: `${vi.format(totals.customers)} khách`, definition: 'Số khách khác nhau có ít nhất một ghi chú trong ngày; một khách được gọi nhiều lần trong ngày chỉ tính một.' }} />
             <KpiCard icon={ICON.calls} tone="blue" label="Cuộc gọi/người/ngày" value={vi.format(avgCalls)} countUp rawValue={avgCalls} note={threshold ? `Đang lọc dưới ${threshold}/ngày` : 'Trung bình toàn nhóm'}
               tooltip={{ period: periodLabel, current: `${vi.format(avgCalls)} cuộc/người/ngày`, definition: 'Tổng cuộc (sau gộp, gồm không nghe máy) ÷ số nhân viên đang hiện trong bảng ÷ số ngày trong kỳ.' }} />
-            <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · ghi chú mới nhất về lúc ${dt(report.coverage.lastFetch, true)}`}
-              tooltip={{ current: `${vi.format(report.coverage.notes)} ghi chú · ${vi.format(report.coverage.customers)} khách`, definition: report.definitions.coverage }} />
+            {!report.coverage.rieng && <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · ghi chú mới nhất về lúc ${dt(report.coverage.lastFetch, true)}`}
+              tooltip={{ current: `${vi.format(report.coverage.notes)} ghi chú · ${vi.format(report.coverage.customers)} khách`, definition: report.definitions.coverage }} />}
           </div>
           <BackfillNotice backfill={report.coverage.backfill} />
-          {!report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ. Hệ thống đang lấy danh sách khách hàng từ Pancake ở nền (vài giờ cho toàn bộ); số liệu sẽ tự xuất hiện.</span></p>}
+          {!report.coverage.rieng && !report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ. Hệ thống đang lấy danh sách khách hàng từ Pancake ở nền (vài giờ cho toàn bộ); số liệu sẽ tự xuất hiện.</span></p>}
           {team !== 'all' && (report.coverage.unknownAuthorNotes ?? 0) > 0 && <p className="notice warn"><span>Trong kỳ có <strong className="num">{vi.format(report.coverage.unknownAuthorNotes ?? 0)}</strong> ghi chú của <span className="num">{report.coverage.unknownAuthors}</span> người viết không khớp nhân viên nào trong danh sách Pancake, nên không hiện khi lọc riêng Sale/CSKH. Chuyển bộ lọc sang "Tất cả" để thấy đủ; nếu người đó là nhân viên thật, hãy đặt bộ phận cho tài khoản trong Pancake.</span></p>}
           <ChartCard icon={PhoneCall} title="Theo ngày" subtitle={`${metric === 'calls' ? 'Số cuộc gọi' : 'Số khách đã gọi'} của nhóm đang lọc, theo ngày`}>
             {dailyTotals.length ? (
@@ -382,7 +383,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                   </tfoot>
                 </table>
               </TableWrap>
-            ) : <EmptyState text={report.coverage.notes ? 'Không có nhân viên nào khớp bộ lọc trong kỳ.' : 'Chưa có dữ liệu ghi chú.'} />}
+            ) : <EmptyState text={report.coverage.notes || report.coverage.rieng ? 'Không có nhân viên nào khớp bộ lọc trong kỳ.' : 'Chưa có dữ liệu ghi chú.'} />}
           </ChartCard>
           {/* Khung nổi giữa màn: rộng tối đa ~960px, cao tối đa 85vh, phần dưới tiêu đề cuộn bên trong; điện thoại gần kín màn. Đóng: nút X, Đóng, Esc, bấm ra ngoài. */}
           <Dialog open={!!selected} onOpenChange={(o) => { if (!o) closeHistory(); }}>
@@ -440,7 +441,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
                                 <td className="num text-xs">{dmy(it.day)} {timeOnly(it.createdAt)}
                                   {it.gopVao && <div className="text-[11px] text-ink-4" title="Ghi chú cùng khách, liền sau ghi chú trước dưới 30 phút: tính chung một cuộc">cùng cuộc{it.gopVaoLuc ? ` với ${timeOnly(it.gopVaoLuc)}` : ''}</div>}
                                 </td>
-                                <td className="text-xs"><div className="max-w-[12rem] truncate font-medium text-ink" title={it.customer}>{it.customer || '—'}</div><div className="text-ink-3">{it.phone ?? ''}{it.assignedTo ? ` · PC: ${it.assignedTo}` : ''}</div></td>
+                                <td className="text-xs"><div className="max-w-[12rem] truncate font-medium text-ink" title={it.customer}>{it.customer || '—'}</div><div className="text-ink-3">{it.phone ?? ''}{it.assignedTo ? ` · PC: ${it.assignedTo}` : ''} <GoiKhach khach={it} /></div></td>
                                 <td className="text-xs"><PosBadge posId={it.posId} size={16} className="mr-1" />{it.posName}</td>
                                 <td className="max-w-md whitespace-pre-wrap text-xs">{it.message}
                                   {it.source === 'order' && <StatusChip tone="gray" className="ml-1">từ đơn</StatusChip>}

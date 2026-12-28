@@ -1,8 +1,10 @@
+import { env } from 'cloudflare:workers';
 import { primaryOwnerId } from '@/lib/auth/primary-owner';
 import { auditHeaders } from '@/lib/ops/audit';
 import { forbidden, getSessionUser, normalizeEmail, passwordProblem, hashPassword, unauthorized, forgetUserSessions } from '@/lib/auth/auth';
 import { tellChat } from '@/lib/chat/noi-bo';
 import { isOwner, parseRole } from '@/lib/auth/access';
+import { docPhamVi } from '@/lib/auth/pham-vi';
 import { groupPosPeople, teamChoices, type PosPersonRow } from '@/lib/teams/account-from-pos';
 import { parseMarketingTeams } from '@/lib/teams/marketing-teams';
 import { refreshTeamSource } from '@/lib/teams/team-source';
@@ -47,7 +49,9 @@ export async function GET(request: Request) {
   const links = await userEmployeeLinks();
   const rows = await userRows();
   const primary = await primaryOwnerId();
-  return Response.json(rows.results.map((r) => ({ ...publicUser(r), primary: r.id === primary, employeeId: links.results.find((link) => link.id === r.id)?.employeeId ?? null })), { headers: { 'Cache-Control': 'no-store' } });
+  // Phạm vi thật máy chủ đang tính cho từng tài khoản, để chủ hệ thống thấy ngay ai chưa xem được số và vì sao (28/12/2026).
+  const phamVi = new Map(await Promise.all(rows.results.map(async (r) => [r.id, (await docPhamVi(env.DB, parseRole(r.role), { userId: r.id, email: r.email }, r.team))?.phamVi ?? null] as const)));
+  return Response.json(rows.results.map((r) => ({ ...publicUser(r), phamVi: phamVi.get(r.id) ?? null, primary: r.id === primary, employeeId: links.results.find((link) => link.id === r.id)?.employeeId ?? null })), { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: Request) {

@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Check, EyeOff, UserRound, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useStaffInPos } from './pos-store';
+import { useLaNhanVien } from './quyen-xem';
 
 type Focus = { id: string; name: string } | null;
 type StaffItem = { id: string; name: string; department: string | null; active: boolean; posIds?: string[] };
@@ -25,9 +26,11 @@ export function CskhFocusBar() {
   const [staff, setStaff] = useState<StaffItem[]>([]);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
-  useEffect(() => { void loadStaff().then(setStaff); }, []);
+  const laNhanVien = useLaNhanVien();
+  useEffect(() => { if (!laNhanVien) void loadStaff().then(setStaff); }, [laNhanVien]);
   const inPos = useStaffInPos(staff);
   const list = inPos.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'vi'));
+  if (laNhanVien) return null;
   return (
     <div className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm ${focus ? 'border-primary/40 bg-tint' : 'border-line bg-surface'}`}>
       <UserRound size={15} className="text-ink-3" aria-hidden="true" />
