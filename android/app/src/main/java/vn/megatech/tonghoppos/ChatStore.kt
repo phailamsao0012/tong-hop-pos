@@ -36,6 +36,9 @@ object ChatStore {
     var connected by mutableStateOf(false)
         private set
     var problem by mutableStateOf<String?>(null)
+    /** Người mình đã chặn (GET /api/chan). Bản số ảo chỉ nhớ trong lần chạy. */
+    var blocked by mutableStateOf<Set<String>>(emptySet())
+        private set
     /** Phòng đang mở trên màn (tin mới vào phòng này thì đánh dấu đã đọc luôn). */
     var visibleRoomId: String? = null
     var drafts = mutableMapOf<String, String>()
@@ -100,6 +103,8 @@ object ChatStore {
         if (!loaded && !loading) { load(); return }
         try {
             people = ChatTransport.get(ChatPaths.PEOPLE)["people"].list.mapNotNull(ChatWire::person)
+            // Máy chủ cũ chưa có /api/chan: giữ danh sách cũ, không báo lỗi.
+            runCatching { ChatChan.danhSach(ChatTransport.get(ChatPaths.BLOCKED)) }.onSuccess { blocked = it }
             val fresh = ChatTransport.get(ChatPaths.ROOMS)["rooms"].list.mapNotNull(ChatWire::room)
             rooms = fresh.map { f ->
                 val old = rooms.firstOrNull { it.id == f.id }
@@ -215,6 +220,23 @@ object ChatStore {
         val r = room(roomId) ?: return
         edit(roomId) { it.copy(muted = !r.muted) }
         if (!demo) scope.launch { try { ChatTransport.call("PATCH", ChatPaths.room(roomId), mapOf("muted" to !r.muted)) } catch (e: Exception) { fail(e) } }
+    }
+    /** Chặn / bỏ chặn một người (iPhone block/unblock): đổi ngay trên máy, máy chủ trả danh sách mới. */
+    fun setBlocked(uid: String, on: Boolean) {
+        blocked = if (on) blocked + uid else blocked - uid
+        if (demo) return
+        scope.launch {
+            try { blocked = ChatChan.danhSach(ChatTransport.call(if (on) "POST" else "DELETE", ChatChan.path(uid))) }
+            catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; blocked = if (on) blocked - uid else blocked + uid; fail(e) }
+        }
+    }
+    /** Báo cáo vi phạm một tin (hoặc tin cuối của người khác trong phòng). Số ảo: không gửi đi đâu, báo đã gửi. */
+    suspend fun report(roomId: String, msgId: String?, reason: String): Boolean {
+        if (demo) { delay(300); return true }
+        val r = room(roomId) ?: return false
+        val target = ChatChan.tinBaoCao(r, me.id, msgId) ?: return false
+        return try { ChatTransport.call("POST", ChatChan.REPORT, ChatChan.reportBody(target, reason)); true }
+        catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; false }
     }
     fun togglePinRoom(roomId: String) {
         val r = room(roomId) ?: return
@@ -371,7 +393,7 @@ object ChatStore {
 
     fun reset() {
         ChatTransport.reset()
-        rooms = emptyList(); people = emptyList(); loaded = false; demo = false; connected = false; problem = null; needRules = false; visibleRoomId = null; drafts.clear()
+        rooms = emptyList(); people = emptyList(); loaded = false; demo = false; connected = false; problem = null; needRules = false; visibleRoomId = null; drafts.clear(); blocked = emptySet()
     }
 
     /** Thư mục tệp chat tạm (ảnh chụp, tệp tải về để mở). */

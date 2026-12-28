@@ -102,7 +102,7 @@ object DemoChat {
             "d-lead", ChatKind.Direct, "Leader Mẫu", listOf(meId, "u-lead"), loaded = true, peerOnline = true,
             memberNames = mapOf("u-lead" to "Leader Mẫu", meId to me.name),
             messages = listOf(
-                m("l-001", "u-lead", 60 * 5, "Chiều nay em qua phòng họp một chút nhé."),
+                m("l-001", "u-lead", 60 * 5, "Chiều nay em qua phòng họp một chút nhé. Tài liệu ở https://megatech.test/tai-lieu-mau"),
                 m("l-002", "u-lead", 60 * 5 - 1, file = ChatFile("demo-thoai-1", "thoai-12s.m4a", 48_000, "audio/mp4")),
                 m("l-003", meId, 60 * 4, "Dạ vâng anh.", state = MsgState.Seen, seenBy = 1),
             ),

@@ -47,6 +47,7 @@ import java.io.File
     Row(Modifier.fillMaxWidth().clickable(onClick = toggle).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Avatar(p.name, 38.dp); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) { T(p.name, 15.sp, FontWeight.SemiBold, maxLines = 1); T(listOfNotNull(p.team.ifEmpty { null }, p.title).joinToString(" · "), 12.sp, color = C.inkSoft, maxLines = 1) }
+        if (p.id in ChatStore.blocked) { T("Đã chặn", 11.sp, FontWeight.SemiBold, C.bad); Spacer(Modifier.width(8.dp)) }
         PickMark(on)
     }
 }

@@ -223,6 +223,12 @@ private val Theirs get() = C.card
     var forwarding by remember { mutableStateOf<ChatMsg?>(null) }
     var members by remember { mutableStateOf(false) }
     var voice by remember(roomId) { mutableStateOf(false) }
+    // Báo cáo: Pair(tin hoặc null = cả phòng). Chặn: người kia của phòng 1-1.
+    var reporting by remember { mutableStateOf(false) }
+    var reportMsg by remember { mutableStateOf<ChatMsg?>(null) }
+    var blockAsk by remember { mutableStateOf<String?>(null) }
+    var vault by remember { mutableStateOf(false) }
+    val peer = ChatChan.nguoiKia(room, me)
     val list = room.messages
     val listState = rememberLazyListState()
     // Tin mới (của mình hoặc khi đang ở cuối) thì cuộn về tin cuối; danh sách đảo chiều nên tin cuối là mục 0.
@@ -259,6 +265,10 @@ private val Theirs get() = C.card
                     DropdownMenuItem({ T(if (room.muted) "Bật thông báo" else "Tắt thông báo", 14.sp) }, { menu = false; ChatStore.toggleMute(roomId) })
                     DropdownMenuItem({ T(if (room.pinnedRoom) "Bỏ ghim phòng" else "Ghim phòng lên đầu", 14.sp) }, { menu = false; ChatStore.togglePinRoom(roomId) })
                     if (room.kind == ChatKind.Group) DropdownMenuItem({ T("Thành viên (${room.memberIds.size})", 14.sp) }, { menu = false; members = true })
+                    DropdownMenuItem({ T("Ảnh, file, link đã gửi", 14.sp) }, { menu = false; vault = true })
+                    if (peer != null) DropdownMenuItem({ T(if (peer in ChatStore.blocked) "Bỏ chặn ${ChatStore.name(peer, room)}" else "Chặn tin nhắn từ ${ChatStore.name(peer, room)}", 14.sp, color = if (peer in ChatStore.blocked) C.ink else C.bad) },
+                        { menu = false; blockAsk = peer })
+                    if (ChatChan.phongBaoCaoDuoc(room)) DropdownMenuItem({ T("Báo cáo vi phạm", 14.sp, color = C.bad) }, { menu = false; reportMsg = null; reporting = true })
                 }
             }
         }
@@ -291,13 +301,18 @@ private val Theirs get() = C.card
                 Icon(Icons.Filled.KeyboardArrowDown, "Xuống tin mới nhất", tint = C.brand)
             }
         }
-        if (room.canType && voice) VoiceDrawer({ voice = false }) { out -> ChatStore.send(roomId, "", reply?.id, out); reply = null }
+        if (peer != null && peer in ChatStore.blocked) BlockedBar(peer, room) { ChatStore.setBlocked(peer, false); Notice.show("Đã bỏ chặn ${ChatStore.name(peer, room)}.") }
+        else if (room.canType && voice) VoiceDrawer({ voice = false }) { out -> ChatStore.send(roomId, "", reply?.id, out); reply = null }
         else if (room.canType) Composer(room, reply, { reply = null }, onMic = { keyboard?.hide(); focus.clearFocus(); voice = true }) { text, out ->
             ChatStore.send(roomId, text, reply?.id, out); reply = null
         } else Box(Modifier.fillMaxWidth().background(C.card).padding(14.dp), contentAlignment = Alignment.Center) { T("Phòng tin tự động, không nhắn vào được.", 12.sp, color = C.inkSoft) }
     }
 
-    action?.let { m -> MessageActions(room, m, onDismiss = { action = null }, onReply = { reply = m; action = null }, onForward = { action = null; forwarding = m }) }
+    action?.let { m -> MessageActions(room, m, onDismiss = { action = null }, onReply = { reply = m; action = null }, onForward = { action = null; forwarding = m },
+        onReport = { action = null; reportMsg = m; reporting = true }) }
+    if (reporting) ReportSheet(roomId, reportMsg) { reporting = false; reportMsg = null }
+    blockAsk?.let { uid -> BlockConfirm(uid, room) { blockAsk = null } }
+    if (vault) MediaVaultSheet(roomId) { vault = false }
     forwarding?.let { m ->
         val report = (m.card as? ChatCard.Zbs)?.baoCao
         ForwardSheet(1, if (m.card is ChatCard.Zbs) report ?: BaoCao("", null, "", null, emptyList(), null, emptyList()) else null, { forwarding = null }) { ids, muc, note ->
@@ -416,9 +431,24 @@ private val Theirs get() = C.card
     }
 }
 
-@Composable private fun ChatImage(m: ChatMsg, f: ChatFile, modifier: Modifier) {
+@Composable internal fun ChatImage(m: ChatMsg, f: ChatFile, modifier: Modifier, tile: Boolean = false) {
     val w = f.width ?: 4; val h = f.height ?: 3
     val ratio = (w.toFloat() / h).coerceIn(0.5f, 2.2f)
+    // tile: ô vuông trong kho "Ảnh, file, link" (cắt giữa ảnh).
+    if (tile) {
+        Box(modifier.clip(RoundedCornerShape(6.dp)).background(C.cell)) {
+            DemoChat.IMAGES[f.fileId]?.let { (dw, dh, label) -> DemoPicture(dw, dh, label, Modifier.fillMaxWidth()); return@Box }
+            val bmp by produceState<Bitmap?>(null, f.fileId, m.localPath) {
+                value = withContext(Dispatchers.IO) {
+                    val bytes = m.localPath?.let { runCatching { File(it).readBytes() }.getOrNull() } ?: if (ChatStore.demo) null else ChatTransport.file(f.fileId, small = true)
+                    bytes?.let { decodeSampled(it, 360) }
+                }
+            }
+            bmp?.let { Image(it.asImageBitmap(), "Ảnh", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                ?: Icon(Icons.Filled.Image, "Ảnh đang tải", Modifier.align(Alignment.Center), tint = C.gray)
+        }
+        return
+    }
     val base = Modifier.width(220.dp).clip(RoundedCornerShape(13.dp)).then(modifier)
     DemoChat.IMAGES[f.fileId]?.let { (dw, dh, label) -> DemoPicture(dw, dh, label, base.heightIn(max = 320.dp)); return }
     val bmp by produceState<Bitmap?>(null, f.fileId, m.localPath) {
@@ -441,7 +471,7 @@ fun decodeSampled(bytes: ByteArray, maxSide: Int): Bitmap? {
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s })
 }
 
-@Composable private fun ImageViewer(m: ChatMsg, close: () -> Unit) {
+@Composable internal fun ImageViewer(m: ChatMsg, close: () -> Unit) {
     val f = m.file ?: return
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -470,7 +500,7 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
     return withContext(Dispatchers.IO) { File(ChatStore.cacheDir(ctx), f.fileId.filter { it.isLetterOrDigit() || it == '-' } + "-" + f.name.replace(Regex("[^\\w.\\-]"), "_")).apply { writeBytes(bytes) } }
 }
 
-@Composable private fun FileRow(m: ChatMsg, f: ChatFile) {
+@Composable internal fun FileRow(m: ChatMsg, f: ChatFile) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     Row(Modifier.widthIn(min = 200.dp).clip(RoundedCornerShape(10.dp)).background(C.cell).clickable(enabled = !busy) {
@@ -492,7 +522,7 @@ private suspend fun fetchToCache(ctx: android.content.Context, f: ChatFile): Fil
 }
 
 /** Nghe tin thoại (ghi âm ở khay VoiceDrawer). */
-@Composable private fun VoiceRow(f: ChatFile) {
+@Composable internal fun VoiceRow(f: ChatFile) {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(f.fileId) { onDispose { player?.release(); player = null } }
@@ -730,7 +760,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
 
 // ---------- Thao tác tin ----------
 
-@Composable private fun MessageActions(room: ChatRoomM, m: ChatMsg, onDismiss: () -> Unit, onReply: () -> Unit, onForward: () -> Unit) {
+@Composable private fun MessageActions(room: ChatRoomM, m: ChatMsg, onDismiss: () -> Unit, onReply: () -> Unit, onForward: () -> Unit, onReport: () -> Unit) {
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     val now = System.currentTimeMillis()
     var confirmRecall by remember { mutableStateOf(false) }
@@ -753,6 +783,7 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
             if (m.text.isNotEmpty()) ActionLine(Icons.Filled.ContentCopy, "Sao chép") { clip.setText(androidx.compose.ui.text.AnnotatedString(m.text)); Notice.show("Đã chép tin nhắn."); onDismiss() }
             if (!m.recalled && m.state != MsgState.Sending) ActionLine(Icons.Filled.PushPin, if (m.pinned) "Bỏ ghim" else "Ghim tin") { ChatStore.togglePin(room.id, m.id); onDismiss() }
             if (ChatRules.canRecall(m, ChatStore.me.id, now)) ActionLine(Icons.AutoMirrored.Filled.Undo, "Thu hồi", C.bad) { confirmRecall = true }
+            if (ChatChan.phongBaoCaoDuoc(room) && ChatChan.baoCaoDuoc(m, ChatStore.me.id)) ActionLine(Icons.Filled.Report, "Báo cáo", C.bad, onReport)
         }
     }
     if (confirmRecall) AlertDialog({ confirmRecall = false },

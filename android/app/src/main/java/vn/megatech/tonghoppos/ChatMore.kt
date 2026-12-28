@@ -86,3 +86,49 @@ object ChatVoice {
     /** Sóng âm: biên độ MediaRecorder (0…32767) thành 0,15…1. */
     fun level(amp: Int): Float = (amp / 12000f).coerceIn(0.15f, 1f)
 }
+
+// ---------- Chặn và báo cáo vi phạm (iPhone ChatStore.block/unblock/report, ReportSheet) ----------
+
+object ChatChan {
+    /** POST /api/chan/<uid> chặn, DELETE bỏ chặn; cả hai trả { blocked: [...] }. */
+    fun path(uid: String) = "${ChatPaths.BLOCKED}/${Q.value(uid)}"
+    const val REPORT = "/api/bao-cao"
+    val LY_DO = listOf("Quấy rối, xúc phạm", "Nội dung đồi truỵ, bạo lực", "Lừa đảo, spam", "Lộ thông tin khách hàng", "Khác")
+    fun danhSach(j: J): Set<String> = j["blocked"].list.mapNotNull { it.str }.toSet()
+    /** Người kia của phòng 1-1 (phòng nhóm, bot thì null). */
+    fun nguoiKia(r: ChatRoomM, me: String): String? = if (r.kind == ChatKind.Direct) r.memberIds.firstOrNull { it != me && it !in ChatText.SYSTEM_IDS } else null
+    /** Báo cáo cả phòng: nhắm vào tin cuối của người khác (như iPhone). Không có thì không gửi được. */
+    fun tinBaoCao(r: ChatRoomM, me: String, msgId: String?): String? = msgId ?: r.messages.lastOrNull { it.senderId != me && !it.isSystem }?.id
+    fun reportBody(msgId: String, reason: String): Map<String, Any?> = mapOf("msgId" to msgId, "reason" to reason)
+    /** Báo cáo được tin của người khác, không phải tin hệ thống, không phải tin đã thu hồi. */
+    fun baoCaoDuoc(m: ChatMsg, me: String) = m.senderId != me && !m.isSystem && m.senderId !in ChatText.SYSTEM_IDS && !m.recalled && m.state == MsgState.Sent
+    /** Phòng báo cáo được: không phải phòng bot (tin tự động). */
+    fun phongBaoCaoDuoc(r: ChatRoomM) = r.kind != ChatKind.Bot
+    const val GHI_CHU = "Quản trị viên hệ thống sẽ rà soát báo cáo này. Người bị báo cáo không biết danh tính người gửi."
+    const val DA_CHAN = "Đã chặn. Người này không thể gửi tin cho bạn."
+    fun ketQua(ok: Boolean) = if (ok) "Đã gửi báo cáo. Cảm ơn bạn." else "Chưa gửi được, thử lại sau."
+}
+
+// ---------- Kho "Ảnh, file, link" của phòng (iPhone ChatMediaHelper, ChatMediaVaultView) ----------
+
+data class ChatLink(val id: String, val url: String, val host: String, val msg: ChatMsg)
+
+data class ChatKhoTom(val images: List<ChatMsg>, val files: List<ChatMsg>, val links: List<ChatLink>) {
+    val total get() = images.size + files.size + links.size
+}
+
+object ChatKho {
+    private val URL = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+    /** Mới nhất trước; bỏ tin đã thu hồi. Thoại xếp chung với tệp. Link http/https trong chữ tin. */
+    fun collect(messages: List<ChatMsg>): ChatKhoTom {
+        val vis = messages.filter { !it.recalled }.asReversed()
+        val links = vis.flatMap { m ->
+            URL.findAll(m.text).map { it.value.trimEnd('.', ',', ')', ';', ':', '!', '?') }.distinct().map { u -> ChatLink("${m.id}-$u", u, host(u), m) }.toList()
+        }
+        return ChatKhoTom(vis.filter { it.file?.kind == FileKind.Image }, vis.filter { it.file?.kind == FileKind.File || it.file?.kind == FileKind.Voice }, links)
+    }
+    fun host(u: String): String = u.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore(':').removePrefix("www.").ifEmpty { "Liên kết" }
+    /** Nhãn đuôi tệp trên ô màu: thoại "THOẠI", không đuôi "FILE", tối đa 4 ký tự. */
+    fun duoi(f: ChatFile): String = if (f.kind == FileKind.Voice) "THOẠI" else f.name.substringAfterLast('.', "").uppercase().take(4).ifEmpty { "FILE" }
+    fun tab(t: ChatKhoTom) = listOf("Ảnh (${t.images.size})", "File (${t.files.size})", "Link (${t.links.size})")
+}

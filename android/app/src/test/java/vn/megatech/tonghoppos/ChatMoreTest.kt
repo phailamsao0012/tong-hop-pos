@@ -56,4 +56,37 @@ class ChatMoreTest {
         assertEquals(FileKind.Voice, ChatText.fileKind(ChatVoice.fileName(12), ChatVoice.MIME))
         assertEquals(0.15f, ChatVoice.level(0), 0f); assertEquals(1f, ChatVoice.level(32767), 0f)
     }
+
+    @Test fun chanVaBaoCao() {
+        val now = 1_766_900_000_000L
+        val d = DemoChat.make("me", "NV Mẫu", now)
+        val direct = d.rooms.first { it.id == "d-lead" }; val team = d.rooms.first { it.id == "g-sale1" }; val bot = d.rooms.first { it.id == "bot-sale" }
+        assertEquals("u-lead", ChatChan.nguoiKia(direct, "me")); assertNull(ChatChan.nguoiKia(team, "me"))
+        assertEquals("/api/chan/u-lead", ChatChan.path("u-lead"))
+        assertEquals(setOf("a", "b"), ChatChan.danhSach(J.parse("""{"blocked":["a","b",3]}""")))
+        // Báo cả phòng: tin cuối của người khác.
+        assertEquals("t-008", ChatChan.tinBaoCao(team, "me", null)); assertEquals("t-002", ChatChan.tinBaoCao(team, "me", "t-002"))
+        assertEquals("l-002", ChatChan.tinBaoCao(direct, "me", null))
+        assertFalse(ChatChan.baoCaoDuoc(team.messages.first { it.id == "t-002" }, "me"))
+        assertFalse(ChatChan.baoCaoDuoc(team.messages.first { it.recalled }, "me"))
+        assertTrue(ChatChan.baoCaoDuoc(team.messages.first { it.id == "t-008" }, "me"))
+        assertFalse(ChatChan.phongBaoCaoDuoc(bot)); assertTrue(ChatChan.phongBaoCaoDuoc(team))
+        assertEquals(mapOf("msgId" to "t-008", "reason" to "Khác"), ChatChan.reportBody("t-008", "Khác"))
+        assertEquals(5, ChatChan.LY_DO.size)
+    }
+
+    @Test fun khoAnhFileLink() {
+        val now = 1_766_900_000_000L
+        val d = DemoChat.make("me", "NV Mẫu", now)
+        val team = ChatKho.collect(d.rooms.first { it.id == "g-sale1" }.messages)
+        assertEquals(listOf("t-003"), team.images.map { it.id }); assertEquals(listOf("t-005"), team.files.map { it.id })
+        val direct = ChatKho.collect(d.rooms.first { it.id == "d-lead" }.messages)
+        assertEquals(listOf("l-002"), direct.files.map { it.id }); assertEquals("THOẠI", ChatKho.duoi(direct.files[0].file!!))
+        assertEquals(listOf("megatech.test"), direct.links.map { it.host }); assertEquals("https://megatech.test/tai-lieu-mau", direct.links[0].url)
+        assertEquals(listOf("Ảnh (0)", "File (1)", "Link (1)"), ChatKho.tab(direct)); assertEquals(2, direct.total)
+        val m = listOf(ChatMsg("1", "a", "xem https://www.vi-du.test/a?b=1, và http://x.test.", 1), ChatMsg("2", "a", "https://thu-hoi.test", 2, recalled = true))
+        val k = ChatKho.collect(m)
+        assertEquals(listOf("https://www.vi-du.test/a?b=1", "http://x.test"), k.links.map { it.url }); assertEquals("vi-du.test", k.links[0].host)
+        assertEquals("PDF", ChatKho.duoi(ChatFile("f", "bang.pdf", 1, "application/pdf"))); assertEquals("FILE", ChatKho.duoi(ChatFile("f", "khong-duoi", 1, "x")))
+    }
 }
