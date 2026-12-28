@@ -55,3 +55,6 @@ dữ liệu cũng chỉ vậy. Mentor, leader xem thêm người trong team. Đ�
 
 ## 8. Kết quả
 (chưa làm)
+
+- Đợt 1 đã lên web thật 17h16 ngày 28/12/2026 (bản 8583c66d, anh Vũ bấm thẻ 16h58). Mọi bước kiểm đạt, 0 lỗi 5xx trong 30 phút,
+  không phải quay lại. Lúc lên chưa có tài khoản vai trò Nhân viên nào nên chưa ai bị đổi gì. Đợt 2 và 3 chưa làm.
