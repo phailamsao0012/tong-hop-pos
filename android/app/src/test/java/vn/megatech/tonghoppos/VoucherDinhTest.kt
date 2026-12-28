@@ -12,6 +12,25 @@ class VoucherDinhTest {
         return J.parse(r.body)
     }
 
+    @Test fun timKhachKhongDau() {
+        DemoDot4.reset()
+        // QA 28/12: gõ "mau" phải ra "Khách Mẫu".
+        assertEquals(2, VoucherTimKhach.from(j(VoucherDinhPaths.KHACH, b = VoucherDinhPaths.tim("mau"))).khach.size)
+        assertEquals(2, VoucherTimKhach.from(j(VoucherDinhPaths.KHACH, b = VoucherDinhPaths.tim("KHACH MAU"))).khach.size)
+    }
+
+    @Test fun dinhXongDongDauDoiTheo() {
+        DemoDot4.reset()
+        val truoc = VoucherKiem.from(j("/api/voucher/kiem", b = mapOf("ma" to "AO-QT-DIN005")))
+        assertEquals("Chưa dùng, đính được cho khách", truoc.tieuDe)
+        val kh = VoucherTimKhach.from(j(VoucherDinhPaths.KHACH, b = VoucherDinhPaths.tim("111"))).khach.single()
+        assertTrue(VoucherDinhKQ.from(j(VoucherDinhPaths.DINH, b = VoucherDinhPaths.dinh(truoc.ma!!, VoucherChon.Khach(kh), null))).ok)
+        val sau = VoucherKiem.from(j("/api/voucher/kiem", b = mapOf("ma" to truoc.ma)))
+        assertTrue(VoucherDinhLuong.thayDau(truoc, sau)); assertEquals("Đã dùng: đính cho Khách Mẫu 1", sau.tieuDe)
+        assertFalse(VoucherDinhLuong.thayDau(truoc, sau.copy(ma = "AO-QT-TOT001"))); assertFalse(VoucherDinhLuong.thayDau(null, sau))
+        DemoDot4.reset()
+    }
+
     @Test fun timKhachDuChu() {
         assertFalse(VoucherTim.du("09")); assertTrue(VoucherTim.du("091")); assertTrue(VoucherTim.du("0 9.1"))
         assertFalse(VoucherTim.du("a")); assertTrue(VoucherTim.du("Mẫ")); assertFalse(VoucherTim.du("  "))

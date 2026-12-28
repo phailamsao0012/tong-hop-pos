@@ -63,7 +63,7 @@ object ChatStore {
             val meId = info?.userId?.ifEmpty { null } ?: "me"
             me = ChatPerson(meId, info?.displayName?.ifEmpty { null } ?: "Bạn")
             if (Demo.role != null) {
-                val d = DemoChat.make(me.id, me.name, System.currentTimeMillis())
+                val d = DemoChat.make(me.id, me.name, System.currentTimeMillis(), DemoChat.teamOf(info?.phamVi?.boPhan, me.name))
                 me = d.me; people = d.people; rooms = d.rooms; demo = true; problem = null; needRules = false; loaded = true
                 return
             }

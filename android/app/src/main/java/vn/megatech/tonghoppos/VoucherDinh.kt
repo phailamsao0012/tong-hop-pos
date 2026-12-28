@@ -85,6 +85,8 @@ object VoucherDinhLuong {
     fun donMoi(r: VoucherDinhKQ, cu: List<VoucherDon>): List<VoucherDon> = if (!r.ok && r.canSua == "don") r.chonDon ?: cu else cu
     /** "Đang đính": câu trả lời đính mới nhất, hoặc của lượt kiểm khi chưa đính. Đính lỗi thì không hiện. */
     fun dangDinh(kiem: VoucherDinhTT?, kq: VoucherDinhKQ?): VoucherDinhTT? = if (kq == null) kiem else if (kq.ok) kq.dinh else null
+    /** Lượt kiểm lại sau đính chỉ thay thẻ khi cùng mã (người dùng chưa chuyển sang tờ khác). */
+    fun thayDau(cu: VoucherKiem?, moi: VoucherKiem): Boolean = cu != null && !cu.ma.isNullOrEmpty() && cu.ma == moi.ma
 }
 
 data class VoucherSuKien(val id: String, val ngay: String?, val gio: String?, val viec: String?, val nhan: String, val ai: String?,

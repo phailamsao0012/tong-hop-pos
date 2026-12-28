@@ -77,6 +77,14 @@ class ChatTest {
         assertEquals(listOf("0", "1", "2"), ChatRules.merge(listOf(ChatMsg("2", "a", "", 0)), listOf(ChatMsg("1", "a", "", 0), ChatMsg("0", "a", "", 0)), older = true).map { it.id })
     }
 
+    @Test fun soAoBoPhanCuaMinh() {
+        // QA 28/12: CSKH Mẫu 1 bị ghi "Sale" trong danh sách thành viên.
+        assertEquals("CSKH", DemoChat.make("me", "CSKH Mẫu 1", now, DemoChat.teamOf("cskh", "CSKH Mẫu 1")).me.team)
+        assertEquals("CSKH", DemoChat.teamOf(null, "CSKH Mẫu 1")); assertEquals("Sale", DemoChat.teamOf("sale", "NV Mẫu 1"))
+        assertEquals("Hệ thống", DemoChat.teamOf(null, "Chủ Mẫu"))
+        assertEquals("Sale", DemoChat.make("me", "NV Mẫu", now).me.team)
+    }
+
     @Test fun soAoDanhSachVaXemTruoc() {
         val d = DemoChat.make("me", "NV Mẫu", now)
         // Phòng ghim lên đầu, phòng tắt thông báo không cộng vào số chưa đọc.

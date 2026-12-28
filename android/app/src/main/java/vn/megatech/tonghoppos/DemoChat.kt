@@ -45,8 +45,14 @@ object DemoChat {
          "nut":[{"ten":"Mở trang Sale","den":"app://sale?period=today"}]}
     """.trimIndent()))!!
 
-    fun make(meId: String, meName: String, now: Long): Data {
-        val me = ChatPerson(meId, meName.ifEmpty { "Bạn" }, "Sale")
+    /** Bộ phận ghi cạnh tên mình trong danh sách thành viên, theo phạm vi của tài khoản số ảo. */
+    fun teamOf(boPhan: String?, name: String): String = when (boPhan) {
+        "sale" -> "Sale"; "cskh" -> "CSKH"; "mkt" -> "MKT"
+        else -> when { name.contains("CSKH") -> "CSKH"; name.contains("MKT") -> "MKT"; name.contains("Sale") || name.contains("Leader") -> "Sale"; else -> "Hệ thống" }
+    }
+    /** meTeam: bộ phận của tài khoản số ảo (CSKH Mẫu 1 là CSKH, không ghi "Sale"). */
+    fun make(meId: String, meName: String, now: Long, meTeam: String = "Sale"): Data {
+        val me = ChatPerson(meId, meName.ifEmpty { "Bạn" }, meTeam.ifEmpty { "Sale" })
         val people = listOf(
             ChatPerson("u-nv1", "NV Mẫu 1", "Team Sale Mẫu 1", "Sale", online = true),
             ChatPerson("u-nv2", "NV Mẫu 2", "Team Sale Mẫu 1", "Sale", online = false, lastSeenAt = null),

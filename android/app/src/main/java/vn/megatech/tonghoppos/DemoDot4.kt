@@ -128,8 +128,9 @@ object DemoDot4 {
         suKien.add(e)
     }
     private fun timKhach(q: String): JSONObject {
-        val s = q.lowercase(); val so = q.filter { it.isDigit() }
-        val ds = KHACH_AO.filter { k -> (so.length >= 3 && k.sdt.contains(so.takeLast(3))) || (s.isNotEmpty() && so.isEmpty() && k.ten.lowercase().contains(s)) }
+        // So khớp không dấu như tìm Nhân sự: "mau" ra "Mẫu".
+        val s = SearchFold.fold(q); val so = q.filter { it.isDigit() }
+        val ds = KHACH_AO.filter { k -> (so.length >= 3 && k.sdt.contains(so.takeLast(3))) || (s.isNotEmpty() && so.isEmpty() && SearchFold.fold(k.ten).contains(s)) }
         if (ds.isEmpty() && so.length >= 10) return o("khach" to a(emptyList()), "soMoi" to o("sdt" to so, "pos" to a(listOf(o("pos" to "pos-a", "ten" to "Cửa hàng mẫu A"), o("pos" to "pos-b", "ten" to "Cửa hàng mẫu B")))), "goiY" to null)
         return o("khach" to a(ds.map(::khJson)), "soMoi" to null, "goiY" to if (ds.isEmpty()) "Không thấy khách nào (số ảo). Thử \"mẫu\" hoặc \"111\"." else null)
     }

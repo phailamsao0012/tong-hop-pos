@@ -148,6 +148,17 @@ object VoucherAccess {
         catch (e: Exception) { if (luot.conLa(lan)) loiGo = VoucherLoi.cau(e) }
         finally { dangGo = false }
     }
+    // Đính hay gỡ đính xong: hỏi lại máy chủ để dòng đầu thẻ đổi theo (không còn "Chưa dùng, đính được cho khách").
+    // Hỏi lại lỗi thì giữ dòng cũ; câu trả lời đính vẫn hiện ở dưới.
+    fun lamMoiDau(lan: Int) {
+        val ma = ketQua?.ma ?: return
+        scope.launch {
+            val m = try { VoucherKiem.from(Api.send(VoucherPaths.KIEM, "POST", mapOf("ma" to ma))) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { null }
+            if (m != null && luot.conLa(lan) && VoucherDinhLuong.thayDau(ketQua, m)) ketQua = m
+        }
+    }
     fun quetLai() {
         if (dangGhi) return
         luot.moi()
@@ -239,7 +250,7 @@ object VoucherAccess {
                         }
                     }
                     daGo?.let { KqPhat(it) }
-                    VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) }) { xemLichSu = it }
+                    VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it; if (it?.ok == true) lamMoiDau(luot.so) }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) }) { xemLichSu = it }
                 }
             }
             OutlineButton(if (dangGhi) "Đang ghi…" else "Bỏ tờ này, kiểm tờ khác") { quetLai() }
