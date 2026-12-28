@@ -13,7 +13,10 @@ export type Don = {
 /** Đơn có ghi mã. `kieu` = ghi chú nói là đổi quà hay kèm gói; `coQua` = đơn đã ghi quà của bộ này (dòng món 0đ hoặc chữ trong ghi chú). */
 export type DonCoMa = { don: Don; kieu: Kieu; coQua: boolean };
 
-export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'tinh_lai', 'da_bo'] as const;
+/** Tờ được đính cho một khách (28/12/2026). `don` null = chờ đơn; `boQua` = đơn người đính đã thấy lúc đính mà không chọn. `luc` là giờ UTC. */
+export type Dinh = { ma: string; pos: string; sdt: string; ten: string; don: string | null; tu: 'chon' | 'tu_dong' | null; boi: string | null; boiId: string | null; luc: string; ganLuc: string | null; boQua: string[] };
+
+export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'tinh_lai', 'da_bo', 'dinh_khac', 'cho_don'] as const;
 export type LoaiViec = (typeof LOAI_VIEC)[number];
 /** `chuaDoi` = việc 'khong_ro' hay 'kem_hai' vì ghi chú chỉ nói "không đổi", "chưa đổi". */
 export type Viec = { loai: LoaiViec; ma: string; don: Don; donKhac: Don | null; chuaDoi?: true };
@@ -24,7 +27,7 @@ export type TraGiu = (ma: string, don: string) => string | null | undefined;
 
 export const TINH_TRANG = ['chua', 'giu', 'doi', 'qua_han', 'bo'] as const;
 export type TinhTrang = (typeof TINH_TRANG)[number];
-export type KetQuaTo = { to: To; tt: TinhTrang; donPhat: Don | null; phatTu: 'trang' | 'ghi_chu' | null; donDoi: Don | null; viec: Viec[] };
+export type KetQuaTo = { to: To; tt: TinhTrang; donPhat: Don | null; phatTu: 'trang' | 'ghi_chu' | null; donDoi: Don | null; viec: Viec[]; /** Đang đính cho khách (lib/voucher/dinh.ts). Tờ `doi` mà `donDoi` null = đã đính, chờ đơn. */ dinh?: Dinh | null; /** Bộ của tờ phát ngẫu nhiên: không ghi phát cho ai. */ ngauNhien?: true };
 
 /** Đang hoàn, hoàn cả đơn, huỷ, xoá: khách không nhận hàng, nên không tính là đã phát hay đã đổi. Hoàn một phần (15) vẫn tính. */
 export const DON_CHET = [4, 5, 6, 7];
@@ -36,7 +39,7 @@ export const chuaGui = (d: Don) => conSong(d) && !daGui(d);
 /** Khách đã nhận hàng: không thể là gói đang đóng. */
 export const daToi = (d: Don) => d.status === 3 || d.status === 16;
 
-const ms = (iso: string) => Date.parse(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
+export const ms = (iso: string) => Date.parse(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 /** Ngày giờ VN của một mốc UTC (Pancake trả không có đuôi Z). */
 export const ngayVn = (iso: string) => new Date(ms(iso) + 7 * 3600000).toISOString().slice(0, 10);
 export const soSdt = (s: string | null | undefined) => { const n = (s ?? '').replace(/\D/g, ''); return n.length === 11 && n.startsWith('84') ? `0${n.slice(2)}` : n; };
@@ -144,6 +147,6 @@ export type Tong = { tong: number; chua: number; giu: number; doi: number; quaHa
 export function tongTo(ds: readonly KetQuaTo[]): Tong {
   const dem = (t: TinhTrang) => ds.filter((x) => x.tt === t).length;
   const giu = dem('giu'), doi = dem('doi'), quaHan = dem('qua_han');
-  const khach = new Set(ds.flatMap((x) => (x.tt === 'doi' && x.donDoi ? [soSdt(x.donDoi.sdt) || x.donDoi.id] : [])));
+  const khach = new Set(ds.flatMap((x) => (x.tt !== 'doi' ? [] : x.donDoi ? [soSdt(x.donDoi.sdt) || x.donDoi.id] : x.dinh ? [x.dinh.sdt] : [])));
   return { tong: ds.length, chua: dem('chua'), giu, doi, quaHan, bo: dem('bo'), phat: giu + doi + quaHan, khachDoi: khach.size };
 }

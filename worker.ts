@@ -462,7 +462,8 @@ export default {
       const r = scopeApi(user, request.method, url);
       if (r.blocked) {
         if (auditKind) ctx.waitUntil(audit({ ...auditKind, userId: user.userId, email: user.email, name: user.displayName, detail: `Bị chặn: ${r.blocked}`, status: 403, request }));
-        return Response.json({ error: r.blocked }, { status: 403 });
+        // App khoá màn Voucher chỉ khi tài khoản không có trang, nên câu 403 nói rõ (28/12/2026).
+        return Response.json({ error: r.blocked, ...(pathname.startsWith('/api/voucher') ? { loai403: 'trang' } : {}) }, { status: 403 });
       }
       if (r.url.toString() !== request.url) scoped = new Request(r.url.toString(), request);
     }

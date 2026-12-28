@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { KetQuaKiem } from '@/lib/voucher/thao-tac';
 import { chonQr, duGo, laQrVoucher, oGiua, type QrThay } from '@/lib/voucher/vung-quet';
-import { apiGet } from './api-fetch';
+import { kiemMaApi, SauKiem } from './voucher-dinh';
 import { ChonPos, KetQua, O_NHAP, cauLoi, chep, usePhat } from './voucher-chung';
 
 /** `dau` = phần đầu của các bộ mã, để chọn đúng QR voucher khi trong khung có nhiều QR. */
@@ -174,7 +174,7 @@ export function QuetVoucher({ dau, dong, xong, veO, ma = '' }: { dau: readonly s
     const so = ++lan.current;
     setDang(true); setHong(''); xoaPhat(); setDon('');
     try {
-      const r = await apiGet<KetQuaKiem>(`/api/voucher/kiem?q=${encodeURIComponent(chu.trim())}`, new AbortController().signal);
+      const r = await kiemMaApi(chu);
       if (so === lan.current) setKq(r);
     } catch (e) { if (so === lan.current) { setKq({ ...KHONG_PHAI, mau: 'xau', tieuDe: 'Chưa kiểm được mã', dong: [cauLoi(e)] }); setHong(chu); } }
     if (so === lan.current) setDang(false);
@@ -209,12 +209,12 @@ export function QuetVoucher({ dau, dong, xong, veO, ma = '' }: { dau: readonly s
         </div>
         {!nhap && <KhungCamera nghi={!!kq || dang} dau={dau} thay={(chu) => void kiem(chu)} />}
         {dang && <output className="block text-[13px] text-ink-3">Đang kiểm mã…</output>}
-        {!dang && kq && !daPhat && (
+        {!dang && kq && !daPhat && (<SauKiem kq={kq} ma={kq.ma ?? ''} xong={xong}>
           <KetQua mau={kq.mau} tieuDe={kq.tieuDe} dong={[...(kq.ma ? [kq.ma] : []), ...kq.dong]}>
             {hong ? <Button size="sm" onClick={() => void kiem(hong)}><RotateCw aria-hidden="true" />Kiểm lại</Button>
-              : kq.ghiChu && !kq.phatDuoc && <Button size="sm" onClick={() => void chep(kq.ghiChu!, 'Đã chép, dán vào ghi chú đơn Pancake')}><Copy aria-hidden="true" />Chép ghi chú đơn</Button>}
+              : kq.ghiChu && !kq.phatDuoc && !kq.dinhDuoc && <Button size="sm" onClick={() => void chep(kq.ghiChu!, 'Đã chép, dán vào ghi chú đơn Pancake')}><Copy aria-hidden="true" />Chép ghi chú đơn</Button>}
           </KetQua>
-        )}
+        </SauKiem>)}
         {!dang && kq?.phatDuoc && kq.ma && !daPhat && (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void gui(); }}>
             <input ref={oDon} className={O_NHAP} aria-label="Số đơn của gói hàng" placeholder="Số đơn của gói hàng" inputMode="numeric" autoComplete="off" value={don} readOnly={p.dangGui} onChange={(e) => { setDon(e.target.value); xoaPhat(); }} />

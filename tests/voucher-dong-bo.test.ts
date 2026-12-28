@@ -39,7 +39,12 @@ void test('đơn không có mã: câu ghi giống hệt lúc chưa có voucher, 
   const khong = await dung(t, false), a = await khong.keo(don);
   t.mock.timers.reset();
   const co = await dung(t), b = await co.keo(don);
-  assert.ok(a.ghi.length > 5); assert.deepEqual(b.ghi, a.ghi); assert.equal(b.writes, a.writes); assert.deepEqual(co.dong(), []);
+  // Lượt đầu sau khi lên bản tạo bảng đính và lịch sử, một lần duy nhất.
+  // Bỏ ALTER: SQLite báo số dòng của câu đứng trước nó.
+  const cu = (s: string) => !/voucher_(dinh|su|nho)|^ALTER /.test(s);
+  assert.ok(a.ghi.length > 5); assert.deepEqual(b.ghi.filter(cu), a.ghi.filter(cu));
+  assert.deepEqual((await co.keo(don)).ghi.filter((s) => s.includes('voucher_')), []);
+  assert.equal(b.writes, a.writes); assert.deepEqual(co.dong(), []);
 });
 
 void test('có mã trong ghi chú thì ghi một dòng; kéo lại không đổi thì ghi 0 dòng', async (t) => {

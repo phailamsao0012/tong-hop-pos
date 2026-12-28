@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { canView } from '@/lib/auth/access';
-import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
-import { guiVoucher } from '@/lib/voucher/duong';
+import { getSessionUser, unauthorized } from '@/lib/auth/auth';
+import { cam, CHUA_MO, guiVoucher } from '@/lib/voucher/duong';
 import { xemBo } from '@/lib/voucher/so-lieu';
 import { suaBo } from '@/lib/voucher/thao-tac';
 
@@ -9,7 +9,7 @@ import { suaBo } from '@/lib/voucher/thao-tac';
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return unauthorized();
-  if (!canView(user, 'voucher')) return forbidden('Tài khoản của bạn chưa được mở trang Voucher.');
+  if (!canView(user, 'voucher')) return cam(CHUA_MO, 'trang');
   return Response.json(await xemBo(env.DB, user), { headers: { 'Cache-Control': 'private, no-store' } });
 }
 

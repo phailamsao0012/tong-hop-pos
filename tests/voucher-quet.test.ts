@@ -54,7 +54,8 @@ void test('bản demo: 300 mã ảo khác nhau, đủ mọi tình huống, nạp
   const now = Date.now(), nay = todayVn(now), f = await demoWorld(Array.from({ length: 45 }, (_, i) => addDays(nay, i - 44)), now); t.after(() => f.raw.close());
   assert.equal(await seedVoucher(f.db, now), true);
   const r = await trangVoucher(f.db, nguoi('owner'), now) as TrangVoucher;
-  assert.equal(r.tong.tong, 300); assert.ok(r.tong.doi > 30 && r.tong.giu > 100 && r.tong.chua > 80); assert.equal(r.tong.bo, 2); assert.equal(r.vua.length, 6); assert.ok(r.goi.length > 20);
+  assert.equal(r.tong.tong, 300); assert.ok(r.tong.doi > 35 && r.tong.giu > 200); assert.equal(r.tong.chua, 0); assert.equal(r.tong.bo, 2); assert.equal(r.ngauNhien, true); assert.equal(r.goi.length, 0);
+  assert.equal(r.dinh.length, 7); assert.equal(r.dinh.filter((d) => d.choDon).length, 3);
   assert.equal(new Set(r.can.map((v) => v.tieuDe)).size, r.can.length, 'mỗi loại việc một tờ'); assert.ok(r.can.length >= 6, r.can.map((v) => v.tieuDe).join(' | '));
   assert.ok(r.bo.every((b, i) => b.ten === BO_AO[i].ten));
   const dem = () => f.raw.prepare('SELECT (SELECT COUNT(*) FROM voucher_ma) AS a,(SELECT COUNT(*) FROM voucher_don) AS b').get(), truoc = { ...dem() };

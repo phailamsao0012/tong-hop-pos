@@ -7,9 +7,10 @@ import { posShortName } from '@/lib/shared/pos-short';
 import { addDays, daysBetween, todayVn } from '@/lib/shared/report-time';
 import { phoneVariants } from '@/lib/shared/search-query';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
-import { docBo, docTo, khoTu, voucherBat, type DongDon, type DongQuyet } from '@/lib/voucher/bang';
+import { docBo, docDinh, docNgauNhien, docTo, khoTu, voucherBat, type DongDon, type DongQuyet } from '@/lib/voucher/bang';
+import { laDonCho, NGAY_CHO_DON, tinhToDinh } from '@/lib/voucher/dinh';
 import { coTuKhoa, ghiKieu, maGan, quanhMa, type KhoMa } from '@/lib/voucher/nhan-ma';
-import { conSong, daGui, dauHoi, DON_CHET, ngayVn, soSdt, tinhTo, tongTo, type Bo, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
+import { conSong, daGui, dauHoi, DON_CHET, ms, ngayVn, soSdt, tongTo, type Bo, type Dinh, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type TinhTrang, type To, type Tong, type Viec } from '@/lib/voucher/trang-thai';
 
 /** Người xem: đủ để biết được thấy gì. `userId` để đếm lượt thử mã sai. */
 export type NguoiXem = Pick<SessionUser, 'role' | 'views' | 'posIds' | 'team' | 'teamScope'> & { displayName?: string; userId?: string };
@@ -31,6 +32,8 @@ export type Nap = {
   ghi: Map<string, { chu: string; ghiChu: string }>;
   /** Mọi đơn có ghi một mã bất kỳ. */
   donCoMa: Set<string>;
+  /** Mọi tờ đã đính, kể cả tờ mà đơn gắn đã huỷ; tờ đang tính theo chỗ đính thì `KetQuaTo.dinh` có. */
+  dinh: Map<string, Dinh>; ngauNhien: (bo: number) => boolean;
   /** Các nút đã bấm, mới nhất trước. */
   nhatKy: DongQuyet[];
 };
@@ -52,12 +55,12 @@ export async function docDon(db: D1Database, ids: Iterable<string>): Promise<Map
 /** null = chưa nạp mã hoặc đang tắt. */
 export async function napVoucher(db: D1Database, now = Date.now()): Promise<Nap | null> {
   if (!(await voucherBat(db))) return null;
-  const [dsBo, dsTo, co, q] = await Promise.all([docBo(db), docTo(db),
+  const [dsBo, dsTo, dinh, ngauNhien, co, q] = await Promise.all([docBo(db), docTo(db), docDinh(db), docNgauNhien(db),
     db.prepare('SELECT ma,don,ghi_chu FROM voucher_don').all<DongDon>(), db.prepare('SELECT ma,don,loai,chon,giu,boi,luc FROM voucher_quyet ORDER BY luc DESC').all<DongQuyet>()]);
   if (!dsTo.length) return null;
   const bo = new Map(dsBo.map((b) => [b.id, b])), kho = khoTu(dsBo, dsTo.map((t) => t.ma));
   const quyet = new Map(q.results.map((x) => [khoaQuyet(x.ma, x.don, x.loai), x.chon])), giu = new Map(q.results.flatMap((x) => (x.loai === 'hai_don' ? [[khoaQuyet(x.ma, x.don, ''), x.giu] as const] : [])));
-  const don = await docDon(db, [...co.results.map((x) => x.don), ...dsTo.flatMap((t) => (t.donPhat ? [t.donPhat] : []))]);
+  const don = await docDon(db, [...co.results.map((x) => x.don), ...dsTo.flatMap((t) => (t.donPhat ? [t.donPhat] : [])), ...[...dinh.values()].flatMap((d) => (d.don ? [d.don] : []))]);
 
   // Dòng quà của đơn (món 0đ hoặc món đánh dấu quà), chỉ đọc khi có bộ khai từ khoá quà.
   const mon = new Map<string, string[]>();
@@ -84,14 +87,18 @@ export async function napVoucher(db: D1Database, now = Date.now()): Promise<Nap 
   }
 
   const homNay = todayVn(now), traQuyet = (ma: string, id: string, loai: LoaiViec) => quyet.get(khoaQuyet(ma, id, loai)), traGiu = (ma: string, id: string) => giu.get(khoaQuyet(ma, id, ''));
-  const ket = dsTo.flatMap((t) => { const b = bo.get(t.bo); return b ? [tinhTo(t, b, cac.get(t.ma) ?? [], t.donPhat ? don.get(t.donPhat) ?? null : null, traQuyet, traGiu, homNay)] : []; });
-  return { homNay, kho, bo, ket, theoMa: new Map(ket.map((k) => [k.to.ma, k])), don, quyet, sai, ghi, donCoMa, nhatKy: q.results, dauDu: (t) => `${bo.get(t.bo)?.dau ?? ''}${t.ma}` };
+  const ket = dsTo.flatMap((t) => { const b = bo.get(t.bo); const d = dinh.get(t.ma) ?? null; return b ? [tinhToDinh(t, b, cac.get(t.ma) ?? [], t.donPhat ? don.get(t.donPhat) ?? null : null, traQuyet, traGiu, homNay, { ngauNhien: ngauNhien(t.bo), dinh: d, donDinh: d?.don ? don.get(d.don) ?? null : null, now })] : []; });
+  return { homNay, kho, bo, ket, theoMa: new Map(ket.map((k) => [k.to.ma, k])), don, quyet, sai, ghi, donCoMa, dinh, ngauNhien, nhatKy: q.results, dauDu: (t) => `${bo.get(t.bo)?.dau ?? ''}${t.ma}` };
 }
 
 // ----- Phần theo người xem -----
 
 export type DonXem = { so: string; pos: string; ngay: string; khach: string; sdt: string; nguoi: string; link: string | null } | { an: true };
-export type ToXem = { khoa: string; bo: number; stt: number; ma: string; tt: TinhTrang; phat: DonXem | null; tu: 'trang' | 'ghi_chu' | null; doi: DonXem | null; lyDo: string | null; huyDuoc: boolean; /** Nút "gói này không có quà, mở lại mã" của tờ đã đổi, chỉ cho người được quyết. */ moLai: GuiQuyet | null };
+export type ToXem = { khoa: string; bo: number; stt: number; ma: string; tt: TinhTrang; phat: DonXem | null; tu: 'trang' | 'ghi_chu' | null; doi: DonXem | null; lyDo: string | null; huyDuoc: boolean; /** Nút "gói này không có quà, mở lại mã" của tờ đã đổi, chỉ cho người được quyết. */ moLai: GuiQuyet | null; /** Đang đính cho khách. */ dinh: DinhXem | null };
+/** Chỗ đính của một tờ, theo người xem: không được xem thì khách, số, đơn, người đính là null. */
+export type DinhXem = { khach: string | null; sdt: string | null; choDon: boolean; don: { so: string; pos: string; link: string | null } | null; ngay: string; gio: string; ai: string | null };
+/** Một dòng ở danh sách "Đã đính". */
+export type DongDinhXem = DinhXem & { to: string; ma: string; qua: string; goDuoc: boolean; goNhac: string | null };
 /** Nội dung một nút: gửi nguyên lên POST /api/voucher/quyet. `hoi` = dấu của câu hỏi đang hiện (dauHoi). */
 export type GuiQuyet = { don: string; loai: LoaiViec; chon: string; to?: string; chu?: string; hoi?: string };
 export type ViecXem = { khoa: string; muc: 'do' | 'cam'; tieuDe: string; dong: string[]; nut: { nhan: string; phu?: boolean; gui: GuiQuyet }[]; mo: { nhan: string; link: string }[]; nhac: string | null };
@@ -104,6 +111,8 @@ export type TrangVoucher = {
   han: string | null; conNgay: number | null;
   tong: Tong & { doanhThu: number | null; soDonDoi: number };
   bo: { id: number; ten: string; /** Phần đầu của mã ("XX-YY-"), để nút Quét biết QR nào là voucher. */ dau: string; han: string; tong: Tong; tuKhoa?: string[] }[];
+  /** Mọi bộ đều phát ngẫu nhiên: trang ẩn chỗ phát và "Nên gọi". */
+  ngauNhien: boolean; dinh: DongDinhXem[];
   can: ViecXem[]; daQuyet: DaQuyet[]; goi: NenGoi[]; to: ToXem[]; vua: string[];
 };
 
@@ -120,7 +129,7 @@ export const khoaTo = (t: Pick<To, 'bo' | 'stt'>) => `${t.bo}-${t.stt}`;
 export const toTheoKhoa = (nap: Nap, khoa: string) => nap.ket.find((k) => khoaTo(k.to) === khoa) ?? null;
 export const ngayGon = (iso: string) => { const n = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : ngayVn(iso); return `${n.slice(8, 10)}/${n.slice(5, 7)}`; };
 export const ngayDu = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const linkDon = (shop: ReadonlyMap<string, string>, pos: string, so: string) => { const s = shop.get(pos); return s ? `https://pos.pancake.vn/shop/${encodeURIComponent(s)}/orders?order_id=${encodeURIComponent(so)}` : null; };
+export const linkDon = (shop: ReadonlyMap<string, string>, pos: string, so: string) => { const s = shop.get(pos); return s ? `https://pos.pancake.vn/shop/${encodeURIComponent(s)}/orders?order_id=${encodeURIComponent(so)}` : null; };
 
 export async function docShop(db: D1Database): Promise<Map<string, string>> {
   return new Map((await db.prepare("SELECT id,shop_id FROM pos_shops WHERE shop_id IS NOT NULL AND shop_id<>''").all<{ id: string; shop_id: string }>()).results.map((s) => [s.id, String(s.shop_id)]));
@@ -128,7 +137,7 @@ export async function docShop(db: D1Database): Promise<Map<string, string>> {
 /** Mã hiện cho người xem: chủ hệ thống, giám đốc thấy đủ; vai khác thấy 3 ký tự cuối, để không ai lấy mã trên màn hình đi đổi quà. */
 export const maXem = (nap: Nap, u: NguoiXem, t: Pick<To, 'ma' | 'bo'>) => (duocQuyet(u) ? nap.dauDu(t) : `${nap.bo.get(t.bo)?.dau ?? ''}•••${t.ma.slice(-3)}`);
 
-const tenDon = (d: Don) => `đơn ${d.so} ngày ${ngayGon(d.tao)}`;
+const tenDon = (d: Don) => (laDonCho(d.id) ? `đính ngày ${ngayGon(d.tao)}, đang chờ đơn` : `đơn ${d.so} ngày ${ngayGon(d.tao)}`);
 const phanKhach = (u: NguoiXem, d: Don) => [d.ten || 'Khách chưa có tên', shownPhone(d.sdt, u.role)].filter(Boolean).join(' · ');
 const them = (...s: (string | null | undefined | false)[]) => s.filter(Boolean).join(' · ');
 
@@ -181,9 +190,13 @@ function viecXem(nap: Nap, u: NguoiXem, k: KetQuaTo, v: Viec, shop: ReadonlyMap<
       nut: [nut('Có quà, tính đơn này', don, 'tinh_lai', 'co'), ...(daGui(don) ? [nut('Không có quà', don, 'go_qua', 'xem', true)] : [])], nhac: `Đơn ${don.so}: khách đổi voucher ở đơn này, nhớ có quà ${qua}. Không tặng nữa thì xoá mã khỏi ghi chú giúp em.` }),
     da_bo: () => ({ muc: 'do', tieuDe: 'Tờ đã bỏ mà vẫn có người dùng', dong: [dau, them(tenDon(don), phanKhach(u, don), nguoi(don)), k.to.boLyDo ? `Lý do bỏ: ${k.to.boLyDo}` : ''].filter(Boolean),
       nut: [nut('Đã xem', don, 'da_bo', 'xem', true)], nhac: `Đơn ${don.so}: tờ voucher này đã bỏ, không tặng quà theo mã này nữa.` }),
+    dinh_khac: () => ({ muc: 'do', tieuDe: 'Mã đã đính cho khách khác', dong: [dau, ...(donKhac ? [`Đã đính: ${them(phanKhach(u, donKhac), tenDon(donKhac), k.dinh?.boi)}`] : []), `Ghi chú có mã: ${them(phanKhach(u, don), tenDon(don), guiChua(don), nguoi(don))}`, vanGhi(don)].filter(Boolean),
+      nut: [nut('Giữ khách đã đính', don, 'dinh_khac', 'khong'), nut(`Tính cho đơn ${don.so}`, don, 'dinh_khac', 'cho', true)], nhac: `Đơn ${don.so}: mã voucher này đã đính cho khách khác, kiểm lại giúp em trước khi gửi quà.` }),
+    cho_don: () => ({ muc: 'cam', tieuDe: 'Đã đính mã mà chưa thấy đơn', dong: [dau, them(phanKhach(u, don), k.dinh?.boi), `Đính ngày ${ngayGon(don.tao)}, quá ${NGAY_CHO_DON} ngày chưa có đơn của số này.`],
+      nut: [nut('Gỡ đính', don, 'cho_don', 'go'), nut('Đã xem', don, 'cho_don', 'xem', true)], nhac: null }),
   };
   const n = NOI[v.loai as Exclude<LoaiViec, 'doc_sai'>](), quyet = duocQuyet(u);
-  const mo = [donKhac, don].flatMap((d) => { const link = d && linkDon(shop, d.pos, d.so); return d && link ? [{ nhan: `Mở đơn ${d.so}`, link }] : []; });
+  const mo = [donKhac, don].flatMap((d) => { const link = d && !laDonCho(d.id) && linkDon(shop, d.pos, d.so); return d && link ? [{ nhan: `Mở đơn ${d.so}`, link }] : []; });
   return { khoa: `${to}|${don.id}|${v.loai}`, ...n, dong: n.dong.map((d) => d.charAt(0).toUpperCase() + d.slice(1)), nut: quyet ? n.nut : [], mo };
 }
 
@@ -201,10 +214,11 @@ function saiXem(nap: Nap, u: NguoiXem, s: Nap['sai'][number], thu: number, shop:
   };
 }
 
-const CAU: Record<string, string> = {
+export const CAU: Record<string, string> = {
   'hai_don=khong': 'Không tính đơn này', 'khong_ro=phat': 'Đơn này không phải đổi quà', 'khong_ro=doi': 'Đơn này là đổi quà', 'khach_khac=cho': 'Cho khách khác đổi', 'khach_khac=khong': 'Không cho khách khác đổi',
   'qua_han=cho': 'Cho đổi sau hạn', 'qua_han=khong': 'Không cho đổi sau hạn', 'chua_phat=dung': 'Đúng, khách có tờ này', 'chua_qua=xem': 'Đã xem: đơn chưa thấy ghi quà', 'doi_huy=xem': 'Đã xem: đơn đổi quà huỷ',
   'go_qua=xem': 'Gói đã gửi không có quà', 'go_qua=co': 'Gói đã gửi có quà', 'tinh_lai=co': 'Có quà, tính đơn này', 'da_bo=xem': 'Đã xem: tờ đã bỏ', 'doc_sai=bo': 'Không phải voucher',
+  'dinh_khac=khong': 'Giữ khách đã đính', 'dinh_khac=cho': 'Tính cho đơn có ghi mã', 'cho_don=xem': 'Đã xem: chờ đơn quá lâu', 'goi=roi': 'Đã gọi khách', 'doc_sai=la': 'Chữ ghi sai trong ghi chú đơn là tờ này',
 };
 /** Mọi câu "không tính", "không cho" luôn còn để sửa lại, dù bấm từ lâu; các câu khác chỉ giữ 20 câu gần nhất. */
 const SO_DA_QUYET = 20, NHIEU_NHAT = 100;
@@ -214,7 +228,7 @@ function daQuyetXem(nap: Nap, u: NguoiXem): DaQuyet[] {
   return nap.nhatKy.filter((x) => x.loai !== 'goi' && !(x.loai === 'khong_ro' && x.chon === 'doi' && keo.has(`${x.ma}|${x.don}|${x.luc}`)) && thay(posCua(x.don))).filter((x, i) => i < SO_DA_QUYET || x.chon === 'khong').slice(0, NHIEU_NHAT).map((x) => {
     const k = nap.theoMa.get(x.ma), la = x.chon.startsWith('la:') ? nap.theoMa.get(x.chon.slice(3)) : null, so = x.don.slice(x.don.indexOf(':') + 1);
     return { khoa: khoaQuyet(k ? khoaTo(k.to) : x.ma, x.don, x.loai), nhan: la ? `"${x.ma}" là ${nap.dauDu(la.to)}` : CAU[`${x.loai}=${x.chon}`] ?? x.chon,
-      dong: them(k ? nap.dauDu(k.to) : `"${x.ma}"`, `đơn ${so}`, x.boi, `${ngayGon(x.luc)}`), gui: { ...(k ? { to: khoaTo(k.to) } : { chu: x.ma }), don: x.don, loai: x.loai as LoaiViec } };
+      dong: them(k ? nap.dauDu(k.to) : `"${x.ma}"`, laDonCho(x.don) ? 'chờ đơn' : `đơn ${so}`, x.boi, `${ngayGon(x.luc)}`), gui: { ...(k ? { to: khoaTo(k.to) } : { chu: x.ma }), don: x.don, loai: x.loai as LoaiViec } };
   });
 }
 
@@ -267,12 +281,28 @@ export function goDuoc(nap: Nap, u: NguoiXem, k: KetQuaTo): 'pham_vi' | 'qua_nga
   return duocQuyet(u) || (!!k.to.phatLuc && ngayVn(k.to.phatLuc) === nap.homNay) ? null : 'qua_ngay';
 }
 
+/** Vì sao người này không gỡ được chỗ đính; null = gỡ được. Chủ hệ thống, giám đốc: lúc nào cũng được trong cửa hàng của mình. Người đính: trong ngày. */
+export function goDinhDuoc(nap: Nap, u: NguoiXem, d: Dinh): 'pham_vi' | 'qua_ngay' | null {
+  if (duocQuyet(u)) return thayPos(u)(d.pos) ? null : 'pham_vi';
+  if (!d.boiId || d.boiId !== u.userId) return 'pham_vi';
+  return ngayVn(d.luc) === nap.homNay ? null : 'qua_ngay';
+}
+export const NHO_SEP = 'Nhờ chủ hệ thống hoặc giám đốc';
+/** Người đính thấy khách mình vừa chọn, kể cả tài khoản lọc theo bộ phận; người khác theo đúng quyền xem đơn. */
+export function dinhXem(u: NguoiXem, k: KetQuaTo, shop: ReadonlyMap<string, string>): DinhXem | null {
+  const d = k.dinh;
+  if (!d) return null;
+  const cuaToi = !!d.boiId && d.boiId === u.userId, thay = cuaToi || (!hepTheoNguoi(u) && thayPos(u)(d.pos)), o = k.donDoi;
+  return { khach: thay ? d.ten || (thayDon(u)({ pos: d.pos } as Don) ? o?.ten : '') || 'Khách chưa có tên' : null, sdt: thay ? shownPhone(d.sdt, u.role) : null, choDon: !o && !d.don, don: thay && o ? { so: o.so, pos: posShortName(o.pos), link: hepTheoNguoi(u) ? null : linkDon(shop, o.pos, o.so) } : null,
+    ngay: ngayVn(d.luc), gio: new Date(ms(d.luc) + 7 * 3600000).toISOString().slice(11, 16), ai: thay ? d.boi : null };
+}
+
 const DO_TRUOC = (v: ViecXem) => (v.muc === 'do' ? 0 : 1);
 /** Mọi số của trang cho người đang xem. */
 export async function trangVoucher(db: D1Database, u: NguoiXem, now = Date.now()): Promise<TrangVoucher | { bat: false }> {
   const [nap, shop] = await Promise.all([napVoucher(db, now), docShop(db)]);
   if (!nap) return { bat: false };
-  const thay = thayDon(u), quyet = duocQuyet(u), hep = hepTheoNguoi(u);
+  const thay = thayDon(u), quyet = duocQuyet(u), hep = hepTheoNguoi(u), het = [...nap.bo.keys()].every(nap.ngauNhien);
   const xem = (d: Don): DonXem => (thay(d) ? { so: d.so, pos: posShortName(d.pos), ngay: ngayVn(d.tao), khach: d.ten || 'Khách chưa có tên', sdt: shownPhone(d.sdt, u.role), nguoi: d.nguoi, link: linkDon(shop, d.pos, d.so) } : { an: true });
 
   // Một đơn đổi hai mã chỉ cộng tiền một lần.
@@ -288,11 +318,14 @@ export async function trangVoucher(db: D1Database, u: NguoiXem, now = Date.now()
     han: han.length === 1 ? han[0] : null, conNgay: han.length === 1 ? cachNgay(nap.homNay, han[0]) : null,
     tong: { ...tongTo(nap.ket), doanhThu: hep ? null : [...donDoi.values()].reduce((s, d) => s + d.net, 0), soDonDoi: donDoi.size },
     bo: [...nap.bo.values()].map((b) => ({ id: b.id, ten: b.ten, dau: b.dau, han: b.han, tong: tongTo(nap.ket.filter((k) => k.to.bo === b.id)), ...(isOwner(u) ? { tuKhoa: b.tuKhoa } : {}) })),
-    can, daQuyet: quyet ? daQuyetXem(nap, u) : [], goi: await nenGoi(db, nap, u, shop, xem),
+    ngauNhien: het, can, daQuyet: quyet ? daQuyetXem(nap, u) : [], goi: het ? [] : await nenGoi(db, nap, u, shop, xem),
+    dinh: nap.ket.flatMap((k) => { const x = dinhXem(u, k, shop); return x && k.dinh ? [{ luc: k.dinh.luc, x: { ...x, to: khoaTo(k.to), ma: maXem(nap, u, k.to), qua: nap.bo.get(k.to.bo)?.ten ?? '', goDuoc: goDinhDuoc(nap, u, k.dinh) === null, goNhac: goDinhDuoc(nap, u, k.dinh) ? NHO_SEP : null } }] : []; })
+      .sort((a, b) => b.luc.localeCompare(a.luc)).map((x) => x.x),
     to: nap.ket.map((k) => ({
       khoa: khoaTo(k.to), bo: k.to.bo, stt: k.to.stt, ma: maXem(nap, u, k.to), tt: k.tt, phat: k.donPhat ? xem(k.donPhat) : null, tu: k.phatTu, doi: k.donDoi ? xem(k.donDoi) : null, lyDo: k.to.boLyDo,
       huyDuoc: k.phatTu === 'trang' && k.tt !== 'doi' && k.tt !== 'bo' && goDuoc(nap, u, k) === null,
-      moLai: quyet && k.tt === 'doi' && k.donDoi && daGui(k.donDoi) && thay(k.donDoi) ? { to: khoaTo(k.to), don: k.donDoi.id, loai: 'khong_ro', chon: 'phat' } : null,
+      dinh: dinhXem(u, k, shop),
+      moLai: quyet && k.tt === 'doi' && !k.dinh && k.donDoi && daGui(k.donDoi) && thay(k.donDoi) ? { to: khoaTo(k.to), don: k.donDoi.id, loai: 'khong_ro', chon: 'phat' } : null,
     })),
     // Phát ở trang từ hôm qua tới giờ, mới nhất trước.
     vua: nap.ket.filter((k) => k.phatTu === 'trang' && k.tt !== 'bo' && (k.to.phatLuc ?? '') >= homQuaTu).sort((a, b) => (b.to.phatLuc ?? '').localeCompare(a.to.phatLuc ?? '')).map((k) => khoaTo(k.to)),

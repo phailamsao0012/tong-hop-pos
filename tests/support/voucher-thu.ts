@@ -1,7 +1,7 @@
 // Database giả cho các bài kiểm trang Voucher: 2 cửa hàng, 2 loại quà mỗi loại 10 tờ. Mã, tên, số điện thoại đều giả.
 import { maAo } from '../../lib/demo/voucher';
 import type { NguoiXem } from '../../lib/voucher/so-lieu';
-import { taoBangVoucher } from '../../lib/voucher/bang';
+import { KHOA_NGAU_NHIEN, taoBangVoucher } from '../../lib/voucher/bang';
 import { emptyDb } from './d1-sqlite';
 
 export const P = 'sieu-vo-gao', Q = 'oxytetra', HAN = '2027-02-15';
@@ -14,9 +14,11 @@ export const du = (bo: 1 | 2, stt: number) => `XX-Y${bo}-${ma(bo, stt)}`;
 export const nguoi = (role: NguoiXem['role'] = 'owner', x: Partial<NguoiXem> = {}): NguoiXem => ({ role, views: ['voucher'], posIds: null, team: 'all', teamScope: undefined, displayName: 'Người thử', ...x } as NguoiXem);
 type DonThu = { pos?: string; status?: number; ngay?: string; luc?: string; sdt?: string | null; ten?: string; tien?: number; giao?: string | null; nguoi?: string };
 
-export async function voucherThu(tuKhoa: [string[], string[]] = [[], []]) {
+/** `ngauNhien` = bộ phát ngẫu nhiên (28/12/2026). Bài kiểm luật cũ để trống: kho ghi phát từng tờ. */
+export async function voucherThu(tuKhoa: [string[], string[]] = [[], []], ngauNhien: number[] = []) {
   const f = emptyDb();
   await taoBangVoucher(f.db);
+  f.raw.prepare('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)').run(KHOA_NGAU_NHIEN, JSON.stringify({ bo: ngauNhien }), '2026-12-28T00:00:00');
   for (const [i, id] of [P, Q].entries()) f.raw.prepare("INSERT INTO pos_shops (id,name,shop_id,status,enabled) VALUES (?,?,?,'connected',1)").run(id, id, String(i + 1));
   for (const id of [P, Q]) f.raw.prepare("INSERT INTO pos_users (id,pos_id,user_id,name,fetched_at) VALUES (?,?,'u1','Nhân viên A','2027-01-01')").run(`${id}:u1`, id);
   for (const b of [1, 2] as const) {

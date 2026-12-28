@@ -1,7 +1,7 @@
 // Bốn bảng nhỏ của voucher giấy (plan docs/plans/2026-12-24-voucher-giay), tạo lúc chạy, không thuộc drizzle/.
 // Chỉ lệnh nạp mã trên PC (scripts/pc/nap-ma-voucher.mjs) và bản số ảo tạo bảng. Chưa nạp mã thì trang và lượt kéo đơn không ghi gì.
 import { cheMa, chuanDau, type KhoMa } from '@/lib/voucher/nhan-ma';
-import type { Bo, To } from '@/lib/voucher/trang-thai';
+import type { Bo, Dinh, To } from '@/lib/voucher/trang-thai';
 
 /** Công tắc trong app_settings: {"on":false} là ẩn trang và ngừng đọc mã, dữ liệu giữ nguyên. Không có dòng này = bật. */
 export const KHOA_BAT = 'voucher_v1';
@@ -19,6 +19,39 @@ export const BANG_VOUCHER = [
   'CREATE TABLE IF NOT EXISTS voucher_quyet (ma TEXT NOT NULL, don TEXT NOT NULL, loai TEXT NOT NULL, chon TEXT NOT NULL, giu TEXT, boi TEXT, luc TEXT NOT NULL, PRIMARY KEY (ma, don, loai)) WITHOUT ROWID',
 ];
 export async function taoBangVoucher(db: D1Database) { await db.batch(BANG_VOUCHER.map((s) => db.prepare(s))); }
+
+/**
+ * Đính tờ cho khách và lịch sử từng tờ (28/12/2026, docs/plans/2026-12-28-voucher-dinh-don). Web tự tạo ở lần ghi đầu tiên (damBao ở lich-su.ts), không cần
+ * chạy lệnh nào trên PC. Đường chỉ đọc gặp database chưa có bảng thì coi như trống.
+ * `voucher_su` chỉ thêm, không sửa, không xoá: hai trigger chặn cả lệnh gõ tay. `ma` rỗng = việc của cả bộ (đổi hạn).
+ * `voucher_nho` = lần cuối web tính tờ này ra sao, để biết lúc nào mã được dùng, mở lại, hay có việc Cần xem mới.
+ */
+export const BANG_DINH = [
+  "CREATE TABLE IF NOT EXISTS voucher_dinh (ma TEXT PRIMARY KEY, pos TEXT NOT NULL, sdt TEXT NOT NULL, ten TEXT NOT NULL DEFAULT '', don TEXT, tu TEXT, boi TEXT, boi_id TEXT, luc TEXT NOT NULL, gan_luc TEXT, bo_qua TEXT NOT NULL DEFAULT '[]') WITHOUT ROWID",
+  'CREATE TABLE IF NOT EXISTS voucher_nho (ma TEXT PRIMARY KEY, anh TEXT NOT NULL) WITHOUT ROWID',
+  "CREATE TABLE IF NOT EXISTS voucher_su (id INTEGER PRIMARY KEY, ma TEXT NOT NULL, bo INTEGER, luc TEXT NOT NULL, viec TEXT NOT NULL, boi TEXT, boi_id TEXT, don TEXT, pos TEXT, sdt TEXT, ten TEXT, chu TEXT NOT NULL DEFAULT '')",
+  'CREATE INDEX IF NOT EXISTS voucher_su_ma ON voucher_su (ma, id)',
+  "CREATE TRIGGER IF NOT EXISTS voucher_su_khong_sua BEFORE UPDATE ON voucher_su BEGIN SELECT RAISE(ABORT, 'Lịch sử voucher không sửa được'); END",
+  "CREATE TRIGGER IF NOT EXISTS voucher_su_khong_xoa BEFORE DELETE ON voucher_su BEGIN SELECT RAISE(ABORT, 'Lịch sử voucher không xoá được'); END",
+];
+/** Đủ ba bảng ở trên. */
+export const coBangDinh = async (db: D1Database): Promise<boolean> =>
+  Number((await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('voucher_dinh','voucher_nho','voucher_su')").first<{ n: number }>())?.n) === 3;
+
+/** Bộ phát ngẫu nhiên: kho bỏ tờ vào gói bất kỳ, không ghi phát cho ai. {"bo":[1,2]} = chỉ các bộ này; không có dòng này = mọi bộ; {"bo":[]} = tắt. */
+export const KHOA_NGAU_NHIEN = 'voucher_ngau_nhien_v1';
+export async function docNgauNhien(db: D1Database): Promise<(bo: number) => boolean> {
+  const v = (await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KHOA_NGAU_NHIEN).first<{ value: string }>())?.value;
+  if (!v) return () => true;
+  try { const bo = (JSON.parse(v) as { bo?: unknown } | null)?.bo; return Array.isArray(bo) ? (id) => bo.map(Number).includes(id) : () => true; } catch { return () => true; }
+}
+type DongDinh = { ma: string; pos: string; sdt: string; ten: string; don: string | null; tu: string | null; boi: string | null; boi_id: string | null; luc: string; gan_luc: string | null; bo_qua: string };
+const mang = (s: string) => { try { const a = JSON.parse(s) as unknown; return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
+export async function docDinh(db: D1Database): Promise<Map<string, Dinh>> {
+  if (!(await coBangDinh(db))) return new Map();
+  return new Map((await db.prepare('SELECT ma,pos,sdt,ten,don,tu,boi,boi_id,luc,gan_luc,bo_qua FROM voucher_dinh').all<DongDinh>()).results
+    .map((d) => [d.ma, { ma: d.ma, pos: d.pos, sdt: d.sdt, ten: d.ten, don: d.don, tu: d.tu === 'chon' || d.tu === 'tu_dong' ? d.tu : null, boi: d.boi, boiId: d.boi_id, luc: d.luc, ganLuc: d.gan_luc, boQua: mang(d.bo_qua) }]));
+}
 
 export type DongDon = { ma: string; don: string; ghi_chu: string };
 export type DongQuyet = { ma: string; don: string; loai: string; chon: string; giu: string | null; boi: string | null; luc: string };
