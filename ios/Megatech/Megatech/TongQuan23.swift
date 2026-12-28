@@ -36,7 +36,7 @@ extension Optional {
     static var ref: [String: (Date, API.PancakeRef)] = [:]
     static var qua: [String: [Double]] = [:]
     /// Đăng xuất, đổi tài khoản, thoát số ảo: bỏ hết số đã nhớ.
-    static func xoa() { ref = [:]; qua = [:] }
+    static func xoa() { ref = [:]; qua = [:]; SoThangKhoi.nho = [:]; TopKhoi.nho = [:] }  // bản 32: xoá cả số "Của tôi" và Top đã nhớ khi đổi tài khoản
 }
 
 /// Thẻ xanh đầu Tổng quan.

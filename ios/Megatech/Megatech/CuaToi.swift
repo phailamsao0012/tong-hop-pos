@@ -247,6 +247,13 @@ struct SoThangKhoi: View {
     @State private var loi: String?
     @State private var giaiThich = false
 
+    /// Bản 32 (Mac kiểm 28/12): số đã tải lần trước theo tháng. Quay lại "Của tôi" hiện ngay số cũ rồi tải lại ngầm, không nháy khung xám.
+    nonisolated(unsafe) static var nho: [String: API.SoThang] = [:]
+    init(thang: String) {
+        self.thang = thang
+        _so = State(initialValue: Self.nho[thang])
+    }
+
     var body: some View {
         Group {
             if an {
@@ -306,6 +313,7 @@ struct SoThangKhoi: View {
         do {
             let b: API.CaNhanSo = try await API.request(API.caNhanSoPath(thang: thang))
             so = b.soThang; an = b.soThang == nil
+            if let v = b.soThang { Self.nho[thang] = v }
         } catch {
             if MktCskhChu.an(error) { an = true; return }
             loi = LoadError.text(error) ?? "Chưa tải được số tháng của bạn."
@@ -323,6 +331,13 @@ struct TopKhoi: View {
     @State private var bao: API.TopBao?
     @State private var an = false
     @State private var loi: String?
+
+    /// Bản 32: Top đã tải lần trước (màn nhân viên: mọi POS nên khoá không phụ thuộc POS). Bảng của leader lọc POS nên không lấy sẵn.
+    nonisolated(unsafe) static var nho: [String: API.TopBao] = [:]
+    init(boPhan: String, truoc: Bool, caBang: Bool) {
+        self.boPhan = boPhan; self.truoc = truoc; self.caBang = caBang
+        _bao = State(initialValue: caBang ? nil : Self.nho["\(boPhan)|\(truoc)"])
+    }
 
     private var ky: (String, String) { (truoc ? Period.last : Period.month).range }
     /// Màn nhân viên: Top cùng phạm vi với số "Của tôi" (mọi POS). Bảng đầy đủ của leader, mentor theo POS đang chọn.
@@ -411,6 +426,7 @@ struct TopKhoi: View {
         let (s, e) = ky
         do {
             bao = try await API.request(API.topPath(boPhan: boPhan, start: s, end: e, pos: posLoc))
+            if !caBang, let b = bao { Self.nho["\(boPhan)|\(truoc)"] = b }
             an = false
         } catch {
             if MktCskhChu.an(error) || error is DecodingError { an = true; return }
