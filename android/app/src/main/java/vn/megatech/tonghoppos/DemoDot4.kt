@@ -13,16 +13,20 @@ object DemoDot4 {
 
     private val daPhat = mutableSetOf<String>()
     /** Bài kiểm: về trạng thái đầu. */
-    fun reset() { synchronized(daPhat) { daPhat.clear() } }
+    fun reset() { synchronized(daPhat) { daPhat.clear(); dinhAo = null; suKien.clear(); suKien.addAll(SU_KIEN_DAU); han.clear() } }
 
     /** Trả lời đường Đợt 4; không phải đường của Đợt 4 thì null. */
     fun respond(role: String, p: String, q: Map<String, String>, method: String, body: JSONObject?, coVoucher: Boolean, me: JSONObject?): DemoData.Reply? {
         fun ok(x: Any) = DemoData.Reply(200, x.toString())
         fun err(code: Int, m: String) = DemoData.Reply(code, o("error" to m).toString())
         return when (p) {
-            "/api/voucher/bo", "/api/voucher/kiem", "/api/voucher/phat" -> {
+            "/api/voucher/bo", "/api/voucher/kiem", "/api/voucher/phat", "/api/voucher/khach", "/api/voucher/dinh", "/api/voucher/lich-su" -> {
                 if (!coVoucher) return err(403, "Tài khoản chưa được mở trang voucher")
-                synchronized(daPhat) { voucher(p, method, q, body ?: JSONObject())?.let { ok(it) } ?: err(404, "Không có") }
+                synchronized(daPhat) {
+                    if (p == "/api/voucher/bo") return boReply(method, body ?: JSONObject(), role == "owner").let { (x, c) -> if (c == 200) ok(x) else DemoData.Reply(c, x.toString()) }
+                    if (p == "/api/voucher/lich-su") return if ((body ?: JSONObject()).optString("to") == TO_DIN) ok(lichSu()) else err(404, "Không thấy tờ này.")
+                    voucher(p, method, q, body ?: JSONObject())?.let { ok(it) } ?: err(404, "Không có")
+                }
             }
             "/api/app/modules" -> ok(o("modules" to a(if (role == "owner") listOf(o("id" to "hr", "title" to "Nhân sự", "subtitle" to "Web nhân sự (số ảo)", "status" to "ok", "badge" to 2)) else emptyList())))
             "/api/sat/hr/people" -> if (role == "owner") ok(hrPeople()) else err(403, "Tài khoản chưa được xem Nhân sự")
@@ -42,7 +46,8 @@ object DemoDot4 {
     fun duoi(q: String) = q.uppercase().filter { it.isLetterOrDigit() }.takeLast(6)
 
     private fun voucher(p: String, method: String, q: Map<String, String>, b: JSONObject): JSONObject? {
-        if (p == "/api/voucher/bo") return o("bat" to true, "homNay" to "2026-12-26", "sua" to false, "bo" to a(listOf(o("id" to 1, "ten" to "Bộ quà mẫu A", "han" to "2027-03-31", "conNgay" to 95))))
+        if (p == "/api/voucher/khach") return if (method == "POST") timKhach(b.optString("q")) else null
+        if (p == "/api/voucher/dinh") return if (method == "POST") dinhReply(b) else null
         if (p == "/api/voucher/kiem") {
             val raw = (if (method == "POST") b.optString("ma") else q["q"] ?: "").trim()
             if (raw.any { it.code > 127 }) return o("mau" to "luu_y", "tieuDe" to "Chữ đang có dấu", "dong" to a(listOf("Chữ đang có dấu: tắt bộ gõ tiếng Việt rồi gõ lại.")), "ketQua" to "khac", "phatDuoc" to false)
@@ -65,6 +70,10 @@ object DemoDot4 {
     }
 
     private fun kiem(d: String): JSONObject = when (d) {
+        "DIN005" -> dinhAo?.let { da -> o("mau" to "xau", "tieuDe" to "Đã dùng: đính cho ${da.optString("khach", "khách")}", "dong" to a(listOf("Tặng Bộ quà mẫu A")), "ma" to "AO-QT-DIN005",
+                "ghiChu" to null, "phatDuoc" to false, "ketQua" to "da_dung", "to" to TO_DIN, "dinhDuoc" to false, "goDuoc" to true, "dinh" to JSONObject(da.toString())) }
+            ?: o("mau" to "tot", "tieuDe" to "Chưa dùng, đính được cho khách", "dong" to a(listOf("Tặng Bộ quà mẫu A", "Hạn đến hết 31/03/2027")), "ma" to "AO-QT-DIN005",
+                "ghiChu" to "ĐỔI AO-QT-DIN005, tặng Bộ quà mẫu A", "phatDuoc" to false, "ketQua" to "chua_dung", "to" to TO_DIN, "dinhDuoc" to true, "goDuoc" to false, "dinh" to null)
         "TOT001" -> o("mau" to "tot", "tieuDe" to "Dùng được", "dong" to a(listOf("Quà: Bộ quà mẫu A", "Phát cho đơn 10001 · Khách Mẫu 1", "Hạn dùng tới 31/03/2027")),
             "ma" to "AO-QT-TOT001", "ghiChu" to "Voucher AO-QT-TOT001 · đổi Bộ quà mẫu A", "phatDuoc" to false)
         "DOI002" -> o("mau" to "xau", "tieuDe" to "Đã đổi quà", "dong" to a(listOf("Đã đổi lúc 10:15 ngày 20/12/2026", "Người đổi: NV Mẫu 2")), "ma" to "AO-QT-DOI002", "phatDuoc" to false)
@@ -73,6 +82,75 @@ object DemoDot4 {
             else o("mau" to "luu_y", "tieuDe" to "Chưa phát", "dong" to a(listOf("Tờ này chưa gắn với đơn nào.", "Nhập số đơn của gói hàng để phát.")), "ma" to "AO-QT-CHU004", "phatDuoc" to true)
         else -> o("mau" to "thuong", "tieuDe" to "Không có mã này", "dong" to a(listOf("Mã không nằm trong 300 voucher đã in. Xem lại chữ in dưới QR.")), "ma" to null, "phatDuoc" to false)
     }
+
+    // ---------- Hạn dùng theo loại quà (VoucherHan / VoucherDemo.boReply của iPhone) ----------
+    const val HOM_NAY_AO = "2026-12-26"
+    private val han = sortedMapOf<Int, String>()
+    private val TEN_BO = mapOf(1 to "Bộ quà mẫu A", 2 to "Bộ quà mẫu B")
+    /** Chủ hệ thống đổi được hạn; tài khoản khác chỉ xem. Đổi trong bộ nhớ của lần chạy. */
+    private fun boReply(method: String, b: JSONObject, sua: Boolean): Pair<JSONObject, Int> {
+        if (han.isEmpty()) { han[1] = "2027-03-31"; han[2] = "2027-03-31" }
+        if (method == "POST") {
+            if (!sua) return o("ok" to false, "error" to "Chỉ chủ hệ thống được đổi hạn dùng.") to 403
+            val h = b.optString("han")
+            if (b.optString("action") != "doi_han" || !VoucherHan.ngayHopLe(h)) return o("ok" to false, "error" to "Ngày không hợp lệ.") to 400
+            if (b.has("bo")) {
+                val id = b.optInt("bo", -1)
+                if (han[id] == null) return o("ok" to false, "error" to "Không thấy loại quà này.") to 404
+                han[id] = h
+                return o("ok" to true, "han" to h, "soBo" to 1) to 200
+            }
+            han.keys.toList().forEach { han[it] = h }
+            return o("ok" to true, "han" to h, "soBo" to han.size) to 200
+        }
+        return o("bat" to true, "homNay" to HOM_NAY_AO, "sua" to sua, "bo" to a(han.map { (id, h) -> o("id" to id, "ten" to (TEN_BO[id] ?: "Bộ quà mẫu"), "han" to h, "conNgay" to VoucherHan.soNgay(HOM_NAY_AO, h)) })) to 200
+    }
+
+    // ---------- Đính cho khách (Bản 30): DIN005 = chưa dùng, đính được ----------
+    const val TO_DIN = "1-5"
+    private var dinhAo: JSONObject? = null
+    private val SU_KIEN_DAU = listOf(o("id" to 1, "ngay" to "2026-12-20", "gio" to "08:10", "viec" to "mo_to", "nhan" to "In và nhập kho", "ai" to "Web", "mau" to "thuong"))
+    private val suKien = SU_KIEN_DAU.toMutableList()
+    private class KhAo(val ref: String, val ten: String, val sdt: String, val pos: String, val tenPos: String, val don: List<JSONObject>)
+    private val KHACH_AO = listOf(
+        KhAo("ref-ao-1", "Khách Mẫu 1", "090•••111", "pos-a", "Cửa hàng mẫu A", listOf(o("id" to "pos-a:5001", "so" to "5001", "gio" to "09:15", "trangThai" to "Mới"))),
+        KhAo("ref-ao-2", "Khách Mẫu 2", "090•••222", "pos-b", "Cửa hàng mẫu B", emptyList()),
+    )
+    private fun khJson(k: KhAo) = o("ref" to k.ref, "ten" to k.ten, "sdt" to k.sdt, "pos" to k.pos, "tenPos" to k.tenPos, "don" to a(k.don))
+    private fun them(viec: String, nhan: String, chiTiet: String?, mau: String) {
+        val e = o("id" to suKien.size + 1, "ngay" to HOM_NAY_AO, "gio" to "10:%02d".format(10 + suKien.size), "viec" to viec, "nhan" to nhan, "ai" to "NV Mẫu", "mau" to mau)
+        dinhAo?.let { d -> e.put("khach", d.opt("khach")); e.put("sdt", d.opt("sdt")); e.put("don", d.opt("don")) }
+        if (chiTiet != null) e.put("chiTiet", chiTiet)
+        suKien.add(e)
+    }
+    private fun timKhach(q: String): JSONObject {
+        val s = q.lowercase(); val so = q.filter { it.isDigit() }
+        val ds = KHACH_AO.filter { k -> (so.length >= 3 && k.sdt.contains(so.takeLast(3))) || (s.isNotEmpty() && so.isEmpty() && k.ten.lowercase().contains(s)) }
+        if (ds.isEmpty() && so.length >= 10) return o("khach" to a(emptyList()), "soMoi" to o("sdt" to so, "pos" to a(listOf(o("pos" to "pos-a", "ten" to "Cửa hàng mẫu A"), o("pos" to "pos-b", "ten" to "Cửa hàng mẫu B")))), "goiY" to null)
+        return o("khach" to a(ds.map(::khJson)), "soMoi" to null, "goiY" to if (ds.isEmpty()) "Không thấy khách nào (số ảo). Thử \"mẫu\" hoặc \"111\"." else null)
+    }
+    private fun dinhReply(b: JSONObject): JSONObject {
+        if (b.optBoolean("huy")) {
+            if (b.optString("to") != TO_DIN || dinhAo == null) return o("ok" to false, "mau" to "thuong", "tieuDe" to "Tờ này đang không đính cho ai", "dong" to a(emptyList()), "goDuoc" to false)
+            them("go", "Gỡ đính", null, "luu_y"); dinhAo = null
+            return o("ok" to true, "mau" to "thuong", "tieuDe" to "Đã gỡ đính", "dong" to a(listOf("Mã về lại chưa dùng (số ảo).")), "to" to TO_DIN, "goDuoc" to false, "dinh" to null)
+        }
+        if (duoi(b.optString("ma")) != "DIN005") return o("ok" to false, "mau" to "xau", "tieuDe" to "Mã này không đính được", "dong" to a(listOf("Kiểm lại mã.")), "canSua" to "ma", "goDuoc" to false)
+        val k = KHACH_AO.firstOrNull { it.ref == b.optString("ref") }
+        val ten = k?.ten ?: "Khách mới"
+        val sdt = k?.sdt ?: b.optString("sdt").let { if (it.length >= 6) it.take(3) + "•••" + it.takeLast(3) else it }
+        dinhAo?.let { d ->
+            return if (d.optString("khach") == ten) o("ok" to true, "mau" to "tot", "tieuDe" to "Đã đính cho $ten rồi", "dong" to a(listOf("Không cần làm gì nữa.")), "to" to TO_DIN, "goDuoc" to true, "dinh" to JSONObject(d.toString()))
+            else o("ok" to false, "mau" to "xau", "tieuDe" to "Mã đã đính cho khách khác", "dong" to a(listOf("Mỗi mã chỉ dùng một lần.")), "canSua" to "ma", "goDuoc" to false)
+        }
+        if (!b.has("don")) return o("ok" to false, "mau" to "luu_y", "tieuDe" to "Chọn đơn để gắn", "dong" to a(listOf("Khách có đơn hôm nay.")), "canSua" to "don", "chonDon" to a(k?.don ?: emptyList()), "goDuoc" to false)
+        val don = if (b.isNull("don")) null else b.optString("don")
+        dinhAo = o("khach" to ten, "sdt" to sdt, "choDon" to (don == null), "don" to don?.substringAfterLast(':'), "ngay" to HOM_NAY_AO, "gio" to "10:32", "ai" to "NV Mẫu")
+        them("dinh", "Đính cho khách", if (don == null) "Chờ đơn" else null, "tot")
+        return o("ok" to true, "mau" to "tot", "tieuDe" to "Đã đính cho $ten", "dong" to a(listOf("Tặng Bộ quà mẫu A", if (don == null) "Đang chờ đơn: đơn về web thì tự gắn" else "Đã gắn đơn")),
+            "to" to TO_DIN, "canSua" to null, "goDuoc" to true, "goNhac" to null, "dinh" to JSONObject(dinhAo.toString()))
+    }
+    private fun lichSu() = o("to" to TO_DIN, "ma" to "AO-QT-•••005", "qua" to "Bộ quà mẫu A", "dong" to a(suKien.reversed().map { JSONObject(it.toString()) }))
 
     // ---------- Nhân sự ----------
     private class Ns(val id: String, val code: String, val ten: String, val office: String, val dept: String?, val status: String, val role: String, val phone: String)

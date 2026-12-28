@@ -15,7 +15,11 @@ enum class VoucherMau { Tot, LuuY, Xau, Thuong;
 data class VoucherKiem(
     val mau: String?, val tieuDe: String, val dong: List<String>, val ma: String? = null, val ghiChu: String? = null, val phatDuoc: Boolean = false,
     val ketQua: String? = null, val to: String? = null, val dinhDuoc: Boolean = false, val goDuoc: Boolean = false, val goNhac: String? = null,
+    /** Mã đang đính cho ai (Bản 30). */
+    val dinh: VoucherDinhTT? = null,
 ) {
+    /** Nút "Đính cho khách": máy chủ cho đính và có mã. */
+    val choDinh get() = dinhDuoc && !ma.isNullOrEmpty()
     val kieu get() = VoucherMau.of(mau)
     /** Nút "Chép ghi chú đơn" chỉ khi máy chủ gửi ghi chú và tờ không ở bước phát. */
     val coGhiChu get() = !phatDuoc && !ghiChu.isNullOrBlank()
@@ -23,7 +27,7 @@ data class VoucherKiem(
     val choPhat get() = phatDuoc && !ma.isNullOrEmpty()
     companion object {
         fun from(j: J) = VoucherKiem(j["mau"].str, j["tieuDe"].str ?: "", j["dong"].list.mapNotNull { it.str }, j["ma"].str, j["ghiChu"].str, j["phatDuoc"].b,
-            j["ketQua"].str, j["to"].str, j["dinhDuoc"].b, j["goDuoc"].b, j["goNhac"].str)
+            j["ketQua"].str, j["to"].str, j["dinhDuoc"].b, j["goDuoc"].b, j["goNhac"].str, VoucherDinhTT.from(j["dinh"]))
     }
 }
 

@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 // Trang cá nhân (ProfileView.swift), Nhân sự (HRViews.swift), Tìm mọi thứ (GlobalSearch.swift). Logic thuần ở Dot4Logic.kt.
 
 fun hrTone(k: String) = when (k) { "green" -> Tone.Green; "orange" -> Tone.Orange; "blue" -> Tone.Blue; "purple" -> Tone.Purple; "red" -> Tone.Red; else -> Tone.Gray }
-private fun mauChu(m: VoucherMau) = when (m) { VoucherMau.Tot -> C.good; VoucherMau.LuuY -> C.warn; VoucherMau.Xau -> C.bad; VoucherMau.Thuong -> C.inkSoft }
+fun voucherMauChu(m: VoucherMau) = when (m) { VoucherMau.Tot -> C.good; VoucherMau.LuuY -> C.warn; VoucherMau.Xau -> C.bad; VoucherMau.Thuong -> C.inkSoft }
 private fun mauHinh(m: VoucherMau) = when (m) { VoucherMau.Tot -> Icons.Filled.Verified; VoucherMau.LuuY -> Icons.Filled.Warning; VoucherMau.Xau -> Icons.Filled.Cancel; VoucherMau.Thuong -> Icons.Filled.Help }
 
 object VoucherAccess {
@@ -94,7 +94,12 @@ object VoucherAccess {
     var loiGo by remember { mutableStateOf<String?>(null) }
     var hong by remember { mutableStateOf<String?>(null) }
     val luot = remember { VoucherLuot() }
-    val dangGhi = dangPhat || dangGo
+    // Bản 30: đính cho khách, gỡ đính, lịch sử tờ.
+    var dinhKQ by remember { mutableStateOf<VoucherDinhKQ?>(null) }
+    var dangDinh by remember { mutableStateOf(false) }
+    var dangGoDinh by remember { mutableStateOf(false) }
+    var xemLichSu by remember { mutableStateOf<String?>(null) }
+    val dangGhi = dangPhat || dangGo || dangDinh || dangGoDinh
 
     suspend fun hoiQuyen() {
         try { Api.get(VoucherPaths.BO); khongQuyen = false; lyDo = null }
@@ -104,7 +109,7 @@ object VoucherAccess {
     }
     suspend fun kiem(q: String) {
         val lan = luot.moi()
-        dangHoi = true; ketQua = null; phat = null; soDon = TextFieldValue(""); daChep = false; hoiGo = false; daGo = null; hong = null; loiGo = null
+        dangHoi = true; ketQua = null; phat = null; soDon = TextFieldValue(""); daChep = false; hoiGo = false; daGo = null; hong = null; loiGo = null; dinhKQ = null
         var hongMoi: String? = null
         val kq = try {
             // Kiểm bằng POST, mã nằm trong thân. Máy chủ cũ chưa có POST (404/405) thì dùng GET cũ.
@@ -146,7 +151,7 @@ object VoucherAccess {
     fun quetLai() {
         if (dangGhi) return
         luot.moi()
-        dangHoi = false; hong = null; loiGo = null; ketQua = null; phat = null; goTay = ""; soDon = TextFieldValue(""); daChep = false; hoiGo = false; daGo = null
+        dangHoi = false; hong = null; loiGo = null; ketQua = null; phat = null; goTay = ""; soDon = TextFieldValue(""); daChep = false; hoiGo = false; daGo = null; dinhKQ = null
     }
     fun quet() {
         val act = ctx as? FragmentActivity ?: return
@@ -197,12 +202,12 @@ object VoucherAccess {
         if (k != null && !dangHoi) {
             val m = k.kieu
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(18.dp))) {
-                Box(Modifier.width(5.dp).fillMaxHeight().background(mauChu(m)))
+                Box(Modifier.width(5.dp).fillMaxHeight().background(voucherMauChu(m)))
                 Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(mauChu(m).copy(alpha = .12f)), contentAlignment = Alignment.Center) { Icon(mauHinh(m), null, tint = mauChu(m)) }
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(voucherMauChu(m).copy(alpha = .12f)), contentAlignment = Alignment.Center) { Icon(mauHinh(m), null, tint = voucherMauChu(m)) }
                         Spacer(Modifier.width(12.dp))
-                        Column { T(k.tieuDe, 20.sp, FontWeight.Bold, mauChu(m)); k.ma?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = C.inkSoft) } }
+                        Column { T(k.tieuDe, 20.sp, FontWeight.Bold, voucherMauChu(m)); k.ma?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, fontFamily = FontFamily.Monospace, color = C.inkSoft) } }
                     }
                     k.dong.forEach { T(it, 15.sp) }
                     val h = hong
@@ -234,6 +239,7 @@ object VoucherAccess {
                         }
                     }
                     daGo?.let { KqPhat(it) }
+                    VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) }) { xemLichSu = it }
                 }
             }
             OutlineButton(if (dangGhi) "Đang ghi…" else "Bỏ tờ này, kiểm tờ khác") { quetLai() }
@@ -250,7 +256,10 @@ object VoucherAccess {
                 Button({ kiemGoTay() }, enabled = VoucherMa.kiemDuoc(goTay, dangHoi, dangGhi), colors = ButtonDefaults.buttonColors(containerColor = C.brandDeep)) { T("Kiểm", 15.sp, FontWeight.Bold, Color.White) }
             }
         }
+        // Bản 28: hạn dùng theo loại quà; chủ hệ thống đổi được hạn.
+        VoucherHanThe()
     }
+    xemLichSu?.let { to -> VoucherLichSuSheet(to) { xemLichSu = null } }
     chonPos?.let { ds ->
         AlertDialog({ chonPos = null }, confirmButton = {}, dismissButton = { TextButton({ chonPos = null }) { T("Huỷ") } }, title = { T("Chọn cửa hàng", 17.sp, FontWeight.Bold) }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -266,8 +275,8 @@ object VoucherAccess {
 
 @Composable private fun KqPhat(p: VoucherPhat) {
     val m = VoucherMau.of(p.mau)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(mauChu(m).copy(alpha = .1f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        T(p.tieuDe, 16.sp, FontWeight.Bold, mauChu(m)); p.dong.forEach { T(it, 14.sp) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(voucherMauChu(m).copy(alpha = .1f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        T(p.tieuDe, 16.sp, FontWeight.Bold, voucherMauChu(m)); p.dong.forEach { T(it, 14.sp) }
     }
 }
 
