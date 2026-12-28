@@ -45,6 +45,7 @@ export const PAGE_BLOCKS: PageBlock[] = [
   b('marketing', 'mkt-revenue', 'Doanh thu New', ['dt new']),
   b('marketing', 'pheu-mkt', 'Phễu đơn Marketing', ['phễu mkt', 'phễu marketing', 'phễu']),
   b('marketing', 'xep-hang-marketer', 'Xếp hạng marketer', ['bảng marketer', 'xếp hạng team marketing', 'dt new đã nhận', 'doanh thu new đã nhận']),
+  b('marketing', 'mkt-cskh-chot', 'Đơn MKT do CSKH chốt', ['tỉ lệ mkt qua cskh', 'mkt dính cskh', 'cskh chốt đơn mkt']),
   b('mkt-roas', 'nhap-chi-phi', 'Nhập chi phí', ['nhập chi phí quảng cáo', 'tải file chi phí']),
   b('mkt-roas', 'chi-phi-theo-ngay', 'Chi phí theo ngày', ['chi phí ngày']),
   b('mkt-roas', 'roas-theo-marketer', 'ROAS theo marketer', ['roas marketer', 'bảng roas']),

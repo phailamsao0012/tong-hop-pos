@@ -10,12 +10,18 @@ import { POS } from '@/lib/shared/report-model';
 import { rawJsonJoin } from '@/lib/pancake/raw-json';
 import { saleItemPredicate, stageSql, STAGES, type MarketingStage } from '@/lib/reports/marketing-report';
 import { RAW_SOURCE } from '@/lib/reports/mkt-source';
+import { bothSides, orderHasSpKey } from '@/lib/reports/mkt-cskh-chot';
 import { EVER_CONFIRMED, mktScope } from '@/lib/reports/marketing-overview';
 
 export const CELL_LIMIT = 2000;
 /** Ô bấm được. Số đơn: new, xnKho, di, nhan. Tiền: dt, dtNhan, cskh, huy, hoan. Số điện thoại: ve, chua. */
 export const MKT_CELLS = ['ve', 'chua', 'new', 'xnKho', 'dt', 'dtNhan', 'cskh', 'di', 'huy', 'hoan', 'nhan'] as const;
 export type MktCell = (typeof MKT_CELLS)[number];
+/** Khối "Đơn MKT do CSKH chốt" (28/12/2026): mọi đơn chốt, do CSKH, do Sale, người bán khác. Luôn mốc đã chốt, không theo nút Sale / CSKH đầu trang. */
+export const CHOT_CELLS = ['chot', 'chotCskh', 'chotSale', 'chotKhac'] as const;
+export type ChotCell = (typeof CHOT_CELLS)[number];
+export type DonCell = MktCell | ChotCell;
+export const isChotCell = (cell: string): cell is ChotCell => (CHOT_CELLS as readonly string[]).includes(cell);
 export const PHONE_CELLS: readonly MktCell[] = ['ve', 'chua'];
 /** Ô nào cộng tiền (dòng cộng khớp tiền), ô nào đếm đơn. */
 export const MONEY_CELLS: readonly MktCell[] = ['dt', 'dtNhan', 'cskh', 'huy', 'hoan'];
@@ -30,12 +36,13 @@ type Lens = Exclude<Awaited<ReturnType<typeof resolveMktLens>>, Response>;
 export type CellOrder = { id: string; orderId: string; pos: string; closedAt: string | null; createdAt: string; assignedAt: string | null; customer: string; phone: string; province: string | null;
   items: { name: string; qty: number }[]; seller: string | null; status: string; statusCode: number; bad: boolean; net: number; link: string | null };
 export type CellPhone = { phone: string; firstAt: string; assignedAt: string | null; seller: string | null; orders: number; closed: boolean; customer: string };
-export type CellResult = { cell: MktCell; kind: 'orders' | 'phones'; count: number; money: number; sent: number; bad: number; truncated: boolean; limit: number;
+export type CellResult = { cell: DonCell; kind: 'orders' | 'phones'; count: number; money: number; sent: number; bad: number; truncated: boolean; limit: number;
   orders: CellOrder[]; phones: CellPhone[] };
 
 /** row: 'all' | 'm:<mã marketer>' | 't:<mã team>'. stage: mốc của các ô theo mốc (DT chốt, DT đã nhận, DT CSKH). */
-export async function mktCellOrders(p: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, cell: MktCell, row: string, stage: MarketingStage): Promise<CellResult | null> {
-  const sc = await mktScope(p, posIds, start, end, lens, RAW_SOURCE);
+export async function mktCellOrders(p: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, cell: DonCell, row: string, stage: MarketingStage, sp = ''): Promise<CellResult | null> {
+  const chot = isChotCell(cell);
+  const sc = await mktScope(chot ? bothSides(p) : p, posIds, start, end, lens, RAW_SOURCE);
   if (!sc) return null;
   const src = RAW_SOURCE, net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
   const sale = `o.seller_id IN ${sc.saleSellers}`, cskh = `o.seller_id IN ${sc.cskhSellers}`;
@@ -43,10 +50,11 @@ export async function mktCellOrders(p: URLSearchParams, posIds: string[], start:
   const rowBinds: string[] = [];
   if (row.startsWith('m:')) { rowSql = ` AND ${sc.marketer}=?`; rowBinds.push(row.slice(2, 102)); }
   else if (row.startsWith('t:')) { rowSql = ` AND (${sc.teamGroup.sql})=?`; rowBinds.push(...sc.teamGroup.binds, row.slice(2, 102)); }
+  if (chot && sp) { rowSql += ` AND ${orderHasSpKey()}`; rowBinds.push(sp); }
   const S = STAGES.includes(stage) ? stage : 'confirmed';
   const rank = { where: `${sc.scoped} AND ${sc.period}`, binds: sc.selectedBinds };
   const cohort = { where: sc.cohortWhere, binds: sc.cohortBinds };
-  const conds: Record<Exclude<MktCell, 've' | 'chua'>, [typeof rank, string]> = {
+  const conds: Record<Exclude<DonCell, 've' | 'chua'>, [typeof rank, string]> = {
     new: [rank, `${EVER_CONFIRMED} AND ${sale}`],
     xnKho: [rank, `${EVER_CONFIRMED} AND ${sale} AND ${src.packed('o')}`],
     dt: [rank, `(${stageSql(S, 'o', src.packed)}) AND ${sale}`],
@@ -56,6 +64,10 @@ export async function mktCellOrders(p: URLSearchParams, posIds: string[], start:
     huy: [rank, `${EVER_CONFIRMED} AND ${sale} AND ${src.neverSentCancelled('o')}`],
     hoan: [rank, `${EVER_CONFIRMED} AND ${sale} AND ${src.packed('o')} AND ${src.afterPackReturned('o')}`],
     nhan: [cohort, 'o.status_code IN (3,16)'],
+    chot: [rank, stageSql('confirmed', 'o', src.packed)],
+    chotCskh: [rank, `${stageSql('confirmed', 'o', src.packed)} AND ${cskh}`],
+    chotSale: [rank, `${stageSql('confirmed', 'o', src.packed)} AND ${sale}`],
+    chotKhac: [rank, `${stageSql('confirmed', 'o', src.packed)} AND (o.seller_id IS NULL OR (o.seller_id NOT IN ${sc.cskhSellers} AND o.seller_id NOT IN ${sc.saleSellers}))`],
   };
   const names = new Map(((await env.DB.prepare(sc.namesSql).all<{ user_id: string; name: string }>()).results).map((r) => [String(r.user_id), r.name]));
   const nameOf = (id: string | null) => (id ? names.get(id) ?? `NV ${id.slice(0, 8)}` : null);

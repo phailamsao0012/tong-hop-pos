@@ -20,6 +20,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 import { RANK_STAGES, rankByStage, type RankStage, type RankRow } from '@/lib/reports/mkt-rank';
 import { SegmentHintNote } from './segment-hint-note';
 import { MktProductsCard, MktRecentCard } from './mkt-compact-cards';
+import { MktCskhCard } from './mkt-cskh-card';
 import { MktCrossCard, type SaleTeamOption } from './mkt-cross-card';
 import { MarketerDetailSheet } from './mkt-marketer-detail';
 import { cancelRateClass, closeRateClass, ratePct, ratePctCapped, returnRateClass } from '@/lib/shared/close-rate';
@@ -289,6 +290,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   // Bảng gộp (anh Vũ 25/11/2026): nhóm cột Chốt | Chi phí | Giao hàng; Hạng, Đổi hạng, Marketer luôn hiện. Cột cũ bỏ khỏi bảng nằm trong khung rê chuột.
   // Số và công thức giữ nguyên: Chốt / Giao hàng lấy từ /api/reports/marketing (như trước), Chi phí lấy từ /api/marketing/analytics (như bảng Marketer cũ ở khối trên).
   const detailScope = start === end ? dmy(start) : `${dmy(start)}–${dmy(end)}`;
+  const dialogScope = `${detailScope} · ${posIds.length && posIds.length < POS.length ? POS.filter((x) => posIds.includes(x.id)).map((x) => x.name).join(', ') : 'Mọi POS'}`;
   const sub = (text: string, title?: string) => <span className="block w-0 min-w-full whitespace-normal text-[11px] font-normal text-ink-3" title={title}>{text}</span>;
   const GROUP_COLS = 6;
   /** all = đang xem "Tất cả": nhóm Chi phí bỏ cột DT chốt (đã có ở nhóm Chốt). */
@@ -534,8 +536,9 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
               </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
             <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
         </ChartCard>
+        <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} onPick={setPick} />
         <MktCellDialog pick={pick} query={url.split('?')[1] ?? ''} stage={otherStages ? 'confirmed' : rankStage} stageLabel={STAGES[otherStages ? 'confirmed' : rankStage]}
-          scopeLabel={`${detailScope} · ${posIds.length && posIds.length < POS.length ? POS.filter((x) => posIds.includes(x.id)).map((x) => x.name).join(', ') : 'Mọi POS'}`} onClose={() => setPick(null)} onPick={(c) => setPick((p) => p && { ...p, cell: c })} />
+          scopeLabel={dialogScope} onClose={() => setPick(null)} onPick={(c) => setPick((p) => p && { ...p, cell: c })} />
 
         <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}
           onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} />

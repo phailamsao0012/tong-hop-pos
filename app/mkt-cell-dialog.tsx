@@ -9,16 +9,18 @@ import { Input } from '@/components/ui/input';
 import { ErrorBox, SkeletonTable, money, shortMoney, vi } from './ui-kit';
 import { SpOfName } from './sp-badge';
 import { saveXlsx } from '@/app/save-xlsx';
-import type { CellOrder, CellPhone, CellResult, MktCell } from '@/lib/reports/mkt-cell-orders';
+import type { CellOrder, CellPhone, CellResult, DonCell } from '@/lib/reports/mkt-cell-orders';
 
-export const CELL_LABEL: Record<MktCell, string> = {
+export const CELL_LABEL: Record<DonCell, string> = {
   ve: 'Số về', chua: 'Chưa chốt', new: 'Đơn New', xnKho: 'Đã XN kho', dt: 'DT chốt', dtNhan: 'DT New đã nhận', cskh: 'DT CSKH', di: 'Đơn đi', huy: 'Hủy', hoan: 'Hoàn', nhan: 'Đã nhận',
+  chot: 'Đơn MKT đã chốt', chotCskh: 'CSKH chốt', chotSale: 'Sale chốt', chotKhac: 'Người bán khác',
 };
-const MONEY: MktCell[] = ['dt', 'dtNhan', 'cskh', 'huy', 'hoan'];
-const TABS: MktCell[] = ['new', 'xnKho', 've', 'chua', 'dt', 'dtNhan', 'cskh', 'di', 'huy', 'hoan', 'nhan'];
+const MONEY: DonCell[] = ['dt', 'dtNhan', 'cskh', 'huy', 'hoan'];
+const TABS: DonCell[] = ['new', 'xnKho', 've', 'chua', 'dt', 'dtNhan', 'cskh', 'di', 'huy', 'hoan', 'nhan', 'chot', 'chotCskh', 'chotSale', 'chotKhac'];
 /** Số của dòng trên bảng cho từng ô (để ghi trên thẻ). */
-export type CellValues = Partial<Record<MktCell, number>>;
-export type CellPick = { row: string; name: string; cell: MktCell; values: CellValues };
+export type CellValues = Partial<Record<DonCell, number>>;
+export type CellPick = { row: string; name: string; cell: DonCell; values: CellValues;
+  /** Khối "Đơn MKT do CSKH chốt": chỉ đơn có sản phẩm này. */ sp?: string };
 
 const hm = (iso: string | null) => (iso ? new Date(Date.parse(iso.endsWith('Z') ? iso : `${iso}Z`) + 7 * 3600000).toISOString().slice(11, 16) : '—');
 const dmHm = (iso: string | null) => {
@@ -26,16 +28,16 @@ const dmHm = (iso: string | null) => {
   const v = new Date(Date.parse(iso.endsWith('Z') ? iso : `${iso}Z`) + 7 * 3600000).toISOString();
   return `${v.slice(8, 10)}/${v.slice(5, 7)} ${v.slice(11, 16)}`;
 };
-const valText = (cell: MktCell, n: number | undefined) => (n === undefined ? '' : MONEY.includes(cell) ? shortMoney(n) : vi.format(n));
+const valText = (cell: DonCell, n: number | undefined) => (n === undefined ? '' : MONEY.includes(cell) ? shortMoney(n) : vi.format(n));
 
 type OrderKey = 'closedAt' | 'orderId' | 'pos' | 'customer' | 'seller' | 'assignedAt' | 'status' | 'net';
 type PhoneKey = 'firstAt' | 'phone' | 'seller' | 'orders' | 'closed';
 
 export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onClose, onPick }: {
-  pick: CellPick | null; query: string; stage: string; stageLabel: string; scopeLabel: string; onClose: () => void; onPick: (cell: MktCell) => void;
+  pick: CellPick | null; query: string; stage: string; stageLabel: string; scopeLabel: string; onClose: () => void; onPick: (cell: DonCell) => void;
 }) {
   const [q, setQ] = useState('');
-  const url = pick ? `/api/reports/marketing/don?${(() => { const p = new URLSearchParams(query); p.set('cell', pick.cell); p.set('row', pick.row); p.set('cellStage', stage); return p; })()}` : null;
+  const url = pick ? `/api/reports/marketing/don?${(() => { const p = new URLSearchParams(query); p.set('cell', pick.cell); p.set('row', pick.row); p.set('cellStage', stage); if (pick.sp) p.set('sp', pick.sp); return p; })()}` : null;
   // Kết quả và cách sắp gắn với đường dẫn: đổi ô / đổi dòng thì tự về trạng thái đang tải, không cần đặt lại trong effect.
   const [res, setRes] = useState<{ url: string; data?: CellResult; error?: string }>({ url: '' });
   const [sortState, setSortState] = useState<{ url: string | null; k: string; asc: boolean }>({ url: null, k: '', asc: true });
@@ -78,7 +80,7 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
     const wb = XLSX.utils.book_new();
     const rows = data.kind === 'phones'
       ? [['Số về lúc', 'SĐT', 'Khách', 'Chia cho', 'Số đơn', 'Đã chốt'], ...phones.map((p) => [dmHm(p.firstAt), p.phone, p.customer, p.seller ?? '', p.orders, p.closed ? 'Đã chốt' : 'Chưa chốt'])]
-      : [['Giờ chốt', 'Mã đơn', 'POS', 'Khách', 'SĐT', 'Tỉnh', 'Sản phẩm', 'Sale chốt', 'Số về lúc', 'Trạng thái', 'Tiền'],
+      : [['Giờ chốt', 'Mã đơn', 'POS', 'Khách', 'SĐT', 'Tỉnh', 'Sản phẩm', cell.startsWith('chot') ? 'Người chốt' : 'Sale chốt', 'Số về lúc', 'Trạng thái', 'Tiền'],
         ...orders.map((o) => [dmHm(o.closedAt), o.orderId, o.pos, o.customer, o.phone, o.province ?? '', o.items.map((i) => `${i.name} ×${i.qty}`).join('; '), o.seller ?? '', dmHm(o.assignedAt), o.status, o.net])];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), CELL_LABEL[cell].slice(0, 30));
     saveXlsx(XLSX, wb, `mkt-${cell}-${pick.name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 40)}.xlsx`);
@@ -91,7 +93,7 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
       <DialogContent className="flex max-h-[85vh] w-full max-w-[min(1100px,calc(100%-2rem))] flex-col gap-3 p-0 sm:max-w-[min(1100px,calc(100%-2rem))] max-sm:h-[96dvh] max-sm:max-h-[96dvh] max-sm:max-w-[calc(100%-1rem)]">
         <div className="border-b border-line px-4 pt-4 pb-3 pr-12">
           <DialogTitle className="flex items-center gap-2 text-base"><ListOrdered size={16} className="shrink-0 text-primary" />{CELL_LABEL[cell]} · {pick.name}</DialogTitle>
-          <DialogDescription className="mt-0.5 text-xs">{scopeLabel} · mốc {stageLabel} · bấm từ ô {valText(cell, pick.values[cell])}</DialogDescription>
+          <DialogDescription className="mt-0.5 text-xs">{scopeLabel} · mốc {cell.startsWith('chot') ? 'Đã chốt' : stageLabel} · bấm từ ô {valText(cell, pick.values[cell])}{pick.sp ? ' · tiền là của cả đơn' : ''}</DialogDescription>
           <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Chuyển ô">
             {TABS.filter((t) => pick.values[t] !== undefined).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={t === cell} onClick={() => onPick(t)}
@@ -125,10 +127,10 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
 }
 
 type HProps = { k: string; label: string; right?: boolean };
-function OrderTable({ rows, H, count, sum, isMoney, cell }: { rows: CellOrder[]; H: (p: HProps) => React.ReactNode; count: number; sum: number; isMoney: boolean; cell: MktCell }) {
+function OrderTable({ rows, H, count, sum, isMoney, cell }: { rows: CellOrder[]; H: (p: HProps) => React.ReactNode; count: number; sum: number; isMoney: boolean; cell: DonCell }) {
   return (
     <table className="tbl compact w-full">
-      <thead><tr><H k="closedAt" label="Giờ chốt" /><H k="orderId" label="Mã đơn · POS" /><H k="customer" label="Khách" /><th>Sản phẩm</th><H k="seller" label="Sale chốt" /><H k="assignedAt" label="Số về lúc" /><H k="status" label="Trạng thái" /><H k="net" label="Tiền" right /></tr></thead>
+      <thead><tr><H k="closedAt" label="Giờ chốt" /><H k="orderId" label="Mã đơn · POS" /><H k="customer" label="Khách" /><th>Sản phẩm</th><H k="seller" label={cell.startsWith('chot') ? 'Người chốt' : 'Sale chốt'} /><H k="assignedAt" label="Số về lúc" /><H k="status" label="Trạng thái" /><H k="net" label="Tiền" right /></tr></thead>
       <tbody>{rows.map((o) => (
         <tr key={o.id} className={o.bad ? 'bg-bad/5' : ''}>
           <td className="num whitespace-nowrap" title={dmHm(o.closedAt)}>{hm(o.closedAt)}</td>
@@ -146,7 +148,7 @@ function OrderTable({ rows, H, count, sum, isMoney, cell }: { rows: CellOrder[];
   );
 }
 
-function PhoneTable({ rows, H, total, cell }: { rows: CellPhone[]; H: (p: HProps) => React.ReactNode; total: number; cell: MktCell }) {
+function PhoneTable({ rows, H, total, cell }: { rows: CellPhone[]; H: (p: HProps) => React.ReactNode; total: number; cell: DonCell }) {
   return (
     <table className="tbl compact w-full">
       <thead><tr><H k="firstAt" label="Số về lúc" /><H k="phone" label="SĐT" /><th>Khách</th><H k="seller" label="Chia cho" /><H k="orders" label="Số đơn" right /><H k="closed" label="Đã chốt" /></tr></thead>

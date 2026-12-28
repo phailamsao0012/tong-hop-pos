@@ -8,7 +8,7 @@ import { PAGE_LIST } from '../lib/shared/page-list';
 /** File vẽ ra từng trang có danh mục khối (trang hay xem + mục Cài đặt). */
 const FILES: Record<string, string[]> = {
   center: ['center-view', 'exec-blocks', 'forecast-card'],
-  marketing: ['marketing-view'],
+  marketing: ['marketing-view', 'mkt-cskh-card'],
   'mkt-roas': ['mkt-roas-view'],
   compare: ['compare-view'],
   'sale-overview': ['team-overview-view', 'advisor-panel'],
