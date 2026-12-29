@@ -37,4 +37,9 @@ Lên bản mới mà chưa ai nhập mức theo văn phòng thì lương không 
 2. Lương cơ bản theo KPI có cần khác nhau giữa hai văn phòng không, hay chỉ số tiền lương cơ bản khác.
 
 ## 8. Kết quả
-Chưa có.
+Code xong 29/12/2026, chưa lên web thật.
+- Mỗi nhóm ở tab Mức chung có ba khối: Hà Nội, Thái Nguyên, mức chung của nhóm. Mỗi khối có lương cơ bản và mốc theo KPI riêng. Văn phòng chưa đặt thì ghi "Đang theo mức chung"; đã đặt thì có nút "Về mức chung".
+- Hoa hồng và thử việc dùng chung hai văn phòng.
+- Bảng lương và file Excel hiện văn phòng của từng người. Người chưa rõ văn phòng có dấu nhắc và chọn tay được ở ô chi tiết.
+- Thử số ảo: chưa nhập gì thì 25/25 người giữ nguyên; đổi mức Hà Nội của một nhóm thì chỉ 9 người Hà Nội của nhóm đó đổi.
+- Hình trước sau: https://claude.ai/artifact/XEewwx5vTfXCC6eRsuWW6m

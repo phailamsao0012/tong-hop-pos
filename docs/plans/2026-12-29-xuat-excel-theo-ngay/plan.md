@@ -77,3 +77,14 @@ Trình bày:
 - Ngoại lệ: file mẫu nhập chi phí giữ dạng trơn vì sẽ nạp lại vào web.
 
 Code dùng chung nằm ở `lib/shared/trang-excel.ts` và `app/save-xlsx.ts`. Hình mẫu số ảo: https://claude.ai/artifact/QfWZWhpy8uLsDS9AK32rW5
+
+## 10. Đợt 3: file CSKH theo ngày (anh chọn "Đếm theo đơn được giao" 29/12/2026)
+- Nút "Xuất theo ngày" có thêm ở trang So sánh nhân viên khi đang xem CSKH.
+- Mỗi dòng một người một ngày: đơn được giao, đơn tự tạo, đơn chốt, doanh thu đơn chốt. Không có tỉ lệ chốt. Có trang tổng từng người và trang cách tính.
+- Đơn được giao: đơn tạo trong ngày đứng tên nhân viên, do người khác tạo hoặc không ghi người tạo. Đơn tự tạo: chính nhân viên đó tạo. Hai cột cộng lại bằng số đơn lên trên trang.
+- Đơn chốt và doanh thu lấy cùng hàm với bảng trên trang. Không đổi số nào trên màn.
+- Khách được chia mà chưa có đơn thì chưa đếm được; đầu file ghi rõ.
+- Quyền xem số chia của CSKH giữ như cũ: chủ hệ thống và giám đốc. Người khác xuất file thì hai cột đơn được giao, đơn tự tạo để trống.
+- Đơn chuyển sang người khác thì tính cho người đang đứng tên lúc xuất.
+- Hình mẫu số ảo: https://claude.ai/artifact/XsWJywZNFyLm6FhNuaQrpY
+- Cách kiểm: cộng các ngày bằng cả kỳ trên trang, với từng kiểu lọc; đếm lại thẳng từ đơn gốc; thử tài khoản leader.
