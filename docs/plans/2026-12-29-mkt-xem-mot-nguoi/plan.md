@@ -38,4 +38,25 @@ Không migration, không gọi thêm Pancake. Lọc một người đọc ít d�
 Chữ "là số" anh dặn 28/12 có phải số điện thoại (số về) do CSKH nhận không? Chưa rõ nên đợt này chưa làm.
 
 ## 8. Kết quả
-Chưa có.
+Lên web thật 12h16 ngày 29/12/2026, bản f89bbe7f (nền ff6c8f62). PC kiểm 15 phút đạt. Quay lại ff6c8f62.
+
+- **Đã làm:** đủ bốn việc ở mục 3. Bấm tên trong ô Team là xem riêng người đó, giữ trên đường dẫn. Có nút "Xem cả team" và "Xem mọi người".
+- **Hình trước sau (số ảo):** https://claude.ai/artifact/XjfPW91u7wwjPyEeaUJNNa
+- **Khai báo gói:** không migration, không ghi hay xoá dữ liệu thật, không đổi cách tính, không đổi quyền xem.
+- **Một chỗ hiện số khác trước:** khi lọc một marketer, dòng tổng phần Chi phí của bảng Xếp hạng marketer trước đây vẫn cộng cả team, nay chỉ tính người đó.
+
+Kiểm:
+- Cả bộ 1.988/1.988 đạt, thêm 3 bài mới (`tests/mkt-xem-mot-nguoi.test.ts`). Typecheck và build đạt.
+- Số ảo: số đơn, doanh thu, phần CSKH chốt và chi phí khi xem một người bằng đúng dòng của người đó.
+- Leader, mentor, nhân viên MKT gửi mã người ngoài phạm vi thì bị máy chủ từ chối.
+
+Chưa kiểm đủ so với mục 6:
+- % số lượng và % tiền của sản phẩm chưa so với danh sách đơn, vì hai cột này không bấm ra danh sách. Bài kiểm mới so được số đơn của từng sản phẩm.
+- Chưa có bài riêng cộng mọi người của một team để so với số team. Đã có bài cộng mọi người và mọi team để so với tổng.
+- Chưa mở thử màn hình bằng tài khoản leader. Chưa đo lượng đọc dữ liệu trên máy thật.
+
+Khác plan hoặc cần nhớ:
+- Khi xem một người, các chỗ chỉ có số cả bộ phận tạm ẩn: Top 1-2-3, Dự đoán & khuyến nghị, bảng Sale × MKT, mục "Team" ở phần Tách theo.
+- Chi phí & ROAS và Tăng trưởng chưa lọc theo một người. Sang trang khác thì tự bỏ chọn.
+- Người có hai tài khoản POS hiện hai nút, mỗi nút một tài khoản, như bảng Xếp hạng marketer.
+- Câu hỏi ở mục 7 vẫn chờ anh.
