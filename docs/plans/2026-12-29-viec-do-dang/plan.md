@@ -23,11 +23,21 @@ Các chặng nối tiếp nhau, mức tối đa đọc từ mã:
 
 Cộng lại đủ giải thích 70 giây khi có câu ghi hoặc đồng bộ dài đang chạy lúc dừng. Đây là suy ra từ mã; nhật ký lượt 15h53 không ghi giờ từng chặng nên chưa xác nhận được chặng nào chậm.
 
+### Số PC đọc từ nhật ký (thêm sau khi nộp gói)
+- 15:52:58 dừng; 15:53:25 tiến trình mới bắt đầu; 15:54:07 trang đăng nhập trả lời. Tức khoảng 20 giây chờ bản cũ và 42 giây khởi động. Lần 15h37 cả quá trình chỉ 26 giây.
+- Phần 20 giây: việc nền "đọc sẵn tên hãng" chạy 800 giây kể từ lúc web mở, kết thúc lúc 15:53:19. Nó bắt đầu sau lần đổi bản 15h37, nên lần đổi 15h53 rơi đúng lúc nó còn chạy.
+- Phần 42 giây chưa rõ vì sao. Hai khả năng cần đo:
+  - Nhật ký ghi của SQLite (tệp `-wal`) phình to vì có câu đọc dài và bị cắt luồng lúc dừng, bản mới phải đọc lại tệp này khi mở.
+  - Nạp mã từ thư mục mới lần đầu chậm (ổ đĩa, phần mềm quét tệp).
+- Gói này ghi giờ riêng cho "mở dữ liệu", "kiểm bảng", "nạp mã web", nên lần khởi động tới phân biệt được. Nhờ PC ghi thêm cỡ tệp `-wal` ngay trước khi đổi.
+
 ## 3. Đề xuất cho các lượt đổi bản sau
 - A, đã làm trong gói này: ghi giờ từng chặng, vẫn trả lời trang trong lúc chờ việc nền (bớt tối đa 10 giây ngắt). Có tác dụng từ lượt đổi bản kế tiếp, vì lượt này còn dừng bằng mã cũ.
 - B, cần sửa tệp chạy trên PC: vòng lặp chờ 1 giây thay vì 5 giây.
 - C, cần đổi cách chạy trên PC: mở bản mới sẵn ở chế độ chờ, bản cũ nhả cổng là nhận ngay. Phải chặn hai bản cùng đồng bộ, nên chỉ làm khi số đo từ A cho thấy chặng mở máy chậm.
-- Nên làm: A trước, đọc số đo ở lượt đổi bản sau, rồi mới chọn B hoặc C.
+- D, chỉ sửa mã: việc nền đọc tên hãng tự dừng khi web bắt đầu tắt (lần sau đọc tiếp hoặc đọc lại), không giữ chân lượt đổi bản.
+- Không cần sửa gì: đừng đổi bản khi web mới mở chưa tới 15 phút.
+- Nên làm: A trước, đọc số đo ở lượt đổi bản sau, rồi mới chọn B, C hoặc D.
 
 ## 8. Kết quả
 Code xong 29/12/2026, bản 44cd2821, chưa lên web thật. Quay lại ef8cd133.
