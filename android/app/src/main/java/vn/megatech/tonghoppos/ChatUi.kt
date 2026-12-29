@@ -20,6 +20,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +44,11 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -97,35 +103,66 @@ private val Theirs get() = C.card
     var refreshing by remember { mutableStateOf(false) }
     var newGroup by remember { mutableStateOf(false) }
     HideMoney.load()
-    Column(Modifier.fillMaxSize().background(C.cream)) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            T("Tin nhắn", 26.sp, FontWeight.Bold, C.ink, modifier = Modifier.weight(1f))
-            if (ChatStore.demo) Tag("Số ảo", Tone.Orange)
-            if (!ChatStore.demo && ChatStore.loaded) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(if (ChatStore.connected) C.good else C.gray)) }
-            if (ChatStore.loaded && !ChatStore.needRules) IconButton({ newGroup = true }) { Icon(Icons.Filled.GroupAdd, "Tạo nhóm mới", tint = C.ink) }
-        }
-        if (newGroup) NewGroupSheet({ newGroup = false }) { id -> newGroup = false; if (id != null) nav.push(Screen.ChatRoom(id)) else Notice.show(ChatStore.problem ?: "Chưa tạo được nhóm.", true) }
-        when {
-            ChatStore.needRules -> { RulesGate { scope.launch { ChatStore.acceptRules() } }; return@Column }
-            ChatStore.loading && ChatStore.rooms.isEmpty() -> { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { repeat(5) { Skeleton(64.dp) } }; return@Column }
-        }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchBox(q, "Tìm phòng, tin nhắn", onChange = { q = it }, onSubmit = {})
-            ChipRow {
-                ChatRules.Filter.entries.forEach { f ->
-                    Chip(f.label, filter == f, badge = if (f == ChatRules.Filter.Unread) ChatStore.unreadTotal.takeIf { it > 0 } else null) { filter = f }
+    var soan by remember { mutableStateOf(false) }
+    val timFocus = remember { FocusRequester() }
+    // 29/12: chép theo iPhone bản 32 (ChatList): nền NenTren, tên trang 30 chữ mực, nút tìm tròn trắng; danh sách trong thẻ trắng bo góc;
+    // viên "Soạn tin" nổi góc dưới (menu: Tạo nhóm mới, Lọc hội thoại & tin nhắn) thay nút tạo nhóm ở đầu trang.
+    Box(Modifier.fillMaxSize()) {
+        NenTren()
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("Tin nhắn", 30.sp, FontWeight.Bold, P.ink, 1, Modifier.weight(1f))
+                if (ChatStore.demo) Tag("Số ảo", Tone.Orange)
+                if (!ChatStore.demo && ChatStore.loaded) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(if (ChatStore.connected) C.good else C.gray)) }
+                Spacer(Modifier.width(8.dp))
+                SquareAction(Icons.Filled.Search) { nav.push(Screen.Search) }
+            }
+            if (newGroup) NewGroupSheet({ newGroup = false }) { id -> newGroup = false; if (id != null) nav.push(Screen.ChatRoom(id)) else Notice.show(ChatStore.problem ?: "Chưa tạo được nhóm.", true) }
+            when {
+                ChatStore.needRules -> { RulesGate { scope.launch { ChatStore.acceptRules() } }; return@Column }
+                ChatStore.loading && ChatStore.rooms.isEmpty() -> { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { repeat(5) { Skeleton(64.dp) } }; return@Column }
+            }
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchBox(q, "Tìm phòng, tin nhắn", Modifier.fillMaxWidth().focusRequester(timFocus), onChange = { q = it }, onSubmit = {})
+                ChipRow {
+                    ChatRules.Filter.entries.forEach { f ->
+                        Chip(f.label, filter == f, badge = if (f == ChatRules.Filter.Unread) ChatStore.unreadTotal.takeIf { it > 0 } else null) { filter = f }
+                    }
+                }
+                ChatStore.problem?.let { ErrorLine(it) }
+            }
+            val list = ChatRules.filter(ChatStore.rooms, filter, q, ChatStore.me.id) { ChatStore.name(it) }
+            PullToRefreshBox(refreshing, { scope.launch { refreshing = true; if (ChatStore.loaded) ChatStore.refreshAll() else ChatStore.load(force = true); refreshing = false } }, Modifier.fillMaxSize()) {
+                // Chừa lề đáy cho viên "Soạn tin" nổi, không che dòng cuối.
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp)) {
+                    if (list.isEmpty()) item {
+                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(P.card)) {
+                            T(if (!ChatStore.loaded) "Kéo xuống để tải lại." else if (q.isNotBlank()) "Không có phòng nào khớp \"$q\"." else "Chưa có cuộc trò chuyện nào.",
+                                13.sp, color = P.muted, modifier = Modifier.fillMaxWidth().padding(32.dp), align = TextAlign.Center)
+                        }
+                    }
+                    itemsIndexed(list, key = { _, r -> r.id }) { i, r ->
+                        val top = if (i == 0) 20.dp else 0.dp
+                        val bottom = if (i == list.lastIndex) 20.dp else 0.dp
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)).background(P.card)) {
+                            RoomRow(r) { nav.push(Screen.ChatRoom(r.id)) }
+                            if (i < list.lastIndex) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(P.vien))
+                        }
+                    }
                 }
             }
-            ChatStore.problem?.let { ErrorLine(it) }
         }
-        val list = ChatRules.filter(ChatStore.rooms, filter, q, ChatStore.me.id) { ChatStore.name(it) }
-        PullToRefreshBox(refreshing, { scope.launch { refreshing = true; if (ChatStore.loaded) ChatStore.refreshAll() else ChatStore.load(force = true); refreshing = false } }, Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-                if (list.isEmpty()) item {
-                    T(if (!ChatStore.loaded) "Kéo xuống để tải lại." else if (q.isNotBlank()) "Không có phòng nào khớp \"$q\"." else "Chưa có cuộc trò chuyện nào.",
-                        13.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth().padding(32.dp), align = TextAlign.Center)
-                }
-                items(list, key = { it.id }) { r -> RoomRow(r) { nav.push(Screen.ChatRoom(r.id)) } }
+        if (ChatStore.loaded && !ChatStore.needRules) Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 30.dp)) {
+            val shape = CircleShape
+            Row(Modifier.height(56.dp).shadow(12.dp, shape, clip = false, ambientColor = P.brand.copy(alpha = .32f), spotColor = P.brand.copy(alpha = .32f))
+                .clip(shape).background(P.brand).clickable(role = androidx.compose.ui.semantics.Role.Button) { soan = true }
+                .semantics { contentDescription = "Soạn tin" }.padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Edit, null, Modifier.size(20.dp), tint = Color.White); Spacer(Modifier.width(8.dp))
+                T("Soạn tin", 17.sp, FontWeight.Bold, Color.White, 1)
+            }
+            DropdownMenu(soan, { soan = false }) {
+                DropdownMenuItem({ T("Tạo nhóm mới", 14.sp) }, { soan = false; newGroup = true }, leadingIcon = { Icon(Icons.Filled.GroupAdd, null) })
+                DropdownMenuItem({ T("Lọc hội thoại & tin nhắn", 14.sp) }, { soan = false; runCatching { timFocus.requestFocus() } }, leadingIcon = { Icon(Icons.Filled.FilterList, null) })
             }
         }
     }
