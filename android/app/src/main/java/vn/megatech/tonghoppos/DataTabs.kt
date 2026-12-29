@@ -30,21 +30,25 @@ import androidx.compose.ui.unit.sp
 /** Số POS được cấp (tài khoản không phải chủ): dòng phạm vi ghi "N POS được cấp" thay "Tất cả POS". */
 private fun grantedPos(): Int = Auth.info?.takeIf { it.role != "owner" }?.posIds?.size ?: 0
 
-/** Bộ chọn kỳ + POS + dòng phạm vi dùng chung (PeriodChips + PosChipRow + ScopeLine của iPhone). */
+/** Bộ chọn kỳ + POS + dòng phạm vi dùng chung (ThanhKy + PosChipRow + ScopeLine của iPhone). */
+// 29/12: chép theo iPhone bản 32: thanh kỳ 4 ô (Hôm nay | 7 ngày | Tháng | Khác) thay dải chip; các kỳ khác trong bảng "Khác".
 @Composable fun ScopeBar(pos: Boolean = true, team: Boolean = false) {
     val ps = posScope()
     val period = ps.period
-    ChipRow {
-        QUICK_PERIODS.forEach { p -> Chip(p.title, period == p) { ps.period = p } }
-        PeriodMenu(period, options = listOf(Period.D30, Period.D60, Period.D90), label = if (period in QUICK_PERIODS) "Khác…" else period.title) { ps.period = it }
-        if (team && !ps.scoped) HrTeamChip()
+    ThanhKyChon(period) { ps.period = it }
+    val coTeam = team && !ps.scoped
+    if (pos || coTeam) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (pos) Box(Modifier.weight(1f)) { PosChipRow(ps.pos.ifEmpty { null }, label = null, allLabel = "Mọi POS") { ps.pos = it ?: "" } }
+        else Spacer(Modifier.weight(1f))
+        if (coTeam) HrTeamChip()
     }
-    if (pos) PosChipRow(ps.pos.ifEmpty { null }) { ps.pos = it ?: "" }
     ScopeStrip(ScopeText.line(period, if (pos) ps.pos else null, ps.product, grantedPos()))
 }
 
 @Composable fun ScopeStrip(text: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.cell).padding(horizontal = 14.dp, vertical = 10.dp)) { T(text, 12.sp, color = C.ink) }
+    // 29/12: chép theo iPhone bản 32: dòng "Đang xem" trên thẻ trắng bo 14, chữ mờ.
+    val shape = RoundedCornerShape(14.dp)
+    Box(Modifier.fillMaxWidth().bongNhe(shape).clip(shape).background(P.card).padding(horizontal = 14.dp, vertical = 10.dp)) { T(text, 12.5.sp, color = P.muted) }
 }
 
 /** 403 / 404 / 405: khối ẩn (vai trò không được xem hoặc máy chủ cũ), không phải lỗi tải. */
@@ -111,35 +115,61 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 
 // ---------- Sale ----------
 
+// 29/12: chép theo iPhone bản 32 (CompareView .summary): thẻ xanh Doanh thu Sale trên cùng, rồi thanh kỳ, bộ lọc,
+// bảng từng nhân viên, khối "Nghiệp vụ & Phân tích chuyên sâu". Số và chỗ bấm giữ như cũ.
 @Composable fun SaleDataTab() {
     val ps = posScope()
     val nav = LocalNav.current
     val period = ps.period; val pos = ps.pos; val product = ps.product
     val sec = loadSections()
+    val def = sec.data?.get("definitions")?.get("Sale")?.sn
+    var info by remember { mutableStateOf(false) }
     TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("Sale", "Bộ phận Sale · chốt từ Chờ xác nhận") { HideMoneyAction() } }) {
+        val s = sec.data?.get("sale")?.takeIf { !it.isNull }
+        val closed = { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }
+        val created = { nav.push(Screen.Orders(DrillDown.saleCreated(period, pos, product))) }
+        if (s != null) {
+            val rate = s["rate"].dn
+            val aov = TheXanhChu.aov(s["net"].d, s["orders"].d)
+            TheXanhChinh("Doanh thu Sale", TheXanhChu.phamVi(period, pos, product, grantedPos()), s["net"].d, { Fmt.shortMoney(it) },
+                vien = TheXanhChu.vienChot(rate), vienYeu = Nguong.chotSaleDo(rate),
+                vienGhiChu = "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia · cả bộ phận Sale", onVien = created,
+                stats = listOf(
+                    ChiSoChan("Đơn chốt", TheXanhChu.don(s["orders"].d), onClick = closed),
+                    ChiSoChan("Giá trị TB", aov?.let { if (HideMoney.on) "•••" else Fmt.shortMoney(it) } ?: "—"),
+                    ChiSoChan("Số chia", Fmt.int(s["created"].d), onClick = created),
+                ),
+                onInfo = if (def != null) ({ info = true }) else null, onSo = closed)
+            GhiChuNho("Đơn chốt = chờ XN + đã XN · Giá trị TB = doanh thu Sale ÷ đơn chốt Sale")
+            if (Nguong.chotSaleDo(rate)) GhiChuNho("Tỷ lệ chốt dưới 40%: tô đỏ.", bao = true)
+            // Thẻ này tính mọi người bán có hậu tố SALE; bảng dưới chỉ người có mã (và theo team khi đang chọn team).
+            GhiChuNho(TeamScope.hero("Sale", HrUnit.applies(currentTeam(), "sale") != null))
+        } else if (sec.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(HrUnit.applies(currentTeam(), "sale") != null, "Sale")
         ErrorLine(sec.error.takeIf { sec.data == null })
-        val s = sec.data?.get("sale")
-        if (s != null && !s.isNull) {
-            val scope = ScopeText.text(period, pos, product, grantedPos())
-            HeroCard("Doanh thu Sale", HideMoney.money(s["net"].d), scope, sec.data?.get("definitions")?.get("Sale")?.sn, onClick = { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Đơn chốt", "${Fmt.int(s["orders"].d)} đơn", "chờ XN + đã XN", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.saleClosed(period, pos, product))) }
-                    NumCell("Tỷ lệ chốt", "", "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia · cả bộ phận Sale", modifier = Modifier.weight(1f), extra = { RateChip(s["rate"].dn, "close") }) { nav.push(Screen.Orders(DrillDown.saleCreated(period, pos, product))) }
-                }
-                NumCell("Giá trị TB đơn (AOV)", if (s["orders"].d > 0) HideMoney.money(s["net"].d / s["orders"].d) else "—", "doanh thu Sale ÷ đơn chốt Sale")
-                if (Nguong.chotSaleDo(s["rate"].dn)) T("Tỷ lệ chốt dưới 40%: tô đỏ.", 11.sp, color = C.bad)
-                // Thẻ này tính mọi người bán có hậu tố SALE; bảng dưới chỉ người có mã (và theo team khi đang chọn team).
-                T(TeamScope.hero("Sale", HrUnit.applies(currentTeam(), "sale") != null), 11.sp, color = C.inkSoft)
-            }
-        } else if (sec.loading) Skeleton(180.dp)
-        SectionHead("Theo nhân viên Sale")
-        T("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.", 11.sp, color = C.inkSoft)
+        TenMuc("Theo nhân viên Sale")
+        GhiChuNho("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
         StaffTableBlock("sale", period, pos)
         val links = SALE_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
-        if (links.isNotEmpty()) Panel(0.dp) { links.forEachIndexed { i, t -> LinkRow(t.title) { nav.push(Screen.SubTabPage("sale", t.id)) }; if (i < links.lastIndex) Divider0(12.dp) } }
+        NhomChuyenSau(NghiepVu.TEN_SALE, buildList<@Composable () -> Unit> {
+            links.forEach { t ->
+                val d = NghiepVu.sale(t.id, t.title)
+                val (icon, tint) = when (t.id) {
+                    "batches" -> Icons.Filled.MoveToInbox to DeptColor.cskh
+                    "shift" -> Icons.Filled.Timeline to Color(0xFFD97706)
+                    else -> Icons.Filled.Inventory2 to P.brand
+                }
+                val row: @Composable () -> Unit = { DongChuyenSau(icon, tint, d.title, d.sub) { nav.push(Screen.SubTabPage("sale", t.id)) } }
+                add(row)
+            }
+            if (s != null) {
+                val row: @Composable () -> Unit = { DongChuyenSau(Icons.Filled.FindInPage, C.blue, NghiepVu.DON_CHOT_TEN, NghiepVu.DON_CHOT_PHU, TheXanhChu.don(s["orders"].d), closed) }
+                add(row)
+            }
+        })
     }
+    if (info && def != null) InfoSheet("Doanh thu Sale", def) { info = false }
 }
 
 // ---------- CSKH ----------
