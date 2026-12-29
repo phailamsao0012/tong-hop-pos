@@ -37,7 +37,10 @@ Lên bản mới mà chưa ai nhập mức theo văn phòng thì lương không 
 2. Lương cơ bản theo KPI có cần khác nhau giữa hai văn phòng không, hay chỉ số tiền lương cơ bản khác.
 
 ## 8. Kết quả
-Code xong 29/12/2026, chưa lên web thật.
+Đã lên web thật 15h37 ngày 29/12/2026: bản 24da4930, quay lại 39c4dfa8. Cả bộ kiểm 2.002/2.002 bài đạt. Không migration.
+
+Lưu ý khi quay lại: nếu đã nhập mức theo văn phòng thì phải trả các khoá `luong_` từ bản sao lưu, vì bản cũ không hiểu mức văn phòng.
+
 - Mỗi nhóm ở tab Mức chung có ba khối: Hà Nội, Thái Nguyên, mức chung của nhóm. Mỗi khối có lương cơ bản và mốc theo KPI riêng. Văn phòng chưa đặt thì ghi "Đang theo mức chung"; đã đặt thì có nút "Về mức chung".
 - Hoa hồng và thử việc dùng chung hai văn phòng.
 - Bảng lương và file Excel hiện văn phòng của từng người. Người chưa rõ văn phòng có dấu nhắc và chọn tay được ở ô chi tiết.

@@ -53,10 +53,11 @@ Khác với plan ban đầu:
 
 Chưa kiểm:
 - Bấm xuất trên số thật và thời gian chạy trên số thật.
-- Mở file bằng Microsoft Excel (mới mở bằng LibreOffice).
+- Mở file bằng Microsoft Excel thật (đã mở bằng LibreOffice, đã soát theo khung chuẩn, xem mục 11).
 - Trang Marketing bằng tài khoản leader.
 
-Đợt 3 (CSKH) chưa làm. CSKH không cần tỉ lệ chốt, chỉ cần số được chia, đơn chốt và doanh thu. Cách đếm "số được chia" chờ anh chọn.
+Chuẩn trình bày (mục 9) đã lên 15h16: bản 39c4dfa8, 1.998/1.998 bài đạt, quay lại e750ed08.
+Đợt 3 (CSKH, mục 10) đã lên 15h54: bản ef8cd133, 2.003/2.003 bài đạt, quay lại 24da4930.
 
 ## 9. Chuẩn đầu ra của mọi file Excel (anh yêu cầu 29/12/2026)
 Áp dụng cho mọi nút xuất Excel trên web. File mới sau này cũng phải theo.
@@ -88,3 +89,11 @@ Code dùng chung nằm ở `lib/shared/trang-excel.ts` và `app/save-xlsx.ts`. H
 - Đơn chuyển sang người khác thì tính cho người đang đứng tên lúc xuất.
 - Hình mẫu số ảo: https://claude.ai/artifact/XsWJywZNFyLm6FhNuaQrpY
 - Cách kiểm: cộng các ngày bằng cả kỳ trên trang, với từng kiểu lọc; đếm lại thẳng từ đơn gốc; thử tài khoản leader.
+
+## 11. Soát lại file bằng thư viện khác (29/12/2026)
+Soát 27 file xuất từ web số ảo và file mẫu CSKH, không dùng thư viện đã ghi file. Cả 27 file đạt, không phải sửa gì.
+- Khung XML đúng chuẩn ISO/IEC 29500 (khung mà Excel dùng): từng trang, bảng kiểu, bảng chữ, sổ. Bỏ qua thuộc tính `xml:space`, Excel cũng tự ghi thuộc tính này.
+- Liên kết giữa các phần trong file đủ, không có vùng gộp chồng nhau, mã kiểu và mã chữ đều có thật.
+- Đọc bằng openpyxl: số là số, ngày là ngày. Chỉ cột số điện thoại để dạng chữ, để không mất số 0 đầu.
+- Mọi file có tiêu đề đứng yên, A4 ngang, lặp tiêu đề khi in; bảng có dữ liệu thì có lọc. Riêng file mẫu nhập chi phí để trơn theo ngoại lệ ở mục 9.
+- Chưa mở bằng Microsoft Excel thật.
