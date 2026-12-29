@@ -79,7 +79,7 @@ Trình bày:
 Code dùng chung nằm ở `lib/shared/trang-excel.ts` và `app/save-xlsx.ts`. Hình mẫu số ảo: https://claude.ai/artifact/QfWZWhpy8uLsDS9AK32rW5
 
 ## 10. Đợt 3: file CSKH theo ngày (anh chọn "Đếm theo đơn được giao" 29/12/2026)
-- Nút "Xuất theo ngày" có thêm ở trang So sánh nhân viên khi đang xem CSKH.
+- Nút "Xuất theo ngày" nằm ở CSKH > Tổng quan (bộ phận CSKH không có trang Nhân viên), theo đúng kỳ, POS, team, nhân viên đang chọn. Trang So sánh nhân viên khi chọn CSKH cũng có nút này.
 - Mỗi dòng một người một ngày: đơn được giao, đơn tự tạo, đơn chốt, doanh thu đơn chốt. Không có tỉ lệ chốt. Có trang tổng từng người và trang cách tính.
 - Đơn được giao: đơn tạo trong ngày đứng tên nhân viên, do người khác tạo hoặc không ghi người tạo. Đơn tự tạo: chính nhân viên đó tạo. Hai cột cộng lại bằng số đơn lên trên trang.
 - Đơn chốt và doanh thu lấy cùng hàm với bảng trên trang. Không đổi số nào trên màn.
