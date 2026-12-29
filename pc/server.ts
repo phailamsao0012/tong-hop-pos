@@ -137,6 +137,7 @@ async function shutdown(signal: string) {
   const luc = Date.now(), buoc = (ten: string) => console.log(`dừng: ${ten} sau ${((Date.now() - luc) / 1000).toFixed(1)} giây`);
   console.log(`${signal}: chờ việc nền xong (${pending.size}), vẫn trả lời trang`);
   if (cronTimer) clearTimeout(cronTimer);
+  sched.stop(); // 29/12/2026: hẹn giờ đồng bộ rơi vào quãng chờ dưới đây từng mở thêm một vòng rồi bị cắt ngang
   // Vẫn nhận request trong lúc chờ việc nền (tối đa 10 giây, 29/12/2026): trước đây đóng cổng ngay nên người dùng chịu cả quãng chờ này.
   await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, 10000))]);
   buoc('hết việc nền');

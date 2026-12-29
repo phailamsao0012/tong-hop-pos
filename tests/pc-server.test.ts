@@ -85,3 +85,25 @@ void test('Durable Object: storage lưu qua lần mở lại; alarm chạy, tự
   assert.deepEqual(await o2.ctx.storage.get('state'), { a: 1, d: new Date(0), m: new Map([['k', 2]]) });
   again.close();
 });
+
+void test('Durable Object: web đang dừng thì alarm đến hạn không mở lượt mới, lần chạy sau vẫn chạy (29/12/2026)', async () => {
+  const file = join(dir, 'do-dung.sqlite');
+  let runs = 0;
+  class Sched {
+    constructor(public ctx: { storage: { setAlarm(t: number): Promise<void> } }) {}
+    async alarm() { runs++; }
+  }
+  const ns = durableNamespace(file, 'Sched', Sched as never, {});
+  const obj = ns.get(ns.idFromName('main')) as unknown as Sched;
+  await obj.ctx.storage.setAlarm(Date.now() + 30);
+  ns.stop();
+  await obj.ctx.storage.setAlarm(Date.now() + 40); // việc nền cuối cùng còn đặt hẹn: vẫn không chạy
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(runs, 0);
+  ns.close();
+  const again = durableNamespace(file, 'Sched', Sched as never, {});
+  const until = Date.now() + 3000;
+  while (!runs && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(runs, 1);
+  again.close();
+});

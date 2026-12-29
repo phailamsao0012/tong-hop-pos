@@ -16,6 +16,7 @@ export class DoStorage {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
   private retries = 0;
+  private daDung = false;
   target: AlarmTarget | null = null;
 
   constructor(private db: DatabaseSync, private ns: string) {}
@@ -68,14 +69,15 @@ export class DoStorage {
   /** Đặt lại đồng hồ theo alarm đang lưu. Gọi khi khởi động và mỗi lần alarm đổi. */
   arm() {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
-    if (this.running) return; // chạy xong sẽ tự đặt lại
+    if (this.running || this.daDung) return; // chạy xong sẽ tự đặt lại; đang dừng web thì thôi
     const r = this.db.prepare('SELECT at FROM do_alarm WHERE ns = ?').get(this.ns) as { at: number } | undefined;
     if (!r) return;
     this.timer = setTimeout(() => void this.fire(), Math.min(MAX_TIMEOUT, Math.max(0, Number(r.at) - Date.now())));
     this.timer.unref();
   }
 
-  stop() { if (this.timer) clearTimeout(this.timer); this.timer = null; }
+  /** Web đang dừng: không mở lượt mới nữa. Alarm vẫn nằm trong file, lần chạy sau đặt lại đồng hồ. */
+  stop() { this.daDung = true; if (this.timer) clearTimeout(this.timer); this.timer = null; }
 
   private async fire() {
     this.timer = null;
@@ -140,6 +142,7 @@ export function durableNamespace<T extends AlarmTarget>(file: string, className:
   return {
     idFromName: (name: string) => ({ name, toString: () => name }),
     get: (id: { name: string }) => open(id.name).obj,
+    stop() { for (const o of objects.values()) o.storage.stop(); },
     close() { for (const o of objects.values()) o.storage.stop(); db.close(); },
     storageOf: (name: string) => open(name).storage,
   };
