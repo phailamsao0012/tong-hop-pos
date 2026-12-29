@@ -2,7 +2,7 @@
 
 // Khách hàng 360 (giai đoạn 4a · 26/09/2026): khách gộp theo SĐT trên 6 POS, vòng đời, khoảng cách mua lại, danh sách tới hạn gọi lại.
 import { CustomerDetail } from './customer-detail';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { AiPackButton } from './ai-pack';
 import { useMemo, useState } from 'react';
 import { CalendarClock, FileDown, Hourglass, PhoneCall, Repeat, Users } from 'lucide-react';
@@ -42,7 +42,7 @@ export function Customer360View() {
       ['Khách', 'SĐT', 'POS', 'Số lần mua', 'Tiền đã mua', 'Lần mua gần nhất', 'Đã qua (ngày)', 'Thường mua lại sau (ngày)', 'Người bán'],
       ...due.map((c) => [c.name, c.phone, c.posNames.join(', '), c.orders, c.net, dt(c.lastAt), c.since, c.gap, c.seller ?? '']),
     ]), 'Tới hạn gọi lại');
-    saveXlsx(XLSX, wb, `khach-toi-han-goi-lai_${todayVn()}.xlsx`);
+    saveXlsx(XLSX, wb, `khach-toi-han-goi-lai_${todayVn()}.xlsx`, { ten: 'Khách tới hạn gọi lại', loc: locPos(posIds) });
   };
   return (
     <div className="space-y-5">

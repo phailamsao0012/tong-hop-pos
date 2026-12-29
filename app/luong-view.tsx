@@ -118,7 +118,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
       [`Tổng ${rows.length} người`, '', '', '', '', '', '', '', '', tong.coBan, tong.doanhSo, '', '', tong.hoaHong, tong.thuong, tong.tongLuong],
     ]), 'Bảng lương');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Cách tính'], ...Object.values(data.definitions).map((d) => [d])]), 'Cách tính');
-    saveXlsx(XLSX, wb, `bang-luong_${data.thang}.xlsx`);
+    saveXlsx(XLSX, wb, `bang-luong_${data.thang}.xlsx`, { ten: 'Bảng lương Sale và CSKH', loc: 'mọi POS' });
   };
   return (
     <div className="space-y-4 pb-20">

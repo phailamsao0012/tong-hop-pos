@@ -2,7 +2,7 @@
 
 // Vận hành đơn theo nhân viên: từ đơn chốt → xuất kho → gửi hàng → đã nhận / hoàn / hủy, giống bảng kho làm tay.
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosBadge } from './pos-badge';
@@ -110,7 +110,7 @@ export function PipelineView() {
     ]), 'Theo nhân viên');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['POS', ...COLS.map((c) => c.label)], ...report.byPos.map((p) => line(p.posName, '', '', p.buckets).filter((_, i) => i !== 1 && i !== 2)), line('Tổng', '', '', report.total).filter((_, i) => i !== 1 && i !== 2)]), 'Theo POS');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(Object.entries(report.definitions).map(([k, v]) => [k, v])), 'Cách tính');
-    saveXlsx(XLSX, wb, `van-hanh-don_${report.period.start}_${report.period.end}.xlsx`);
+    saveXlsx(XLSX, wb, `van-hanh-don_${report.period.start}_${report.period.end}.xlsx`, { ten: 'Vận hành đơn', loc: locPos(posIds) });
     toast('Đã xuất Excel vận hành đơn');
   };
 

@@ -21,7 +21,7 @@ import { mktScopeLabel, personPick } from '@/lib/shared/mkt-person';
 import { useTeam, useMktTeam, setMktTeam, useMktPerson, setMktPerson, setMktPersonPage, useBranch } from './team-store';
 import { luuTrang } from '@/app/save-xlsx';
 import { NutXuatTheoNgay } from './xuat-theo-ngay';
-import { COT_MKT, dongDau, soMkt, trangMkt, type ChiPhiNgay, type MktNgay } from '@/lib/shared/xuat-theo-ngay';
+import { trangMkt, trangMktKy, type ChiPhiNgay, type MktNgay } from '@/lib/shared/xuat-theo-ngay';
 import { RANK_STAGES, rankByStage, type RankStage, type RankRow } from '@/lib/reports/mkt-rank';
 import { SegmentHintNote } from './segment-hint-note';
 import { MktProductsCard, MktRecentCard } from './mkt-compact-cards';
@@ -302,7 +302,6 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const rankColumns = (r: { stageRate: number | null; rankShift: number }) => <>
     {!otherStages && rankStage !== 'confirmed' && <td className={`n ${r.rankShift > 0 ? 'text-primary' : r.rankShift < 0 ? 'text-bad' : 'text-ink-3'}`} title="Cách tính: hạng Chốt trừ hạng ở mốc đang chọn.">{r.rankShift > 0 ? `▲ ${r.rankShift}` : r.rankShift < 0 ? `▼ ${-r.rankShift}` : '–'}</td>}
   </>;
-  const productTotals = useMemo(() => (data?.byProduct ?? []).reduce((a, r) => ({ quantity: a.quantity + r.quantity, lineTotal: a.lineTotal + r.lineTotal }), { quantity: 0, lineTotal: 0 }), [data]);
 
   // ROAS để cột cuối nhóm Chi phí (anh Vũ 25/11/2026: "roas là thông số k quan trọng, cho xuống cuối cùng").
   // Bảng gộp (anh Vũ 25/11/2026): nhóm cột Chốt | Chi phí | Giao hàng; Hạng, Đổi hạng, Marketer luôn hiện. Cột cũ bỏ khỏi bảng nằm trong khung rê chuột.
@@ -429,32 +428,19 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     ...(team !== 'all' ? [`người bán: ${team === 'cskh' ? 'CSKH' : 'Sale'}`] : []), ...(saleTeam !== '__all' ? [`team Sale: ${tenCua(saleTeam, saleTeams)}`] : []),
     ...(sellerId !== '__all' ? [`Sale: ${tenCua(sellerId, data?.sellerOptions)}`] : []), ...(careId !== '__all' ? [`CSKH: ${tenCua(careId, data?.careOptions)}`] : []),
     ...(productKey !== '__all' ? [`sản phẩm: ${data?.productOptions.find((x) => x.key === productKey)?.name ?? 'đang chọn'}`] : []), ...(source !== '__all' ? [`nguồn: ${source}`] : [])].join(' · ');
+  const tongFile = { tong: { ...totalNums, refundNet: rankingSummary.refundNet ?? 0, netAfterRefund: rankingSummary.netAfterRefund ?? 0, createdPhones: s?.createdPhones ?? 0, returnedOrders: s?.returnedOrders ?? 0, cancelledOrders: s?.cancelledOrders ?? 0 },
+    ngoaiPos: outsideRow ? { ...outsideNums, createdPhones: os.phones, refundNet: os.refundNet, netAfterRefund: os.after, returnedOrders: os.returned, cancelledOrders: os.cancelled } : null };
   const urlNgay = useUrlLoc(`${url}&theoNgay=1${otherStages ? '' : `&moc=${rankStage}`}`);
   const urlPhiNgay = useUrlLoc(noCost ? null : `/api/marketing/analytics?${new URLSearchParams({ start, end, posIds: posIds.join(','), theoNgay: '1', ...(team !== 'all' ? { team } : {}), ...(marketerId !== '__all' ? { marketerId } : marketingTeamId !== '__all' ? { teamId: marketingTeamId } : {}) })}`);
   const taiNgay = async (lay: <T>(u: string) => Promise<T>) => {
     const [so, phi] = await Promise.all([lay<{ rows: MktNgay[] }>(urlNgay!), urlPhiNgay ? lay<{ chiPhiNgay: ChiPhiNgay[] }>(urlPhiNgay) : null]);
-    return trangMkt({ rows: so.rows, people: rows, chiPhi: phi?.chiPhiNgay ?? null, theoXacNhan: basis === 'confirmed', start, end, loc: locFile, mocXep: STAGES[otherStages ? stage : rankStage] });
+    return trangMkt({ rows: so.rows, people: rows, chiPhi: phi?.chiPhiNgay ?? null, theoXacNhan: basis === 'confirmed', start, end, loc: locFile, mocXep: STAGES[otherStages ? stage : rankStage], ...tongFile });
   };
   const exportExcel = async () => {
     if (!data) return;
-    const dau = (ten: string) => dongDau(ten, start, end, locFile);
-    luuTrang(await import('xlsx'), [
-      { ten: 'Hiệu suất marketer', cotYen: 1, dau: dau('Hiệu suất marketer, tổng cả kỳ'), rows: [
-        ['Marketer', 'Team Marketing', 'Đơn tạo', 'SĐT trên đơn', ...COT_MKT],
-        ...rows.map((r) => [r.marketerName, r.marketingTeamName, r.createdOrders, r.createdPhones, ...soMkt(r)]),
-      ] },
-      { ten: 'Hiệu suất team MKT', cotYen: 1, dau: dau('Hiệu suất team Marketing, tổng cả kỳ'), rows: [
-        ['Team Marketing', 'Marketer có dữ liệu', 'Đơn tạo', 'SĐT duy nhất trong team', ...COT_MKT],
-        ...teamRows.map((r) => [r.marketingTeamName, r.marketerCount, r.createdOrders, r.createdPhones, ...soMkt(r)]),
-        ['TỔNG ĐƠN DUY NHẤT', '', s?.createdOrders ?? 0, s?.createdPhones ?? 0, ...soMkt({ ...outTotal, createdOrders: 0, createdPhones: 0, refundNet: s?.refundNet ?? 0, netAfterRefund: s?.netAfterRefund ?? 0, revenuePerPhone: s?.revenuePerPhone ?? null, averageOrder: s?.averageOrder ?? null, shippedOrders: s?.shippedOrders ?? 0, deliveredOrders: s?.deliveredOrders ?? 0, deliveryRate: s?.deliveryRate ?? null, returnedOrders: s?.returnedOrders ?? 0, cancelledOrders: s?.cancelledOrders ?? 0 })],
-      ] },
-      { ten: 'Sản phẩm', cotYen: 1, dau: dau('Sản phẩm trên đơn Marketing'), rows: [
-        ['Sản phẩm Pancake', 'Đơn có sản phẩm', 'SĐT', 'Số lượng bán', 'Thành tiền dòng sản phẩm'],
-        ...data.byProduct.map((r) => [r.productName, r.orders, r.phones, r.quantity, r.lineTotal]),
-        ['TỔNG DÒNG SẢN PHẨM', '', '', productTotals.quantity, productTotals.lineTotal],
-        ['TỔNG ĐƠN DUY NHẤT', s?.orders ?? 0, s?.phones ?? 0, '', s?.net ?? 0],
-      ] },
-    ], `marketing-pancake_${start}_${end}.xlsx`);
+    luuTrang(await import('xlsx'), trangMktKy({ people: rows, teams: teamRows, motNguoi: !!person || laNhanVien, ...tongFile, start, end, loc: locFile,
+      sp: data.byProduct.map((r) => ({ ten: r.productName, don: r.orders, sdt: r.phones, sl: r.quantity, tien: r.lineTotal })), spTong: { don: s?.orders ?? 0, sdt: s?.phones ?? 0, tien: s?.net ?? 0 } }),
+    `marketing-pancake_${start}_${end}.xlsx`);
     toast('Đã xuất báo cáo Marketing từ dữ liệu Pancake.');
   };
 

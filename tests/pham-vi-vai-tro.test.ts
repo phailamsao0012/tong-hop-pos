@@ -21,6 +21,8 @@ const DONG = new Set([...CA_CONG_TY, '/api/app/van-don-s3', '/api/data', '/api/m
   '/api/reports/shipping-lines', '/api/reports/staff-profile', '/api/reports/trends', '/api/reports/uncounted', '/api/reports/van-don', '/api/reports/van-don/chi-tiet', '/api/reports/van-don/cho']);
 const MO = new Set([...LEADER_GET, ...MKT_GET, ...Object.values(NHAN_VIEN_GET).flat(), ...STAFF_OPEN.GET]);
 
+/** Đường của nút "Xuất theo ngày" (29/12/2026): phạm vi phải y như trang. */
+const XUAT_FILE = { xuatNgayBanHang: '/api/reports/overview?start={S}&end={E}&posIds={P}&theoNgay=1', xuatNgayMkt: '/api/reports/marketing?start={S}&end={E}&posIds={P}&stage=confirmed&moc=confirmed&theoNgay=1' };
 const T1 = 'wt_00000000-0000-4000-8000-000000000001';
 const pham = (role: Access['role'], dept: 'sale' | 'cskh' | 'mkt', ids: string[], nguoiXem: string[]) => ({ role, views: ALL_VIEWS, posIds: null, team: 'all', teamScope: { ids, dept }, nguoiXem, userId: 'u' }) as Access & { userId: string };
 const chan = (a: Access, path: string) => scopeApi(a, 'GET', new URL(`https://x${path}`)).blocked;
@@ -99,7 +101,7 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
     const noiBo = [...C, ...S];
     const team = (id: string, dept: string, memberIds: string[], leaderUserId: string) => ({ id, name: 'Team ảo', dept, office: null, memberIds, leaderUserId, mentorUserId: null });
     const luu = (key: string, v: unknown) => raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(v), '2026-12-08');
-    let soLuot = 0, goi = 0;
+    let soLuot = 0, goi = 0, xuat = 0;
     for (const [role, dept, thay, la] of [
       ['staff', 'cskh', [C[0]], noiBo], ['staff', 'sale', [S[0]], noiBo], ['staff', 'mkt', [M[0]], M],
       ['lead', 'cskh', C.slice(0, 2), noiBo], ['lead', 'sale', S.slice(0, 2), noiBo], ['lead', 'mkt', M.slice(0, 2), M],
@@ -113,7 +115,7 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
       assert.ok(user?.teamScope?.ids.length, `${role} ${dept} chưa có phạm vi`);
       const cam = la.filter((x) => !(thay as readonly string[]).includes(x));
       const bien: Record<string, string> = { S: '2026-12-06', E: '2026-12-08', T: '2026-12-08', M: '2026-12', P: POS.map((p) => p.id).join(','), SELLER: thay[0], CARE: thay[0], MKT: thay[0], PHONE: String(raw.prepare('SELECT phone FROM raw_pos_orders WHERE seller_id=? OR marketer_id=? LIMIT 1').get(thay[0], thay[0])?.phone ?? '') };
-      for (const [ten, mau] of Object.entries(POS_SCOPE_ROUTES)) {
+      for (const [ten, mau] of Object.entries({ ...POS_SCOPE_ROUTES, ...XUAT_FILE })) {
         const r = scopeApi(user, 'GET', new URL(`https://x${mau.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(bien[k]))}`));
         if (r.blocked) continue;
         // Leader tick thêm trang ngoài bộ phận: đường số chung là số cả công ty, không kiểm ở đây.
@@ -126,11 +128,12 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
         assert.ok(res.status < 500, `${role} ${dept} ${ten} ${res.status} ${chu.slice(0, 200)}`);
         assert.deepEqual(cam.filter((x) => chu.includes(x)), [], `${role} ${dept} ${ten}: có người ngoài phạm vi`);
         if (res.status === 200 && r.url.pathname === '/api/reports/calls') { const c = (JSON.parse(chu) as { coverage: { notes: number; customers: number; rieng?: boolean } }).coverage; assert.deepEqual([c.notes, c.customers, c.rieng], [0, 0, true], 'không gửi số ghi chú của cả công ty'); goi++; }
+        if (res.status === 200 && ten.startsWith('xuatNgay')) { xuat++; assert.ok((JSON.parse(chu) as { rows: unknown[] }).rows.length, `${role} ${dept} ${ten} rỗng`); }
         if (res.status === 200) soLuot++;
       }
       logout();
     }
     t.diagnostic(`${soLuot} lượt gọi`);
-    assert.ok(soLuot > 60 && goi > 0);
+    assert.ok(soLuot > 60 && goi > 0 && xuat >= 6);
   } finally { raw.close(); }
 });

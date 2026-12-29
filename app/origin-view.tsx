@@ -2,7 +2,7 @@
 
 // Tự ups & từ MKT: mỗi nhân viên CSKH có bao nhiêu đơn tự lên (cột Marketer trống) và bao nhiêu đơn do Marketing đưa về,
 // tính theo NV chăm sóc; mặc định đếm mọi đơn lên, chọn được trạng thái và mốc ngày. Bấm một con số để xem đúng các đơn đó.
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
@@ -94,7 +94,7 @@ export function OriginView() {
       ['Mã đơn', 'POS', 'Khách', 'SĐT', 'Nguồn', 'Marketer', 'NV chăm sóc', 'Người bán', 'Trạng thái', 'Ngày tạo', 'Ngày chốt', 'Ngày gán chăm sóc', 'Doanh thu'],
       ...list.map((o) => [o.orderId, o.posName, o.customer ?? '', o.phone ?? '', o.origin === 'self' ? 'Tự ups' : 'Từ MKT', o.marketerName ?? '', o.careName ?? '', o.sellerName ?? '', o.statusName, dt(o.createdAt, true), dt(o.confirmedAt, true), dt(o.careAssignedAt, true), o.net]),
     ]), `Don ${pick.name}`.slice(0, 30));
-    saveXlsx(XLSX, wb, `tu-ups-tu-mkt_${start}_${end}.xlsx`);
+    saveXlsx(XLSX, wb, `tu-ups-tu-mkt_${start}_${end}.xlsx`, { ten: 'Tự ups và từ MKT', loc: locPos(posIds) });
   };
 
   const labels = report?.groupLabels ?? ['Kháng sinh', 'Combo', 'Khác'];

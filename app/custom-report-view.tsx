@@ -2,7 +2,7 @@
 
 // Báo cáo tùy chỉnh (giai đoạn 6c · 26/09/2026): viết lại trên báo cáo tổng quan (cùng hàm tính, cùng "Cách tính", cùng bộ lọc trạng thái),
 // bỏ đường tính cũ. Người xem chọn chiều (nhân viên / POS / ngày / tuần / tháng), chỉ số, dạng bảng / cột / đường, lưu cấu hình, xuất Excel, gói AI.
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, FileDown, Save, SlidersHorizontal, Table2 } from 'lucide-react';
@@ -134,7 +134,7 @@ export function CustomReportView() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(display === 'pivot' ? [[`Bảng xoay · ${pivotMetric ? METRICS[pivotMetric].label : ''} · ${periodLabel}`], [], pivotColumns, ...pivotData] : [[`Báo cáo tùy chỉnh · theo ${dimLabel.toLowerCase()} · ${periodLabel}`], [],
       [dimLabel, ...metrics.map((k) => METRICS[k].label)], ...sorted.map((x) => [x.label, ...metrics.map((k) => { const v = METRICS[k].value(x.m); return v === null ? '' : Math.round(v * 100) / 100; })])]), 'Báo cáo');
-    saveXlsx(XLSX, wb, `bao-cao-tuy-chinh_${start}_${end}.xlsx`);
+    saveXlsx(XLSX, wb, `bao-cao-tuy-chinh_${start}_${end}.xlsx`, { ten: 'Báo cáo tùy chỉnh', loc: locPos(posIds) });
   };
   return (
     <div className="space-y-5">

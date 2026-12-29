@@ -2,7 +2,7 @@
 
 // Sản phẩm (giai đoạn 4b · 26/09/2026): sản phẩm bán chạy so kỳ trước, tỷ trọng theo nhóm, xu hướng theo ngày của sản phẩm dẫn đầu, hoàn theo sản phẩm.
 import { returnRateClass } from '@/lib/shared/close-rate';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { compareText } from '@/lib/shared/periods';
 import { usePeriod } from './period-store';
 import { AiPackButton } from './ai-pack';
@@ -50,7 +50,7 @@ export function ProductsView() {
       ['Sản phẩm', 'Nhóm', 'Đơn', 'SL bán', 'Tiền hàng', 'Tiền hàng kỳ trước', 'SL hoàn', 'Tỷ lệ hoàn (%)'],
       ...r.rows.map((x) => [x.name, x.group, x.orders, x.qty, x.revenue, x.prevRevenue, x.returnedQty, x.returnRate === null ? '' : Number(x.returnRate.toFixed(1))]),
     ]), 'Sản phẩm');
-    saveXlsx(XLSX, wb, `san-pham_${start}_${end}.xlsx`);
+    saveXlsx(XLSX, wb, `san-pham_${start}_${end}.xlsx`, { ten: 'Sản phẩm', loc: locPos(posIds) });
   };
   return (
     <div className="space-y-5">

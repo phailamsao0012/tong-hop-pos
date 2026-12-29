@@ -7,7 +7,7 @@
 import { Fragment, useState } from 'react';
 import { Check, ChevronDown, ExternalLink, FileSpreadsheet, ShoppingCart, UserX, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { PeriodFields, PosChips } from './overview-view';
 import { PosBadge } from './pos-badge';
@@ -113,7 +113,7 @@ export function UncountedView() {
       ['Tên trên Pancake', 'Vai trò trên đơn', 'POS', 'Số đơn', 'Doanh thu (₫)'],
       ...people.flatMap((p) => p.byPos.map((b) => [p.name, ROLE_LABEL[p.role], posName(b.posId), b.orders, Math.round(b.net)])),
     ]), 'Theo POS');
-    saveXlsx(XLSX, wb, `doanh-thu-ngoai-hau-to-${start}-${end}.xlsx`);
+    saveXlsx(XLSX, wb, `doanh-thu-ngoai-hau-to-${start}-${end}.xlsx`, { ten: 'Doanh thu ngoài hậu tố', loc: locPos(posIds) });
   };
   return (
     <div className="space-y-5">

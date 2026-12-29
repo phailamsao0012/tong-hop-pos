@@ -5,7 +5,7 @@
 // Giao diện v2: bảng .tbl có sắp xếp ở tiêu đề (đồng bộ với ô "Sắp xếp"), dòng bấm được bằng bàn phím, xương khi tải,
 // panel ghi chú có trạng thái lỗi + thử lại, huỷ request cũ khi đổi khách / đổi bộ lọc.
 import { StaffName } from './staff-name';
-import { usePosIds, useStaffInPos } from './pos-store';
+import { locPos, usePosIds, useStaffInPos } from './pos-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -126,7 +126,7 @@ export function CareView() {
         ...body.rows.map((r) => [r.name, r.phone ?? '', r.posName, r.assignedName ?? '', r.lastNoteAt ? dt(r.lastNoteAt, true) : 'Chưa note', r.daysSinceNote ?? 'Chưa note', r.noteCount, noteCell(r.notes[0]), noteCell(r.notes[1]), noteCell(r.notes[2]), r.tags.join(', '), r.succeedOrders, r.purchased, r.lastOrderAt ? dt(r.lastOrderAt, true) : '', r.orderCount, r.insertedAt ? dt(r.insertedAt) : '']),
       ]), 'Khách hàng');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
-      saveXlsx(XLSX, wb, `khach-theo-nv_${staffName.replace(/\s+/g, '-')}${minDays === -1 ? '_chua-note' : minDays ? `_${minDays}ngay` : ''}.xlsx`);
+      saveXlsx(XLSX, wb, `khach-theo-nv_${staffName.replace(/\s+/g, '-')}${minDays === -1 ? '_chua-note' : minDays ? `_${minDays}ngay` : ''}.xlsx`, { ten: 'Khách theo nhân viên', loc: locPos(posIds) });
     } catch (e) { setExportError(e instanceof Error ? e.message : 'Không xuất được Excel.'); }
     finally { setExporting(false); }
   };

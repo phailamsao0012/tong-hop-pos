@@ -65,7 +65,7 @@ export function AuditView() {
         ['Thời gian', 'Người dùng', 'Email', 'Hành động', 'Đối tượng', 'Chi tiết', 'Kết quả', 'Thiết bị', 'IP'],
         ...body.items.map((i) => [dt(i.at, true), i.name ?? '', i.email ?? '', auditLabel(i.action), i.target ?? '', i.detail ?? '', i.status ?? '', i.device ?? '', i.ip ?? '']),
       ]), 'Nhật ký');
-      saveXlsx(XLSX, wb, `nhat-ky_${from}_${to}.xlsx`);
+      saveXlsx(XLSX, wb, `nhat-ky_${from}_${to}.xlsx`, { ten: 'Nhật ký truy cập' });
       toast(`Đã xuất ${vi.format(body.items.length)} dòng nhật ký`);
     } catch { toast('Không xuất được nhật ký.', { kind: 'error' }); }
     finally { setExporting(false); }

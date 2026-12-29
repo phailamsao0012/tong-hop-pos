@@ -122,7 +122,7 @@ export function LadderMembers({ baseUrl, pick, onClose, title }: { baseUrl: stri
       ['Tên khách', 'SĐT', 'Nhóm đơn đầu', 'POS đơn đầu', 'Số lần đã nhận', 'Ngày T0', 'Người bán T0', 'Lần nhận gần nhất', 'Số ngày từ lần gần nhất', 'Tổng tiền đã nhận', 'Đang cầm (CSKH)'],
       ...list.map((c) => [c.name, c.phone, c.group, c.pos, c.purchases, dt(c.t0At), c.t0Seller ?? '', dt(c.lastAt), c.daysSinceLast, Math.round(c.net), c.care ?? '']),
     ]), 'Khách');
-    saveXlsx(XLSX, wb, `${title}_${pick.label}_${k ? `${mode === 'stopped' ? 'chua-mua' : 'da-mua'}-T${k}` : 'T0'}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '-'));
+    saveXlsx(XLSX, wb, `${title}_${pick.label}_${k ? `${mode === 'stopped' ? 'chua-mua' : 'da-mua'}-T${k}` : 'T0'}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '-'), { ten: title + ' · ' + pick.label });
     toast(`Đã xuất ${vi.format(list.length)} khách`);
   };
   return (

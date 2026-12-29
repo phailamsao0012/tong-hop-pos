@@ -2,7 +2,7 @@
 import { ProfileLink } from './staff-profile-link';
 import { AdvisorPanel } from './advisor-panel';
 
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { PancakeReference } from './pancake-reference';
@@ -365,7 +365,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
       ...report.current.byProduct.map((r) => [posName(r.posId), r.name, r.orders, r.quantity, r.closedQuantity, r.closedTotal, r.deliveredQuantity, r.deliveredTotal, r.returnedQuantity]),
     ]), 'Sản phẩm');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(Object.entries(report.definitions).map(([k, v]) => [k, v])), 'Cách tính');
-    saveXlsx(XLSX, wb, `tong-hop-pos_${report.current.period.start}_${report.current.period.end}.xlsx`);
+    saveXlsx(XLSX, wb, `tong-hop-pos_${report.current.period.start}_${report.current.period.end}.xlsx`, { ten: team === 'sale' ? 'Tổng quan Sale' : team === 'cskh' ? 'Tổng quan CSKH' : 'Tổng quan POS', loc: locPos(posIds) });
   };
 
   const exportSlides = async () => {

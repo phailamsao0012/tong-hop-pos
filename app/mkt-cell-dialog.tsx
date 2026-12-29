@@ -84,7 +84,7 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
       : [['Giờ chốt', 'Mã đơn', 'POS', 'Khách', 'SĐT', 'Tỉnh', 'Sản phẩm', cell.startsWith('chot') ? 'Người chốt' : 'Sale chốt', 'Số về lúc', 'Trạng thái', 'Tiền'],
         ...orders.map((o) => [dmHm(o.closedAt), o.orderId, o.pos, o.customer, o.phone, o.province ?? '', o.items.map((i) => `${i.name} ×${i.qty}`).join('; '), o.seller ?? '', dmHm(o.assignedAt), o.status, o.net])];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), CELL_LABEL[cell].slice(0, 30));
-    saveXlsx(XLSX, wb, `mkt-${cell}-${pick.name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 40)}.xlsx`);
+    saveXlsx(XLSX, wb, `mkt-${cell}-${pick.name.replace(/[^\p{L}\d]+/gu, '-').slice(0, 40)}.xlsx`, { ten: `${CELL_LABEL[cell]} · ${pick.name}`, loc: scopeLabel });
   };
   const tiles = data?.kind === 'orders'
     ? [['Đơn', vi.format(data.count)], ['Tiền', shortMoney(data.money)], ['TB đơn', data.count ? shortMoney(data.money / data.count) : '—'], ['Đã gửi đi', vi.format(data.sent)], ['Hủy / hoàn', vi.format(data.bad)]]

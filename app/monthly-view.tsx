@@ -3,7 +3,7 @@
 // Báo cáo cuối tháng: tổng kết một tháng (so với tháng trước) từ báo cáo tổng quan theo tuần.
 // Mọi khoản trong thác nước tính theo ngày TẠO đơn (trạng thái lúc đồng bộ) nên cộng dồn khớp nhau.
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { ICON } from './icons';
 import { METRIC_DEFS, RETURN_BASES, cancelRateOf, closeRateOf, rateTextClass, returnRateOf } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
@@ -136,7 +136,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
       ...byPos.map(({ id, row, prev: p }) => [posName(id), row!.orders, row!.closedOrders, row!.closedNet, row!.groups.delivered.orders, row!.groups.delivered.net, row!.groups.returned.orders, row!.groups.cancelled.orders, p?.groups.delivered.net ?? ''])]), 'Theo POS');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Nhân viên', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Tỷ lệ chốt %', 'Doanh thu đơn chốt', 'Giao TC (đơn)', 'Giao TC (tiền)', 'Hoàn', 'Hủy'],
       ...employees.map((r) => [r.name, r.department ?? '', r.assignedOrders, r.closedOrders, closeRateOf(r, ms.rateBase) ?? '', r.closedNet, r.groups.delivered.orders, r.groups.delivered.net, r.groups.returned.orders, r.groups.cancelled.orders])]), 'Nhân viên');
-    saveXlsx(XLSX, wb, `bao-cao-thang_${month}.xlsx`);
+    saveXlsx(XLSX, wb, `bao-cao-thang_${month}.xlsx`, { ten: 'Báo cáo cuối tháng', loc: locPos(posIds) });
   };
 
   const exportSlides = async () => {

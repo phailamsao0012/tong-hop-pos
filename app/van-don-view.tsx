@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import type { VdLine, VdReport } from '@/lib/reports/van-don';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { ChoXacNhanCard } from './cho-xac-nhan-card';
 import { VanDonChiTietCard } from './van-don-chi-tiet-card';
 import { VanDonCarriersCard } from './van-don-carriers-card';
@@ -260,7 +260,7 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
         ['Đơn chuyển đi tính theo', report.sentBasis === 'sent' ? 'Ngày gửi hàng (lần đầu giao cho đơn vị vận chuyển)' : 'Các đơn vào Chờ xác nhận trong kỳ'],
         ...Object.entries(report.definitions),
       ]), 'Định nghĩa');
-      saveXlsx(XLSX, wb, `van-don-${start}-${end}.xlsx`);
+      saveXlsx(XLSX, wb, `van-don-${start}-${end}.xlsx`, { ten: 'Vận đơn', loc: locPos(posIds) });
     } catch { toast('Không xuất được file Excel.', { kind: 'error' }); }
   }
 

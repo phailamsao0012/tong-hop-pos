@@ -6,8 +6,8 @@ import * as XLSX from 'xlsx';
 import * as BanWeb from '../node_modules/xlsx/xlsx.mjs';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { addDays } from '../lib/shared/report-time';
-import { coDongYen, dungTrang, giuYenTieuDe, oNgay, rongTuDong } from '../lib/shared/trang-excel';
-import { COT_MKT, trangMkt, trangSale, type ChiPhiNgay, type MktNgay, type NhanVienNgay, type SoMkt } from '../lib/shared/xuat-theo-ngay';
+import { docTrang, dungFile, oNgay, soDong, xepTrang, type Cfb, type Trang } from '../lib/shared/trang-excel';
+import { cotMkt, trangMkt, trangMktKy, trangSale, type ChiPhiNgay, type MktNgay, type NhanVienNgay, type SoMkt } from '../lib/shared/xuat-theo-ngay';
 import { demoWorld } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
 
@@ -89,32 +89,69 @@ void test('Dựng file: ngày là ô ngày, tỉ lệ một chữ số lẻ, ti�
   const nv = (ngay: string, orders: number, closedOrders: number, an = false): NhanVienNgay => ({ ngay, posId: 'p', sellerId: 'a', name: 'NV mẫu A', orders, closedOrders, closedNet: closedOrders * 1500000, assignedOrders: an ? 0 : orders, assignedClosedOrders: 0, assignedHidden: an });
   const chung = { start: '2026-10-13', end: '2026-10-14', loc: 'POS: tất cả', luc: new Date('2026-10-17T03:00:00Z') };
   const sale = trangSale({ ...chung, rows: [nv('2026-10-14', 3, 1), nv('2026-10-13', 5, 2, true), { ...nv('2026-10-13', 9, 9), sellerId: 'ngoai' }], giu: [{ sellerId: 'a', posId: 'p' }], tachPos: false, rateBase: 'created', tenPos: () => 'POS mẫu' });
-  assert.match(sale[0].dau[0], /13\/10\/2026 đến 14\/10\/2026 · xuất lúc .*10:00/);
+  assert.equal(sale[0].dau[0], 'Sale theo ngày');
+  assert.match(sale[0].dau[1], /^Kỳ 13\/10\/2026 đến 14\/10\/2026 · POS: tất cả · Xuất lúc 10:00/);
   assert.match(sale[0].dau[2], /đơn chốt ÷ đơn lên/);
-  assert.deepEqual(sale[0].rows.slice(1).map((r) => [r[0], r[3], r[4], r[5]]), [[oNgay('2026-10-13'), '', 5, 2], [oNgay('2026-10-14'), 3, 3, 1]]);
-  assert.equal(sale[1].rows[1][6], 3 / 8 * 100, 'tỉ lệ cả kỳ tính lại từ tổng');
+  assert.deepEqual(sale[0].rows.slice(1).map((r) => [r[0], r[3], r[4], r[5]]), [[oNgay('2026-10-13'), '', 5, 2], [oNgay('2026-10-14'), 3, 3, 1], ['Tổng', '', 8, 3]]);
+  assert.equal(sale[1].rows[1][7], 3 / 8 * 100, 'tỉ lệ cả kỳ tính lại từ tổng');
 
   const so = { createdOrders: 3, createdPhones: 3, createdNewPhones: 3, newConfirmed: 2, cskhConfirmed: 1, newNet: 2500000, cskhNet: 0, newPacked: 1, shipNet: 0, newCancelled: 0, newReturned: 0, refundNet: 0, netAfterRefund: 0, revenuePerPhone: 1, averageOrder: 1, shippedOrders: 1, deliveredOrders: 0, deliveryRate: 0, returnedOrders: 0, cancelledOrders: 0 } satisfies SoMkt;
-  const p = { ...so, marketerId: 'm|1', marketerName: 'MKT mẫu', marketingTeamName: 'Team mẫu' };
-  const mkt = trangMkt({ ...chung, rows: [{ ...so, ngay: '2026-10-13', marketerId: 'm|1' }, { ...so, ngay: '2026-10-13', marketerId: 'khac' }], people: [p], chiPhi: [{ id: 'm|1', ngay: '2026-10-14', chiPhi: 700 }, { id: 'khac', ngay: '2026-10-14', chiPhi: 9 }], theoXacNhan: false, mocXep: 'mốc' });
-  assert.equal(mkt[0].rows.length, 3, 'ngày chỉ có chi phí vẫn có dòng');
-  assert.ok(mkt.slice(0, 2).every((t) => t.rows.every((r) => r.length === t.rows[0].length)) && mkt[1].rows[0].length === 6 + COT_MKT.length);
-  assert.equal(mkt[1].rows[1][5], 700);
-  assert.ok(!trangMkt({ ...chung, rows: [], people: [p], chiPhi: null, theoXacNhan: false, mocXep: '' })[0].rows[0].includes('Chi phí QC'));
+  const p = { ...so, marketerId: 'm|1', marketerName: 'MKT mẫu', marketingTeamName: 'Team mẫu' }, tong = { tong: so, ngoaiPos: null };
+  const mkt = trangMkt({ ...chung, ...tong, rows: [{ ...so, ngay: '2026-10-13', marketerId: 'm|1' }, { ...so, ngay: '2026-10-13', marketerId: 'khac' }], people: [p], chiPhi: [{ id: 'm|1', ngay: '2026-10-14', chiPhi: 700 }, { id: 'khac', ngay: '2026-10-14', chiPhi: 9 }], theoXacNhan: false, mocXep: 'mốc' });
+  assert.equal(mkt[0].rows.length, 4, 'ngày chỉ có chi phí vẫn có dòng, thêm dòng tổng');
+  assert.ok(mkt.slice(0, 2).every((t) => t.rows.every((r) => r.length === t.rows[0].length)) && mkt[1].rows[0].length === 2 + cotMkt(true).length);
+  const phi = mkt[0].rows[0].indexOf('Chi phí QC');
+  assert.deepEqual([mkt[1].rows[1][phi - 1], mkt[0].rows[3][phi], mkt[0].rows[3][3]], [700, 700, 3], 'chi phí và dòng tổng chỉ của người đang xem');
+  assert.ok(!trangMkt({ ...chung, ...tong, rows: [], people: [p], chiPhi: null, theoXacNhan: false, mocXep: '' })[0].rows[0].includes('Chi phí QC'));
 
-  const wb = XLSX.utils.book_new();
-  for (const t of [...mkt, ...sale.slice(1, 2)]) XLSX.utils.book_append_sheet(wb, dungTrang(XLSX.utils, t), t.ten === 'Tổng từng người' && wb.SheetNames.includes(t.ten) ? 'Sale' : t.ten);
-  assert.ok(coDongYen(wb));
-  const cfb = (BanWeb as unknown as { CFB: Parameters<typeof giuYenTieuDe>[0] }).CFB;
-  const file = giuYenTieuDe(cfb, (c) => XLSX.utils.encode_cell(c), wb, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
-  const lai = XLSX.read(file, { type: 'array', cellNF: true, cellStyles: true, cellDates: false }), ws = lai.Sheets['Theo ngày'];
-  assert.equal(ws.A5.v, 46308); assert.equal(ws.A5.w, '13/10/2026');
-  const dau = mkt[0].rows[0] as string[], o = (ten: string) => ws[XLSX.utils.encode_cell({ r: 4, c: dau.indexOf(ten) })];
+  const { lai, xml } = mo(mkt), ws = lai.Sheets['Theo ngày'], hang = 5; // 3 dòng đầu + 1 dòng cách + tiêu đề
+  assert.equal(ws.A6.v, 46308); assert.equal(ws.A6.w, '13/10/2026');
+  const dau = mkt[0].rows[0] as string[], o = (ten: string, r = hang) => ws[XLSX.utils.encode_cell({ r, c: dau.indexOf(ten) })];
   assert.deepEqual([o('DT chốt').v, o('DT chốt').w], [2500000, '2,500,000']);
-  assert.deepEqual([o('TL chốt New %').v, o('TL chốt New %').w], [66.7, '66.7']);
-  dau.forEach((h, i) => assert.ok((ws['!cols']?.[i]?.wch ?? 0) >= h.length + 2, `cột ${h} hẹp`));
-  const xml = new TextDecoder().decode(new Uint8Array(cfb.find(cfb.read(file, { type: 'array' }), '/xl/worksheets/sheet1.xml')!.content));
-  assert.match(xml, /<pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"\/>/);
-  const cu = XLSX.utils.aoa_to_sheet([['Tiêu đề khá dài đây'], [1]]); rongTuDong(XLSX.utils, cu);
-  assert.ok((cu['!cols']?.[0]?.wch ?? 0) >= 21);
+  assert.deepEqual([o('TL chốt New %').v, o('TL chốt New %').w], [0.6667, '66.7%']);
+  assert.equal(o('TL chốt New %', 4).v, 'TL chốt New', 'ô đã có dấu % thì tiêu đề không lặp');
+  assert.match(xml(1), /<pane xSplit="2" ySplit="5" topLeftCell="C6" activePane="bottomRight" state="frozen"\/>/);
+  assert.match(xml(1), /<autoFilter ref="A5:[A-Z]+7"\/>.*<mergeCell ref="A1:.*orientation="landscape" fitToWidth="1" fitToHeight="0"/);
+});
+
+/** Đóng file đúng đường của trình duyệt rồi mở lại. */
+function mo(trangs: Trang[]) {
+  const cfb = (BanWeb as unknown as { CFB: Cfb }).CFB, file = dungFile(XLSX, cfb, trangs), zip = cfb.read(file, { type: 'array' });
+  return { lai: XLSX.read(file, { type: 'array', cellNF: true, cellStyles: true, cellDates: false }), xml: (i: number) => new TextDecoder().decode(new Uint8Array(cfb.find(zip, `/xl/worksheets/sheet${i}.xml`)!.content)) };
+}
+
+void test('Marketing: xem một người thì file không còn bảng team và số người khác; xem cả bộ phận thì có dòng tổng', { timeout: 240_000 }, async () => {
+  const { get } = await world();
+  type Ky = { byMarketer: (SoMkt & { marketerId: string; marketerName: string; marketingTeamName: string })[]; byTeam: (SoMkt & { marketingTeamName: string; marketerCount: number })[]; byProduct: { productName: string; orders: number; phones: number; quantity: number; lineTotal: number }[]; summary: SoMkt & { orders: number; phones: number; net: number } };
+  const ca = await get<Ky>('mkt', `${KY}&stage=confirmed`), [a, b] = [...ca.byMarketer].sort((x, y) => y.newNet - x.newNet), mot = await get<Ky>('mkt', `${KY}&stage=confirmed&marketerId=${a.marketerId}`);
+  const dung = (k: Ky, motNguoi: boolean) => trangMktKy({ people: k.byMarketer, teams: k.byTeam, motNguoi, tong: { ...k.summary, newConfirmed: 0, cskhConfirmed: 0, newPacked: 0, shipNet: 0, newCancelled: 0, newReturned: 0 } as SoMkt, ngoaiPos: null, start: DAYS[0], end: DAYS[3], loc: 'x',
+    sp: k.byProduct.map((r) => ({ ten: r.productName, don: r.orders, sdt: r.phones, sl: r.quantity, tien: r.lineTotal })), spTong: { don: k.summary.orders, sdt: k.summary.phones, tien: k.summary.net } });
+  const t1 = dung(mot, true), t2 = dung(ca, false);
+  assert.deepEqual(t1.map((t) => t.ten), ['Hiệu suất marketer', 'Sản phẩm']); assert.deepEqual(t2.map((t) => t.ten), ['Hiệu suất marketer', 'Hiệu suất team MKT', 'Sản phẩm']);
+  assert.deepEqual(t1[0].rows.slice(1).map((r) => r[0]), [a.marketerName]);
+  assert.ok(!JSON.stringify(t1).includes(b.marketerName));
+  assert.ok(mot.summary.orders > 0 && mot.summary.orders < ca.summary.orders);
+  const sl = (t: Trang[]) => Number(t.at(-1)!.rows.at(-2)![3]);
+  assert.ok(sl(t1) > 0 && sl(t1) < sl(t2), 'sản phẩm chỉ tính đơn của người đó');
+  assert.equal(t2[0].rows.at(-1)![0], 'Tổng đơn duy nhất');
+});
+
+void test('Khuôn chung: file dựng kiểu cũ có dòng đầu, dòng tổng, ngày thật, tỉ lệ %; chữ và số giữ nguyên', () => {
+  const luc = new Date('2026-10-17T03:00:00Z'), o = { ten: 'Cuộc gọi', loc: 'POS: tất cả', ky: 'Kỳ 2026-10-01 → 2026-10-16', luc };
+  const cu = docTrang('Theo nhân viên', [['Nhân viên', 'SĐT', 'Ngày', '% nghe máy', 'Cuộc/ngày', 'Ghi chú', 'Lúc'], ['A <b>&"', '0900000000', '2026-10-13', 45.27, 3.4, 'chữ '.repeat(40), '10:30 13/10/2026'], ['Tổng 1 người', '', '', '', 12500, '', '']], o);
+  assert.deepEqual(cu.dau.slice(0, 2), ['Cuộc gọi · Theo nhân viên', 'Kỳ 01/10/2026 đến 16/10/2026 · POS: tất cả · Xuất lúc 10:00 17/10/2026']);
+  const coDau = docTrang('Báo cáo', [['Sản phẩm · 13/10/2026'], [], ['Sản phẩm', 'Tiền'], ['Thuốc 50%', 1200]], { ...o, motTrang: true });
+  assert.equal(coDau.dau[0], 'Sản phẩm'); assert.match(coDau.dau[1], /^13\/10\/2026 · POS: tất cả · Xuất lúc/); assert.deepEqual(coDau.rows, [['Sản phẩm', 'Tiền'], ['Thuốc 50%', 1200]]);
+  const thang = docTrang('Tổng kết', [['Báo cáo cuối tháng', '2026-12'], ['POS', 'A, B'], ['Đồng bộ lúc', '—'], ['Marketer', ''], [], ['Chỉ số', 'Tháng này']], { ...o, ky: 'Tháng 12/2026' });
+  assert.deepEqual(thang.dau, ['Báo cáo cuối tháng · Tổng kết', 'Tháng 12/2026 · POS: tất cả · Xuất lúc 10:00 17/10/2026']);
+  const { lai } = mo([cu, { ...coDau, ten: 'Số liệu' }, docTrang('Cách tính', [['Kỳ', 'x']], o)]);
+  assert.deepEqual(lai.SheetNames, ['Theo nhân viên', 'Số liệu', 'Cách tính']);
+  const ws = lai.Sheets['Theo nhân viên'];
+  assert.deepEqual([ws.A5.v, ws.B5.v, ws.C5.w, ws.D5.w, ws.E5.w, ws.G5.w], ['A <b>&"', '0900000000', '13/10/2026', '45.3%', '3.4', '13/10/2026 10:30']);
+  assert.deepEqual([ws.A6.v, ws.E6.v], ['Tổng 1 người', 12500]);
+  assert.equal(lai.Sheets['Số liệu'].B5.v, 1200, 'tên sản phẩm có % không làm số thành tỉ lệ');
+  assert.equal(lai.Sheets['Cách tính'].A4.v, 'Mục');
+  const xep = xepTrang(cu);
+  assert.ok(xep.o.at(-1)!.every((x) => x.k.endsWith('-tong')), 'dòng tổng đậm'); assert.ok(xep.cao[4]! > 30, 'chữ dài tự xuống dòng'); assert.equal(xep.locDen, 5, 'bộ lọc không gồm dòng tổng');
+  assert.equal(soDong('một hai ba', 7), 2);
 });

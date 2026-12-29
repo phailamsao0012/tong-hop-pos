@@ -5,6 +5,7 @@
 import { chuNguong, RETURN_RATE_RED } from '@/lib/shared/close-rate';
 import { useState, useSyncExternalStore } from 'react';
 import { ChevronDown, Table2, X } from 'lucide-react';
+import { POS } from '@/lib/shared/report-model';
 import { STATUS_NAMES } from '@/lib/pancake/order-status';
 import { returnTone } from '@/lib/shared/return-tone';
 import type { CtBoPhan, CtCot, CtDong, CtSo, CtTiLe } from '@/lib/reports/van-don-chi-tiet';
@@ -140,7 +141,7 @@ async function xuat(data: CtBaoCao, period: string, che: Che) {
     for (const k of data.khoi) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([dau, sep, ...(che === 'duAn' ? k.duAn : k.pos).flatMap((p) => [...p.nguoi.map((d) => hang(p.ten, d.quang ? `${d.ten} (đơn lên ${d.quang})` : d.ten, d)), hang(p.ten, 'Tổng', p.tong)]), hang('Mọi POS đang chọn', `Tổng ${k.ten}`, k.tong)]), k.ten);
     if (data.ngoai.nguoi.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([dau, sep, ...data.ngoai.nguoi.map((d) => hang('Mọi POS đang chọn', d.ten, d)), hang('Mọi POS đang chọn', 'Tổng', data.ngoai.tong)]), 'Không có đuôi');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Kỳ', period], ['POS đang cộng', data.posTinh.join(', ')], ['Xếp theo', CHE.find((c) => c.value === che)!.label], ...GHI_CHU.map((g) => ['Cách tính', g])]), 'Cách tính');
-    saveXlsx(XLSX, wb, `van-don-chi-tiet-${data.ky.start}-${data.ky.end}.xlsx`);
+    saveXlsx(XLSX, wb, `van-don-chi-tiet-${data.ky.start}-${data.ky.end}.xlsx`, { ten: 'Vận đơn chi tiết', loc: `POS: ${data.posTinh.length >= POS.length ? 'tất cả' : data.posTinh.join(', ')}` });
   } catch { toast('Không xuất được file Excel.', { kind: 'error' }); }
 }
 const GHI_CHU = [

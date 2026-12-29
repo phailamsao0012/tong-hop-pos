@@ -56,3 +56,7 @@ export function usePosStaffFilter(): ((id: string) => boolean) | null {
   const list = useApi<StaffPos[]>('/api/employees').data;
   return useMemo(() => list ? posStaffFilter(list, ids, ALL) : null, [list, ids]);
 }
+/** "POS: …" theo lựa chọn hiện tại, ghi ở dòng đầu file Excel. */
+export function locPos(ids: string[] = (load(), current)): string {
+  return `POS: ${!ids.length || ids.length >= ALL.length ? 'tất cả' : POS.filter((p) => ids.includes(p.id)).map((p) => p.name).join(', ')}`;
+}

@@ -3,10 +3,10 @@
 // So sánh nhân viên: hiệu suất đội ngũ (tỷ lệ chốt, đơn chia), scatter đơn chia × tỷ lệ chốt,
 // góc nhìn nhanh (nổi bật / cần hỗ trợ / cân bằng data) và bảng chi tiết có sparkline.
 import { StaffName } from './staff-name';
-import { usePosIds } from './pos-store';
+import { usePosIds, locPos } from './pos-store';
 import { compareText } from '@/lib/shared/periods';
 import { usePeriod } from './period-store';
-import { RATE_THRESHOLDS, cancelRateOf, closeRateBase, closeRateOf, closeRateTop, rateTextClass, returnRateOf } from '@/lib/reports/metrics';
+import { RATE_THRESHOLDS, cancelRateOf, closeRateBase, closeRateOf, closeRateOfMany, closeRateTop, rateTextClass, returnRateOf } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PosBadge } from './pos-badge';
@@ -189,7 +189,7 @@ export function CompareView() {
     balance: [...active].filter((r) => r.tag.label === 'Cân bằng data' || r.tag.label === 'Chốt tốt, cần thêm data').slice(0, 3),
   };
   const toggle = (id: string) => setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : s.length >= 8 ? s : [...s, id]);
-  // Ô tìm tên chỉ lọc bảng chi tiết (KPI, biểu đồ và xuất file vẫn theo lựa chọn so sánh).
+  // Ô tìm tên chỉ lọc bảng chi tiết và file xuất (anh Vũ 29/12/2026: file theo đúng bảng đang xem); KPI, biểu đồ vẫn theo lựa chọn so sánh.
   const q = norm(query);
   const rows = q ? active.filter((r) => norm(r.name).includes(q)) : active;
   const colCount = 2 + (splitPos ? 1 : 0) + (compact ? 3 : 4) + 4 + 1 + (compact ? 0 : (splitPos ? 1 : 2));
@@ -226,12 +226,16 @@ export function CompareView() {
     await downloadDeck(deck, `slide-so-sanh-nhan-vien_${start}_${end}`);
   };
 
-  const locFile = [`POS: ${posIds.length ? posIds.map(posName).join(', ') : 'tất cả'}`, `bộ phận: ${department === 'all' ? 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `đơn chốt = ${trangThai.toLowerCase()}`, `${active.length} dòng đang hiện trên bảng`].join(' · ');
+  const locFile = [locPos(posIds), `Bộ phận: ${department === 'all' ? team === 'cskh' ? 'CSKH' : team === 'sale' ? 'Sale' : 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `đơn chốt = ${trangThai.toLowerCase()}`, selected.length ? `đang chọn ${rows.map((r) => r.name).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `${rows.length} dòng đang hiện trên bảng`, ...(q ? [`tìm "${query.trim()}"`] : [])].join(' · ');
   const exportExcel = async () => {
     const XLSX = await import('xlsx');
+    const tong = rows.reduce((a, r) => ({ closedOrders: a.closedOrders + r.closedOrders, assignedOrders: a.assignedOrders + r.assignedOrders,
+      net: a.net + r.closedNet, nhan: a.nhan + r.groups.delivered.orders, hoan: a.hoan + r.groups.returned.orders, huy: a.huy + r.groups.cancelled.orders, truoc: a.truoc + (r.prevClosed ?? 0) }),
+      { closedOrders: 0, assignedOrders: 0, net: 0, nhan: 0, hoan: 0, huy: 0, truoc: 0 });
     luuTrang(XLSX, [{ ten: 'So sánh nhân viên', cotYen: 1, dau: dongDau('So sánh nhân viên', start, end, locFile), rows: [
-      ['Nhân viên', 'POS', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Tỷ lệ chốt %', 'Doanh thu đơn chốt', 'GTTB (AOV)', 'Giao TC', 'Hoàn', 'Hủy', 'Kỳ trước: tỷ lệ %', 'Kỳ trước: đơn chốt', 'Nhận xét'],
-      ...active.map((r) => [r.name, posName(r.posId), r.department ?? '', r.assignedHidden ? '' : r.assignedOrders, r.closedOrders, closeRateOf(r, ms.rateBase) === null ? '' : Number((closeRateOf(r, ms.rateBase) ?? 0).toFixed(2)), r.closedNet, Math.round(r.averageOrder ?? 0), r.groups.delivered.orders, r.groups.returned.orders, r.groups.cancelled.orders, r.prevRate === null ? '' : Number(r.prevRate.toFixed(2)), r.prevClosed ?? '', r.tag.label]),
+      ['Nhân viên', 'POS', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Giao TC', 'Hoàn', 'Hủy', 'Kỳ trước: đơn chốt', 'Doanh thu đơn chốt', 'GTTB (AOV)', 'Tỷ lệ chốt %', 'Kỳ trước: tỷ lệ %', 'Nhận xét'],
+      ...rows.map((r) => [r.name, posName(r.posId), r.department ?? '', r.assignedHidden ? '' : r.assignedOrders, r.closedOrders, r.groups.delivered.orders, r.groups.returned.orders, r.groups.cancelled.orders, r.prevClosed ?? '', r.closedNet, Math.round(r.averageOrder ?? 0), closeRateOf(r, ms.rateBase), r.prevRate, r.tag.label]),
+      ...(rows.length > 1 ? [['Tổng', '', '', rows.some((r) => r.assignedHidden) ? '' : tong.assignedOrders, tong.closedOrders, tong.nhan, tong.hoan, tong.huy, tong.truoc, tong.net, tong.closedOrders ? Math.round(tong.net / tong.closedOrders) : '', closeRateOfMany(rows, ms.rateBase), '', '']] : []),
     ] }], `so-sanh-nhan-vien_${start}_${end}.xlsx`);
   };
 
@@ -245,8 +249,8 @@ export function CompareView() {
     <div className="space-y-5">
       <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)} · so với kỳ liền trước`} title="So sánh nhân viên" subtitle="Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%)"
         badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />}
-        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button>{team !== 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report || !active.length} tenFile={`nhan-vien-theo-ngay_${start}_${end}.xlsx`}
-          tai={async (lay) => trangSale({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: active, tachPos: splitPos, rateBase: ms.rateBase, start, end, tenPos: posName, loc: locFile })} />}<Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
+        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button>{team !== 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report || !rows.length} tenFile={`nhan-vien-theo-ngay_${start}_${end}.xlsx`}
+          tai={async (lay) => trangSale({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: rows, tachPos: splitPos, rateBase: ms.rateBase, start, end, tenPos: posName, loc: locFile })} />}<Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
         onStart={setStart} onEnd={setEnd} loading={loading} onReload={update} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />

@@ -5,7 +5,7 @@
 // Giao diện v2: bảng .tbl sắp xếp ở tiêu đề (SortTh), dòng bấm được bằng bàn phím, sparkline lộ ra khi rê chuột,
 // tooltip cách tính trên thẻ KPI, xương khi tải, huỷ request cũ khi đổi bộ lọc / đổi nhân viên.
 import { StaffName } from './staff-name';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
@@ -215,7 +215,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
         s.gioCoGhiTB == null ? '' : Number(s.gioCoGhiTB.toFixed(1)), s.quangTrongPhut ?? '', s.quangTrongNgay ?? '', s.ngayDo ?? '',
         ...s.hours, ...days.map((d) => metricOfDay(s.byDay[d])), ...(hideData ? [] : [s.assigned])]; }),
     ]), 'Theo nhân viên');
-    saveXlsx(XLSX, wb, `cuoc-goi-cskh_${start}_${end}.xlsx`);
+    saveXlsx(XLSX, wb, `cuoc-goi-cskh_${start}_${end}.xlsx`, { ten: 'Cuộc gọi CSKH', loc: locPos(posIds) });
   };
   const exportHistory = async () => {
     if (!history) return;
@@ -231,7 +231,7 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
       ['Ngày', 'Ghi chú', 'Cuộc gọi (sau gộp)', 'Gọi được', 'Không nghe máy', '% nghe máy', 'Số khách', 'Giờ có ghi (/9)', 'Quãng trống dài nhất (phút)', 'Ghi chú cần soi'],
       ...history.days.map((d) => { const r = tiLeNgheMay(d.goiDuoc ?? 0, d.cuoc ?? 0); return [d.day, d.calls, d.cuoc ?? '', d.goiDuoc ?? '', d.khongNgheMay ?? '', r === null ? '' : Number((r * 100).toFixed(1)), d.customers, d.gioCoGhi ?? '', d.quangTrongPhut ?? '', d.canSoi ?? '']; }),
     ]), 'Theo ngày');
-    saveXlsx(XLSX, wb, `lich-su-goi_${history.author.replace(/\s+/g, '-')}_${history.period.start}_${history.period.end}.xlsx`);
+    saveXlsx(XLSX, wb, `lich-su-goi_${history.author.replace(/\s+/g, '-')}_${history.period.start}_${history.period.end}.xlsx`, { ten: `Lịch sử cuộc gọi · ${history.author}`, loc: locPos(posIds) });
   };
 
   return (
