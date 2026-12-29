@@ -26,7 +26,7 @@ export function docTrang(ten: string, tho: O[][], o: { ten: string; loc: string;
   const phu: string[] = [], ghiChu: string[] = [];
   dau.forEach((r, i) => {
     const c = r.filter(coGi).map((v) => typeof v === 'object' && v ? String(v.v) : String(v));
-    if (!i) { const [a, ...b] = c[0].split(' · '); tieuDe = o.motTrang ? a : `${a} · ${ten}`; phu.push(...[...b, ...c.slice(1)].filter((x) => !(/^POS: /.test(x) && o.loc.includes('POS')) && !/ —$/.test(x)).map((x) => x.replace(/^(\d{4})-(\d{2})$/, 'Tháng $2/$1'))); }
+    if (!i) { const [a, ...b] = c[0].split(' · '); tieuDe = o.motTrang ? a : `${a} · ${ten}`; phu.push(...[...b, ...c.slice(1)].filter((x) => !(x.startsWith('POS: ') && o.loc.includes('POS')) && !x.endsWith(' —')).map((x) => x.replace(/^(\d{4})-(\d{2})$/, 'Tháng $2/$1'))); }
     // Bỏ mục không có giá trị, mục POS (đã ghi gọn ở o.loc) và giờ xuất (ghi một chỗ).
     else if (r.length > 1 && r[1] !== undefined ? c.length > 1 && c[1] !== '—' && !/^xuất lúc$/i.test(c[0]) && !(c[0] === 'POS' && o.loc.includes('POS')) : !/^xuất lúc$/i.test(c[0])) (c.length > 1 ? phu : ghiChu).push(c.join(': '));
   });
@@ -89,7 +89,7 @@ export function xepTrang(t: Trang): TrangXep {
     return Array.from({ length: soCot }, (_, c) => { const x = doiO(r[c], tiLe[c] || (dongTiLe && c > 0), ma[c], dai[c]); return { v: x.v, k: `${x.k}${duoi}` as Kieu }; });
   });
   while (tongCuoi && thanXep[tongCuoi - 1][0]?.k.endsWith('-tong')) tongCuoi--;
-  const ngan = (v: O) => laChu(v) ? v.replace(/ \(?%\)?$/, '').replace(/^(\d{4})-(\d{2})$/, '$2/$1') : v === null || v === undefined ? '' : String(typeof v === 'object' ? v.v : v);
+  const ngan = (v: O) => laChu(v) ? dmy(v).replace(/ \(?%\)?$/, '').replace(/^(\d{4})-(\d{2})$/, '$2/$1') : v === null || v === undefined ? '' : String(typeof v === 'object' ? v.v : v);
   const dauXep = dauCot.map((r) => Array.from({ length: soCot }, (_, c): OGhi => ({ v: ngan(r[c]) || null, k: 'dau' })));
   const rong = Array.from({ length: soCot }, (_, c) => {
     if (t.rong?.[c]) return t.rong[c];
@@ -116,7 +116,7 @@ export function xepTrang(t: Trang): TrangXep {
   return { ten: t.ten, o, cao, rong, dongDau, cotYen, gop: dau.length ? gop : 0, soCot, locDen: tongCuoi && soCot > 1 && !thanXep.some((r) => !r.length) ? dongDau + tongCuoi : 0 };
 }
 
-const esc = (s: string) => s.replaceAll(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const esc = (s: string) => Array.from(s).filter((k) => k >= ' ' || k === '\n' || k === '\t' || k === '\r').join('').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const DAU_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 
 /** Mọi kiểu ô của khuôn, theo thứ tự ghi vào styles.xml. */
