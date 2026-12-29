@@ -522,21 +522,16 @@ val LocalNoBack = staticCompositionLocalOf { false }
     }
     // Thanh dưới đo thật (kể cả phần thanh điều hướng của máy): trang trên chừa đúng chiều cao đó, nên dòng cuối của mọi tab
     // (ví dụ "Hạng của tôi" ở Của tôi) không bị thanh che (QA 28/12). Lần vẽ đầu dùng 80dp + thanh điều hướng.
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var barHeight by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }
     Box(Modifier.fillMaxSize().background(C.cream)) {
         // Phòng chat đang mở thì ẩn thanh dưới (ô nhập sát bàn phím, như iPhone).
         val hideBar = BarState.hidden > 0
-        pages(Modifier.fillMaxSize().padding(bottom = if (hideBar) 0.dp else barHeight ?: (80.dp + navInset)))
-        if (!hideBar) NavigationBar(containerColor = C.card, tonalElevation = 0.dp, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .onSizeChanged { with(density) { barHeight = it.height.toDp() } }
-            .drawBehind { drawLine(C.line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }) {
-            items.forEach { b ->
-                NavigationBarItem(selected = tab == b.tab, onClick = { select(b.tab) }, icon = { ChatBadge(b.tab) { Icon(barIcon(b.icon), null) } }, label = { T(b.title, 11.sp, FontWeight.SemiBold, if (tab == b.tab) C.brand else C.inkSoft, 1) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = C.brand, indicatorColor = Color.Transparent, unselectedIconColor = C.inkSoft))
-            }
-        }
+        // 29/12: chép theo iPhone bản 32: thanh dưới vẽ riêng (MainTabBar.kt). Phần trên mép thanh (25dp) trong suốt, nên trang
+        // kéo xuống dưới phần đó; trang tự chừa lề dưới 40dp nên dòng cuối không bị che.
+        val edge = MainBarDims.edge.dp
+        pages(Modifier.fillMaxSize().padding(bottom = if (hideBar) 0.dp else (barHeight ?: (MainBarDims.height.dp + navInset)) - edge))
+        if (!hideBar) MainTabBar(items, tab, { select(it) }, Modifier.align(Alignment.BottomCenter)) { barHeight = it }
     }
 }
 
