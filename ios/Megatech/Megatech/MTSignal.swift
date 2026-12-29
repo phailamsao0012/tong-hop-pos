@@ -273,6 +273,7 @@ struct MTPortfolioStat: Identifiable {
     let label: String
     let value: String
     var tier: MTSignalTier? = nil
+    var bam: (() -> Void)? = nil
 }
 
 struct MTPortfolioHero: View {
@@ -330,7 +331,7 @@ struct MTPortfolioHero: View {
     }
 
     private var chan: some View {
-        TheXanhChanSo(items: stats.map { ChiSoChan(label: $0.label, value: $0.value, bao: $0.tier == .weak) })
+        TheXanhChanSo(items: stats.map { ChiSoChan(label: $0.label, value: $0.value, bao: $0.tier == .weak, bam: $0.bam) })
     }
 
     /// "TỔNG QUAN MARKETING" → "Tổng quan Marketing": nhãn trên thẻ xanh viết thường, giữ chữ viết tắt.

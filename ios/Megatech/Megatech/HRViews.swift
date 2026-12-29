@@ -226,6 +226,7 @@ struct HROverviewView: View {
     @State private var allLeft = false
 
     var body: some View {
+        ScrollViewReader { cuon in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -246,7 +247,7 @@ struct HROverviewView: View {
                 }
 
                 if let d = store.overview, !stale {
-                    kpis(d)
+                    kpis(d, cuon: cuon)
 
                     if let unp = d.unplaced, unp > 0 {
                         unplaced(unp)
@@ -258,12 +259,9 @@ struct HROverviewView: View {
                     if !d.series.isEmpty {
                         chart(d)
                     }
-                    if !d.joined.isEmpty {
-                        flows("Nhân sự mới gia nhập", d.joined, leaving: false, all: $allJoined)
-                    }
-                    if !d.left.isEmpty {
-                        flows("Nhân sự nghỉ việc trong kỳ", d.left, leaving: true, all: $allLeft)
-                    }
+                    // 29/12 luật "bấm số ra đúng số": ô Tuyển mới / Nghỉ việc cuộn tới đúng danh sách máy chủ trả sẵn, nên luôn hiện cả khi trống.
+                    flows("Nhân sự mới gia nhập", d.joined, leaving: false, all: $allJoined).id("hr-joined")
+                    flows("Nhân sự nghỉ việc trong kỳ", d.left, leaving: true, all: $allLeft).id("hr-left")
                     Text("Quân số = nhân sự đang làm việc ở cuối kỳ. Tỷ lệ biến động (nghỉ việc) = số nghỉ trong kỳ ÷ quân số bình quân đầu và cuối kỳ.")
                         .mtFont(.caption)
                         .foregroundStyle(Color.inkSoft).chuTrenNen()
@@ -277,6 +275,7 @@ struct HROverviewView: View {
         }
         .refreshable { await store.loadOverview(force: true) }
         .task(id: store.period) { await store.loadOverview() }
+        }
     }
 
     private var periodLabel: String {
@@ -312,41 +311,46 @@ struct HROverviewView: View {
         return (tier, changePart.map { "\($0) người" } ?? "Ổn định")
     }
 
-    private func kpis(_ d: API.HR.Overview) -> some View {
+    /// Ba ô ở chân thẻ là ba nút riêng: số trên ô bằng số dòng của danh sách nó mở. Chạm phần còn lại của thẻ mở danh sách đang làm.
+    private func kpis(_ d: API.HR.Overview, cuon: ScrollViewProxy) -> some View {
         let t = d.total
         let sig = turnoverSignal(d)
         let spark = d.series.compactMap { $0.headcount.map(Double.init) }
-
-        return Button {
-            store.filter()
-            go("list")
-        } label: {
-            MTPortfolioHero(
-                kicker: "Quân số MEGATECH",
-                subtitle: "\(periodLabel) · \(max(1, d.offices.count)) chi nhánh · Cuối kỳ",
-                primaryValue: "\(HRText.num(t.end)) nhân sự",
-                growthTier: sig.tier,
-                growthText: sig.text,
-                sparkPoints: spark,
-                stats: [
-                    MTPortfolioStat(
-                        label: "Tuyển mới",
-                        value: "+\(HRText.num(t.joined)) người",
-                        tier: (t.joined ?? 0) > 0 ? .strong : nil
-                    ),
-                    MTPortfolioStat(
-                        label: "Nghỉ việc",
-                        value: "\(HRText.num(t.left)) người",
-                        tier: (t.left ?? 0) == 0 ? .elite : ((t.turnover ?? 0) >= 7.0 ? .weak : nil)
-                    ),
-                    MTPortfolioStat(
-                        label: "Đang thử việc",
-                        value: "\(HRText.num(d.probation)) người"
-                    )
-                ]
-            )
+        func toi(_ id: String, _ all: Binding<Bool>) {
+            all.wrappedValue = true
+            withAnimation(.snappy) { cuon.scrollTo(id, anchor: .top) }
         }
-        .buttonStyle(.bam)
+
+        return MTPortfolioHero(
+            kicker: "Quân số MEGATECH",
+            subtitle: "\(periodLabel) · \(max(1, d.offices.count)) chi nhánh · Cuối kỳ",
+            primaryValue: "\(HRText.num(t.end)) nhân sự",
+            growthTier: sig.tier,
+            growthText: sig.text,
+            sparkPoints: spark,
+            stats: [
+                MTPortfolioStat(
+                    label: "Tuyển mới",
+                    value: "+\(HRText.num(d.joined.count)) người",
+                    tier: d.joined.isEmpty ? nil : .strong,
+                    bam: { toi("hr-joined", $allJoined) }
+                ),
+                MTPortfolioStat(
+                    label: "Nghỉ việc",
+                    value: "\(HRText.num(d.left.count)) người",
+                    tier: d.left.isEmpty ? .elite : ((t.turnover ?? 0) >= 7.0 ? .weak : nil),
+                    bam: { toi("hr-left", $allLeft) }
+                ),
+                MTPortfolioStat(
+                    label: "Thử việc hiện tại",
+                    value: "\(HRText.num(d.probation)) người",
+                    bam: { store.filter(status: "thu_viec"); go("list") }
+                )
+            ]
+        )
+        .contentShape(.rect)
+        .onTapGesture { store.filter(); go("list") }
+        .accessibilityAddTraits(.isButton)
         .environment(\.thinking, store.overviewLoading)
     }
 

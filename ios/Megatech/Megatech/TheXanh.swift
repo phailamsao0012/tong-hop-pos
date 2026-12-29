@@ -539,6 +539,8 @@ struct ChiSoChan: Identifiable {
     let value: String
     var bao = false
     var route: Route? = nil
+    /// Bấm ô làm việc riêng (không đi theo Route), ví dụ mở đúng danh sách của số đó.
+    var bam: (() -> Void)? = nil
     /// Nhiều số nối bằng " / ", mỗi số tự mang cờ dưới ngưỡng (ví dụ Hoàn / Huỷ: chỉ số vượt ngưỡng nằm trong viên đỏ).
     var phan: [(so: String, bao: Bool)]? = nil
 }
@@ -554,6 +556,8 @@ struct TheXanhChanSo: View {
                 if i > 0 { Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 30) }
                 if let r = st.route {
                     DonLink(value: r) { o(st) }.buttonStyle(.bam)
+                } else if let b = st.bam {
+                    Button(action: b) { o(st) }.buttonStyle(.bam)
                 } else { o(st) }
             }
         }
