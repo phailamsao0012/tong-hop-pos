@@ -180,10 +180,19 @@ enum class ChatNen(val id: String, val ten: String, val sang: Long, val toi: Lon
 sealed interface ChatRich {
     data class Sticker(val emoji: String, val nhan: String) : ChatRich
     data class Poll(val id: String, val cauHoi: String, val luaChon: List<String>) : ChatRich
+    /** Nhắc hẹn nhóm "[NHẮC HẸN] tiêu đề | lúc | ghi chú" (ChatRichCard.reminder của iPhone). */
+    data class NhacHen(val tieuDe: String, val luc: String, val ghiChu: String) : ChatRich
+    /** Danh thiếp "[DANH THIẾP] id | tên | chức danh | team". */
+    data class DanhThiep(val id: String, val ten: String, val chuc: String, val team: String) : ChatRich
+    /** Báo cáo nhanh POS "[BÁO CÁO POS] tiêu đề | doanh thu | đơn | lệch". */
+    data class BaoCaoPos(val tieuDe: String, val doanhThu: String, val don: String, val lech: String) : ChatRich
 
     companion object {
         private const val ST = "[STICKER]"
         private const val BC = "[BÌNH CHỌN:"
+        private const val NH = "[NHẮC HẸN]"
+        private const val DT = "[DANH THIẾP]"
+        private const val BP = "[BÁO CÁO POS]"
         /** Nhãn dán nhanh, cùng bộ với iPhone. */
         val NHAN_DAN = listOf("👍" to "Đã nhận, chuẩn rồi!", "🔥" to "Chốt đơn rực rỡ!", "⏳" to "Đang kiểm tra ngay", "❤️" to "Cảm ơn đồng đội!",
             "⚡" to "Xử lý gấp giúp nhé", "🎉" to "Vượt KPI xuất sắc!", "✅" to "Đồng ý phương án", "📞" to "Vào họp ngay nhé")
@@ -194,8 +203,29 @@ sealed interface ChatRich {
         fun poll(id: String, cauHoi: String, luaChon: List<String>) = "$BC$id] ${cauHoi.replace("|", "/").trim()} | " +
             luaChon.map { it.replace("|", "/").trim() }.filter { it.isNotEmpty() }.joinToString(" || ")
 
+        private fun sach(v: String) = v.replace("|", "/").trim()
+        fun nhacHen(tieuDe: String, luc: String, ghiChu: String) = "$NH ${sach(tieuDe)} | ${sach(luc)} | ${sach(ghiChu)}"
+        fun danhThiep(p: ChatPerson) = "$DT ${p.id} | ${sach(p.name)} | ${sach(p.title ?: "Nhân sự")} | ${sach(p.team)}"
+        fun posSnap(tieuDe: String, doanhThu: String, don: String, lech: String) = "$BP ${sach(tieuDe)} | ${sach(doanhThu)} | ${sach(don)} | ${sach(lech)}"
+        private fun phan(s: String, tien: String, toi: Int) = s.removePrefix(tien).trim().split("|", limit = toi).map { it.trim() }
+
         fun parse(raw: String): ChatRich? {
             val s = raw.trim()
+            if (s.startsWith(NH)) {
+                val p = phan(s, NH, 3)
+                if (p.isEmpty() || p[0].isEmpty()) return null
+                return NhacHen(p[0], p.getOrNull(1)?.ifEmpty { null } ?: "Hôm nay", p.getOrNull(2).orEmpty())
+            }
+            if (s.startsWith(DT)) {
+                val p = phan(s, DT, 4)
+                if (p.size < 2) return null
+                return DanhThiep(p[0], p[1], p.getOrNull(2)?.ifEmpty { null } ?: "Nhân sự", p.getOrNull(3).orEmpty())
+            }
+            if (s.startsWith(BP)) {
+                val p = phan(s, BP, 4)
+                if (p.size < 3) return null
+                return BaoCaoPos(p[0], p[1], p[2], p.getOrNull(3).orEmpty())
+            }
             if (s.startsWith(ST)) {
                 val parts = s.removePrefix(ST).trim().split("|", limit = 2).map { it.trim() }
                 val e = parts.firstOrNull().orEmpty()
@@ -215,6 +245,9 @@ sealed interface ChatRich {
         fun preview(r: ChatRich) = when (r) {
             is Sticker -> "[Nhãn dán] ${r.emoji} ${r.nhan}".trim()
             is Poll -> "[Bình chọn] ${r.cauHoi}"
+            is NhacHen -> "[Nhắc hẹn] ${r.tieuDe}"
+            is DanhThiep -> "[Danh thiếp] ${r.ten}"
+            is BaoCaoPos -> "[Báo cáo] ${r.tieuDe}: ${r.doanhThu}"
         }
 
         /** Tạo bình chọn được khi có câu hỏi và ít nhất 2 phương án khác rỗng. */
