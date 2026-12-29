@@ -562,11 +562,15 @@ class Loader<V> { var data by mutableStateOf<V?>(null); var error by mutableStat
 @Composable fun TabPage(tagline: String = "Bán hàng tốt hơn mỗi ngày", refreshing: Boolean = false, onRefresh: () -> Unit = {}, header: (@Composable () -> Unit)? = null, scrollState: androidx.compose.foundation.ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
     val back = LocalBackTitle.current
     val st = scrollState ?: rememberScrollState()
-    Column(Modifier.fillMaxSize().background(C.cream)) {
-        if (back != null) BackBar(back) else if (header != null) header() else AppHeader(tagline)
-        PullToRefreshBox(refreshing, onRefresh, Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalRefreshing provides refreshing) {
-                Column(Modifier.fillMaxSize().verticalScroll(st).padding(16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    // 29/12: chép theo iPhone bản 32: nền NenTren (vệt xanh đầu trang + hoạ tiết vân ruộng) thay nền kem trơn.
+    Box(Modifier.fillMaxSize()) {
+        NenTren()
+        Column(Modifier.fillMaxSize()) {
+            if (back != null) BackBar(back) else if (header != null) header() else AppHeader(tagline)
+            PullToRefreshBox(refreshing, onRefresh, Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalRefreshing provides refreshing) {
+                    Column(Modifier.fillMaxSize().verticalScroll(st).padding(16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+                }
             }
         }
     }
@@ -575,7 +579,7 @@ class Loader<V> { var data by mutableStateOf<V?>(null); var error by mutableStat
 /** Thanh đầu trang con kiểu Gemini: nền trang, nút quay lại, tiêu đề đậm. */
 @Composable fun BackBar(title: String, actions: (@Composable RowScope.() -> Unit)? = null) {
     val nav = LocalNav.current
-    Row(Modifier.fillMaxWidth().background(C.cream).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton({ nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = C.ink) }
         T(title, 20.sp, FontWeight.Bold, C.ink, 1, Modifier.weight(1f))
         if (actions != null) Row(verticalAlignment = Alignment.CenterVertically, content = actions)
@@ -587,14 +591,18 @@ class Loader<V> { var data by mutableStateOf<V?>(null); var error by mutableStat
 @Composable fun SubPage(title: String, refreshing: Boolean = false, onRefresh: () -> Unit = {}, actions: (@Composable RowScope.() -> Unit)? = null, scroll: Boolean = true, scrollState: androidx.compose.foundation.ScrollState? = null, content: @Composable ColumnScope.() -> Unit) {
     val nav = LocalNav.current
     val st = scrollState ?: rememberScrollState()
-    Column(Modifier.fillMaxSize().background(C.cream)) {
-        if (LocalNoBack.current) Row(Modifier.fillMaxWidth().background(C.cream).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(title, 26.sp, FontWeight.Bold, C.ink, 1, Modifier.weight(1f))
-            if (actions != null) Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-        } else BackBar(title, actions)
-        PullToRefreshBox(refreshing, onRefresh, Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalRefreshing provides refreshing) {
-                Column(Modifier.fillMaxSize().then(if (scroll) Modifier.verticalScroll(st) else Modifier).padding(16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    // 29/12: chép theo iPhone bản 32: trang con cùng nền NenTren với trang gốc của tab.
+    Box(Modifier.fillMaxSize()) {
+        NenTren()
+        Column(Modifier.fillMaxSize()) {
+            if (LocalNoBack.current) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(title, 30.sp, FontWeight.Bold, C.ink, 1, Modifier.weight(1f))
+                if (actions != null) Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+            } else BackBar(title, actions)
+            PullToRefreshBox(refreshing, onRefresh, Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalRefreshing provides refreshing) {
+                    Column(Modifier.fillMaxSize().then(if (scroll) Modifier.verticalScroll(st) else Modifier).padding(16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                }
             }
         }
     }

@@ -39,9 +39,10 @@ import java.time.format.DateTimeFormatter
 // Mọi số lấy từ API web, app không tự tính cách khác; chọn POS nào chỉ tính POS đó (AppPos).
 
 /** POS chung của cả app (như AppNav.pos của iPhone): "" = mọi POS được xem. */
-object AppPos : PosScope() {
+// 29/12: chép theo iPhone bản 32: Tổng quan mở kỳ "Hôm nay" (trước là "Tháng này").
+object AppPos : PosScope(period = Period.Today) {
     /** Đổi tài khoản / phạm vi xem: bỏ POS và nhóm đơn đang chọn. */
-    fun reset() { pos = ""; product = "all"; period = Period.Month }
+    fun reset() { pos = ""; product = "all"; period = Period.Today }
 }
 
 /**
@@ -170,21 +171,27 @@ object Alerts {
 // ---------- Mảnh giao diện chung (khung Gemini) ----------
 
 /** Đầu trang tiêu đề lớn: dòng chào nhỏ, tiêu đề, các nút vuông bên phải. */
-@Composable fun BigHeader(title: String, greeting: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().background(C.cream).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
-            if (greeting != null) T(greeting, 12.sp, FontWeight.Medium, C.inkSoft, 1)
-            T(title, 28.sp, FontWeight.Bold, C.ink, 1)
+// 29/12: chép theo iPhone bản 32 (TabHeader): dòng chào 14 trên tiêu đề lớn 30, nút "Tìm" tròn trước các nút khác; nền trong suốt trên NenTren.
+@Composable fun BigHeader(title: String, greeting: String? = null, search: Boolean = true, actions: @Composable RowScope.() -> Unit = {}) {
+    val nav = LocalNav.current
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (greeting != null) T(greeting, 14.sp, FontWeight.Medium, P.muted, 2)
+            T(title, 30.sp, FontWeight.Bold, P.ink, 1)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (search) SquareAction(Icons.Filled.Search) { nav.push(Screen.Search) }
+            actions()
+        }
     }
 }
 
-/** Nút vuông bo góc ở đầu trang (làm mới, con mắt, chuông). */
+/** Nút tròn trắng nổi ở đầu trang (HeaderSquare của iPhone bản 32: làm mới, con mắt, chuông, tìm). */
 @Composable fun SquareAction(icon: ImageVector, badge: Int = 0, dot: Color? = null, size: Dp = 44.dp, onClick: () -> Unit) {
     Box(Modifier.size(size)) {
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).clickable { onClick() }, contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = C.ink, modifier = Modifier.size(size * .5f))
+        Box(Modifier.fillMaxSize().bongNhe(CircleShape).clip(CircleShape).background(P.card).then(if (Theme.dark) Modifier.border(1.dp, P.line, CircleShape) else Modifier)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }, contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = P.ink, modifier = Modifier.size(size * .44f))
         }
         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp).size(18.dp).clip(CircleShape).background(Color(0xFFD8424F)), contentAlignment = Alignment.Center) { T(if (badge > 9) "9+" else "$badge", 10.sp, FontWeight.Bold, Color.White) }
         else if (dot != null) Box(Modifier.align(Alignment.TopEnd).offset((-6).dp, 6.dp).size(7.dp).clip(CircleShape).background(dot))
@@ -283,7 +290,7 @@ private fun refPartOf(p: J): J = if (p["pancake"].isNull) p["web"] else p["panca
 private class RefTotals(val revenue: Double, val orders: Double, val fromWeb: Int)
 private fun refTotals(rows: List<J>) = RefTotals(rows.sumOf { refPartOf(it)["total"]["revenue"].d }, rows.sumOf { refPartOf(it)["total"]["orders"].d }, rows.count { it["source"].s != "pancake" })
 
-private fun hello(): String { val h = LocalTime.now(Fmt.tz).hour; return if (h < 11) "Chào buổi sáng," else if (h < 13) "Chào buổi trưa," else if (h < 18) "Chào buổi chiều," else "Chào buổi tối," }
+internal fun hello(): String { val h = LocalTime.now(Fmt.tz).hour; return if (h < 11) "Chào buổi sáng," else if (h < 13) "Chào buổi trưa," else if (h < 18) "Chào buổi chiều," else "Chào buổi tối," }
 private fun weekday(): String {
     val d = VNDate.today()
     val w = when (d.dayOfWeek) { DayOfWeek.MONDAY -> "Thứ Hai"; DayOfWeek.TUESDAY -> "Thứ Ba"; DayOfWeek.WEDNESDAY -> "Thứ Tư"; DayOfWeek.THURSDAY -> "Thứ Năm"; DayOfWeek.FRIDAY -> "Thứ Sáu"; DayOfWeek.SATURDAY -> "Thứ Bảy"; else -> "Chủ nhật" }

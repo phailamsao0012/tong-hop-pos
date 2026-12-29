@@ -143,7 +143,7 @@ object Sync {
 @Composable fun AppHeader(tagline: String = "Bán hàng tốt hơn mỗi ngày") {
     val nav = LocalNav.current
     LaunchedEffect(Unit) { Sync.refresh() }
-    Row(Modifier.fillMaxWidth().background(C.cream).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             T("MEGATECH", 22.sp, FontWeight.Black, C.ink)
             T(tagline, 11.sp, color = C.inkSoft, maxLines = 2)

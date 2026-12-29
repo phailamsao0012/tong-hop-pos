@@ -103,4 +103,20 @@ class TheXanhLogicTest {
         assertNull(Motion.pass(2.0, 0.5, count = 3.0))
         assertEquals(0.5, Motion.pass(0.75, 0.5, count = 3.0)!!, 1e-9)
     }
+
+    @Test fun demoDoanhThuCongTyVaDuongNgay() {
+        val day = java.time.LocalDate.of(2026, 12, 29)
+        val r = DemoData.respond("owner", "/api/reports/pancake-ref?start=2026-12-29&end=2026-12-29&posIds=", "GET", day)
+        assertEquals(200, r.code)
+        val (now, c) = DoanhThuCongTy.tinh(J(org.json.JSONObject(r.body)))
+        assertTrue(now > 0)
+        assertTrue(c!! > 0)
+        val s = DemoData.respond("owner", "/api/reports/shift?posIds=&date=2026-12-28&shift=day&team=all", "GET", day)
+        assertEquals(200, s.code)
+        val h = J(org.json.JSONObject(s.body))["hourly"].list
+        assertEquals(14, h.size)
+        val cd = DoanhThuCongTy.congDon(h)
+        assertTrue(cd.last() > cd.first())
+        assertEquals(h.size, DoanhThuCongTy.denGio(h, 23))
+    }
 }

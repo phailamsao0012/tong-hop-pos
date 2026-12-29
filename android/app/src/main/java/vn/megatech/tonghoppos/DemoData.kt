@@ -101,6 +101,9 @@ object DemoData {
             "/api/app/ca-nhan" -> caNhan(q["thang"] ?: t.take(7), boPhan, t) ?: return Reply(400, o("error" to "Tháng không hợp lệ.").toString())
             "/api/top" -> top(q["boPhan"] ?: "", pv?.second?.optString("xem") == "team", start, end) ?: return Reply(400, o("error" to "Bộ phận không hợp lệ.").toString())
             "/api/reports/sections" -> sections(::k, start, end, nvPhamVi(role, "sale"), nvPhamVi(role, "cskh"))
+            // 29/12: thẻ xanh Doanh thu công ty và đường trong ngày của Tổng quan (bản iPhone 32) cần hai đường này.
+            "/api/reports/pancake-ref" -> pancakeRef(::k, q["posIds"] ?: "")
+            "/api/reports/shift" -> shiftDay(q["date"] ?: t, t, posK)
             "/api/marketing/analytics" -> mktAnalytics(::k, q["product"])
             "/api/reports/van-don" -> vanDon(::k, start, end)
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
@@ -185,6 +188,31 @@ object DemoData {
             "definitions" to o("Sale" to "Đơn chốt của người có hậu tố SALE, theo ngày tạo đơn (số ảo).", "CSKH" to "Đơn chốt của người có hậu tố CSKH (số ảo).", "MKT" to "Đơn có Marketer, chốt = đã xác nhận (số ảo)."),
             "syncedAt" to "${end}T01:00:00Z", "period" to o("start" to start, "end" to end), "sentBasis" to "sent", "productSegment" to "all",
         )
+    }
+
+    /** Số tham chiếu Pancake ảo theo POS: kỳ này và kỳ trước (đã cắt cùng giờ). */
+    private fun pancakeRef(k: (Double) -> Double, posIds: String): JSONObject {
+        val ids = posIds.split(',').filter { it.isNotEmpty() }.ifEmpty { Pos.order }
+        fun part(f: Double): JSONObject {
+            fun b(x: Double) = o("orders" to k(9.0 * f * x), "sales" to k(4_100_000.0 * f * x), "revenue" to k(3_800_000.0 * f * x), "profit" to null, "quantity" to k(14.0 * f * x))
+            return o("total" to b(1.0), "online" to b(0.7), "counter" to b(0.3), "returned" to o("quantity" to k(1.0 * f)))
+        }
+        fun rows(f: Double) = a(ids.mapIndexed { i, id -> o("posId" to id, "source" to "pancake", "pancake" to part(f * (1.0 + 0.25 * (i % 3))), "web" to null) })
+        return o("current" to rows(1.0), "previous" to rows(0.88), "prevCutoff" to true)
+    }
+
+    /** Một ngày theo giờ (ca "day") ảo: đơn chốt mỗi giờ; hôm nay chỉ có số tới giờ hiện tại. */
+    private fun shiftDay(date: String, today: String, posK: Double): JSONObject {
+        val isToday = date == today
+        val now = java.time.LocalTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).hour
+        val seed = if (isToday) 1.0 else 0.9
+        val hourly = (8..21).map { h ->
+            val on = !isToday || h <= now
+            val closed = if (on) Math.round((2 + (h * 7) % 5) * seed * posK).toDouble() else 0.0
+            o("hour" to "%02d:00".format(h), "received" to if (on) closed * 3 else 0.0, "closed" to closed)
+        }
+        val closed = hourly.sumOf { it.getDouble("closed") }; val received = hourly.sumOf { it.getDouble("received") }
+        return o("shift" to "day", "date" to date, "isToday" to isToday, "total" to o("received" to received, "closed" to closed, "rate" to if (received > 0) closed / received * 100 else null), "hourly" to a(hourly))
     }
 
     private fun vdLine(key: String, label: String, k: (Double) -> Double, f: Double): JSONObject {

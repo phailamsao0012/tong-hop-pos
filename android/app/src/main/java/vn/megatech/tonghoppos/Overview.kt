@@ -18,6 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,12 +34,6 @@ import kotlinx.coroutines.coroutineScope
 // Mọi số lấy từ API web; chọn POS nào chỉ tính dữ liệu POS đó và nhân sự POS đó (anh Vũ).
 
 private fun productName(p: String) = when (p) { "gentadox" -> "Gentadox"; "skgk" -> "SK + GK"; else -> "Tất cả" }
-
-/** Dòng nhỏ trên tiêu đề lớn: "Tháng 11/2026" khi xem theo tháng, còn lại tên kỳ. */
-private fun kicker(p: Period): String {
-    val (a, b) = p.range
-    return when (p) { Period.Month, Period.Last -> "Tháng ${b.substring(5, 7)}/${b.take(4)}"; else -> if (a == b) "${p.title} · ${Fmt.day(a)}" else p.title }
-}
 
 /** Hậu tố bộ phận Marketing ở cuối tên như máy chủ: "… MKT" hoặc "… MKT _n". */
 private fun mktSuffix(name: String): Boolean {
@@ -86,7 +84,7 @@ private class DeptData(val sections: J, val mkt: J?)
     val scroll = rememberScrollState()
     val anchors = remember { mutableMapOf<String, Int>() }
     TourScroll(scroll, anchors)
-    LaunchedEffect(seg) { scroll.scrollTo(0) }
+    // 29/12: chép theo iPhone bản 32: thanh "Chi tiết" nằm giữa trang nên đổi phần không cuộn về đầu.
     if (BuildConfig.DEBUG && DebugTour.tour == "giaodien") LaunchedEffect(DebugTour.tick) {
         val t = DebugTour.target
         when {
@@ -96,7 +94,6 @@ private class DeptData(val sections: J, val mkt: J?)
             t.startsWith("pos:") -> AppPos.pos = t.removePrefix("pos:")
         }
     }
-    val title = when (seg) { "metrics" -> "Số liệu theo kỳ"; "pos" -> "Tổng quan POS"; else -> "Tổng quan" }
     val (a, b) = period.range
     val ids = AppPos.ids
     val canMkt = Auth.canView("mkt-roas")
@@ -127,22 +124,31 @@ private class DeptData(val sections: J, val mkt: J?)
         }
     }
     val refreshing = if (seg == "departments") dept.loading && dept.data != null else center.loading && center.data != null
-    TabPage(refreshing = refreshing, onRefresh = { dept.reload(); center.reload() }, scrollState = scroll, header = {
-        BigHeader(title, kicker(period)) {
-            SquareAction(if (HideMoney.on) Icons.Filled.VisibilityOff else Icons.Filled.Visibility) { HideMoney.toggle() }
-        }
-    }) {
+    // Kéo xuống tải lại: tải lại cả thẻ xanh (số Pancake, đường trong ngày) và Cần chú ý.
+    var lamMoi by remember { mutableIntStateOf(0) }
+    // 29/12: chép theo iPhone bản 32 (Home.swift): đầu trang chào + ảnh đại diện + "Tìm" + chuông; thẻ xanh Doanh thu công ty,
+    // thanh kỳ, bộ lọc, ô hay dùng, 4 bộ phận, Cần chú ý, rồi "Chi tiết" với ba phần cũ. Con mắt nằm trên thẻ xanh.
+    TabPage(refreshing = refreshing, onRefresh = { dept.reload(); center.reload(); lamMoi++ }, scrollState = scroll, header = { DauTongQuan() }) {
         if (!Auth.canView("overview")) {
             Card18 { T("Chưa được cấp quyền", 16.sp, FontWeight.Bold); T("Tài khoản này chưa được xem Tổng quan POS. Các phần khác xem ở Hôm nay và Phòng ban.", 13.sp, color = C.inkSoft) }
             return@TabPage
         }
-        ScopeBar()
-        ScopeFilterPill(period, pos, product) { filterOpen = true }
-        Segmented(seg, listOf("departments" to "Bốn bộ phận", "metrics" to "Số liệu & KH", "pos" to "Theo POS")) { seg = it }
+        if (TeamState.unit != null) WarnLine("Bảng bộ phận chưa lọc theo team")
+        TheDoanhThuCongTy(period, pos, dept.data?.sections, lamMoi)
+        ThanhKy { filterOpen = true }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { ScopeFilterPill(pos, product) { filterOpen = true } }
+            CapNhatLuc(dept.data?.sections?.get("syncedAt")?.sn, dept.loading)
+        }
+        LuoiChucNang(period, pos)
+        TenMuc("4 bộ phận")
+        if (dept.error != null && dept.data == null) ErrorLine(dept.error)
+        BonTheBoPhan(dept.data, product, dept.error != null && dept.data == null)
+        CanChuY(lamMoi)
+        TenMuc("Chi tiết")
+        ThanhChon(seg, listOf("departments" to "Bốn bộ phận", "metrics" to "Số liệu & KH", "pos" to "Theo POS")) { seg = it }
         when (seg) {
             "departments" -> {
-                if (TeamState.unit != null) WarnLine("Bảng bộ phận chưa lọc theo team")
-                if (dept.error != null && dept.data == null) ErrorLine(dept.error)
                 DeptProgressCard(dept.data, period, pos)
                 DeptBoards(dept.data, period, pos, product, dept.error != null, anchors)
                 dept.data?.let { DeptFootnote(it.sections) }
@@ -156,13 +162,15 @@ private class DeptData(val sections: J, val mkt: J?)
 
 // ---------- Pill lọc và bảng chọn ----------
 
-@Composable private fun ScopeFilterPill(period: Period, pos: String, product: String, open: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).clickable { open() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Tune, null, Modifier.size(18.dp), tint = C.brand); Spacer(Modifier.width(8.dp))
-        // Kỳ và POS chọn ở dải chip phía trên; pill này mở thêm nhóm đơn và team.
-        val parts = listOf("Nhóm đơn: " + productName(product)) + listOfNotNull(TeamState.unit?.shortName?.let { "team $it" })
-        T(parts.joinToString(" · "), 14.sp, FontWeight.SemiBold, C.ink, 1, Modifier.weight(1f))
-        Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(20.dp), tint = C.inkSoft)
+/** Viên bộ lọc (ScopeFilterPill của iPhone, ẩn kỳ vì đã có thanh kỳ): "Mọi POS · Tất cả", thêm team nếu có; mở bảng Bộ lọc. */
+@Composable private fun ScopeFilterPill(pos: String, product: String, open: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape).background(P.card).border(1.dp, C.line, shape).clickable(role = Role.Button) { open() }.padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Tune, null, Modifier.size(18.dp), tint = P.accent); Spacer(Modifier.width(8.dp))
+        val parts = listOf(if (pos.isEmpty()) "Mọi POS" else Pos.short(pos), productName(product)) + listOfNotNull(TeamState.unit?.shortName?.let { "team $it" })
+        T(parts.joinToString(" · "), 16.sp, FontWeight.SemiBold, P.ink, 1, Modifier.weight(1f))
+        Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(20.dp), tint = P.muted)
     }
 }
 
@@ -208,9 +216,19 @@ private class DeptData(val sections: J, val mkt: J?)
                 s.await()?.getOrNull()?.list, c.await()?.getOrNull()?.list, e.await()?.getOrNull()?.list, err)
         }
     }.data
+    // 29/12: chép theo iPhone bản 32: kỳ khác Tháng này thì chỉ một dòng gọn (KPI tháng nếu có), không ba hàng trống.
+    if (!monthView) {
+        val parts = listOf("Sale" to "sale", "CSKH" to "cskh", "MKT" to "mkt").mapNotNull { (n, k) -> src?.let { deptKpi(it, k, pos, day, dim) }?.let { "$n ${HideMoney.money(it.goal)}" } }
+        val text = if (parts.isEmpty()) "Tiến độ tháng · Chọn kỳ Tháng này để so với KPI tháng" else "KPI tháng (${parts.joinToString(" · ")}) · Chọn Tháng này để so tiến độ"
+        Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).clip(RoundedCornerShape(14.dp)).background(P.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.TrackChanges, null, Modifier.padding(top = 1.dp).size(14.dp), tint = P.accent); Spacer(Modifier.width(8.dp))
+            T(text, 12.sp, FontWeight.SemiBold, P.ink)
+        }
+        return
+    }
     Card18 {
-        CardTitle("Tiến độ tháng · Ba bộ phận theo tháng")
-        if (!monthView) T("Chọn kỳ Tháng này để so số đã đạt với KPI tháng.", 12.sp, color = C.inkSoft)
+        CardTitle("Tiến độ tháng, ba bộ phận")
         val s = data?.sections
         if (s == null) { repeat(3) { Skeleton(44.dp, border = false) }; return@Card18 }
         val m = data.mkt?.get("current")
@@ -411,7 +429,7 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     var info by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            T("4 bộ phận", 15.sp, FontWeight.Bold)
+            T("Cách tính 4 bộ phận", 15.sp, FontWeight.Bold)
             T("Chạm vào bộ phận để xem chi tiết" + (s["syncedAt"].sn?.let { " · số Pancake đồng bộ ${Fmt.time(it).take(5)}" } ?: ""), 12.sp, color = C.inkSoft)
         }
         CornerSquare(Icons.Outlined.Info) { info = true }
@@ -527,3 +545,203 @@ private fun filterSuffix(pos: String, product: String) = buildString {
     }
 }
 
+
+// ---------- Bản 23 (iPhone bản 32): đầu trang, thẻ xanh, thanh kỳ, ô hay dùng, bốn thẻ bộ phận, Cần chú ý ----------
+
+/** Đầu Tổng quan (TabHeader kiểu chào của iPhone): ảnh đại diện 44, lời chào, tên; viên "Tìm" và chuông tròn nổi. */
+@Composable private fun DauTongQuan() {
+    val nav = LocalNav.current
+    val name = Auth.me?.get("displayName")?.sn?.takeIf { it.isNotBlank() } ?: "MEGATECH"
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Avatar(name, 44.dp, P.brand)
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            T(hello().removeSuffix(","), 14.sp, color = P.muted, maxLines = 1)
+            T(name, 17.sp, FontWeight.Bold, P.ink, 1, Modifier.semantics { heading() })
+        }
+        VienTim { nav.push(Screen.Search) }
+        NutTron(Icons.Filled.Notifications, "Thông báo", Alerts.count()) { nav.push(Screen.Alerts) }
+    }
+}
+
+/**
+ * Thẻ xanh "Doanh thu công ty" (TheDoanhThuCongTy của iPhone): tổng total.revenue các POS của /api/reports/pancake-ref,
+ * không lấy Sale cộng CSKH. So kỳ trước chỉ khi máy chủ báo đã cắt cùng giờ. Hôm nay có đường đơn chốt cộng dồn theo giờ
+ * (nét liền hôm nay, nét đứt hôm qua). Chân thẻ: doanh thu Sale và CSKH, bấm mở tab bộ phận.
+ */
+@Composable private fun TheDoanhThuCongTy(period: Period, pos: String, sections: J?, lamMoi: Int) {
+    val nav = LocalNav.current
+    val selectTab = LocalSelectTab.current
+    val (a, b) = period.range
+    val ids = if (pos.isEmpty()) emptyList() else listOf(pos)
+    val hom = period == Period.Today
+    val key = "${period.key}|$a|$b|$pos"
+    val ref = load("dtct", key, lamMoi) { key to DoanhThuCongTy.tinh(Api.pancakeRef(a, b, ids)) }
+    // Số của bộ lọc đang chọn; đang tải bộ lọc mới thì để khung chờ, không để số chênh của kỳ cũ dưới nhãn kỳ mới.
+    val so = ref.data?.takeIf { it.first == key }?.second
+    val loi = so == null && ref.error != null && !ref.loading
+    val canShift = Auth.canView("shift")
+    val duong = load("dtct-duong", key, hom, canShift, lamMoi) {
+        if (!hom || !canShift) return@load null
+        coroutineScope {
+            val qua = async { runCatching { Api.shift(VNDate.add(-1).toString(), "day", ids) }.getOrNull() }
+            val x = runCatching { Api.shift(a, "day", ids) }.getOrNull() ?: return@coroutineScope null
+            val hourly = x["hourly"].list
+            var nay = DoanhThuCongTy.congDon(hourly)
+            // Hôm nay chỉ vẽ tới giờ hiện tại, theo giờ Việt Nam.
+            if (x["isToday"].b) nay = nay.take(DoanhThuCongTy.denGio(hourly, java.time.LocalTime.now(Fmt.tz).hour))
+            Triple(key, nay, qua.await()?.get("hourly")?.list?.let { DoanhThuCongTy.congDon(it) } ?: emptyList())
+        }
+    }.data?.takeIf { it.first == key }
+    fun oChan(d: String, title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, v: Double?): TheXanhO {
+        val text = if (v == null) "…" else if (HideMoney.on) "•••" else Fmt.shortMoney(v)
+        return TheXanhO(icon, "$title $text", "Doanh thu $title ${if (v == null) "đang tải" else text}",
+            if (canOpenDept(d)) ({ selectTab(if (d == "sale") MainTab.Sale else MainTab.Cskh) }) else null)
+    }
+    TheXanh(chan = {
+        TheXanhChan(listOf(oChan("sale", "Sale", Icons.Filled.PhoneInTalk, sections?.get("sale")?.get("net")?.dn),
+            oChan("cskh", "CSKH", Icons.Filled.HeadsetMic, sections?.get("cskh")?.get("net")?.dn)))
+    }) {
+        // Hàng số cao cố định 80: đổi Hôm nay / Tháng (có hay không có đường) thẻ không đổi cao.
+        Row(Modifier.fillMaxWidth().heightIn(min = 80.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TheXanhNhan("Doanh thu công ty")
+                when {
+                    loi -> Row(Modifier.clickable(role = Role.Button) { ref.reload() }.semantics(mergeDescendants = true) { contentDescription = "Chưa tải được Doanh thu công ty, bấm để thử lại" },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TheXanhSo("—", money = false); Spacer(Modifier.width(8.dp)); T("Bấm để thử lại", 13.5.sp, FontWeight.SemiBold, androidx.compose.ui.graphics.Color.White)
+                    }
+                    so == null -> Box(Modifier.padding(vertical = 4.dp)) { ChoSo(150.dp, 44.dp, onDark = true) }
+                    else -> Box(Modifier.clickable(role = Role.Button) { nav.push(Screen.Overview(pos.ifEmpty { null }, period)) }) {
+                        TheXanhSo(Fmt.shortMoney(so.first), so = so.first, dang = { Fmt.shortMoney(it) })
+                    }
+                }
+            }
+            if (hom && duong != null) TheXanhDuong(duong.second, duong.third, Modifier.padding(top = 30.dp).size(130.dp, 50.dp))
+        }
+        val c = so?.second
+        val note = if (hom) "so cùng giờ hôm qua" else "so cùng thời điểm kỳ trước"
+        if (c != null) TheXanhSoSanh(DoanhThuCongTy.chenh(c), note)
+        else if (!loi && so == null) ChoSo(200.dp, 25.dp, onDark = true)
+    }
+}
+
+/** Thanh kỳ (ThanhKy của iPhone): Hôm nay, 7 ngày, Tháng, Khác; "Khác" mở bảng Bộ lọc. */
+@Composable private fun ThanhKy(khac: () -> Unit) {
+    val p = AppPos.period
+    val chon = when (p) { Period.Today -> "today"; Period.Week -> "week"; Period.Month -> "month"; else -> "khac" }
+    ThanhChon(chon, listOf("today" to "Hôm nay", "week" to "7 ngày", "month" to "Tháng", "khac" to if (chon == "khac") p.title else "Khác")) { v ->
+        when (v) {
+            "today" -> AppPos.period = Period.Today
+            "week" -> AppPos.period = Period.Week
+            "month" -> AppPos.period = Period.Month
+            else -> khac()
+        }
+    }
+}
+
+/** "Cập nhật 10:12" cạnh bộ lọc: chấm trạng thái đồng bộ (đang tải: vòng nhỏ); bấm mở Thông báo. */
+@Composable private fun CapNhatLuc(syncedAt: String?, loading: Boolean) {
+    val nav = LocalNav.current
+    LaunchedEffect(Unit) { Sync.refresh() }
+    Row(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { nav.push(Screen.Alerts) }.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (loading) androidx.compose.material3.CircularProgressIndicator(Modifier.size(10.dp), color = P.brand, strokeWidth = 1.5.dp)
+        else Box(Modifier.size(8.dp).clip(CircleShape).background(Sync.tone))
+        Spacer(Modifier.width(6.dp))
+        T(syncedAt?.let { "Cập nhật ${Fmt.time(it).take(5)}" } ?: "Đang tải số", 13.sp, FontWeight.Medium, P.muted, 1)
+    }
+}
+
+private fun oHinh(id: String) = when (id) {
+    "voucher" -> Icons.Filled.QrCodeScanner; "khach" -> Icons.Filled.Groups; "don" -> Icons.Filled.Inventory2; "goi" -> Icons.Filled.PhoneInTalk
+    "nv" -> Icons.Filled.Badge; "ca" -> Icons.Filled.Schedule; "thang" -> Icons.Filled.CalendarMonth; "data" -> Icons.Filled.MoveToInbox
+    "tuy" -> Icons.Filled.Tune; "mua" -> Icons.Filled.Autorenew; else -> Icons.Filled.HourglassBottom
+}
+
+/** Trang của từng ô (route của LuoiChucNang.tatCa trên iPhone), đều là màn Android đã có. */
+private fun oManHinh(id: String, a: String, b: String, ids: List<String>): Screen = when (id) {
+    "voucher" -> Screen.Page("voucher"); "khach" -> Screen.Page("customers"); "don" -> Screen.Orders(OrderQuery(a, b, ids))
+    "goi" -> Screen.SubTabPage("cskh", "calls"); "nv" -> Screen.Page("compare"); "ca" -> Screen.Page("shift"); "thang" -> Screen.Page("monthly")
+    "data" -> Screen.SubTabPage("sale", "batches"); "tuy" -> Screen.Page("custom"); "mua" -> Screen.Page("repurchase"); else -> Screen.Page("dormant")
+}
+
+/** Lưới 4 cột của ô hay dùng; null là ô "Xem tất cả". */
+@Composable private fun LuoiO(items: List<OHayDung.O?>, onPick: (OHayDung.O?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        items.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { o ->
+                    if (o == null) OChucNang("Xem tất cả", Icons.Filled.Apps, Modifier.weight(1f)) { onPick(null) }
+                    else OChucNang(o.title, oHinh(o.id), Modifier.weight(1f)) { onPick(o) }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Ô hay dùng (LuoiChucNang của iPhone): 4 cột, 7 ô đầu tài khoản được mở, ô cuối "Xem tất cả". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun LuoiChucNang(period: Period, pos: String) {
+    val nav = LocalNav.current
+    val all = OHayDung.tatCa({ Auth.canView(it) }, VoucherAccess.coLoiVao(Auth.info))
+    if (all.isEmpty()) return
+    val (a, b) = period.range
+    val ids = if (pos.isEmpty()) emptyList() else listOf(pos)
+    var tatCa by remember { mutableStateOf(false) }
+    TheTrang(padding = PaddingValues(horizontal = 10.dp, vertical = 16.dp)) {
+        LuoiO(OHayDung.dangDung(all) + listOf(null)) { o -> if (o == null) tatCa = true else nav.push(oManHinh(o.id, a, b, ids)) }
+    }
+    if (tatCa) SafeSheet({ tatCa = false }, containerColor = P.bg) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            T("Tất cả chức năng", 20.sp, FontWeight.Bold, P.ink)
+            TheTrang(padding = PaddingValues(horizontal = 10.dp, vertical = 16.dp)) {
+                LuoiO(all) { o -> tatCa = false; if (o != null) nav.push(oManHinh(o.id, a, b, ids)) }
+            }
+        }
+    }
+}
+
+/** Bốn thẻ bộ phận hai cột (BonTheBoPhan của iPhone): Sale, CSKH, MKT (DT New), Đơn chuyển đi. Bấm mở tab bộ phận. */
+@Composable private fun BonTheBoPhan(data: DeptData?, product: String, failed: Boolean) {
+    val selectTab = LocalSelectTab.current
+    fun open(d: String): (() -> Unit)? = if (canOpenDept(d)) ({ selectTab(when (d) { "sale" -> MainTab.Sale; "cskh" -> MainTab.Cskh; "mkt" -> MainTab.Mkt; else -> MainTab.Ops }) }) else null
+    val s = data?.sections
+    fun v(x: Double?) = if (s == null) (if (failed) "—" else null) else x?.let { Fmt.shortMoney(it) } ?: "—"
+    val mkt = data?.mkt?.get("current")?.takeIf { !it.isNull }
+    val k = SoMkt.chon(if (product == "all") mkt else null, s?.get("mkt"))
+    val gap = Arrangement.spacedBy(12.dp)
+    Column(verticalArrangement = gap) {
+        Row(horizontalArrangement = gap) {
+            TheBoPhan("Sale", v(s?.get("sale")?.get("net")?.dn), Icons.Filled.PhoneInTalk, Modifier.weight(1f),
+                phu = s?.get("sale")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("sale"))
+            TheBoPhan("CSKH", v(s?.get("cskh")?.get("net")?.dn), Icons.Filled.HeadsetMic, Modifier.weight(1f),
+                phu = s?.get("cskh")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("cskh"))
+        }
+        Row(horizontalArrangement = gap) {
+            // Số mkt-analytics là mọi sản phẩm; đang chọn nhóm đơn thì dùng số của bảng chung (đã lọc nhóm), bỏ dòng "số new".
+            TheBoPhan("MKT, ${k.nhan}", v(k.so), Icons.Filled.Campaign, Modifier.weight(1f),
+                phu = if (product == "all") mkt?.get("phones")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} số new" } else null, onClick = open("mkt"))
+            val sh = s?.get("shipping")?.get("total")
+            TheBoPhan("Đơn chuyển đi", if (s == null) (if (failed) "—" else null) else Fmt.int(sh?.get("orders")?.d ?: 0.0), Icons.Filled.LocalShipping, Modifier.weight(1f), money = false,
+                phu = sh?.get("net")?.d?.takeIf { it > 0 }?.let { "${Fmt.shortMoney(it)} chuyển đi" }, phuMoney = true, onClick = open("vandon"))
+        }
+    }
+}
+
+/** Cần chú ý (CanChuY của iPhone): tối đa 5 việc, mỗi việc một dòng có ô hình (đỏ khi khẩn); "Tất cả" mở Thông báo. */
+@Composable private fun CanChuY(lamMoi: Int) {
+    val nav = LocalNav.current
+    LaunchedEffect(AppPos.pos, lamMoi) { runCatching { Alerts.refresh(if (lamMoi > 0) 0 else 30) } }
+    val items = Alerts.items()
+    if (items.isEmpty()) return
+    val shown = items.take(5)
+    TenMuc("Cần chú ý", if (items.size > shown.size) "Tất cả (${items.size})" else "Tất cả", { nav.push(Screen.Alerts) })
+    TheTrang(padding = PaddingValues(0.dp)) {
+        shown.forEachIndexed { i, it ->
+            val r = it.route
+            DongSo(it.icon, it.title.ifEmpty { it.label }, it.sub, bao = it.tone == C.bad, chevron = r != null, onClick = if (r != null) ({ nav.push(r) }) else null)
+            if (i < shown.lastIndex) Box(Modifier.padding(start = 66.dp).fillMaxWidth().height(1.dp).background(P.vien))
+        }
+    }
+}

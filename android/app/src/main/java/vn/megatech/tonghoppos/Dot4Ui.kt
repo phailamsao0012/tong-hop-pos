@@ -327,7 +327,7 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
     val me = Auth.info
     val modules = load("modules") { runCatching { Api.get(HrPaths.MODULES)["modules"].list }.getOrDefault(emptyList()) }
     val hr = modules.data?.firstOrNull { it["id"].s == "hr" }
-    TabPage(header = { BigHeader("Khác", "Báo cáo chuyên sâu và hệ thống") { SquareAction(Icons.Filled.Search) { nav.push(Screen.Search) } } }) {
+    TabPage(header = { BigHeader("Khác", "Báo cáo chuyên sâu và hệ thống") }) {
         if (me != null) {
             val parts = me.displayName.split(" · ")
             val chuc = me.title?.takeIf { it.isNotEmpty() } ?: when (me.role) { "owner" -> "Chủ hệ thống"; "director" -> "Giám đốc"; "lead" -> "Trưởng nhóm"; else -> "Nhân viên" }
