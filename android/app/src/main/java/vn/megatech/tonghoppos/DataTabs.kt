@@ -90,13 +90,6 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     if (info && definition != null) InfoSheet(title, definition) { info = false }
 }
 
-@Composable private fun LinkRow(title: String, sub: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { T(title, 14.sp, FontWeight.Medium); if (sub != null) T(sub, 11.sp, color = C.inkSoft) }
-        Icon(Icons.Filled.ChevronRight, null, tint = C.inkSoft)
-    }
-}
-
 /** Trang phụ cũ của Sale / CSKH (Trong ca, Data, Cuộc gọi…) mở như trang con có nút quay lại. */
 @Composable fun SubTabContent(dept: String, page: String) {
     TabPage {
@@ -174,37 +167,55 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
 
 // ---------- CSKH ----------
 
+// 29/12: chép theo iPhone bản 32 (CskhHubHome): thẻ xanh Doanh thu CSKH (chân: Đơn chốt, Tự chăm lại, Từ Marketing),
+// rồi thanh kỳ, bộ lọc, bảng từng nhân viên, "Quản lý chuyên sâu CSKH". Số CSKH tính riêng, không cộng với Sale.
 @Composable fun CskhDataTab() {
     val ps = posScope()
     val nav = LocalNav.current
     val period = ps.period; val pos = ps.pos; val product = ps.product
     val sec = loadSections()
+    val def = sec.data?.get("definitions")?.get("CSKH")?.sn
+    var info by remember { mutableStateOf(false) }
     TabPage(refreshing = sec.loading && sec.data != null, onRefresh = { sec.reload() }, header = { BigHeader("CSKH", "Khách cũ và khách MKT đưa về") { HideMoneyAction() } }) {
+        val c = sec.data?.get("cskh")?.takeIf { !it.isNull }
+        val closed = { nav.push(Screen.Orders(DrillDown.cskhClosed(period, pos, product))) }
+        if (c != null) {
+            val an = HideMoney.on
+            fun tien(v: Double) = if (an) "•••" else Fmt.shortMoney(v)
+            TheXanhChinh("Doanh thu CSKH", TheXanhChu.phamVi(period, pos, product, grantedPos()), c["net"].d, { Fmt.shortMoney(it) },
+                stats = listOf(
+                    ChiSoChan("Đơn chốt", TheXanhChu.don(c["orders"].d), onClick = closed),
+                    ChiSoChan("Tự chăm lại", tien(c["self"]["net"].d)),
+                    ChiSoChan("Từ Marketing", tien(c["fromMkt"]["net"].d)),
+                ),
+                onInfo = if (def != null) ({ info = true }) else null, onSo = closed) {
+                T("Tự chăm lại ${TheXanhChu.don(c["self"]["orders"].d)} · Từ Marketing ${TheXanhChu.don(c["fromMkt"]["orders"].d)} · Giá trị TB ${c["aov"].dn?.let { tien(it) } ?: "—"}",
+                    13.sp, color = Color.White.copy(alpha = .86f), maxLines = 2)
+            }
+            GhiChuNho("Giá trị TB = doanh thu CSKH ÷ đơn chốt")
+            GhiChuNho(TeamScope.hero("CSKH", HrUnit.applies(currentTeam(), "cskh") != null))
+        } else if (sec.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(HrUnit.applies(currentTeam(), "cskh") != null, "CSKH")
         ErrorLine(sec.error.takeIf { sec.data == null })
-        val c = sec.data?.get("cskh")
-        if (c != null && !c.isNull) {
-            val scope = ScopeText.text(period, pos, product, grantedPos())
-            // Số CSKH tính riêng, không cộng với Sale.
-            HeroCard("Doanh thu CSKH", HideMoney.money(c["net"].d), scope, sec.data?.get("definitions")?.get("CSKH")?.sn, onClick = { nav.push(Screen.Orders(DrillDown.cskhClosed(period, pos, product))) }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Đơn chốt CSKH", "${Fmt.int(c["orders"].d)} đơn", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.cskhClosed(period, pos, product))) }
-                    NumCell("Giá trị TB đơn", c["aov"].dn?.let { HideMoney.money(it) } ?: "—", "doanh thu CSKH ÷ đơn chốt", modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Tự upsell", "${Fmt.int(c["self"]["orders"].d)} đơn", HideMoney.money(c["self"]["net"].d), modifier = Modifier.weight(1f))
-                    NumCell("Từ MKT", "${Fmt.int(c["fromMkt"]["orders"].d)} đơn", HideMoney.money(c["fromMkt"]["net"].d), modifier = Modifier.weight(1f))
-                }
-                T(TeamScope.hero("CSKH", HrUnit.applies(currentTeam(), "cskh") != null), 11.sp, color = C.inkSoft)
-            }
-        } else if (sec.loading) Skeleton(180.dp)
-        SectionHead("Theo nhân viên CSKH")
-        T("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.", 11.sp, color = C.inkSoft)
+        TenMuc("Theo nhân viên CSKH")
+        GhiChuNho("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
         StaffTableBlock("cskh", period, pos)
         val links = CSKH_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
-        if (links.isNotEmpty()) Panel(0.dp) { links.forEachIndexed { i, t -> LinkRow(t.title) { nav.push(Screen.SubTabPage("cskh", t.id)) }; if (i < links.lastIndex) Divider0(12.dp) } }
+        NhomChuyenSau(NghiepVu.TEN_CSKH, links.map<SubTab, @Composable () -> Unit> { t ->
+            val d = NghiepVu.cskh(t.id, t.title)
+            val (icon, tint) = when (t.id) {
+                "calls" -> Icons.Filled.PhoneInTalk to P.brand
+                "care" -> Icons.Filled.Groups to DeptColor.cskh
+                "repurchase" -> Icons.Filled.Autorenew to C.good
+                "dormant" -> Icons.Filled.HourglassBottom to Color(0xFFD97706)
+                else -> Icons.Filled.TrackChanges to C.purple
+            }
+            val row: @Composable () -> Unit = { DongChuyenSau(icon, tint, d.title, d.sub) { nav.push(Screen.SubTabPage("cskh", t.id)) } }
+            row
+        })
     }
+    if (info && def != null) InfoSheet("Doanh thu CSKH", def) { info = false }
 }
 
 // ---------- Marketing ----------
