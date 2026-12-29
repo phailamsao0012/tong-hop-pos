@@ -93,7 +93,7 @@ export function SuaKpi({ kpi, dat, boPhan, khoa, onLuu }: { kpi: KpiLuong; dat: 
         className="mb-1.5 h-11 w-full rounded-lg border border-line bg-surface px-2 text-[13.5px] text-ink lg:h-9 lg:text-[13px]">
         {KPI_XET.map((x) => <option key={x} value={x}>{x === 'khong' ? 'Không xét KPI, luôn nhận đủ' : `Xét KPI ${TEN_KPI(x, boPhan)}`}</option>)}
       </select>}
-      <div className={tat ? 'opacity-60' : undefined}>
+      <div className={tat ? 'opacity-90' : undefined}>
         {viDu && <p className="px-1.5 text-[12px] text-ink-2">Ví dụ, chưa áp dụng:</p>}
         <div className={`${luoi} border-transparent py-0 text-[11.5px] font-semibold text-ink-3`}><span>Đạt KPI từ</span><span>Nhận lương cơ bản</span><span /></div>
         {moc.map((m, i) => (
