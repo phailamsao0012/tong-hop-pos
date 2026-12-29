@@ -32,6 +32,7 @@ class DataLogicTest {
         val c = Period.Custom("2026-12-01", "2026-12-28")
         val vd = DrillDown.vanDon(c, "thuy-san")
         assertEquals("posIds=thuy-san&start=2026-12-01&end=2026-12-28&basis=confirmed&dem=vao-cho-xn", vd.queryString)
+        assertEquals("posIds=thuy-san&start=2026-12-01&end=2026-12-28&basis=sent&dem=chuyen-di", DrillDown.chuyenDi(c, "thuy-san").queryString)
         assertEquals("posIds=&start=2026-12-01&end=2026-12-28&basis=confirmed&team=sale", DrillDown.saleClosed(c, "").queryString)
         assertEquals("posIds=&start=2026-12-01&end=2026-12-28&basis=confirmed&team=cskh&productSegment=skgk", DrillDown.cskhClosed(c, "", "skgk").queryString)
     }

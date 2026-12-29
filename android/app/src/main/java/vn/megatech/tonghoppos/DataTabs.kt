@@ -335,7 +335,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         val v = d.data
         val sent = v?.let { VdBasis.sent(it["sentBasis"].str) } ?: false
         val t = v?.let { VdLine.from(it["total"]) }
-        val moDon = { nav.push(Screen.Orders(DrillDown.vanDon(period, pos))) }
+        val moDon = { nav.push(Screen.Orders(if (sent) DrillDown.chuyenDi(period, pos) else DrillDown.vanDon(period, pos))) }
         if (v != null && t != null) {
             val an = HideMoney.on
             TheXanhChinh("Đơn chuyển đi", TheXanhChu.phamVi(period, pos, "all", grantedPos()) + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng",

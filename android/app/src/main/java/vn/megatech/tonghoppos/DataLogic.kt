@@ -87,6 +87,11 @@ object DrillDown {
         val (a, b) = period.range
         return OrderQuery(a, b, ids(pos), basis = "confirmed", dem = "vao-cho-xn", title = "Danh sách Vận đơn")
     }
+    /** 29/12 theo iPhone (OrderQuery.chuyenDi): số lớn "Đơn chuyển đi" theo ngày gửi hàng mở basis=sent&dem=chuyen-di. */
+    fun chuyenDi(period: Period, pos: String): OrderQuery {
+        val (a, b) = period.range
+        return OrderQuery(a, b, ids(pos), basis = "sent", dem = "chuyen-di", title = "Đơn chuyển đi")
+    }
 }
 
 object DataPaths {
