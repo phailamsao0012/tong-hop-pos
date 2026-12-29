@@ -12,6 +12,8 @@ export default defineConfig(async () => {
   const { cloudflare } = await import('@cloudflare/vite-plugin');
 
   return {
+    // Cờ giao diện tối giản (app/tg/co.ts): đặt THP_TOI_GIAN=1 lúc dựng.
+    define: { 'process.env.THP_TOI_GIAN': JSON.stringify(process.env.THP_TOI_GIAN ?? '') },
     css: { postcss: { plugins: [tailwindcss()] } },
     plugins: [
       vinext(),

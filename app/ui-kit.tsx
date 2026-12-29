@@ -4,6 +4,8 @@
 // vòng tròn trạng thái, phễu, bảng cohort, tooltip, đếm số, xương tải, toast, bộ chọn phân đoạn, viên đồng bộ.
 // Mọi màu lấy từ token trong globals.css (var(--…)); mọi chữ số dùng lớp .num (Be Vietnam Pro 600, tabular). Hướng dẫn: scratchpad/ui-apply/ui-kit-v2.md.
 import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe, useKhe } from './tg/khe';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
@@ -257,7 +259,10 @@ export const PageTitleCtx = createContext<readonly string[]>([]);
 
 export function PageHeader({ eyebrow, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
   const shown = useContext(PageTitleCtx).includes(title);
+  const kheNut = useKhe('hanh-dong');
   if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;
+  // Giao diện tối giản: tên trang đã ở thanh trên, nên kỳ lên cạnh tên trang, nút của trang vào thanh công cụ một dòng.
+  if (TOI_GIAN && shown && kheNut) return <><h1 className="sr-only">{title}</h1><VaoKhe ten="cau"><span title={subtitle}>{eyebrow}</span></VaoKhe><VaoKhe ten="hanh-dong">{badge}{actions}</VaoKhe></>;
   // Gọn một dòng (anh Vũ 21/10/2026: khối tiêu đề + chữ giải thích "chiếm quá nhiều diện tích"): kỳ đứng cạnh tiêu đề, lời giải thích chỉ hiện khi rê/chạm vào tiêu đề.
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>

@@ -28,6 +28,8 @@ import { PosVien } from './pos-vien';
 import { LocChip } from './loc-filter';
 import { setLocRules, useLocRules } from './loc-store';
 import type { Team } from '@/lib/teams/team';
+import { TOI_GIAN } from './tg/co';
+import { Khe } from './tg/khe';
 
 /** Các bộ lọc hàng "Đang xem" đang giữ cho trang này: ô chọn kỳ / POS trong trang tự ẩn để không vẽ hai lần (app/dang-xem-ctx.ts). */
 export { DangXemOwner, useBarOwns } from './dang-xem-ctx';
@@ -71,7 +73,8 @@ function KyChip() {
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
   const [custom, setCustom] = useState(preset === 'custom');
   const range = `${dm(start)}${end !== start ? ` – ${dmy(end)}` : `/${start.slice(0, 4)}`}`;
-  const value = preset !== 'custom' && preset in PRESETS ? `${PRESETS[preset as PresetKey]} · ${range}` : range;
+  // Giao diện tối giản: chỉ tên kỳ, khoảng ngày đã đứng cạnh tên trang.
+  const value = preset !== 'custom' && preset in PRESETS ? TOI_GIAN ? PRESETS[preset as PresetKey] : `${PRESETS[preset as PresetKey]} · ${range}` : range;
   return (
     <Chip icon={CalendarDays} value={value} label="Kỳ báo cáo">
       {(Object.keys(PRESETS) as PresetKey[]).filter((k) => k !== 'custom').map((k) => (
@@ -175,6 +178,43 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const desk = useMediaQuery('(min-width: 768px)');
   const [posIds, setPosIds] = usePosIds();
   const posRow = has('pos') && desk;
+  if (TOI_GIAN) {
+    // Giao diện tối giản: kỳ, bộ phận, một nút "Lọc" gom các bộ lọc ít đổi, rồi nút của trang; hàng cửa hàng ngay dưới. Vẫn ghi vào đúng các kho bộ lọc cũ.
+    const boPhan = canBoPhan && has('bo-phan') && !deptLabel;
+    const them = has('van-phong') || (canTeam && has('team')) || has('trang-thai') || has('loc') || (has('pos') && !desk);
+    // Bộ lọc đang khác mặc định mà trang này không theo: nói thẳng ở cuối hàng cửa hàng, vì nút mờ không còn.
+    const khongTheo = ([['bo-phan', canBoPhan && !deptLabel && team !== 'all'], ['van-phong', !!branch], ['team', !!unit], ['trang-thai', status !== DEFAULT_STATUS], ['loc', locRules.length > 0]] as [BoLoc, boolean][])
+      .filter(([f, on]) => on && !has(f)).map(([f]) => BO_LOC_TEN[f]);
+    const soLoc = [has('van-phong') && !!branch, canTeam && has('team') && (!!unit || !!person), has('trang-thai') && status !== DEFAULT_STATUS, has('loc') && locRules.length > 0].filter(Boolean).length;
+    const datLai = () => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setMktPerson(null); setOrderStatus(DEFAULT_STATUS); if (has('loc')) setLocRules([]); };
+    return (
+      <>
+        <div className="tg-loc" aria-label="Bộ lọc đang xem">
+          {has('ky') && <KyChip />}
+          {has('pos') && !desk && <PosChip />}
+          {boPhan && <BoPhanChip />}
+          {them && <Chip icon={ListFilter} label="Lọc thêm" value={soLoc ? `Lọc · ${soLoc}` : 'Lọc'} warn={soLoc > 0} wide>
+            <div className="tg-loc-them">
+              {has('van-phong') && <div><span>Văn phòng</span><VanPhongChip /></div>}
+              {canTeam && has('team') && <div><span>Team</span><HrTeamPicker section={section} /></div>}
+              {has('trang-thai') && <div><span>Trạng thái đơn</span><GlobalStatusFilter /></div>}
+              {has('loc') && <div><span>Bao gồm, loại trừ</span><LocChip /></div>}
+              {changed && <button type="button" className="link tap" onClick={datLai}>Đặt lại bộ lọc</button>}
+            </div>
+          </Chip>}
+          <Khe ten="hanh-dong" className="tg-khe" />
+        </div>
+        <div className="tg-cua">
+          {posRow && <PosVien posIds={posIds} onChange={setPosIds} wrap />}
+          <span className="tg-cua-cuoi">
+            {khongTheo.length > 0 && <span>Trang này không lọc theo {khongTheo.join(', ')}</span>}
+            <Khe ten="cuoi" className="tg-khe" />
+            <button type="button" className="tg-tai" onClick={reloadAllApis} disabled={busy} aria-busy={busy || undefined} title="Tải lại số trên trang">{busy ? 'Đang tải…' : `Cập nhật ${updatedText ?? ''}`}<RotateCcw size={12} aria-hidden="true" className={busy ? 'animate-spin' : ''} /></button>
+          </span>
+        </div>
+      </>
+    );
+  }
   const bar = (
     <div className={`dang-xem ${posRow ? '' : 'mb-4'}`} aria-label="Bộ lọc đang xem">
       <span className="dang-xem-label">Đang xem</span>

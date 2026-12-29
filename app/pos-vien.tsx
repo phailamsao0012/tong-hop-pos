@@ -6,6 +6,7 @@
 import type React from 'react';
 import { isUnconnectedNewPos } from '@/lib/shared/report-model';
 import { scopedPos, useScope } from './access-store';
+import { TOI_GIAN } from './tg/co';
 import { Tooltip, dt, posVar } from './ui-kit';
 
 export type PosInfo = { id: string; name: string; status: string; syncedAt: string | null; backfillDone: boolean; backfillMonth: string | null; lastError: string | null };
@@ -19,10 +20,11 @@ export function PosVien({ posIds, onChange, info, wrap = false, label = 'POS:' }
 }) {
   const visible = scopedPos(useScope());
   if (visible.length <= 1) return null;
+  const tatCa = visible.every((p) => posIds.includes(p.id));
   return (
     // Tên đủ giống hệt Pancake trên mọi viên (anh Vũ 07/12/2026 "cho tên giống hệt nhé"): bỏ tên ngắn; chật thì xuống dòng, không cuộn ngang.
     <div className="poschips flex w-full min-w-0 flex-col gap-1">
-      <div className="posrow flex min-w-0 flex-wrap items-center">
+      <div className={`posrow flex min-w-0 flex-wrap items-center ${TOI_GIAN && tatCa ? 'tg-du' : ''}`}>
         <span className="shrink-0 text-[12.5px] font-semibold text-ink-2">{label}</span>
         {visible.map((p) => {
           const on = posIds.includes(p.id);
@@ -50,7 +52,7 @@ export function PosVien({ posIds, onChange, info, wrap = false, label = 'POS:' }
             </Tooltip>
           );
         })}
-        <button type="button" className="link shrink-0 text-[12.5px]" onClick={() => onChange(visible.map((p) => p.id))}>Tất cả</button>
+        <button type="button" className={`link shrink-0 text-[12.5px] ${TOI_GIAN ? 'tg-tat-ca' : ''}`} aria-pressed={TOI_GIAN ? tatCa : undefined} onClick={() => onChange(visible.map((p) => p.id))}>Tất cả</button>
         {/* Lựa chọn POS dùng chung mọi trang và nhớ qua lần mở sau (app/pos-store.ts). */}
         {wrap && visible.some((p) => !posIds.includes(p.id)) && <span className="text-[11.5px] text-ink-3">Đang lọc {posIds.filter((id) => visible.some((p) => p.id === id)).length}/{visible.length} POS, giữ nguyên khi sang trang khác</span>}
       </div>

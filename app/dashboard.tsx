@@ -160,6 +160,11 @@ import { MetricChangesCard } from './metric-settings';
 import { ThemMenu } from './them-menu';
 import { useMediaQuery } from './use-media';
 import { DangXemBar, DangXemOwner } from './dang-xem-bar';
+import { TOI_GIAN } from './tg/co';
+import { CotBieuTuong } from './tg/cot-bieu-tuong';
+import { Khe } from './tg/khe';
+import { ChaoTheoGio } from './tg/chao';
+import { ThanhCongCu } from './tg/thanh-cong-cu';
 import { boLocCua, type BoLoc } from '@/lib/shared/bo-loc-trang';
 import { PRESETS, type PresetKey } from '@/lib/shared/periods';
 import { SettingsHub, SettingsSectionHeader, useSettingsPills, type SettingsSection } from './settings-hub';
@@ -978,6 +983,8 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   // Chế độ trình chiếu: toàn màn hình, ẩn khung, phóng chữ; ← → chuyển trang báo cáo, Esc thoát.
   const [presenting, setPresenting] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Giao diện tối giản: mặc định là cột biểu tượng, bấm mới mở menu có chữ.
+  const [menuChu, setMenuChu] = useState(false);
   // Toàn màn hình là bất đồng bộ: theo dõi fullscreenchange để nút "Toàn màn hình" ẩn đúng lúc (đọc DOM trong lúc render thì không cập nhật).
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
@@ -1655,7 +1662,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     : data.mode === 'demo' ? 'minh họa' : dateText(data.updatedAt);
 
   return (
-    <QuyenXem value={user}><SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+    <QuyenXem value={user}><SidebarProvider open={TOI_GIAN ? sidebarOpen && menuChu : sidebarOpen} onOpenChange={TOI_GIAN ? setMenuChu : setSidebarOpen}>
       <Sidebar collapsible="offcanvas" className="border-r-0">
         <SidebarHeader data-no-st className="px-4 pt-5 pb-4">
           <div className="flex items-center gap-2.5">
@@ -1682,23 +1689,26 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             onOpen={canView(user, 'config') ? () => openSettings('data') : undefined} />}
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="min-w-0 bg-canvas">
+      {TOI_GIAN && !presenting && !menuChu && <CotBieuTuong groups={navGroups} view={view} activeDept={activeDept} onSelect={goTo} onMoRong={() => setMenuChu(true)}
+        chan={<button type="button" className="tg-toi" title="Bảo mật tài khoản" aria-label="Bảo mật tài khoản" onClick={() => setView('security')}>{initials(user.displayName)}</button>} />}
+      <SidebarInset className={`min-w-0 bg-canvas ${TOI_GIAN && !presenting && !menuChu ? 'tg-co-cot' : ''}`}>
         <Spotlight />
         <StatusPainter />
         <IdleLock paused={presenting} owner={user.role === 'owner'} onLogout={async () => { await clearSnapshots(); await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }} />
         {user.role !== 'owner' && <Watermark text={`${user.displayName} · ${user.email} · ${today()}`} />}
         {/* Thanh trên gọn (khung mới G2, anh Vũ ok 06/12/2026): menu, tên trang, tìm, đồng bộ, "Thêm", tài khoản. Bộ lọc xuống hàng "Đang xem". */}
         {!presenting && <header className="topbar">
-          <SidebarTrigger className="shrink-0 text-ink-2" aria-label="Mở / đóng menu" />
+          <SidebarTrigger className={`shrink-0 text-ink-2 ${TOI_GIAN && !menuChu ? 'md:hidden' : ''}`} aria-label="Mở / đóng menu" />
           {(() => {
             const r = mounted ? routeOf(view, activeDept) : undefined;
             const home = r?.dept && r.trail.length > 1 ? deptHome(r.dept, canNavigate) : undefined;
             const trail = r?.trail ?? [title];
             return (
               <nav aria-label="Trang đang mở" className="page-trail">
-                {trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={15} className="shrink-0 text-ink-4" aria-hidden="true" />}{i === 0 && trail.length > 1 && home && home.view !== view
+                {TOI_GIAN && view === 'center' ? <ChaoTheoGio /> : trail.map((t, i) => <Fragment key={t}>{i > 0 && <ChevronRight size={15} className="shrink-0 text-ink-4" aria-hidden="true" />}{i === 0 && trail.length > 1 && home && home.view !== view
                   ? <button type="button" className="link tap shrink-0 text-ink-3 hover:text-ink" onClick={() => goTo(home.view as View, home.dept)}>{t}</button>
                   : <span className={i === trail.length - 1 ? 'min-w-0 truncate text-ink' : 'shrink-0 text-ink-3'} aria-current={i === trail.length - 1 ? 'page' : undefined}>{t}</span>}</Fragment>)}
+              {TOI_GIAN && <Khe ten="cau" className="tg-cau" />}
               {mounted && barFilters.includes('ky') && <span className="num ml-1 hidden shrink-0 text-[12px] font-normal text-ink-3 lg:inline">{logPeriod.preset !== 'custom' && logPeriod.preset in PRESETS ? `${PRESETS[logPeriod.preset as PresetKey]} · ` : ''}{logPeriod.start.split('-').reverse().slice(0, 2).join('/')}{logPeriod.end !== logPeriod.start ? ` – ${logPeriod.end.split('-').reverse().join('/')}` : ''}</span>}
               </nav>
             );
@@ -1773,6 +1783,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               <button type="button" className="link tap ml-auto shrink-0 text-xs font-semibold underline" onClick={() => setHrUnit(null)}>Bỏ chọn team</button>
             </div>
           )}
+          <ThanhCongCu>
           {(() => {
             // Hàng tab của nhóm một dòng (Điều hành: Điều hành · Tổng quan POS · Sản phẩm; Báo cáo & AI).
             const g = TAB_GROUPS.find((x) => x.ids.includes(view));
@@ -1811,6 +1822,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {barOn && mounted && <DangXemBar filters={barFilters} section={activeDept}
             deptLabel={deptPage ? DEPT_LAYOUT.find((d) => d.key === activeDept)?.label : undefined}
             canBoPhan={user.team === 'all'} canTeam={canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')} />}
+          </ThanhCongCu>
           {!SELF_HEADED.includes(view) && (
             <PageHeader
               eyebrow={['overview', 'customers', 'repurchase', 'dormant', 'batches'].includes(view) ? 'Số liệu Pancake POS tại thời điểm đồng bộ'

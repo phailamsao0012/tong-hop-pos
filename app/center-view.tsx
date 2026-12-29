@@ -22,7 +22,7 @@ import { PosBadge } from './pos-badge';
 import { createPortal } from 'react-dom';
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import type { LucideIcon } from 'lucide-react';
-import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, ClipboardList, Database, Flame, PackageCheck, Repeat, RotateCw, Target, Truck, UserX, Users, Wifi, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, ClipboardList, Database, Flame, PackageCheck, Repeat, RotateCw, Sparkles, Target, Truck, UserX, Users, Wifi, WifiOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
 import { POS, isUnconnectedNewPos } from '@/lib/shared/report-model';
@@ -35,6 +35,9 @@ import { StaleChip } from './stale-chip';
 import { ReconcileLine } from './reconcile-line';
 import { TEAM_LABELS, useTeam } from './team-store';
 import { deptOf } from '@/lib/teams/team-sheet';
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe } from './tg/khe';
+import { TongQuan, type NguoiTop, type ViecCanXem } from './tg/tong-quan';
 import { Th,
   ChartCard, ContextLine, DeltaPill, Donut, ErrorBox, HoverReveal, KpiCard, PageHeader, STATUS_LABELS, STATUS_VARS, SkeletonKpis, StatusChip, TeamSwitch,
   delta, dmy, dt, money, pct, posName, posVar, short, shortMoney, timeOnly, toast, useMotionOK, vi, type TipRows, type Tone,
@@ -173,6 +176,13 @@ function TvCell({ title, className = '', children }: { title: ReactNode; classNa
   );
 }
 
+/** Phần số liệu ít dùng của giao diện tối giản: gập sẵn; Ctrl K hoặc đường dẫn #khối trỏ vào một khối bên trong thì tự mở (nav-focus.ts). */
+function PhanThem({ mo, moRa, children }: { mo: boolean; moRa: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = ref.current; if (!el) return; el.addEventListener('thp-gap-open', moRa); return () => el.removeEventListener('thp-gap-open', moRa); });
+  return <div ref={ref} hidden={!mo} data-gap-closed={mo ? undefined : ''} className="tg-them space-y-4">{children}</div>;
+}
+
 export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = false }: { onNavigate: (view: string) => void; canForecast?: boolean; canRegenerateAi?: boolean }) {
   const ms = useMetricSettings();
   const today = todayVn();
@@ -305,6 +315,25 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     if (g && g['61-90'] + g['90+'] > 0) out.push({ level: 'info', text: `${vi.format(g['61-90'] + g['90+'])} khách đã mua nhưng quá 60 ngày chưa mua lại`, view: 'dormant' });
     return out;
   }, [syncBad, alerts, ex, monthGoal, lowEmp, ms.rateBase, g]);
+  // Giao diện tối giản: cùng các việc ở `attention`, tách thành số, tên, câu phụ; các cửa hàng đồng bộ chậm gom một dòng.
+  const viecTg = useMemo<ViecCanXem[]>(() => {
+    if (!TOI_GIAN) return [];
+    const out: ViecCanXem[] = [];
+    if (syncBad.length) out.push({ muc: 'high', so: report?.syncedAt ? timeOnly(report.syncedAt) : 'Chậm', ten: syncBad.length === 1 ? posName(syncBad[0].posId) : `${syncBad.length} cửa hàng chậm`, phu: 'Số có thể thiếu', view: 'config' });
+    for (const a of (shift?.alerts ?? []).filter((x) => !/đồng bộ/i.test(x.title))) out.push({ muc: a.level === 'high' ? 'high' : 'medium', so: 'Ca này', ten: a.title, phu: a.detail, view: 'shift' });
+    if (ex && monthGoal && ex.day) {
+      const fc = ex.total.net / ex.day * ex.daysInMonth;
+      if (fc < monthGoal) out.push({ muc: fc < monthGoal * 0.9 ? 'high' : 'medium', so: pct(fc / monthGoal * 100, 0), ten: `Dự báo cuối tháng ${short(fc)}`, phu: `Cần ${short(Math.max(0, monthGoal - ex.total.net) / Math.max(1, ex.daysInMonth - ex.day))} mỗi ngày còn lại`, view: 'monthly' });
+    }
+    for (const e of lowEmp) {
+      const r = closeRateOf(e, ms.rateBase);
+      if (r !== null && r < RATE_THRESHOLDS.warn) out.push({ muc: 'medium', so: pct(r), ten: e.name, phu: 'Tỷ lệ chốt thấp, Sale', view: 'compare' });
+    }
+    if (g && g['61-90'] + g['90+'] > 0) out.push({ muc: 'info', so: vi.format(g['61-90'] + g['90+']), ten: 'Khách quá 60 ngày', phu: 'Đã mua, chưa mua lại', view: 'dormant' });
+    const thuTu = { high: 0, medium: 1, info: 2 };
+    return out.sort((x, y) => thuTu[x.muc] - thuTu[y.muc]);
+  }, [syncBad, shift?.alerts, ex, monthGoal, lowEmp, ms.rateBase, g, report?.syncedAt]);
+  const [themSo, setThemSo] = useState(false);
   const summary = useMemo(() => {
     const out: string[] = [];
     if (ex) {
@@ -494,10 +523,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     );
   }
 
-  return (
-    <div className="space-y-5" aria-busy={loading && !!report}>
-      <PageHeader eyebrow={`${periodLabel} · so với ${cmpLabel}`} title="Điều hành" subtitle={`Toàn cảnh ${POS.length} POS · cập nhật ${updatedAt ? timeOnly(updatedAt) : '…'}${stale ? ' · số liệu cũ' : ''}`}
-        actions={<>{canRegenerateAi && <Button variant="outline" onClick={() => onNavigate('ai-ask')}>Hỏi AI</Button>}<StaleChip stale={overviewApi.stale} at={overviewApi.at} loading={overviewApi.loading} error={report ? overviewApi.error : null} onRetry={reload} />
+  const goiAi = (
           <AiPackButton disabled={!cur} pack={() => cur ? ({
             page: 'Điều hành', period: `${periodLabel} (so với ${cmpLabel})`, staffNames: (byEmployee ?? []).map((e) => e.name),
             facts: [['Đơn lên', cur.orders], ['Đơn chốt', cur.closedOrders], ['Tỷ lệ chốt', pct(closeRateOf(cur, ms.rateBase))], ['Doanh thu đơn chốt', Math.round(cur.closedNet)], ['Doanh thu kỳ trước', prev ? Math.round(prev.closedNet) : null], ['GTTB', cur.averageOrder === null ? null : Math.round(cur.averageOrder)],
@@ -511,22 +537,10 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             definitions: defs as Record<string, string>,
             questions: ['Tóm tắt tình hình kinh doanh trong 5 dòng.', 'Tháng này có đạt mục tiêu không? Cần bao nhiêu mỗi ngày, bộ phận / POS nào cần đẩy?', 'Điểm bất thường cần chú ý (hoàn, hủy, POS giảm, bộ phận giảm)?'],
           }) : null} />
-          </>} />
-      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload} />
-      <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
-      {topError}
-      {/* Cần xử lý ngay dưới hàng bộ lọc, trên thẻ số (đánh giá giao diện 06/12/2026, G1 bước 3). */}
-      <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined}
-        aiAsk={aiAsk ? { ...aiAsk, onPick: (s) => void regenerateAi(s), onCancel: () => setAiAsk(null) } : null}
-        aiNote={allPos ? undefined : `Tóm tắt AI là số toàn công ty, chỉ có khi chọn đủ ${POS.length} POS. Đang chọn ${posIds.length} POS nên không hiện.`} />
-
-      {cur ? (
-        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
-          {/* Thẻ "Mục tiêu tháng" gộp vào khối "Tiến độ tháng" bên dưới (đợt S, 06/12/2026); màn hình TV vẫn giữ thẻ này. */}
-          {kpis.filter((k) => k.key !== 'goal').map((k, i) => kpiCard(k, i < 4 ? 'lg:col-span-3' : 'lg:col-span-6'))}
-          <ReconcileLine className="col-span-full" check={report?.nightCheck} />
-        </div>
-      ) : firstLoad(false, 'overview') ? <SkeletonKpis count={6} /> : null}
+  );
+  // Các khối dưới màn hình đầu: giao diện tối giản đặt sau nút "Thêm số liệu".
+  const khoiDuoi = (
+    <>
       <MonthPace exec={exec} goal={monthGoal} onOpen={() => onNavigate('monthly')} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -639,6 +653,84 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         </ChartCard>
       </div>
       </GapBlock>
+    </>
+  );
+  if (TOI_GIAN) {
+    const caThang = start === `${end.slice(0, 7)}-01` && (end === today || addDays(end, 1).slice(0, 7) !== end.slice(0, 7));
+    const thang = Number(end.slice(5, 7));
+    const tl = cur ? closeRateOf(cur, ms.rateBase) : null, tlTruoc = prev ? closeRateOf(prev, ms.rateBase) : null;
+    const the = (key: string, day: number[]) => {
+      const k = kpis.find((x) => x.key === key);
+      return k ? { value: k.value, delta: k.delta ?? null, view: k.view, day, goi: `${k.label}: ${k.value}. ${k.note ?? ''}. Cột nhỏ là số từng ngày gần đây.` } : null;
+    };
+    const theoNgay30 = (lay: (r: NonNullable<typeof series>[number]) => number) => {
+      const m = new Map<string, number>();
+      for (const r of series ?? []) m.set(r.bucket, (m.get(r.bucket) ?? 0) + lay(r));
+      return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
+    };
+    const topCua = (bp: 'cskh' | 'sale'): NguoiTop[] => (byEmployee ?? []).filter((e) => e.sellerId && e.closedNet > 0 && deptOf(e.name, e.department ?? '') === bp)
+      .sort((a, b) => b.closedNet - a.closedNet).slice(0, 6).map((e) => ({ id: e.sellerId, name: e.name, net: e.closedNet }));
+    const lonNhat = Math.max(1, ...(ex?.teams ?? []).map((t) => t.current.net));
+    const so = (a: number, b: number) => { const d = delta(a, b); return d === null ? '—' : d === Infinity ? 'mới' : `${signed(d)}%`; };
+    const v = pipeline?.total;
+    const boPhan = ex ? [
+      ...ex.teams.map((t) => ({
+        key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt`, so: short(t.current.net),
+        duoi: so(t.current.net, t.previous.net), ti: t.current.net / lonNhat * 100, dam: t.current.net === lonNhat, view: t.key === 'sale' ? 'sale-overview' : t.key === 'cskh' ? 'cskh-overview' : 'marketing',
+      })),
+      ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn đã xuất đi', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
+    ] : null;
+    return (
+      <div aria-busy={loading && !!report}>
+        <h1 className="sr-only">Điều hành</h1>
+        <VaoKhe ten="cau">{ex ? `Tháng ${Number(ex.month.slice(5))}, ${ex.daysInMonth > ex.day ? `còn ${ex.daysInMonth - ex.day} ngày` : 'ngày cuối'}. ` : ''}{viecTg.length ? `${viecTg.length} việc cần xem` : ''}</VaoKhe>
+        <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
+        <VaoKhe ten="cuoi"><button type="button" className="tg-tai" aria-expanded={themSo} onClick={() => setThemSo(!themSo)}>{themSo ? 'Ẩn bớt số liệu' : 'Thêm số liệu'}</button></VaoKhe>
+        {topError}
+        <TongQuan tai={loading} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
+          ghiChuThang={team === 'all' ? undefined : ' (mọi bộ phận)'}
+          doanhThu={cur ? { nhan: `Doanh thu đơn chốt, ${caThang ? `tháng ${thang}` : start === end ? `ngày ${dmy(start)}` : `${dmy(start)} đến ${dmy(end)}`}`, value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview' } : null}
+          tao={the('orders', trendRows.map((r) => r.orders))} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14))} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
+          tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], goi: defs.rate } : null}
+          viec={viecTg} ngayHomNay={`${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][new Date(`${today}T00:00:00Z`).getUTCDay()]} ${dmy(today)}`}
+          boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
+          topKy={caThang ? 'tháng này' : 'kỳ này'}
+          top={{
+            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn trung bình cao nhất: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0) } : null },
+            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Tỷ lệ chốt cao nhất: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)) } : null },
+          }} />
+        <PhanThem mo={themSo} moRa={() => setThemSo(true)}>
+          {cur && <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">{kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => kpiCard(k, 'lg:col-span-6'))}<ReconcileLine className="col-span-full" check={report?.nightCheck} /></div>}
+          <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined}
+            aiAsk={aiAsk ? { ...aiAsk, onPick: (s) => void regenerateAi(s), onCancel: () => setAiAsk(null) } : null} aiNote={allPos ? undefined : 'Tóm tắt AI là số toàn công ty, chỉ có khi chọn đủ mọi cửa hàng.'} />
+          {khoiDuoi}
+        </PhanThem>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5" aria-busy={loading && !!report}>
+      <PageHeader eyebrow={`${periodLabel} · so với ${cmpLabel}`} title="Điều hành" subtitle={`Toàn cảnh ${POS.length} POS · cập nhật ${updatedAt ? timeOnly(updatedAt) : '…'}${stale ? ' · số liệu cũ' : ''}`}
+        actions={<>{canRegenerateAi && <Button variant="outline" onClick={() => onNavigate('ai-ask')}>Hỏi AI</Button>}<StaleChip stale={overviewApi.stale} at={overviewApi.at} loading={overviewApi.loading} error={report ? overviewApi.error : null} onRetry={reload} />
+          {goiAi}
+          </>} />
+      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload} />
+      <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+      {topError}
+      {/* Cần xử lý ngay dưới hàng bộ lọc, trên thẻ số (đánh giá giao diện 06/12/2026, G1 bước 3). */}
+      <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined}
+        aiAsk={aiAsk ? { ...aiAsk, onPick: (s) => void regenerateAi(s), onCancel: () => setAiAsk(null) } : null}
+        aiNote={allPos ? undefined : `Tóm tắt AI là số toàn công ty, chỉ có khi chọn đủ ${POS.length} POS. Đang chọn ${posIds.length} POS nên không hiện.`} />
+
+      {cur ? (
+        <div className="stagger grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
+          {/* Thẻ "Mục tiêu tháng" gộp vào khối "Tiến độ tháng" bên dưới (đợt S, 06/12/2026); màn hình TV vẫn giữ thẻ này. */}
+          {kpis.filter((k) => k.key !== 'goal').map((k, i) => kpiCard(k, i < 4 ? 'lg:col-span-3' : 'lg:col-span-6'))}
+          <ReconcileLine className="col-span-full" check={report?.nightCheck} />
+        </div>
+      ) : firstLoad(false, 'overview') ? <SkeletonKpis count={6} /> : null}
+      {khoiDuoi}
     </div>
   );
 }

@@ -1,0 +1,44 @@
+// Phép xếp số cho trang Tổng thể (giao diện tối giản): chỉ sắp lại số các API cũ đã trả, không đổi cách tính.
+export type NgaySo = { day: string; orders: number; net: number };
+export type ThangSo = { month: string; day: number; daysInMonth: number; daily: NgaySo[]; total: { orders: number; net: number } };
+
+/** Doanh thu từng ngày từ mồng 1 tới hôm nay (ngày không có đơn = 0). */
+export function theoNgay(t: ThangSo): { n: number; net: number }[] {
+  const m = new Map(t.daily.map((r) => [Number(r.day.slice(8, 10)), r.net]));
+  return Array.from({ length: t.day }, (_, i) => ({ n: i + 1, net: m.get(i + 1) ?? 0 }));
+}
+/** Doanh thu cộng dồn từng ngày, cùng phép cộng với khối "Tiến độ tháng". */
+export function congDon(t: ThangSo): number[] {
+  let c = 0;
+  return theoNgay(t).map((r) => (c += r.net));
+}
+/** Gom theo tuần thứ Hai tới Chủ nhật trong tháng; `ngay` là số ngày của cột, để vạch mục tiêu không so tuần thiếu với tuần đủ. */
+export function theoTuan(t: ThangSo): { tu: number; den: number; ngay: number; net: number }[] {
+  const out: { tu: number; den: number; ngay: number; net: number }[] = [];
+  for (const { n, net } of theoNgay(t)) {
+    const thu = new Date(`${t.month}-${String(n).padStart(2, '0')}T00:00:00Z`).getUTCDay();
+    if (!out.length || thu === 1) out.push({ tu: n, den: n, ngay: 1, net });
+    else { const c = out[out.length - 1]; c.den = n; c.ngay += 1; c.net += net; }
+  }
+  return out;
+}
+/** Ngày cao nhất và số ngày đạt mức mục tiêu chia đều mỗi ngày. */
+export function tomTat(t: ThangSo, mucTieu: number) {
+  const ngay = theoNgay(t);
+  const cao = ngay.reduce<{ n: number; net: number } | null>((a, r) => (r.net > (a?.net ?? 0) ? r : a), null);
+  const moi = mucTieu / t.daysInMonth;
+  const conNgay = t.daysInMonth - t.day;
+  return {
+    cao, trungBinh: t.day ? t.total.net / t.day : 0,
+    dat: mucTieu ? ngay.filter((r) => r.net >= moi).length : null,
+    con: Math.max(0, mucTieu - t.total.net), conNgay,
+    canMoiNgay: mucTieu && conNgay > 0 ? Math.max(0, mucTieu - t.total.net) / conNgay : null,
+  };
+}
+/** Mốc trục đứng: 4 khoảng tròn số, bao được số lớn nhất. */
+export function mocTruc(max: number): number[] {
+  if (!(max > 0)) return [0];
+  const tho = max / 4, mu = 10 ** Math.floor(Math.log10(tho));
+  const buoc = [1, 2, 2.5, 5, 10].map((k) => k * mu).find((b) => b * 4 >= max) ?? 10 * mu;
+  return [0, 1, 2, 3, 4].map((i) => i * buoc);
+}

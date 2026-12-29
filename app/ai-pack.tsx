@@ -4,6 +4,7 @@
 // thành một văn bản Markdown (bối cảnh công ty, định nghĩa chỉ số, bảng số, câu hỏi mẫu) để dán vào Gemini / ChatGPT / Claude.
 // Không đưa SĐT, tên khách; tên nhân viên giữ nguyên (sếp cần biết ai), có thể bật che tên nhân viên.
 import { useState } from 'react';
+import { TOI_GIAN } from './tg/co';
 import { Check, Copy, Download, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -69,7 +70,7 @@ export function AiPackButton({ pack, disabled }: { pack: () => Pack | null; disa
   };
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" disabled={disabled} />}><Sparkles size={14} />Gói phân tích AI</PopoverTrigger>
+      <PopoverTrigger render={<Button variant="outline" disabled={disabled} />}>{TOI_GIAN ? <><Download size={15} />Xuất</> : <><Sparkles size={14} />Gói phân tích AI</>}</PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-3 p-3 text-[13px]">
         <p className="m-0 font-semibold text-ink">Gửi số liệu trang này cho AI</p>
         <p className="m-0 text-[12px] text-ink-3">Chép một văn bản gồm bối cảnh công ty, số đang xem, định nghĩa và câu hỏi mẫu, rồi dán vào Gemini, ChatGPT hoặc Claude. Không kèm SĐT hay tên khách.</p>

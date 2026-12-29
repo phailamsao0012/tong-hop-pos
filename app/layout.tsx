@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './tg/tg.css';
+import { TOI_GIAN } from './tg/co';
 
 // Chữ: Be Vietnam Pro (thân, số) + Bricolage Grotesque (tiêu đề ≥ 20px), có subset tiếng Việt, display=swap.
 // Tự lưu ở public/fonts (11/10/2026) thay Google Fonts: trình duyệt không còn gửi IP người dùng sang Google mỗi lần mở web (bớt nơi dữ liệu ra nước ngoài).
@@ -23,16 +25,18 @@ export const viewport: Viewport = {
   ],
 };
 
+const INTER_HREF = '/fonts/inter.css';
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="vi" className={TOI_GIAN ? 'tg' : undefined} suppressHydrationWarning>
       <head>
         <link rel="preload" href="/fonts/be-vietnam-pro-400-vietnamese.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="stylesheet" href={FONTS_HREF} />
+        {TOI_GIAN && <link rel="stylesheet" href={INTER_HREF} />}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="antialiased">
