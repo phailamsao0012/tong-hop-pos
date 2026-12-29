@@ -104,6 +104,7 @@ private val Theirs get() = C.card
     var newGroup by remember { mutableStateOf(false) }
     HideMoney.load()
     var soan by remember { mutableStateOf(false) }
+    var danhBa by remember { mutableStateOf(false) }
     val timFocus = remember { FocusRequester() }
     // 29/12: chép theo iPhone bản 32 (ChatList): nền NenTren, tên trang 30 chữ mực, nút tìm tròn trắng; danh sách trong thẻ trắng bo góc;
     // viên "Soạn tin" nổi góc dưới (menu: Tạo nhóm mới, Lọc hội thoại & tin nhắn) thay nút tạo nhóm ở đầu trang.
@@ -115,8 +116,18 @@ private val Theirs get() = C.card
                 if (ChatStore.demo) Tag("Số ảo", Tone.Orange)
                 if (!ChatStore.demo && ChatStore.loaded) { Spacer(Modifier.width(8.dp)); Box(Modifier.size(8.dp).clip(CircleShape).background(if (ChatStore.connected) C.good else C.gray)) }
                 Spacer(Modifier.width(8.dp))
-                SquareAction(Icons.Filled.Search) { nav.push(Screen.Search) }
+                // 29/12: chép theo iPhone bản 32: Tìm và Danh bạ chung một viên trắng.
+                val vien = CircleShape
+                Row(Modifier.height(44.dp).bongNhe(vien).clip(vien).background(P.card).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(46.dp, 44.dp).clickable { nav.push(Screen.Search) }.semantics { contentDescription = "Tìm kiếm" }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Search, null, Modifier.size(21.dp), tint = P.ink)
+                    }
+                    Box(Modifier.size(46.dp, 44.dp).clickable { danhBa = true }.semantics { contentDescription = "Danh bạ công ty" }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Contacts, null, Modifier.size(21.dp), tint = P.ink)
+                    }
+                }
             }
+            if (danhBa) DanhBaSheet { danhBa = false }
             if (newGroup) NewGroupSheet({ newGroup = false }) { id -> newGroup = false; if (id != null) nav.push(Screen.ChatRoom(id)) else Notice.show(ChatStore.problem ?: "Chưa tạo được nhóm.", true) }
             when {
                 ChatStore.needRules -> { RulesGate { scope.launch { ChatStore.acceptRules() } }; return@Column }
@@ -162,6 +173,7 @@ private val Theirs get() = C.card
             }
             DropdownMenu(soan, { soan = false }) {
                 DropdownMenuItem({ T("Tạo nhóm mới", 14.sp) }, { soan = false; newGroup = true }, leadingIcon = { Icon(Icons.Filled.GroupAdd, null) })
+                DropdownMenuItem({ T("Danh bạ nội bộ", 14.sp) }, { soan = false; danhBa = true }, leadingIcon = { Icon(Icons.Filled.ContactPage, null) })
                 DropdownMenuItem({ T("Lọc hội thoại & tin nhắn", 14.sp) }, { soan = false; runCatching { timFocus.requestFocus() } }, leadingIcon = { Icon(Icons.Filled.FilterList, null) })
             }
         }
