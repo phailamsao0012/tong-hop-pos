@@ -104,6 +104,8 @@ object DemoData {
             // 29/12: thẻ xanh Doanh thu công ty và đường trong ngày của Tổng quan (bản iPhone 32) cần hai đường này.
             "/api/reports/pancake-ref" -> pancakeRef(::k, q["posIds"] ?: "")
             "/api/reports/shift" -> shiftDay(q["date"] ?: t, t, posK)
+            // 29/12: bấm số thẻ xanh Doanh thu công ty mở Tổng quan POS; số ảo khớp tổng thẻ xanh (pancake-ref).
+            "/api/reports/overview" -> reportOverview(::k, q["posIds"] ?: "", start, end)
             "/api/marketing/analytics" -> mktAnalytics(::k, q["product"])
             "/api/reports/van-don" -> vanDon(::k, start, end)
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
@@ -199,6 +201,25 @@ object DemoData {
         }
         fun rows(f: Double) = a(ids.mapIndexed { i, id -> o("posId" to id, "source" to "pancake", "pancake" to part(f * (1.0 + 0.25 * (i % 3))), "web" to null) })
         return o("current" to rows(1.0), "previous" to rows(0.88), "prevCutoff" to true)
+    }
+
+    /** Tổng quan POS ảo: doanh thu chốt mỗi POS = doanh thu thẻ xanh (pancakeRef) để bấm số ra đúng số. */
+    private fun reportOverview(k: (Double) -> Double, posIds: String, start: String, end: String): JSONObject {
+        val ids = posIds.split(',').filter { it.isNotEmpty() }.ifEmpty { Pos.order }
+        fun tot(rows: List<JSONObject>): JSONObject {
+            val net = rows.sumOf { it.getDouble("closedNet") }; val closed = rows.sumOf { it.getDouble("closedOrders") }; val orders = rows.sumOf { it.getDouble("orders") }
+            fun g(x: Double) = o("orders" to Math.round(orders * x).toDouble())
+            return o("orders" to orders, "closedOrders" to closed, "closedNet" to net, "customers" to Math.round(orders * 0.9).toDouble(), "closedCustomers" to Math.round(closed * 0.95).toDouble(),
+                "groups" to o("new" to g(0.2), "confirmed" to g(0.25), "shipping" to g(0.2), "delivered" to g(0.25), "cancelled" to g(0.07), "returned" to g(0.03)))
+        }
+        fun rows(f: Double) = ids.mapIndexed { i, id -> val x = f * (1.0 + 0.25 * (i % 3))
+            o("posId" to id, "closedNet" to k(3_800_000.0 * x), "closedOrders" to k(9.0 * x), "orders" to k(22.0 * x)) }
+        val cur = rows(1.0); val prev = rows(0.88)
+        val d0 = java.time.LocalDate.parse(start); val d1 = java.time.LocalDate.parse(end)
+        val days = generateSequence(d0) { it.plusDays(1) }.takeWhile { !it.isAfter(d1) }.toList().takeLast(31)
+        val net = cur.sumOf { it.getDouble("closedNet") }
+        val series = a(days.mapIndexed { i, d -> o("bucket" to d.toString(), "closedNet" to Math.round(net / days.size * (0.8 + 0.4 * ((i * 7) % 5) / 4.0)).toDouble()) })
+        return o("current" to o("total" to tot(cur), "byPos" to a(cur), "series" to series, "reconcile" to null), "compare" to o("total" to tot(prev)), "syncedAt" to null)
     }
 
     /** Một ngày theo giờ (ca "day") ảo: đơn chốt mỗi giờ; hôm nay chỉ có số tới giờ hiện tại. */
