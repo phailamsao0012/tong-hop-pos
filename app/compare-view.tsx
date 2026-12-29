@@ -27,7 +27,7 @@ import { useApi, useUrlLoc } from './use-api';
 import { useOrderStatus } from './status-store';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { NutXuatTheoNgay } from './xuat-theo-ngay';
-import { dongDau, trangSale, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
+import { dongDau, trangCskh, trangSale, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
 import { StaleChip } from './stale-chip';
 import { downloadDeck, pctText, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { luuTrang } from '@/app/save-xlsx';
@@ -249,8 +249,11 @@ export function CompareView() {
     <div className="space-y-5">
       <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)} · so với kỳ liền trước`} title="So sánh nhân viên" subtitle="Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%)"
         badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />}
-        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button>{team !== 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report || !rows.length} tenFile={`nhan-vien-theo-ngay_${start}_${end}.xlsx`}
-          tai={async (lay) => trangSale({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: rows, tachPos: splitPos, rateBase: ms.rateBase, start, end, tenPos: posName, loc: locFile })} />}<Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
+        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button><NutXuatTheoNgay start={start} end={end} disabled={!report || !rows.length} tenFile={`${team === 'cskh' ? 'cskh' : 'nhan-vien'}-theo-ngay_${start}_${end}.xlsx`}
+          tai={async (lay) => {
+            const o = { rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: rows, tachPos: splitPos, start, end, tenPos: posName, loc: locFile };
+            return team === 'cskh' ? trangCskh(o) : trangSale({ ...o, rateBase: ms.rateBase });
+          }} /><Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
         onStart={setStart} onEnd={setEnd} loading={loading} onReload={update} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />

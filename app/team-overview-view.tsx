@@ -12,7 +12,9 @@ import { rateCellValue, sumRateInputs } from './return-cancel-tip';
 import type { PackedSeller } from '@/lib/reports/sale-packed';
 import { type MonthForecast } from '@/lib/kpi/forecast';
 import { todayVn } from '@/lib/shared/report-time';
-import { usePosIds } from './pos-store';
+import { locPos, usePosIds } from './pos-store';
+import { NutXuatTheoNgay } from './xuat-theo-ngay';
+import { trangCskh, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
 import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { PancakeReference } from './pancake-reference';
@@ -74,7 +76,7 @@ import { parseStatus } from '@/lib/pancake/order-status';
 import { useOrderStatus } from './status-store';
 import { LazyBlock } from './lazy-block';
 import { TopBoPhan } from './top-bo-phan';
-import { useApi } from './use-api';
+import { useApi, useUrlLoc } from './use-api';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { PeriodBars, TrendNotes } from './overview-trends';
 import { StaleChip } from './stale-chip';
@@ -168,6 +170,9 @@ export function TeamOverviewView({
       [q, segment],
     ),
   );
+  // File Excel CSKH theo ngày (anh Vũ 29/12/2026): cùng bộ lọc với bảng nhân viên trên trang, chỉ gọi máy chủ khi bấm.
+  const urlNgay = useUrlLoc(team === 'cskh' ? `/api/reports/overview?${q}&theoNgay=1${segment ? `&productSegment=${segment}` : ''}` : null);
+  const locNgay = [locPos(posIds), 'Bộ phận: CSKH', unit ? unit.name : '', focusId ? `Nhân viên: ${focus!.name}` : '', segment ? `Nhóm đơn: ${PRODUCT_SEGMENTS[segment]}` : '', `đơn chốt = ${status.label.toLowerCase()}`, mktLens ? `team MKT: ${mktLens.name}` : ''].filter(Boolean).join(' · ');
   // Đơn chốt theo nhóm sản phẩm (cùng lời gọi với bảng Chốt theo nhóm sản phẩm bên dưới).
   // Theo từng thẻ đơn (nhãn dòng sản phẩm trên Pancake), không gộp "Khác" (29/09/2026).
   // CSKH mặc định ẩn thẻ đơn (12/10/2026): khi ẩn thì bỏ thẻ KPI theo thẻ đơn và không tải số thẻ.
@@ -327,13 +332,17 @@ export function TeamOverviewView({
         title={unit ? `${TITLE[team]} · ${unit.name}` : TITLE[team]}
         subtitle={SUB[team]}
         actions={
-          <StaleChip
-            stale={api.stale}
-            at={api.at}
-            loading={api.loading}
-            error={report ? api.error : null}
-            onRetry={api.reload}
-          />
+          <>
+            <StaleChip
+              stale={api.stale}
+              at={api.at}
+              loading={api.loading}
+              error={report ? api.error : null}
+              onRetry={api.reload}
+            />
+            {team === 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report?.current.byEmployee.length} tenFile={`cskh-theo-ngay_${start}_${end}.xlsx`}
+              tai={async (lay) => trangCskh({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: posIds.length > 1 ? staff.flatMap((r) => report!.current.byEmployeePos.filter((x) => x.sellerId === r.sellerId)) : staff.map((r) => ({ sellerId: r.sellerId, posId: '' })), tachPos: posIds.length > 1, start, end, tenPos: posName, loc: locNgay })} />}
+          </>
         }
       />
       <PeriodToolbar

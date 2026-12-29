@@ -7,7 +7,7 @@ import * as BanWeb from '../node_modules/xlsx/xlsx.mjs';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { addDays } from '../lib/shared/report-time';
 import { docTrang, dungFile, oNgay, soDong, xepTrang, type Cfb, type Trang } from '../lib/shared/trang-excel';
-import { cotMkt, trangMkt, trangMktKy, trangSale, type ChiPhiNgay, type MktNgay, type NhanVienNgay, type SoMkt } from '../lib/shared/xuat-theo-ngay';
+import { cotMkt, trangCskh, trangMkt, trangMktKy, trangSale, type ChiPhiNgay, type MktNgay, type NhanVienNgay, type SoMkt } from '../lib/shared/xuat-theo-ngay';
 import { demoWorld } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
 
@@ -154,4 +154,38 @@ void test('Khuôn chung: file dựng kiểu cũ có dòng đầu, dòng tổng, 
   const xep = xepTrang(cu);
   assert.ok(xep.o.at(-1)!.every((x) => x.k.endsWith('-tong')), 'dòng tổng đậm'); assert.ok(xep.cao[4]! > 30, 'chữ dài tự xuống dòng'); assert.equal(xep.locDen, 5, 'bộ lọc không gồm dòng tổng');
   assert.equal(soDong('một hai ba', 7), 2);
+});
+
+void test('CSKH: đơn được giao + tự tạo bằng đơn lên trên trang, cộng các ngày bằng cả kỳ; ai không được xem số chia thì hai cột trống', { timeout: 240_000 }, async () => {
+  const { raw, get } = await world();
+  // Trống người tạo thì tính là được giao.
+  raw.exec("UPDATE raw_pos_orders SET creator_id=NULL WHERE id IN (SELECT id FROM raw_pos_orders WHERE creator_id=seller_id ORDER BY id LIMIT 5)");
+  for (const loc of ['&team=cskh', '&team=cskh&orderOrigin=self', '&team=cskh&orderOrigin=mkt', '&team=cskh&status=delivered', '&team=cskh&productSegment=oxy', `&team=cskh&loc=${encodeURIComponent(JSON.stringify([{ f: 'status', m: 'in', v: ['3'] }]))}`]) {
+    const trang = (await get<{ current: { byEmployeePos: Dong[] } }>('tongQuan', KY + loc)).current.byEmployeePos.filter((r) => r.sellerId);
+    const { rows } = await get<{ rows: NhanVienNgay[] }>('tongQuan', `${KY}${loc}&theoNgay=1`);
+    for (const r of rows) assert.equal(r.duocGiao! + r.tuTao!, r.orders, `${loc} ${r.ngay}`);
+    for (const p of trang) {
+      const cua = rows.filter((r) => r.sellerId === p.sellerId && r.posId === p.posId), cong = (f: (r: NhanVienNgay) => number) => cua.reduce((s, r) => s + f(r), 0);
+      assert.deepEqual([cong((r) => r.duocGiao! + r.tuTao!), cong((r) => r.closedOrders)], [p.orders, p.closedOrders], loc);
+      near(cong((r) => r.closedNet), p.closedNet, loc);
+    }
+    if (loc !== '&team=cskh') continue;
+    assert.ok(rows.some((r) => r.duocGiao) && rows.some((r) => r.tuTao));
+    const [mau] = rows.filter((r) => r.tuTao), dem = raw.prepare("SELECT SUM(creator_id=seller_id) AS tu, SUM(creator_id IS NULL OR creator_id<>seller_id) AS giao FROM raw_pos_orders WHERE pos_id=? AND seller_id=? AND status_code<>7 AND date(created_at,'+7 hours')=?").get(mau.posId, mau.sellerId, mau.ngay) as { tu: number; giao: number };
+    assert.deepEqual([mau.tuTao, mau.duocGiao], [dem.tu, dem.giao], 'đếm lại thẳng từ đơn gốc');
+    const f = trangCskh({ rows, giu: trang, tachPos: true, start: DAYS[0], end: DAYS[3], loc: 'POS: tất cả', tenPos: (p) => p });
+    assert.ok(f.every((t) => t.rows.every((r) => r.length === t.rows[0].length)) && !JSON.stringify(f).match(/tỷ lệ|tỉ lệ/i), 'không có tỉ lệ chốt');
+    assert.deepEqual(f[0].rows.at(-1)!.slice(3), f[1].rows.at(-1)!.slice(3), 'hai trang cùng một dòng tổng');
+    assert.deepEqual(f[1].rows.at(-1)!.slice(3), [2, 3, 4, 5].map((i) => f[0].rows.slice(1, -1).reduce((s, r) => s + Number(r[i + 1]), 0)));
+    assert.match(f[0].dau[2], /chưa phát sinh đơn/);
+  }
+  assert.ok((await get<{ rows: NhanVienNgay[] }>('tongQuan', `${KY}&team=sale&theoNgay=1`)).rows.every((r) => r.duocGiao === undefined), 'file Sale không đổi');
+  logout();
+  await loginAs(raw, 'lead', { views: ['cskh-overview', 'compare'], team: 'cskh' });
+  const an = (await get<{ rows: NhanVienNgay[] }>('tongQuan', `${KY}&team=cskh&theoNgay=1`)).rows;
+  assert.ok(an.length && an.every((r) => r.duocGiao === undefined && r.tuTao === undefined));
+  const f = trangCskh({ rows: an, giu: an, tachPos: true, start: DAYS[0], end: DAYS[3], loc: '', tenPos: (p) => p });
+  assert.ok(f[0].rows.slice(1).every((r) => r[3] === '' && r[4] === '') && f[0].rows.some((r) => Number(r[5]) > 0));
+  assert.match(f[0].dau[3], /không được xem số chia/);
+  logout();
 });
