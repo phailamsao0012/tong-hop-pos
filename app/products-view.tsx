@@ -18,6 +18,9 @@ import { Th, ChartCard, Definitions, DeltaPill, EmptyState, ErrorBox, KpiCard, P
 import { saveXlsx } from '@/app/save-xlsx';
 import { DeliveredProductsBlock } from './delivered-products-block';
 import { SpOfName } from './sp-badge';
+import { TOI_GIAN } from './tg/co';
+import { TrangSanPham } from './tg/san-pham';
+import { ChoTai, TheTab } from './tg/manh';
 
 const GROUP_COLORS: Record<string, string> = { 'Kháng sinh': 'var(--ai-3)', 'Combo': 'var(--ai-5)', 'Khác': 'var(--ink-4)' };
 
@@ -52,10 +55,7 @@ export function ProductsView() {
     ]), 'Sản phẩm');
     saveXlsx(XLSX, wb, `san-pham_${start}_${end}.xlsx`, { ten: 'Sản phẩm', loc: locPos(posIds) });
   };
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${periodLabel} · so với ${r ? compareText(r.prevPeriod) : 'kỳ trước'}`} title="Sản phẩm" subtitle="Sản phẩm nào bán chạy, đang lên hay xuống, hoàn nhiều không"
-        actions={<><AiPackButton disabled={!r} pack={() => r && ({
+  const kAi = <AiPackButton disabled={!r} excel={TOI_GIAN ? () => void exportExcel() : undefined} pack={() => r && ({
           page: 'Sản phẩm', period: periodLabel,
           facts: [['Tiền hàng', Math.round(r.total.revenue)], ['Kỳ trước', Math.round(r.total.prevRevenue)], ['Số lượng bán', r.total.qty], ['Số sản phẩm có bán', r.total.products], ['Tỷ lệ hoàn (SL)', pct(r.total.returnRate)]],
           tables: [
@@ -64,7 +64,22 @@ export function ProductsView() {
           ],
           definitions: r.definitions,
           questions: ['Sản phẩm nào đang lên, đang xuống so kỳ trước? Vì sao có thể như vậy?', 'Sản phẩm nào hoàn nhiều bất thường, nên kiểm tra gì?', 'Nên đẩy nhóm nào / sản phẩm nào tháng tới?'],
-        })} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!r}><FileDown size={14} />Xuất Excel</Button></>} />
+        })} />;
+  if (TOI_GIAN) return (
+    <div aria-busy={loading && !!r}>
+      <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title="Sản phẩm" subtitle={`Theo kỳ và cửa hàng đang chọn, so với ${r ? compareText(r.prevPeriod) : 'kỳ trước'}`}
+        actions={kAi} />
+      {error && !r ? <ErrorBox error={error} onRetry={reload} /> : !r ? <ChoTai /> : <>
+        <TrangSanPham r={r} rows={rows} sort={sort} group={group} onGroup={setGroup} cmp="Kỳ trước" spark={(ten) => <Spark points={spark.get(ten) ?? []} />} />
+        <TheTab tabs={[{ id: 'da-nhan', ten: 'Đã nhận', noi: <DeliveredProductsBlock start={start} end={end} posIds={posIds} /> }]} />
+        <Definitions className="mt-4" items={r.definitions} />
+      </>}
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${periodLabel} · so với ${r ? compareText(r.prevPeriod) : 'kỳ trước'}`} title="Sản phẩm" subtitle="Sản phẩm nào bán chạy, đang lên hay xuống, hoàn nhiều không"
+        actions={<>{kAi}<Button variant="outline" onClick={() => void exportExcel()} disabled={!r}><FileDown size={14} />Xuất Excel</Button></>} />
       <PeriodToolbar preset={preset} start={start} end={end} loading={loading} onReload={reload}
         onPreset={setPreset}
         onStart={setStart} onEnd={setEnd} />

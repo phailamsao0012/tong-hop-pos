@@ -3,13 +3,15 @@
 // Top 1-2-3 từng bộ phận (anh Vũ 28/12/2026). Khối ở Tổng quan Sale, CSKH, MKT và ô đặt chỉ số ở Cài đặt (chỉ chủ hệ thống).
 // Máy chủ quyết ai nhận bao nhiêu dòng (app/api/top): nhân viên chỉ có ba dòng đầu và dòng của mình.
 import { useEffect, useMemo, useState } from 'react';
-import { Medal, Save, Trophy } from 'lucide-react';
+import { TOI_GIAN } from './tg/co';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Crown, Medal, Save, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BO_PHAN_TOP, CHI_SO, TEN_BO_PHAN, moTaChiSo, type BoPhanTop, type CaiDatTop, type ChiSoTop, type DongTop, type TraLoiTop } from '@/lib/reports/top-xep';
 import { apiJson } from './api-fetch';
 import { StaffName } from './staff-name';
-import { ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, dmy, money, pct, shortMoney, toast, vi } from './ui-kit';
+import { ChartCard, EmptyState, ErrorBox, InfoTip, SegmentedControl, SkeletonTable, TableWrap, Th, dmy, money, pct, short, shortMoney, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
 
 const COT: Record<ChiSoTop, (d: DongTop) => number | null> = {
@@ -33,6 +35,42 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
   // Các chỉ số còn lại của ba người đầu, để biết vì sao đứng Top.
   const phu = d ? (Object.keys(CHI_SO[dept]) as ChiSoTop[]).filter((k) => k !== d.chiSo).slice(0, 2) : [];
   const minhNgoaiTop = d?.minh && (d.minh.hang === null || d.minh.hang > 3) ? d.minh : null;
+  const kBang = d?.caBang ? (
+        <TableWrap>
+          <table className="tbl compact">
+            <thead><tr><Th>Hạng</Th><Th>Người</Th>{(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <Th key={k} className="n">{moTaChiSo(dept, k).ten}</Th>)}</tr></thead>
+            <tbody>{d.dong.map((r) => (
+              <tr key={r.id ?? r.ten} className={r.minh ? 'bg-tint' : ''}>
+                <td className="num">{r.hang ?? <span className="text-xs text-ink-3">{LY_DO(r, d.toiThieu)}</span>}</td>
+                <td><StaffName id={r.id} name={r.ten} tenure={false} /></td>
+                {(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <td key={k} className={`n ${k === d.chiSo ? 'font-semibold' : ''}`}>{hien(dept, k, r)}</td>)}
+              </tr>
+            ))}</tbody>
+          </table>
+        </TableWrap>
+  ) : null;
+  if (TOI_GIAN) {
+    const xep = d?.dong.filter((r) => r.hang !== null).slice(0, 5) ?? [], lon = d && xep[0] ? COT[d.chiSo](xep[0]) || 1 : 1;
+    const ngan = (r: DongTop) => { const v = d && COT[d.chiSo](r); return v !== null && d?.donVi === 'tien' ? short(v) : d ? hien(dept, d.chiSo, r, true) : ''; };
+    const gonTen = (ten: string) => ten.replace(/[\s-]+(CSKH|SALE|MKT)\s*$/i, ''), chuCai = (ten: string) => gonTen(ten).replace(/\s*[-(].*$/, '').trim().split(/\s+/).slice(-2).map((x) => x[0] ?? '').join('').toUpperCase();
+    const goi = (r: DongTop) => `${r.ten}. ` + phu.map((k) => `${moTaChiSo(dept, k).ten}: ${hien(dept, k, r, true)}`).join(', ');
+    return (
+      <section id={id} className="tg-the tg-top tg-viec thap" aria-label="Top nhân viên">
+        <h2>Top nhân viên{d && <InfoTip text={`Xếp theo ${d.ten.toLowerCase()}, cả bộ phận ${TEN_BO_PHAN[dept]} trên cửa hàng đang chọn. ${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''}`} />}</h2>
+        {api.error && !d ? <ErrorBox error={api.error} onRetry={api.reload} /> : !d ? <SkeletonTable rows={5} cols={2} /> : !xep[0] ? <p>Chưa có số.</p> : <>
+          <div className="tg-nhat" title={goi(xep[0])}><span className="tg-av">{chuCai(xep[0].ten)}<i><Crown size={11} aria-hidden="true" /></i></span>
+            <span><span className="tg-ten"><StaffName id={xep[0].id} name={gonTen(xep[0].ten)} tenure={false} /></span><b className="num">{ngan(xep[0])}</b></span></div>
+          <ol>{xep.slice(1).map((r) => (
+            <li key={r.id ?? r.ten} title={goi(r)}><em className="num">{r.hang}</em><span className="tg-av nho">{chuCai(r.ten)}</span>
+              <span className="t"><span className="tg-ten"><StaffName id={r.id} name={gonTen(r.ten)} tenure={false} /></span><span className="tg-thanh dam mong"><i style={{ width: `${Math.max(0, (COT[d.chiSo](r) ?? 0) / lon * 100)}%` }} /></span></span><b className="num">{ngan(r)}</b></li>
+          ))}</ol>
+          {minhNgoaiTop && !xep.some((r) => r.minh) && <p className="tg-cuoi-top"><span>{minhNgoaiTop.hang === null ? `Bạn: ${LY_DO(minhNgoaiTop, d.toiThieu)}` : `Bạn hạng ${minhNgoaiTop.hang}/${d.soNguoi}`}</span><b className="num">{hien(dept, d.chiSo, minhNgoaiTop, true)}</b></p>}
+          {d.caBang && d.dong.length > xep.length && <button type="button" className="tg-cuoi-top" onClick={() => setMoBang(true)}><span>Xem cả bảng</span><b className="num">{d.soNguoi} người</b></button>}
+          <Dialog open={moBang} onOpenChange={setMoBang}><DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Xếp hạng {TEN_BO_PHAN[dept]}, {ky}</DialogTitle></DialogHeader>{moBang && kBang}</DialogContent></Dialog>
+        </>}
+      </section>
+    );
+  }
   return (
     <ChartCard id={id} icon={Trophy} title={`Top 1-2-3 ${TEN_BO_PHAN[dept]}${d ? ` · ${d.ten}` : ''}`} subtitle={`Cả bộ phận ${TEN_BO_PHAN[dept]} trên POS đang chọn · ${ky}`}
       info={d ? `${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''} Chủ hệ thống đổi chỉ số ở Cài đặt, Mục tiêu & chỉ số.` : undefined}
@@ -62,20 +100,7 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
           <span>{d.ten}: {hien(dept, d.chiSo, minhNgoaiTop)}</span>
         </p>
       )}
-      {d?.caBang && moBang && (
-        <TableWrap>
-          <table className="tbl compact">
-            <thead><tr><Th>Hạng</Th><Th>Người</Th>{(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <Th key={k} className="n">{moTaChiSo(dept, k).ten}</Th>)}</tr></thead>
-            <tbody>{d.dong.map((r) => (
-              <tr key={r.id ?? r.ten} className={r.minh ? 'bg-tint' : ''}>
-                <td className="num">{r.hang ?? <span className="text-xs text-ink-3">{LY_DO(r, d.toiThieu)}</span>}</td>
-                <td><StaffName id={r.id} name={r.ten} tenure={false} /></td>
-                {(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <td key={k} className={`n ${k === d.chiSo ? 'font-semibold' : ''}`}>{hien(dept, k, r)}</td>)}
-              </tr>
-            ))}</tbody>
-          </table>
-        </TableWrap>
-      )}
+      {moBang && kBang}
     </ChartCard>
   );
 }

@@ -23,6 +23,9 @@ export function KhiMo({ duong, children }: { duong: `/api/${string}`; children: 
   return biDong(useContext(Ctx), duong) === null ? <>{children}</> : null;
 }
 
+/** Như KhiMo, cho chỗ cần biết trước khi dựng (tab của một thẻ). */
+export const useMo = () => { const u = useContext(Ctx); return (duong: `/api/${string}`) => biDong(u, duong) === null; };
+
 /** Dòng đầu trang cho tài khoản có phạm vi: số đang xem là của ai. Chưa được cấp thì nói phải nhờ ai làm gì. */
 export function DongPhamVi({ view }: { view: string }) {
   const u = useContext(Ctx), p = u?.phamVi;

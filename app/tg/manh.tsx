@@ -5,7 +5,7 @@
 // "quá dài dòng và nhiều giải thích"); số là gì, phạm vi nào nằm trong dấu "i" hoặc khung rê chuột.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { InfoTip, Skeleton, Tooltip, delta as tinhDelta, dmy, short, shortMoney } from '../ui-kit';
+import { InfoTip, Skeleton, Tooltip, dmy, short, shortMoney } from '../ui-kit';
 import { PhangCtx } from './phang';
 import { mocTruc, tuanCua } from './so-tong-quan';
 
@@ -77,7 +77,7 @@ export function ChiaPhan({ ds }: { ds: { ten: string; so: string; ti: number; on
   </>;
 }
 
-export type NgayV = { day: string; v: number };
+export type NgayV = { day: string; v: number; /** Đơn chốt trong ngày, hiện khi rê chuột. */ don?: number };
 const d2 = (s: string) => s.slice(8, 10);
 /** Cột từng ngày hoặc từng tuần của một chuỗi số. `tk` là hàng số tóm tắt phía trên. */
 export function TheNgay({ ten = 'Theo ngày', i, day, tk, mucNgay = 0, donVi = 'tien', nhan = 'Doanh thu', id, onClick, canhTen }: {
@@ -100,7 +100,7 @@ export function TheNgay({ ten = 'Theo ngày', i, day, tk, mucNgay = 0, donVi = '
         {mucNgay > 0 && !tuan && <span className="tg-vach" style={{ bottom: `${mucNgay / tran * 100}%` }} />}
         <div className={`tg-cot-lon ${tuan || cot.length < 8 ? 'tuan' : ''}`}>
           {cot.map((r, k) => (
-            <Tooltip key={r.tu} content={<><b>{r.tu === r.den ? `Ngày ${dmy(r.tu)}` : `${dmy(r.tu)} đến ${dmy(r.den)}`}</b><span className="r"><span>{nhan}</span><span className="num">{so(r.v)}</span></span>{mucNgay > 0 && <span className="r"><span>KPI</span><span className="num">{so(mucNgay * r.ngay)}</span></span>}</>}>
+            <Tooltip key={r.tu} content={<><b>{r.tu === r.den ? `Ngày ${dmy(r.tu)}` : `${dmy(r.tu)} đến ${dmy(r.den)}`}</b><span className="r"><span>{nhan}</span><span className="num">{so(r.v)}</span></span>{day[0]?.don !== undefined && <span className="r"><span>Đơn chốt</span><span className="num">{day.reduce((n, x) => n + (x.day >= r.tu && x.day <= r.den ? x.don ?? 0 : 0), 0).toLocaleString('vi-VN')}</span></span>}{mucNgay > 0 && <span className="r"><span>KPI</span><span className="num">{so(mucNgay * r.ngay)}</span></span>}</>}>
               <button type="button" tabIndex={-1} className={r.v === cao && cao > 0 ? 'cao' : ''} aria-label={`${dmy(r.tu)}: ${so(r.v)}`} onClick={() => onClick?.(r.tu)}>
                 <i style={{ height: `${Math.max(0, r.v) / tran * 100}%` }} />{tuan && mucNgay > 0 && <u style={{ bottom: `${mucNgay * r.ngay / tran * 100}%` }} />}
                 <small className={tuan || k % buoc === 0 ? '' : 'an'}>{r.tu === r.den ? d2(r.tu) : `${d2(r.tu)}–${d2(r.den)}`}</small>
@@ -168,4 +168,3 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
   );
 }
 
-export { tinhDelta };

@@ -12,6 +12,7 @@ import { POS } from '@/lib/shared/report-model';
 import type { SourceAnalysis } from '@/lib/reports/sale-nguon';
 import { ChartCard, EmptyState, SkeletonTable, TableWrap, pct, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
 
 const MIN = 5, GAP = 10;
 type Cell = { sellerId: string; seller: string; team: string; teamName: string };
@@ -36,7 +37,7 @@ export function SaleNguonBlock({ q, periodLabel }: { q: string; periodLabel: str
   const data = api.data;
   const teams = data?.teams ?? [];
   return (
-    <ChartCard icon={Split} title="Sale × nguồn MKT" subtitle={`${periodLabel} · tỷ lệ chốt từng Sale theo team MKT đưa số · bấm ô xem đơn`}
+    <ChartCard icon={Split} title={TOI_GIAN ? 'Tỷ lệ chốt theo nguồn' : 'Sale × nguồn MKT'} subtitle={`${periodLabel} · tỷ lệ chốt từng Sale theo team MKT đưa số · bấm ô xem đơn`}
       info={`Đơn tạo trong kỳ của người bán Sale, chỉ đơn có Marketer; team MKT theo Chia team MKT. Tỷ lệ = đơn đã chốt ÷ đơn lên (như tỷ lệ chốt mặc định của web). Đỏ: dưới ${chuNguong(LOW)}%. Ô nền đỏ: đủ 5 số, dưới ${chuNguong(LOW)}% và thấp hơn mức chung của nguồn từ 10 điểm (điều kiện cảnh báo Zalo).`}>
       {api.loading && !data ? <SkeletonTable rows={4} /> : !data?.sellers.length ? <EmptyState text="Chưa có đơn Sale có Marketer trong kỳ" /> : (
         <TableWrap stickyFirst>
@@ -66,8 +67,8 @@ export function SaleNguonBlock({ q, periodLabel }: { q: string; periodLabel: str
           </table>
         </TableWrap>
       )}
-      {!!data?.weak.length && <p className="mt-2 text-xs text-warn">Nguồn yếu chung (mọi Sale có từ {MIN} số đều dưới {LOW}%): {data.weak.map((w) => `${w.name} ${pct(w.rate, 0)}`).join(' · ')}.</p>}
-      <p className="mt-1 text-[11px] text-ink-3">Ô nền đỏ: từ {MIN} số, dưới {LOW}% và thấp hơn mức chung nguồn từ {GAP} điểm.</p>
+      {!!data?.weak.length && <p className="mt-2 text-xs text-warn" title={`Mọi Sale có từ ${MIN} số đều dưới ${LOW}%`}>{TOI_GIAN ? <>Nguồn yếu: </> : <>Nguồn yếu chung (mọi Sale có từ {MIN} số đều dưới {LOW}%): </>}{data.weak.map((w) => `${w.name} ${pct(w.rate, 0)}`).join(' · ')}{TOI_GIAN ? '' : '.'}</p>}
+      {!TOI_GIAN && <p className="mt-1 text-[11px] text-ink-3">Ô nền đỏ: từ {MIN} số, dưới {LOW}% và thấp hơn mức chung nguồn từ {GAP} điểm.</p>}
       <CellOrders q={q} cell={cell} onClose={() => setCell(null)} />
     </ChartCard>
   );

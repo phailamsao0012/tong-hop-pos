@@ -31,6 +31,7 @@ import {
   type GroupDim,
 } from '@/lib/reports/product-groups';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
 import { unitFor, useHrUnit } from './team-store';
 import { StaffPicker } from './staff-picker';
 import { usePref } from './overview-trends';
@@ -53,6 +54,7 @@ import { Th,
   dt,
   money,
   pct,
+  short,
   shortMoney,
   useSort,
   vi,
@@ -503,6 +505,7 @@ type GroupReport = {
   orders?: GroupOrder[] | null;
   definitions: Record<string, string>;
   tags?: { tag: string; orders: number }[];
+  /** Đơn không gắn thẻ nào (chỉ có khi xếp theo thẻ đơn). */ untagged?: { closed: number; created: number };
 };
 
 /** Rê chuột vào một ô: số này ra từ đâu (bao nhiêu trên bao nhiêu, tính theo gì). */
@@ -662,6 +665,8 @@ export function SaleGroupBlock({
     setCmpScope(scope);
     if (cmpId && staffIds.length && !staffIds.includes(cmpId)) setCmpId(null);
   }
+  // Giao diện tối giản: bảng từng người, bảng nhóm, biểu đồ so kỳ là ba phần đổi qua lại, không xếp chồng.
+  const [phan, setPhan] = useState<'nguoi' | 'nhom' | 'so'>('nguoi'), hien = (k: typeof phan) => !TOI_GIAN || phan === k;
   const stripRef = useRef<HTMLDivElement>(null);
   const list = useApi<GroupReport>(
     pick
@@ -842,7 +847,7 @@ export function SaleGroupBlock({
       id={id}
       icon={showTags ? Layers : Users}
       title={
-        !showTags && plainTitle
+        TOI_GIAN ? (tag ? `Thẻ ${tag}` : 'Nhân viên') : !showTags && plainTitle
           ? plainTitle
           : tag
             ? `${title} · thẻ ${tag}`
@@ -923,7 +928,14 @@ export function SaleGroupBlock({
       ) : (
         <div className="space-y-4">
           {/* Thẻ từng nhóm sản phẩm (Gentadox, SK + GK...): anh Vũ 21/10/2026 "trả lại cho t nhé". */}
-          {r.groups.length > 0 && (
+          {TOI_GIAN && phan === 'nhom' && (
+            <TableWrap minWidth={0}><table className="tbl">
+              <thead><tr><Th className="text-left">{dim === 'tag' ? 'Thẻ đơn' : 'Nhóm'}</Th><Th className="n">Doanh thu</Th><Th className="n">Đơn chốt</Th><Th className="n" title="Phần đơn chốt của kỳ">%</Th><Th className="n" title={dim === 'tag' ? 'Đơn lên trong kỳ mang thẻ này' : undefined}>Số chia</Th>{!noRate && <Th className="n" title={dim === 'tag' ? 'Số chia mang thẻ này đã chốt ÷ số chia mang thẻ này' : 'Đơn chốt nhóm này ÷ tổng số chia'}>Tỷ lệ chốt</Th>}<Th className="n">Đơn TB</Th></tr></thead>
+              <tbody>{r.groups.map((g) => <tr key={g.label}><td className="font-medium">{g.label}</td><td className="n">{short(g.closedNet)}</td><td className="n">{vi.format(g.closed)}</td><td className="n">{pct(r.total.closed ? (g.closed / r.total.closed) * 100 : null, 0)}</td><td className="n">{vi.format(dim === 'tag' ? g.created : r.total.created)}</td>{!noRate && <td className="n">{pct(g.closeRate)}</td>}<td className="n">{g.aov ? short(g.aov) : '—'}</td></tr>)}</tbody>
+              {r.untagged && !staffIds.length && <tfoot><tr><td title="Đơn chốt không gắn thẻ dòng sản phẩm nào. Đơn gắn nhiều thẻ tính ở mỗi thẻ nên cộng lại có thể lớn hơn tổng.">Không thẻ</td><td /><td className="n">{vi.format(r.untagged.closed)}</td><td className="n">{pct(r.total.closed ? (r.untagged.closed / r.total.closed) * 100 : null, 0)}</td><td className="n">{vi.format(r.untagged.created)}</td>{!noRate && <td />}<td /></tr></tfoot>}
+            </table></TableWrap>
+          )}
+          {!TOI_GIAN && r.groups.length > 0 && (
             <div
               className={`grid gap-3 ${r.groups.length > 3 ? 'sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6' : 'sm:grid-cols-3'}`}
             >
@@ -980,7 +992,7 @@ export function SaleGroupBlock({
               ))}
             </div>
           )}
-          <div ref={stripRef}>
+          <div ref={stripRef} hidden={!hien('so')}>
             <CompareStrip
               c={cmp}
               metric={metric}
@@ -993,16 +1005,17 @@ export function SaleGroupBlock({
               }
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className={`flex flex-wrap items-center gap-2 text-xs ${TOI_GIAN ? 'order-first' : ''}`}>
+            {TOI_GIAN ? <span className="tg-cong-tac">{([['nguoi', 'Từng người'], ['nhom', dim === 'tag' ? 'Thẻ đơn' : 'Nhóm'], ['so', 'So kỳ']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={phan === k} onClick={() => setPhan(k)}>{l}</button>)}</span> : <>
             <Users size={14} className="text-ink-3" />
-            <b className="text-ink-2">Từng nhân viên:</b>
+            <b className="text-ink-2">Từng nhân viên:</b></>}
             {(
               [
                 ['closed', 'Đơn chốt'],
                 ['closedNet', 'Doanh thu'],
                 ['closeRate', 'Tỷ lệ chốt'],
               ] as const
-            ).filter(([k]) => !noRate || k !== 'closeRate').map(([k, l]) => (
+            ).filter(([k]) => (!noRate || k !== 'closeRate') && (!TOI_GIAN || phan === 'so' || (phan === 'nguoi' && showTags))).map(([k, l]) => (
               <button
                 key={k}
                 type="button"
@@ -1012,7 +1025,7 @@ export function SaleGroupBlock({
                 {l}
               </button>
             ))}
-            <button
+            {hien('nguoi') && <button
               type="button"
               onClick={() => {
                 if (showTags) setTag('');
@@ -1024,11 +1037,12 @@ export function SaleGroupBlock({
               <Tags size={13} aria-hidden="true" />
               {showTags
                 ? 'Ẩn cột thẻ đơn'
-                : `Hiện cột thẻ đơn${tagCount ? ` (${tagCount})` : ''}`}
-            </button>
+                : `${TOI_GIAN ? 'Cột' : 'Hiện cột'} thẻ đơn${tagCount ? ` (${tagCount})` : ''}`}
+            </button>}
           </div>
-          <TableWrap
-            minWidth={1020 + labels.length * 100}
+          {hien('nguoi') && <TableWrap
+            className={TOI_GIAN ? 'tg-nguoi' : undefined}
+            minWidth={(TOI_GIAN ? labels.length ? 960 : 0 : 1020) + labels.length * 100}
             maxHeight="34rem"
             stickyFirst
           >
@@ -1046,13 +1060,13 @@ export function SaleGroupBlock({
                   {!noRate && <SortTh k="closeRate" label="Tỷ lệ chốt" sort={sort} />}
                   <SortTh
                     k={renderPacked ? '__packed' : 'packedRate'}
-                    label={renderPacked ? 'Đóng hàng trở đi' : 'Đang đóng hàng'}
+                    label={renderPacked ? (TOI_GIAN ? 'Đóng hàng' : 'Đóng hàng trở đi') : (TOI_GIAN ? 'Đóng hàng' : 'Đang đóng hàng')}
                     sort={sort}
                     title={renderPacked ? 'Doanh thu các đơn chốt trong kỳ đã vào Đang đóng hàng trở đi (bấm để xem đơn) · dòng nhỏ: % trên doanh thu và số đơn đã đóng' : 'Đơn chốt kho đã chuyển sang Đang đóng hàng (hoặc đã đi tiếp)'}
                   />
                   {rates && <><SortTh k="__ret" label="Hoàn" sort={sort} title={`Tỷ lệ hoàn, cùng cách tính ô Hoàn đầu trang · đỏ từ ${chuNguong(RETURN_RATE_RED)}%, vàng từ ${chuNguong(vangHoanTu())}%`} /><SortTh k="__cancel" label="Hủy" sort={sort} title={`Đơn hủy ÷ đơn lên, cùng cách tính ô Hủy đầu trang · đỏ từ ${chuNguong(CANCEL_RATE_RED)}%`} /></>}
                   <SortTh k="closedNet" label="Doanh thu" sort={sort} title="Dòng nhỏ: giá trị một đơn (doanh thu ÷ đơn chốt) · phần trong doanh thu bộ phận" />
-                  <SortTh k="delivered" label="Đơn đã nhận" sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
+                  <SortTh k="delivered" label={TOI_GIAN ? 'Đơn nhận' : 'Đơn đã nhận'} sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
                   <SortTh k="deliveredNet" label="DT đã nhận" sort={sort} title="Doanh thu đã nhận: trong các đơn chốt của kỳ (theo ngày tạo đơn), tổng giá trị đơn nay ở Đã nhận / Đã thu tiền · dòng nhỏ: % trên doanh thu và phần Pancake đã thu tiền từ hãng vận chuyển" />
                   <SortTh k="__cmp" label="So cùng kỳ" sort={sort} />
                   {labels.map((l) => (
@@ -1222,6 +1236,7 @@ export function SaleGroupBlock({
                         aria-label={`Xem riêng ${s.name} ở biểu đồ so cùng kỳ phía trên`}
                         onClick={() => {
                           setCmpId(cmpId === s.sellerId ? null : s.sellerId);
+                          if (TOI_GIAN) setPhan('so');
                           requestAnimationFrame(() => {
                             const strip = stripRef.current;
                             if (!strip) return;
@@ -1517,7 +1532,7 @@ export function SaleGroupBlock({
                   );
                 })()}
             </table>
-          </TableWrap>
+          </TableWrap>}
           {pick && (
             <div className="rounded-xl border border-line p-3">
               <div className="flex flex-wrap items-baseline gap-2">
@@ -1620,7 +1635,7 @@ function DeliveredCells({ name, c, definition }: { name?: string; c: Sum; defini
         {vi.format(d)}
         <span className="block text-[11px] font-normal text-ink-3">{pct(rate, 0)} · {vi.format(d)}/{vi.format(c.closed)} đơn chốt</span>
       </td>
-      <td className="n">
+      <td className="n" title={TOI_GIAN ? `${pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu, đã thu tiền ${shortMoney(paid)}` : undefined}>
         {shortMoney(net)}
         <span className="block text-[11px] font-normal text-ink-3">{pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu · đã thu tiền {shortMoney(paid)}</span>
       </td>
@@ -1637,7 +1652,7 @@ function DeliveredCells({ name, c, definition }: { name?: string; c: Sum; defini
           </button>
         </Why>
       </td>
-      <td className="n">
+      <td className="n" title={TOI_GIAN ? `${pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu, đã thu tiền ${shortMoney(paid)}` : undefined}>
         {shortMoney(net)}
         <span className="block text-[11px] font-normal text-ink-3">{pct(c.closedNet ? (net / c.closedNet) * 100 : null, 0)} doanh thu · đã thu tiền {shortMoney(paid)}</span>
       </td>

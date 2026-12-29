@@ -10,10 +10,13 @@ import { ProfileLink } from './staff-profile-link';
 import { Pill } from 'lucide-react';
 import { PRODUCT_SEGMENTS, SEGMENT_KEYS, segmentsFor } from '@/lib/pancake/order-segments';
 import type { SegmentCard, SegmentCards } from '@/lib/reports/segment-cards';
-import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, delta, pct, shortMoney, useSort, vi } from './ui-kit';
+import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, delta, pct, short, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
+import { DsThanh } from './tg/manh';
 import { useState } from 'react';
 import { SegmentDetail } from './segment-detail';
+import { SEGMENT_KY_HIEU } from '@/lib/shared/san-pham-chung';
 import { SegBadge } from './sp-badge';
 import { SegmentProductHover } from './segment-product-hover';
 
@@ -65,7 +68,11 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
   const loading = segs.some((s) => !reports[s]);
   const others = otherProducts(reports.khac);
   return (
-    <ChartCard icon={Pill} title={segs.map((k) => LABEL[k]).join(segs.length > 2 ? ', ' : ' và ')} subtitle={`${periodLabel} · đơn chốt theo ngày tạo đơn · bấm tiêu đề cột để xếp`}>
+    <ChartCard icon={Pill} title={TOI_GIAN ? 'Nhóm sản phẩm' : segs.map((k) => LABEL[k]).join(segs.length > 2 ? ', ' : ' và ')} subtitle={`${periodLabel} · đơn chốt theo ngày tạo đơn · bấm tiêu đề cột để xếp`}>
+      {TOI_GIAN ? <div className="tg-hai-cot"><DsThanh ds={segs.map((seg) => { const cur = reports[seg]?.current.total, prev = reports[seg]?.compare?.total; return {
+        key: seg, ten: LABEL[seg], so: cur ? short(cur.closedNet) : '…', ti: cur && allNet ? cur.closedNet / allNet * 100 : 0, phu: cur ? `${vi.format(cur.closedOrders)} đơn` : '', onClick: () => setOpen(seg),
+        goi: cur && <><b>{LABEL[seg]}</b>{([['Phần đơn chốt', allOrders ? pct(cur.closedOrders / allOrders * 100, 0) : '—'], ['Đơn trung bình', shortMoney(cur.averageOrder)], ...(prev ? [['Kỳ trước', `${shortMoney(prev.closedNet)}, ${vi.format(prev.closedOrders)} đơn`]] : []),
+          ...(seg === 'khac' ? others.slice(0, 10).map(([n, v]) => [n, shortMoney(v)]) : [])] as [string, string][]).map(([k, v]) => <span key={k} className="r"><span>{k}</span><span className="num">{v}</span></span>)}</> }; })} /></div> : <>
       <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
         {segs.map((seg) => {
           const r = reports[seg], cur = r?.current.total, prev = r?.compare?.total;
@@ -95,15 +102,16 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
           {posList.length !== 1 && <span className="text-[11.5px] text-ink-3">· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX) xếp vào Khác</span>}
         </p>
       )}
+      </>}
       <div className="mt-4">
         {loading ? <SkeletonTable rows={5} cols={4} /> : !rows.length ? <EmptyState text="Chưa có đơn chốt trong kỳ này." /> : (
-          <TableWrap maxHeight="30rem" sticky stickyFirst>
+          <TableWrap maxHeight="30rem" sticky stickyFirst className={TOI_GIAN ? 'tg-bang' : undefined}>
             <table className="tbl">
               <thead><tr>
                 <SortTh k="name" label="Nhân viên" sort={sort} align="left" />
                 {segs.map((seg) => [
                   <SortTh key={seg} k={seg} label={<SegmentProductHover header url={productsUrl(q, seg)} sellerId={null} title={`${PRODUCT_SEGMENTS[seg]} · mọi sản phẩm trong kỳ`} note={seg === 'khac' ? KHAC_WHY : undefined}
-                    empty={!rows.some((r) => r[`${seg}N`])}><span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{PRODUCT_SEGMENTS[seg]}</span></SegmentProductHover>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
+                    empty={!rows.some((r) => r[`${seg}N`])}><span className="inline-flex items-center gap-1"><SegBadge seg={seg} />{TOI_GIAN && SEGMENT_KY_HIEU[seg] ? null : PRODUCT_SEGMENTS[seg]}</span></SegmentProductHover>} full={PRODUCT_SEGMENTS[seg]} sort={sort} />,
                   <SortTh key={`${seg}N`} k={`${seg}N`} label="Đơn" sort={sort} />,
                 ])}
                 <SortTh k="total" label="Tổng" sort={sort} />
@@ -113,12 +121,12 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
                   <td className="text-left font-medium"><ProfileLink id={r.id} name={r.name} /></td>
                   {segs.map((seg) => [
                     <td key={seg} className="num r text-right">
-                      <SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{shortMoney(r[seg])}</SegmentProductHover>
+                      <SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{(TOI_GIAN ? short : shortMoney)(r[seg])}</SegmentProductHover>
                       <span className="mt-1 ml-auto block h-1 rounded-full" style={{ width: `${Math.max(2, r[seg] / max * 100)}%`, background: COLOR[seg], opacity: r[seg] ? 1 : 0.15 }} />
                     </td>,
                     <td key={`${seg}N`} className="num r text-right text-ink-2"><SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{vi.format(r[`${seg}N`])}</SegmentProductHover></td>,
                   ])}
-                  <td className="num r text-right font-semibold">{shortMoney(total(r))}</td>
+                  <td className="num r text-right font-semibold">{(TOI_GIAN ? short : shortMoney)(total(r))}</td>
                 </tr>
               ))}</tbody>
             </table>

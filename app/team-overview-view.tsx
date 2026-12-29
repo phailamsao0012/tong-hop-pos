@@ -29,7 +29,7 @@ import {
   returnRateOf,
 } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { setNavHint, takeNavHint } from './nav-focus';
 import { SEGMENT_HINT, segmentFromHint } from '@/lib/shared/drill-hint';
 import { PRODUCT_SEGMENTS } from '@/lib/pancake/order-segments';
@@ -81,7 +81,11 @@ import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { PeriodBars, TrendNotes } from './overview-trends';
 import { StaleChip } from './stale-chip';
 import { TeamKpiProgress } from './team-kpi-progress';
-import { KhiMo } from './quyen-xem';
+import { KhiMo, useMo } from './quyen-xem';
+import { TOI_GIAN } from './tg/co';
+import { ManBoPhan, duNgay } from './tg/bo-phan';
+import { ChoTai, DsThanh, HangSo, The, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
 import { Th,
   ChartCard,
   EmptyState,
@@ -92,12 +96,14 @@ import { Th,
   SkeletonTable,
   SortTh,
   TableWrap,
+  DeltaPill,
   delta,
   dmy,
   money,
   pct,
   posName,
   posVar,
+  short,
   shortMoney,
   useSort,
   vi,
@@ -188,7 +194,7 @@ export function TeamOverviewView({
       byGroup: Record<string, GroupCell>;
     }[];
   }>(
-    !showTags
+    !showTags || TOI_GIAN // giao diện tối giản: bảng Thẻ đơn nằm trong khối Nhân viên, không tải riêng
       ? null
       : withUnit(
           `/api/reports/product-groups?${new URLSearchParams({ start, end, posIds: posIds.join(','), team, dim: 'tag', basis: 'both', by: 'seller' })}`,
@@ -236,7 +242,7 @@ export function TeamOverviewView({
     const now = sum(report?.current.series ?? []), before = sum(report?.compare?.series ?? []);
     return start === end ? null : now.map((p, i) => ({ label: p.day, actual: p.v, previous: before[i]?.v ?? 0 }));
   };
-  const today = todayVn();
+  const today = todayVn(), mo = useMo();
   const forecast = start === today.slice(0, 7) + '-01' && end === today ? report?.forecast : null;
   const days = useMemo(() => {
     const m = new Map<string, { day: string; net: number; orders: number }>();
@@ -325,6 +331,241 @@ export function TeamOverviewView({
     definition,
   });
 
+  const kXuatNgay = team === 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report?.current.byEmployee.length} tenFile={`cskh-theo-ngay_${start}_${end}.xlsx`}
+              tai={async (lay) => trangCskh({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: posIds.length > 1 ? staff.flatMap((r) => report!.current.byEmployeePos.filter((x) => x.sellerId === r.sellerId)) : staff.map((r) => ({ sellerId: r.sellerId, posId: '' })), tachPos: posIds.length > 1, start, end, tenPos: posName, loc: locNgay })} />;
+  const kBang = cur && report && (
+          <ChartCard
+            icon={Users}
+            title={`Theo nhân viên · ${staff.length} người`}
+            subtitle="Bấm tiêu đề cột để sắp xếp"
+            action={
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => onNavigate('compare')}
+              >
+                So sánh nhân viên
+                <ArrowRight size={13} />
+              </button>
+            }
+          >
+            {staff.length ? (
+              <TableWrap minWidth={720} maxHeight="36rem" stickyFirst>
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <Th className="w-8">#</Th>
+                      <SortTh
+                        k="name"
+                        label="Nhân viên"
+                        sort={staffSort}
+                        align="left"
+                      />
+                      <SortTh
+                        k="closedNet"
+                        label="Doanh thu"
+                        sort={staffSort}
+                      />
+                      <SortTh
+                        k="closedOrders"
+                        label="Đơn chốt"
+                        sort={staffSort}
+                      />
+                      <SortTh k="averageOrder" label="AOV" title="Doanh thu ÷ đơn chốt" sort={staffSort} />
+                      {team === 'sale' && <><SortTh k="packedNet" label="DT đóng hàng trở đi" title={PACKED_HELP} sort={staffSort} /><SortTh k="packedShare" label="% DT đóng hàng" title={PACKED_HELP} sort={staffSort} /></>}
+                      {team === 'sale' && <SortTh k="rate" label="Tỷ lệ chốt" sort={staffSort} />}
+                      <SortTh k="ret" label="Hoàn" title="Đỏ từ 7%, vàng từ 5%, xanh dưới 5%" sort={staffSort} />
+                      <SortTh k="cancel" label="Hủy" title="Đỏ từ 7%, vàng từ 5%, xanh dưới 5%" sort={staffSort} />
+                      <Th>Tỷ trọng doanh thu</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {staff.map((r, i) => (
+                      <tr key={r.sellerId}>
+                        <td className="num text-[11px] text-ink-4">{i + 1}</td>
+                        <td className="text-left font-medium text-ink">
+                          <StaffName id={r.sellerId} name={r.name} />
+                          {r.department && (
+                            <span className="block text-[11px] font-normal text-ink-3">
+                              {r.department}
+                            </span>
+                          )}
+                        </td>
+                        <td className="n">{shortMoney(r.closedNet)}</td>
+                        <td className="n">{vi.format(r.closedOrders)}</td>
+                        <td className="n">{shortMoney(r.averageOrder)}</td>
+                        {team === 'sale' && <><td className="n"><PackedRevenue params={new URLSearchParams({ ...Object.fromEntries(q), employeeIds: r.sellerId })} net={r.packedNet} /></td><td className="n" title={PACKED_HELP}>{pct(r.packedShare)}</td></>}
+                        {team === 'sale' && (
+                          <td className="n">
+                            {r.assignedHidden ? '—' : pct(rateOf(r))}
+                          </td>
+                        )}
+                        <RateCells v={staffRates.get(r.sellerId)} />
+                        <td>
+                          <span
+                            className="block h-2 rounded-full bg-[var(--primary)]"
+                            style={{
+                              width: `${Math.max(2, cur.closedNet ? (r.closedNet / cur.closedNet) * 140 : 0)}px`,
+                            }}
+                            title={pct(
+                              cur.closedNet
+                                ? (r.closedNet / cur.closedNet) * 100
+                                : null,
+                            )}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {staff.length > 1 &&
+                    (() => {
+                      const net = staff.reduce((t, r) => t + r.closedNet, 0),
+                        closed = staff.reduce((t, r) => t + r.closedOrders, 0);
+                      const top = staff.reduce(
+                          (t, r) => t + closeRateTop(r, ms.rateBase),
+                          0,
+                        ),
+                        den = staff.reduce(
+                          (t, r) => t + closeRateBase(r, ms.rateBase),
+                          0,
+                        );
+                      // Dòng tổng Hoàn, Hủy: cộng số đơn và doanh số của những người trong bảng rồi tính như từng người.
+                      const totalRates = rateCellValue(sumRateInputs(staff), ms.returnBase, `Tổng · ${vi.format(staff.length)} người`);
+                      return (
+                        <tfoot>
+                          <tr>
+                            <td />
+                            <td className="text-left">
+                              Tổng · {vi.format(staff.length)} người
+                            </td>
+                            <td className="n">{shortMoney(net)}</td>
+                            <td className="n">{vi.format(closed)}</td>
+                            <td className="n">
+                              {shortMoney(closed ? net / closed : null)}
+                            </td>
+                            {team === 'sale' && <><td className="n"><PackedRevenue params={q} net={report.packedStaff ? staff.reduce((n, r) => n + (r.packedNet ?? 0), 0) : undefined} /></td><td className="n" title={PACKED_HELP}>{pct(net && report.packedStaff ? staff.reduce((n, r) => n + (r.packedNet ?? 0), 0) / net * 100 : null)}</td></>}
+                            {team === 'sale' && (
+                              <td className="n">
+                                {staff.some((r) => r.assignedHidden)
+                                  ? '—'
+                                  : pct(den ? (top / den) * 100 : null)}
+                              </td>
+                            )}
+                            <RateCells v={totalRates} />
+                            <td className="text-[11px] font-normal text-ink-3">
+                              {pct(
+                                cur.closedNet
+                                  ? (net / cur.closedNet) * 100
+                                  : null,
+                                0,
+                              )}{' '}
+                              doanh thu bộ phận
+                            </td>
+                          </tr>
+                        </tfoot>
+                      );
+                    })()}
+                </table>
+              </TableWrap>
+            ) : (
+              <EmptyState text="Chưa có nhân viên nào có số trong kỳ." />
+            )}
+          </ChartCard>
+  );
+  const kNhomSale = cur && report && (<SaleGroupBlock id="chot-theo-nhom-san-pham" start={start} end={end} posIds={posIds} rates={staffRates}
+              common={overviewStaffCommon(report.current.byEmployee, report.packedStaff, ms.rateBase, cur?.closedNet ?? 0)} deptNet={cur?.closedNet ?? 0}
+              renderPacked={(id, net) => <PackedRevenue params={id ? new URLSearchParams({ ...Object.fromEntries(q), employeeIds: id }) : q} net={net} />}
+              onCompare={() => onNavigate('compare')} />);
+  const kNhomCskh = cur && report && (<SaleGroupBlock
+              start={start}
+              end={end}
+              posIds={posIds}
+              team="cskh"
+              // Bảng gộp CSKH (Đầu não 27/11/2026): MỌI cột theo người bán, cùng nguồn ô Doanh thu đầu trang (trước đây cột riêng theo NV chăm sóc
+              // nên một dòng có Tiền khách trả lớn hơn Doanh thu). Muốn quay về NV chăm sóc: đặt lại by="care" và bỏ common.
+              by="seller"
+              focusId={focusId}
+              rates={staffRates}
+              common={overviewStaffCommon(report.current.byEmployee, undefined, ms.rateBase, cur?.closedNet ?? 0)}
+              deptNet={cur?.closedNet ?? 0}
+              onCompare={() => onNavigate('compare')}
+              title="Đơn theo nhóm sản phẩm · từng nhân viên CSKH"
+              plainTitle="Từng nhân viên CSKH"
+              plainSubtitle="Đơn chốt trong kỳ của từng nhân viên CSKH theo người bán trên đơn, cùng số ô Doanh thu đầu trang · bấm số để xem từng đơn"
+              subtitle="Đơn chốt trong kỳ của từng nhân viên CSKH theo người bán trên đơn, cùng số ô Doanh thu đầu trang; cột thẻ đơn xếp theo sản phẩm của CHÍNH đơn đó · bấm số để xem từng đơn"
+            />);
+
+  if (TOI_GIAN) {
+    const chuKy = `${dmy(start)} – ${dmy(end)}`, nhan = cur ? cur.receivedNet ?? cur.groups.delivered.net : 0;
+    const day = duNgay(start, end, today, days), tb = day.length ? day.reduce((n, r) => n + r.v, 0) / day.length : 0, cao = day.reduce((a, r) => r.v > a.v ? r : a, { day: '', v: 0 });
+    const cot = (lay: (r: (typeof day)[number]) => number) => day.slice(-14).map(lay);
+    const truoc = (v: string | undefined) => v ? <span className="r"><span>Kỳ trước</span><span className="num">{v}</span></span> : null;
+    const cuaHang = [...(report?.current.byPos ?? [])].sort((a, b) => b.closedNet - a.closedNet), lonNhat = cuaHang[0]?.closedNet || 1;
+    const nguon = self.n + mkt.n, nguonNet = self.net + mkt.net;
+    const topDuoc = !focusId && !mktLens && !segment && mo(`/api/top?boPhan=${team}`);
+    const r = cur && team === 'sale' ? closeRateOf(cur, ms.rateBase) : null, pr = prev && team === 'sale' ? closeRateOf(prev, ms.rateBase) : null;
+    const xem = (o: { mo: string; dinhNghia: string; truoc?: string; them?: ReactNode }) => <><b>{o.mo}</b>{truoc(o.truoc)}{o.them}<span className="block">{o.dinhNghia}</span></>;
+    return (
+      <div aria-busy={api.loading && !!report}>
+        <PageHeader eyebrow={chuKy} title={unit ? `${TITLE[team]} · ${unit.name}` : TITLE[team]} subtitle={`Chỉ tính bộ phận ${team === 'sale' ? 'Sale' : 'CSKH'}, ${statusNote}`} actions={kXuatNgay || undefined} />
+        <VaoKhe ten="cuoi">
+          <StaleChip stale={api.stale} at={api.at} loading={api.loading} error={report ? api.error : null} onRetry={api.reload} />
+          {segment && <button type="button" className="tg-vien-nho vang" title="Ô số, biểu đồ và bảng nhân viên tính theo nhóm này; các khối khác vẫn tính mọi nhóm. Bấm để bỏ lọc." onClick={() => setSegment(null)}>{PRODUCT_SEGMENTS[segment]} ×</button>}
+        </VaoKhe>
+        {team === 'cskh' && <CskhFocusBar />}
+        {api.error && !report ? <ErrorBox error={api.error} onRetry={api.reload} /> : !cur || !report ? <ChoTai /> : <>
+          <ManBoPhan soNgay={forecast ? new Date(Date.UTC(+end.slice(0, 4), +end.slice(5, 7), 0)).getUTCDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}.`}
+            doanhThu={{ net: cur.closedNet, d: prev ? dlt(cur.closedNet, prev.closedNet) : null, i: <><p>{money(cur.closedNet)}{prev ? `, kỳ trước ${money(prev.closedNet)}` : ''}</p>{forecast?.targetPercent != null && <p>Đạt {pct(forecast.targetPercent)} mục tiêu tháng.</p>}<p>{report.definitions.revenue}</p></> }}
+            bon={{
+              chot: { so: vi.format(cur.closedOrders), d: prev ? dlt(cur.closedOrders, prev.closedOrders) : null, day: cot((x) => x.don ?? 0), goi: xem({ mo: `${vi.format(cur.closedOrders)} đơn`, truoc: prev ? vi.format(prev.closedOrders) : undefined, dinhNghia: report.definitions.closed,
+                them: <><span className="r"><span>Khách</span><span className="num">{vi.format(cur.closedCustomers ?? 0)}</span></span><span className="r"><span>Sản phẩm</span><span className="num">{vi.format(cur.closedQuantity)}</span></span></> }) },
+              aov: { so: cur.averageOrder ? short(cur.averageOrder) : '—', d: prev?.averageOrder && cur.averageOrder ? dlt(cur.averageOrder, prev.averageOrder) : null, day: cot((x) => x.don ? x.v / x.don : 0),
+                goi: xem({ mo: money(cur.averageOrder), truoc: prev ? money(prev.averageOrder) : undefined, dinhNghia: 'Doanh thu ÷ đơn chốt.', them: <span className="r"><span>Đơn đã giao</span><span className="num">{shortMoney(cur.deliveredAverage)}</span></span> }) },
+              ...(team === 'sale' ? {
+                loai: 'sale' as const,
+                tiLe: { so: pct(r), lop: closeRateClass(r), d: r != null && pr != null ? r - pr : null, phanTram: r, goi: xem({ mo: `${vi.format(closeRateTop(cur, ms.rateBase))} ÷ ${vi.format(closeRateBase(cur, ms.rateBase))} ${ms.rateBase === 'assigned' ? 'đơn được chia' : 'đơn lên'}`, truoc: pr != null ? pct(pr) : undefined, dinhNghia: METRIC_DEFS.rate(ms.rateBase).def }) },
+                chia: { so: vi.format(cur.assignedOrders), d: prev ? dlt(cur.assignedOrders, prev.assignedOrders) : null, goi: xem({ mo: `${vi.format(cur.assignedOrders)} đơn được chia`, truoc: prev ? vi.format(prev.assignedOrders) : undefined, dinhNghia: METRIC_DEFS.rate('assigned').def }) },
+              } : {
+                loai: 'cskh' as const,
+                tuUp: { so: vi.format(self.n), phanTram: nguon ? self.n / nguon * 100 : 0, onClick: () => onNavigate('origin'), goi: xem({ mo: `${pct(nguon ? self.n / nguon * 100 : null, 0)} đơn chốt, ${pct(nguonNet ? self.net / nguonNet * 100 : null, 0)} doanh thu`, dinhNghia: 'Đơn chốt không có Marketer.', them: <span className="r"><span>Doanh thu</span><span className="num">{shortMoney(self.net)}</span></span> }) },
+                tuMkt: { so: vi.format(mkt.n), phanTram: nguon ? mkt.n / nguon * 100 : 0, onClick: () => onNavigate('origin'), goi: xem({ mo: `${pct(nguon ? mkt.n / nguon * 100 : null, 0)} đơn chốt, ${pct(nguonNet ? mkt.net / nguonNet * 100 : null, 0)} doanh thu`, dinhNghia: 'Đơn chốt có Marketer.', them: <span className="r"><span>Doanh thu</span><span className="num">{shortMoney(mkt.net)}</span></span> }) },
+              }),
+            }}
+            top={topDuoc ? <TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} />
+              : <The ten="Nhân viên" lop="tg-viec" i="Xếp theo doanh thu, theo bộ lọc đang chọn."><DsThanh ds={[...staff].sort((a, b) => b.closedNet - a.closedNet).slice(0, 6).map((x, _, l) => ({ key: x.sellerId, ten: x.name, so: short(x.closedNet), ti: x.closedNet / (l[0].closedNet || 1) * 100, goi: `${vi.format(x.closedOrders)} đơn chốt` }))} /></The>}
+            tk={[
+              { ten: 'Một ngày', so: short(tb), goi: 'Trung bình một ngày trong kỳ' }, { ten: 'Cao nhất', so: cao.v ? short(cao.v) : '—', goi: cao.v ? `Ngày ${dmy(cao.day)}` : undefined },
+              { ten: 'Đơn lên', so: vi.format(cur.orders), goi: `${shortMoney(cur.net)}, ${vi.format(cur.groups.new.orders)} đơn còn mới${prev ? `. Kỳ trước ${vi.format(prev.orders)} đơn` : ''}. ${report.definitions.basis}` },
+              ...(forecast && forecast.revenue > 0 ? [{ ten: 'Dự báo tháng', so: short(forecast.revenue), goi: 'Theo tốc độ từ đầu tháng' }] : []),
+            ]}
+            cuaHang={cuaHang.map((p) => { const x = report.compare?.byPos.find((y) => y.posId === p.posId); return { key: p.posId, ten: posName(p.posId), so: short(p.closedNet), ti: p.closedNet / lonNhat * 100, goi: <><b>{posName(p.posId)}</b>
+              {([['Đơn chốt', vi.format(p.closedOrders)], ['Đơn lên', vi.format(p.orders)], ['Đơn trung bình', shortMoney(p.averageOrder)], ...(team === 'cskh' ? [] : [['Tỷ lệ chốt', pct(rateOf(p))]]), ['Hoàn', pct(returnRate(p))], ['Hủy', pct(cancelRate(p))], ['Tỷ trọng', pct(cur.closedNet ? p.closedNet / cur.closedNet * 100 : null)], ...(x ? [['So kỳ trước', <DeltaPill key="d" variant="plain" value={dlt(p.closedNet, x.closedNet)} />]] : [])] as [string, ReactNode][]).map(([k, v]) => <span key={k} className="r"><span>{k}</span><span className="num">{v}</span></span>)}</> }; })}
+            sau={{ ten: team === 'sale' ? 'Sau chốt' : 'Chăm khách', ds: [
+              ...(team === 'cskh' && !mktLens ? [{ ten: 'Cuộc gọi', so: calls ? vi.format(calls.calls) : '—', onClick: () => onNavigate('calls'), goi: `Đếm theo ghi chú Pancake${calls ? `, ${vi.format(calls.notes)} ghi chú` : ''}. Ghi chú cùng khách cách nhau dưới 30 phút tính một cuộc.${callsApi.data?.coverage?.duToi ? ` ${callsApi.data.coverage.duToi.chu}` : ''}` }] : []),
+              { id: `${team}-received`, ten: 'Đã nhận', so: short(nhan), phu: pct(cur.closedNet ? nhan / cur.closedNet * 100 : null, 0), onClick: () => { setNavHint({ 'raw.group': 'delivered' }); onNavigate('raw-orders'); }, goi: xem({ mo: `${vi.format(cur.receivedOrders ?? cur.groups.delivered.orders)} đơn, ${money(nhan)}`, truoc: prev ? money(prev.receivedNet ?? prev.groups.delivered.net) : undefined, dinhNghia: 'Tiền các đơn trong doanh thu mà khách đã nhận.' }) },
+              ...(team === 'sale' ? [{ id: 'sale-packed', ten: 'Đóng hàng', so: <PackedRevenue params={q} net={packedNet} />, phu: pct(packedNet != null && cur.closedNet ? packedNet / cur.closedNet * 100 : null, 0), goi: PACKED_HELP }] : []),
+              { ten: 'Hoàn', so: pct(returnRate(cur)), lop: returnRateClass(returnRate(cur)), phu: `${vi.format(cur.groups.returned.orders)} đơn`, goi: METRIC_DEFS.returned(ms.returnBase).def },
+              { ten: 'Hủy', so: pct(cancelRate(cur)), lop: cancelRateClass(cancelRate(cur)), phu: `${vi.format(cur.groups.cancelled.orders)} đơn`, goi: `${shortMoney(cur.groups.cancelled.net)}. ${METRIC_DEFS.cancelled.def}` },
+            ] }} />
+          <TheTab ids={{ 'chot-theo-nhom-san-pham': 'nhan-vien', 'du-doan-khuyen-nghi': 'du-doan' }} tabs={[
+            { id: 'nhan-vien', ten: 'Nhân viên', noi: mktLens ? kBang : team === 'sale' ? kNhomSale : kNhomCskh },
+            team === 'cskh' && !mktLens && { id: 'cuoc-goi', ten: 'Cuộc gọi', noi: calls ? <HangSo ds={[
+              { ten: 'Cuộc gọi', so: vi.format(calls.calls), onClick: () => onNavigate('calls') }, { ten: 'Khách đã gọi', so: vi.format(calls.customers) }, { ten: 'Người gọi', so: vi.format(calls.people) },
+              { ten: 'Một người một ngày', so: calls.personDays ? vi.format(Math.round(calls.calls / calls.personDays)) : '—' }, { ten: 'Ghi chú', so: vi.format(calls.notes) }]} /> : callsApi.error ? <ErrorBox error={callsApi.error} onRetry={callsApi.reload} /> : <SkeletonTable rows={2} cols={3} /> },
+            team === 'cskh' && !mktLens && { id: 'lan-dau', ten: 'Mua lần đầu', noi: <CskhOriginBlock start={start} end={end} posIds={posIds} focusId={focusId} /> },
+            team === 'sale' && !mktLens && { id: 'nhom', ten: 'Nhóm sản phẩm', noi: <SaleSegmentBlock q={q.toString()} periodLabel={periodLabel} /> },
+            team === 'sale' && !mktLens && !focusId && { id: 'nguon', ten: 'Nguồn', noi: <SaleNguonBlock q={q.toString()} periodLabel={periodLabel} /> },
+            team === 'sale' && !focusId && !mktLens && mo('/api/reports/trend-cards') && { id: 'xu-huong', ten: 'Xu hướng', noi: <TrendNotes depts={[team]} team={team} /> },
+            kpi && team === 'cskh' && !mktLens && { id: 'kpi', ten: 'KPI', noi: <TeamKpiProgress team="cskh" focusId={focusId} onOpen={() => onNavigate('cskh-kpi')} /> },
+            !focusId && mo('/api/reports/advisor') && { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel dept={team} /> },
+            team === 'sale' && mo('/api/reports/data-moi') && { id: 'data-moi', ten: 'Data mới', noi: <DataMoiTile posIds={posIds} /> },
+            !focusId && !mktLens && mo('/api/reports/pancake-ref') && { id: 'pancake', ten: 'Pancake', noi: <PancakeReference posIds={posIds} start={start} end={end} title="Số tham chiếu Pancake · cả cửa hàng" note="Mọi đơn của cửa hàng đang chọn, mọi bộ phận, như màn Thống kê Pancake." /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -340,8 +581,7 @@ export function TeamOverviewView({
               error={report ? api.error : null}
               onRetry={api.reload}
             />
-            {team === 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report?.current.byEmployee.length} tenFile={`cskh-theo-ngay_${start}_${end}.xlsx`}
-              tai={async (lay) => trangCskh({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: posIds.length > 1 ? staff.flatMap((r) => report!.current.byEmployeePos.filter((x) => x.sellerId === r.sellerId)) : staff.map((r) => ({ sellerId: r.sellerId, posId: '' })), tachPos: posIds.length > 1, start, end, tenPos: posName, loc: locNgay })} />}
+            {kXuatNgay}
           </>
         }
       />
@@ -742,30 +982,10 @@ export function TeamOverviewView({
 
           {team === 'sale' && !mktLens && (
             // Bảng nhân viên gộp (27/11/2026, plan gọn trang đợt 2): một bảng thay cho "Từng nhân viên" + "Theo nhân viên"; số chung từ báo cáo tổng quan.
-            <LazyBlock id="chot-theo-nhom-san-pham" className="h-72"><SaleGroupBlock id="chot-theo-nhom-san-pham" start={start} end={end} posIds={posIds} rates={staffRates}
-              common={overviewStaffCommon(report.current.byEmployee, report.packedStaff, ms.rateBase, cur?.closedNet ?? 0)} deptNet={cur?.closedNet ?? 0}
-              renderPacked={(id, net) => <PackedRevenue params={id ? new URLSearchParams({ ...Object.fromEntries(q), employeeIds: id }) : q} net={net} />}
-              onCompare={() => onNavigate('compare')} /></LazyBlock>
+            <LazyBlock id="chot-theo-nhom-san-pham" className="h-72">{kNhomSale}</LazyBlock>
           )}
           {team === 'cskh' && !mktLens && (
-            <LazyBlock className="h-72"><SaleGroupBlock
-              start={start}
-              end={end}
-              posIds={posIds}
-              team="cskh"
-              // Bảng gộp CSKH (Đầu não 27/11/2026): MỌI cột theo người bán, cùng nguồn ô Doanh thu đầu trang (trước đây cột riêng theo NV chăm sóc
-              // nên một dòng có Tiền khách trả lớn hơn Doanh thu). Muốn quay về NV chăm sóc: đặt lại by="care" và bỏ common.
-              by="seller"
-              focusId={focusId}
-              rates={staffRates}
-              common={overviewStaffCommon(report.current.byEmployee, undefined, ms.rateBase, cur?.closedNet ?? 0)}
-              deptNet={cur?.closedNet ?? 0}
-              onCompare={() => onNavigate('compare')}
-              title="Đơn theo nhóm sản phẩm · từng nhân viên CSKH"
-              plainTitle="Từng nhân viên CSKH"
-              plainSubtitle="Đơn chốt trong kỳ của từng nhân viên CSKH theo người bán trên đơn, cùng số ô Doanh thu đầu trang · bấm số để xem từng đơn"
-              subtitle="Đơn chốt trong kỳ của từng nhân viên CSKH theo người bán trên đơn, cùng số ô Doanh thu đầu trang; cột thẻ đơn xếp theo sản phẩm của CHÍNH đơn đó · bấm số để xem từng đơn"
-            /></LazyBlock>
+            <LazyBlock className="h-72">{kNhomCskh}</LazyBlock>
           )}
           {team === 'cskh' && !mktLens && (
             <LazyBlock className="h-72"><CskhOriginBlock
@@ -896,145 +1116,7 @@ export function TeamOverviewView({
           </ChartCard>
 
           {/* Bảng gộp ở trên đã gồm các cột này (27/11/2026); chỉ hiện khi đang lọc team MKT (bảng gộp không chạy với lens). */}
-          {mktLens && (
-          <ChartCard
-            icon={Users}
-            title={`Theo nhân viên · ${staff.length} người`}
-            subtitle="Bấm tiêu đề cột để sắp xếp"
-            action={
-              <button
-                type="button"
-                className="btn sm"
-                onClick={() => onNavigate('compare')}
-              >
-                So sánh nhân viên
-                <ArrowRight size={13} />
-              </button>
-            }
-          >
-            {staff.length ? (
-              <TableWrap minWidth={720} maxHeight="36rem" stickyFirst>
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <Th className="w-8">#</Th>
-                      <SortTh
-                        k="name"
-                        label="Nhân viên"
-                        sort={staffSort}
-                        align="left"
-                      />
-                      <SortTh
-                        k="closedNet"
-                        label="Doanh thu"
-                        sort={staffSort}
-                      />
-                      <SortTh
-                        k="closedOrders"
-                        label="Đơn chốt"
-                        sort={staffSort}
-                      />
-                      <SortTh k="averageOrder" label="AOV" title="Doanh thu ÷ đơn chốt" sort={staffSort} />
-                      {team === 'sale' && <><SortTh k="packedNet" label="DT đóng hàng trở đi" title={PACKED_HELP} sort={staffSort} /><SortTh k="packedShare" label="% DT đóng hàng" title={PACKED_HELP} sort={staffSort} /></>}
-                      {team === 'sale' && <SortTh k="rate" label="Tỷ lệ chốt" sort={staffSort} />}
-                      <SortTh k="ret" label="Hoàn" title="Đỏ từ 7%, vàng từ 5%, xanh dưới 5%" sort={staffSort} />
-                      <SortTh k="cancel" label="Hủy" title="Đỏ từ 7%, vàng từ 5%, xanh dưới 5%" sort={staffSort} />
-                      <Th>Tỷ trọng doanh thu</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {staff.map((r, i) => (
-                      <tr key={r.sellerId}>
-                        <td className="num text-[11px] text-ink-4">{i + 1}</td>
-                        <td className="text-left font-medium text-ink">
-                          <StaffName id={r.sellerId} name={r.name} />
-                          {r.department && (
-                            <span className="block text-[11px] font-normal text-ink-3">
-                              {r.department}
-                            </span>
-                          )}
-                        </td>
-                        <td className="n">{shortMoney(r.closedNet)}</td>
-                        <td className="n">{vi.format(r.closedOrders)}</td>
-                        <td className="n">{shortMoney(r.averageOrder)}</td>
-                        {team === 'sale' && <><td className="n"><PackedRevenue params={new URLSearchParams({ ...Object.fromEntries(q), employeeIds: r.sellerId })} net={r.packedNet} /></td><td className="n" title={PACKED_HELP}>{pct(r.packedShare)}</td></>}
-                        {team === 'sale' && (
-                          <td className="n">
-                            {r.assignedHidden ? '—' : pct(rateOf(r))}
-                          </td>
-                        )}
-                        <RateCells v={staffRates.get(r.sellerId)} />
-                        <td>
-                          <span
-                            className="block h-2 rounded-full bg-[var(--primary)]"
-                            style={{
-                              width: `${Math.max(2, cur.closedNet ? (r.closedNet / cur.closedNet) * 140 : 0)}px`,
-                            }}
-                            title={pct(
-                              cur.closedNet
-                                ? (r.closedNet / cur.closedNet) * 100
-                                : null,
-                            )}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  {staff.length > 1 &&
-                    (() => {
-                      const net = staff.reduce((t, r) => t + r.closedNet, 0),
-                        closed = staff.reduce((t, r) => t + r.closedOrders, 0);
-                      const top = staff.reduce(
-                          (t, r) => t + closeRateTop(r, ms.rateBase),
-                          0,
-                        ),
-                        den = staff.reduce(
-                          (t, r) => t + closeRateBase(r, ms.rateBase),
-                          0,
-                        );
-                      // Dòng tổng Hoàn, Hủy: cộng số đơn và doanh số của những người trong bảng rồi tính như từng người.
-                      const totalRates = rateCellValue(sumRateInputs(staff), ms.returnBase, `Tổng · ${vi.format(staff.length)} người`);
-                      return (
-                        <tfoot>
-                          <tr>
-                            <td />
-                            <td className="text-left">
-                              Tổng · {vi.format(staff.length)} người
-                            </td>
-                            <td className="n">{shortMoney(net)}</td>
-                            <td className="n">{vi.format(closed)}</td>
-                            <td className="n">
-                              {shortMoney(closed ? net / closed : null)}
-                            </td>
-                            {team === 'sale' && <><td className="n"><PackedRevenue params={q} net={report.packedStaff ? staff.reduce((n, r) => n + (r.packedNet ?? 0), 0) : undefined} /></td><td className="n" title={PACKED_HELP}>{pct(net && report.packedStaff ? staff.reduce((n, r) => n + (r.packedNet ?? 0), 0) / net * 100 : null)}</td></>}
-                            {team === 'sale' && (
-                              <td className="n">
-                                {staff.some((r) => r.assignedHidden)
-                                  ? '—'
-                                  : pct(den ? (top / den) * 100 : null)}
-                              </td>
-                            )}
-                            <RateCells v={totalRates} />
-                            <td className="text-[11px] font-normal text-ink-3">
-                              {pct(
-                                cur.closedNet
-                                  ? (net / cur.closedNet) * 100
-                                  : null,
-                                0,
-                              )}{' '}
-                              doanh thu bộ phận
-                            </td>
-                          </tr>
-                        </tfoot>
-                      );
-                    })()}
-                </table>
-              </TableWrap>
-            ) : (
-              <EmptyState text="Chưa có nhân viên nào có số trong kỳ." />
-            )}
-          </ChartCard>
-          )}
+          {mktLens && kBang}
         </>
       )}
     </div>

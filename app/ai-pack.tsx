@@ -52,7 +52,7 @@ export function buildPack(p: Pack, maskStaff = false) {
   return scrub(text);
 }
 
-export function AiPackButton({ pack, disabled }: { pack: () => Pack | null; disabled?: boolean }) {
+export function AiPackButton({ pack, disabled, excel }: { pack: () => Pack | null; disabled?: boolean; /** Giao diện tối giản: gộp nút Xuất Excel của trang vào đây. */ excel?: () => void }) {
   const [maskStaff, setMaskStaff] = useState(false);
   const [copied, setCopied] = useState(false);
   const make = () => { const p = pack(); return p ? { p, text: buildPack(p, maskStaff) } : null; };
@@ -72,6 +72,7 @@ export function AiPackButton({ pack, disabled }: { pack: () => Pack | null; disa
     <Popover>
       <PopoverTrigger render={<Button variant="outline" disabled={disabled} />}>{TOI_GIAN ? <><Download size={15} />Xuất</> : <><Sparkles size={14} />Gói phân tích AI</>}</PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-3 p-3 text-[13px]">
+        {excel && <Button size="sm" variant="outline" onClick={excel}><Download size={14} />Excel</Button>}
         <p className="m-0 font-semibold text-ink">Gửi số liệu trang này cho AI</p>
         <p className="m-0 text-[12px] text-ink-3">Chép một văn bản gồm bối cảnh công ty, số đang xem, định nghĩa và câu hỏi mẫu, rồi dán vào Gemini, ChatGPT hoặc Claude. Không kèm SĐT hay tên khách.</p>
         <label className="flex items-center gap-2 text-[12.5px] text-ink-2"><input id="ai-mask" type="checkbox" checked={maskStaff} onChange={(e) => setMaskStaff(e.target.checked)} />Che tên nhân viên (NV01, NV02…)</label>

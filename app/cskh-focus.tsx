@@ -8,6 +8,8 @@ import { Check, EyeOff, UserRound, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useStaffInPos } from './pos-store';
 import { useLaNhanVien } from './quyen-xem';
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe, useKhe } from './tg/khe';
 
 type Focus = { id: string; name: string } | null;
 type StaffItem = { id: string; name: string; department: string | null; active: boolean; posIds?: string[] };
@@ -26,18 +28,15 @@ export function CskhFocusBar() {
   const [staff, setStaff] = useState<StaffItem[]>([]);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
-  const laNhanVien = useLaNhanVien();
+  const laNhanVien = useLaNhanVien(), kheNut = useKhe('hanh-dong'), gon = TOI_GIAN && !!kheNut;
   useEffect(() => { if (!laNhanVien) void loadStaff().then(setStaff); }, [laNhanVien]);
   const inPos = useStaffInPos(staff);
   const list = inPos.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'vi'));
   if (laNhanVien) return null;
-  return (
-    <div className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm ${focus ? 'border-primary/40 bg-tint' : 'border-line bg-surface'}`}>
-      <UserRound size={15} className="text-ink-3" aria-hidden="true" />
-      <span className="font-semibold text-ink-2">Xem riêng nhân viên:</span>
+  const kChon = (
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<button type="button" className={`btn ${focus ? 'primary' : ''}`} />}>
-          <span className="max-w-56 truncate">{focus ? focus.name : 'Tất cả nhân viên CSKH'}</span>
+        <PopoverTrigger render={<button type="button" className={`btn ${gon ? 'sm' : ''} ${focus ? (gon ? 'is-warn' : 'primary') : ''}`} title={gon ? 'Chỉ hiện số của một người trên mọi trang CSKH' : undefined} />}>{gon && <UserRound size={14} aria-hidden="true" />}
+          <span className="max-w-56 truncate">{focus ? focus.name : gon ? 'Mọi người' : 'Tất cả nhân viên CSKH'}</span>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 p-2">
           <input id="cskh-focus-search" className="field mb-1.5" placeholder="Tìm tên nhân viên…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
@@ -56,6 +55,13 @@ export function CskhFocusBar() {
           </div>
         </PopoverContent>
       </Popover>
+  );
+  if (gon) return <VaoKhe ten="hanh-dong">{kChon}{focus && <button type="button" className="btn icon sm" title="Xem tất cả" aria-label="Xem tất cả" onClick={() => setCskhFocus(null)}><X size={14} /></button>}</VaoKhe>;
+  return (
+    <div className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm ${focus ? 'border-primary/40 bg-tint' : 'border-line bg-surface'}`}>
+      <UserRound size={15} className="text-ink-3" aria-hidden="true" />
+      <span className="font-semibold text-ink-2">Xem riêng nhân viên:</span>
+      {kChon}
       {focus ? (
         <>
           <span className="flex items-center gap-1 text-xs text-primary"><EyeOff size={13} />Số của người khác đang được ẩn trên mọi trang CSKH</span>

@@ -30,7 +30,7 @@ export const vi = new Intl.NumberFormat('vi-VN');
 export const money = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${vi.format(Math.round(n))} ₫`;
 export const short = (n: number) => Math.abs(n) >= 1e9 ? `${(n / 1e9).toFixed(2).replace('.', ',')} tỷ` : Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} tr` : vi.format(Math.round(n));
 /** Tiền rút gọn kèm đơn vị: "7,18 tỷ ₫" (khoảng trắng không ngắt). */
-export const shortMoney = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${short(n)} ₫`;
+export const shortMoney = (n: number | null | undefined) => n === null || n === undefined ? '—' : TOI_GIAN && Math.abs(n) >= 1e6 ? short(n) : `${short(n)} ₫`;
 export const pct = (n: number | null | undefined, digits = 1) => n === null || n === undefined || !Number.isFinite(n) ? '—' : `${n.toFixed(digits).replace('.', ',')}%`;
 export const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 export const dt = (iso: string | null | undefined, withTime = false) => iso
