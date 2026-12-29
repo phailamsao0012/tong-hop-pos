@@ -2,6 +2,8 @@ package vn.megatech.tonghoppos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,17 +21,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 // Nhân sự · Tổng quan quân số (iPhone HROverviewView): chọn kỳ, quân số cuối kỳ, vào / nghỉ, thử việc, chưa xếp phòng,
 // cơ cấu chi nhánh và khối, quân số theo tháng, danh sách vào / nghỉ. Chạm số nào thì mở Danh sách lọc đúng phần đó.
 
 /** go(trang, chi nhánh, phòng): chuyển sang trang con khác của Nhân sự, kèm bộ lọc Danh sách. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable fun HrOverviewPage(tabs: @Composable () -> Unit, decidable: Int, go: (String, String, String) -> Unit) {
     val nav = LocalNav.current
     var ky by rememberSaveable { mutableStateOf(HrKy.Month) }
     var menu by remember { mutableStateOf(false) }
     var allIn by remember { mutableStateOf(false) }
     var allOut by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val toiVao = remember { BringIntoViewRequester() }
+    val toiNghi = remember { BringIntoViewRequester() }
     val today = VNDate.today()
     val l = load("hr-overview", ky) { HrTongQuanBao.from(Api.get(HrTongQuanChu.path(ky, today))) }
     SubPage("Nhân sự", l.loading && l.data != null, { l.reload() }) {
@@ -63,9 +70,11 @@ import androidx.compose.ui.unit.sp
             val spark = d.series.mapNotNull { it.headcount?.toDouble() }
             if (spark.size > 1) Sparkline(spark, C.good, Modifier.fillMaxWidth().height(36.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumCell("Tuyển mới", "+${HrTongQuanChu.num(t.joined)} người", modifier = Modifier.weight(1f))
-                NumCell("Nghỉ việc", "${HrTongQuanChu.num(t.left)} người", red = (t.turnover ?: 0.0) >= 7.0, modifier = Modifier.weight(1f))
-                NumCell("Đang thử việc", "${HrTongQuanChu.num(d.probation)} người", modifier = Modifier.weight(1f))
+                // 29/12 luật "bấm số ra đúng số": ba ô là ba nút. Tuyển mới / Nghỉ việc cuộn tới đúng danh sách máy chủ trả sẵn
+                // (số trên ô = số dòng), Thử việc mở Danh sách lọc trạng thái thử việc (số hiện tại, không theo kỳ).
+                NumCell("Tuyển mới", "+${d.joined.size} người", modifier = Modifier.weight(1f), onClick = { allIn = true; scope.launch { toiVao.bringIntoView() } })
+                NumCell("Nghỉ việc", "${d.left.size} người", red = (t.turnover ?: 0.0) >= 7.0, modifier = Modifier.weight(1f), onClick = { allOut = true; scope.launch { toiNghi.bringIntoView() } })
+                NumCell("Thử việc hiện tại", "${HrTongQuanChu.num(d.probation)} người", modifier = Modifier.weight(1f), onClick = { go("list-thu_viec", "", "") })
             }
         }
         d.unplaced?.takeIf { it > 0 }?.let { n ->
@@ -134,8 +143,8 @@ import androidx.compose.ui.unit.sp
                 Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(7.dp).clip(CircleShape).background(C.bad)); Spacer(Modifier.width(4.dp)); T("Nghỉ", 11.sp, color = C.inkSoft) }
             }
         }
-        HrLuotPanel("Nhân sự mới gia nhập", d.joined, false, allIn, { allIn = !allIn }) { nav.push(Screen.HrPerson(it)) }
-        HrLuotPanel("Nhân sự nghỉ việc trong kỳ", d.left, true, allOut, { allOut = !allOut }) { nav.push(Screen.HrPerson(it)) }
+        HrLuotPanel("Nhân sự mới gia nhập", d.joined, false, allIn, { allIn = !allIn }, Modifier.bringIntoViewRequester(toiVao)) { nav.push(Screen.HrPerson(it)) }
+        HrLuotPanel("Nhân sự nghỉ việc trong kỳ", d.left, true, allOut, { allOut = !allOut }, Modifier.bringIntoViewRequester(toiNghi)) { nav.push(Screen.HrPerson(it)) }
         T(HrTongQuanChu.CACH_TINH, 11.sp, color = C.inkSoft)
     }
 }
@@ -151,13 +160,14 @@ private fun mucMau(m: Int): Color = when (m) { 0, 1 -> C.good; 2 -> C.warn; else
     }
 }
 
-@Composable private fun HrLuotPanel(title: String, rows: List<HrLuot>, roi: Boolean, all: Boolean, toggle: () -> Unit, open: (String) -> Unit) {
-    if (rows.isEmpty()) return
-    Panel {
+@Composable private fun HrLuotPanel(title: String, rows: List<HrLuot>, roi: Boolean, all: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier, open: (String) -> Unit) {
+    // Luôn hiện (cả khi trống) để ô Tuyển mới / Nghỉ việc có chỗ cuộn tới.
+    Box(modifier) { Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             T("$title · ${rows.size}", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
             if (rows.size > HrTongQuanChu.HIEN_TOI_DA) T(if (all) "Thu gọn" else "Xem tất cả", 13.sp, FontWeight.SemiBold, C.brand, modifier = Modifier.clickable(onClick = toggle))
         }
+        if (rows.isEmpty()) T(if (roi) "Không ai nghỉ trong kỳ." else "Chưa có người mới trong kỳ.", 13.sp, color = C.inkSoft)
         (if (all) rows else rows.take(HrTongQuanChu.HIEN_TOI_DA)).forEach { f ->
             Row(Modifier.fillMaxWidth().clickable { open(f.employeeId) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(f.name ?: "?", 34.dp, if (roi) C.bad else C.good); Spacer(Modifier.width(10.dp))
@@ -170,5 +180,5 @@ private fun mucMau(m: Int): Color = when (m) { 0, 1 -> C.good; 2 -> C.warn; else
                 Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
             }
         }
-    }
+    } }
 }

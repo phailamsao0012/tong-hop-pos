@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
     var page by rememberSaveable { mutableStateOf("overview") }
     var locOffice by rememberSaveable { mutableStateOf("") }
     var locDept by rememberSaveable { mutableStateOf("") }
+    var locStatus by rememberSaveable { mutableStateOf("working") }
     var locLan by rememberSaveable { mutableIntStateOf(0) }
     val pending = load("hr-approvals-badge") { HrChange.list(Api.get(HrMorePaths.approvals("pending"))) }
     val badge = pending.data?.let { HrApprovals.mine(it).size } ?: 0
@@ -48,10 +49,11 @@ import kotlinx.coroutines.launch
         "org" -> HrOrgPage(tabs)
         "approvals" -> HrApprovalsPage(tabs) { pending.reload() }
         "recruit" -> if (Auth.canView("recruit")) RecruitScreen(tabs) else HrPeopleScreen(tabs)
-        "list" -> key(locLan) { HrPeopleScreen(tabs, locOffice, locDept) }
+        "list" -> key(locLan) { HrPeopleScreen(tabs, locOffice, locDept, locStatus) }
         else -> HrOverviewPage(tabs, badge) { p, office, dept ->
-            if (p == "list") { locOffice = office; locDept = dept; locLan++ }
-            page = p
+            // "list-thu_viec": ô Thử việc ở Tổng quan mở Danh sách lọc sẵn trạng thái thử việc.
+            if (p == "list" || p == "list-thu_viec") { locOffice = office; locDept = dept; locStatus = if (p == "list") "working" else "thu_viec"; locLan++ }
+            page = if (p == "list-thu_viec") "list" else p
         }
     }
 }
