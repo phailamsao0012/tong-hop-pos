@@ -494,30 +494,42 @@ void test('dò thiếu giới hạn 3.000 khách/POS và bao gồm biên 45 ngà
 });
 
 void test('hết hạn trong lúc Pancake treo hoặc trả 429: không retry quá quỹ, giữ khách chờ', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) });
   const f = fixture(t),
     queue = await loadNotesPending(f.db);
   enqueueNotes(queue, 'p', ['pending']);
+  // Đồng hồ giả: mã hẹn bao lâu thì đồng hồ tiến đúng chừng đó, không tuỳ máy nhanh hay chậm (29/12/2026).
+  const limits: number[] = [];
+  let hang = true;
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+    limits.push(ms);
+    const c = new AbortController();
+    if (hang)
+      queueMicrotask(() => {
+        t.mock.timers.tick(ms);
+        c.abort();
+      });
+    return c.signal;
+  });
+  t.mock.method(globalThis, 'setTimeout', ((fn: () => void, ms = 0) => {
+    t.mock.timers.tick(ms);
+    queueMicrotask(fn);
+  }) as unknown as typeof setTimeout);
   for (const mode of ['timeout', 'rate-limit']) {
+    hang = mode === 'timeout';
+    limits.length = 0;
     let calls = 0;
     setPancakeTransport(async (_url, init) => {
       calls++;
-      if (mode === 'rate-limit')
+      if (!hang)
         return new Response('', {
           status: 429,
           headers: { 'retry-after': '5' },
         });
-      const signal = init.signal!;
-      return new Promise<Response>((resolve, reject) => {
-        const timer = setTimeout(
-          () => resolve(Response.json({ notes: [] })),
-          2000,
-        );
-        signal.addEventListener(
+      return new Promise<Response>((_, reject) => {
+        init.signal!.addEventListener(
           'abort',
-          () => {
-            clearTimeout(timer);
-            reject(new Error('synthetic timeout'));
-          },
+          () => reject(new Error('synthetic timeout')),
           { once: true },
         );
       });
@@ -528,7 +540,9 @@ void test('hết hạn trong lúc Pancake treo hoặc trả 429: không retry qu
       0,
     );
     assert.equal(calls, 1, mode);
-    assert.ok(Date.now() - start < 1500, mode);
+    // Lượt gọi chỉ được phần giờ còn lại của quỹ, và cả lượt dừng đúng lúc hết quỹ.
+    assert.deepEqual(limits, [60], mode);
+    assert.equal(Date.now() - start, 60, mode);
     assert.deepEqual(queue.customers.p, ['pending']);
   }
 });

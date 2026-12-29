@@ -171,14 +171,20 @@ void test('overview: có phần tính chung thì thân JSON bằng từng trư�
     for (const q of team) await get(q);
     rec.restore();
     assert.equal(soKy(rec.seen), 4, 'không có phiên bản, gọi lần lượt: kỳ này 3 lần, kỳ trước 1 lần (như trước)');
-    // Gọi cùng lúc. DB của test trả lời ngay trong cùng một nhịp nên lượt đầu xong trước khi lượt sau tới nơi; trên PC mỗi câu đi qua luồng đọc
-    // riêng. Cho batch chậm lại một nhịp để giống thật.
+    // Gọi cùng lúc: ba lượt vào phần tính chung bốn lần (kỳ này 3, kỳ trước 1). Giữ các câu đọc lại tới khi đủ bốn lần vào rồi mới cho chạy,
+    // để bài không tuỳ máy nhanh hay chậm (29/12/2026; trước đó chờ 3 mili giây, máy bận thì lượt sau tới trễ).
+    const { flights } = (globalThis as unknown as Record<symbol, { byDb: WeakMap<D1Database, { flights: Map<string, unknown> }> }>)[Symbol.for('thp.periodShare')].byDb.get(db)!;
+    let vao = 0, duMat = () => {};
+    const cho = new Promise<void>((r) => { duMat = r; }), lay = flights.get.bind(flights);
+    flights.get = (k) => { if (++vao === 4) duMat(); return lay(k); };
     const batch = db.batch.bind(db);
-    db.batch = (async (list: D1PreparedStatement[]) => { await nghi(3); return batch(list); }) as typeof db.batch;
+    db.batch = (async (list: D1PreparedStatement[]) => { await cho; return batch(list); }) as typeof db.batch;
     rec = recordSql(db);
     const cungLuc = await Promise.all(team.map(get));
     rec.restore();
+    flights.get = lay;
     db.batch = batch;
+    assert.equal(vao, 4, 'kỳ này 3 lượt vào, kỳ trước 1 lượt');
     assert.equal(soKy(rec.seen), 2, 'gọi cùng lúc: kỳ này một lần, kỳ trước một lần');
     assert.deepEqual(cungLuc, [chuan[0], chuan[2], chuan[1]], 'gọi cùng lúc vẫn ra đúng số chuẩn');
     rec = recordSql(db);
