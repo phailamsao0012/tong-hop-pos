@@ -73,7 +73,10 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun ThanhKyChon(period: Period, onPick: (Period) -> Unit) {
     var khac by remember { mutableStateOf(false) }
-    ThanhChon(KyChon.ma(period), KyChon.nut(period)) { ma -> val p = KyChon.tuMa(ma); if (p != null) onPick(p) else khac = true }
+    ThanhChon(KyChon.ma(period), KyChon.nut(period)) { ma ->
+        val p = KyChon.tuMa(ma)
+        if (p != null) onPick(p) else { khac = true }
+    }
     if (khac) SafeSheet({ khac = false }, containerColor = P.bg) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             T("Chọn kỳ", 20.sp, FontWeight.Bold, P.ink)
