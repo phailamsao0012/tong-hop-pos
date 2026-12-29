@@ -1,5 +1,6 @@
 // Làm nóng Marketing sau khi web khởi động lại (29/12/2026, lib/reports/lam-nong-khoi-dong.ts). Số ảo.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
@@ -45,4 +46,10 @@ void test('thân làm nóng giống từng byte với route, cho cả hai vai tr
   }
   assert.equal(await seedBody({ url: mac.url, role: 'lead' }), null);
   assert.equal(await seedBody({ url: `${O}/api/reports/overview?start=2026-12-01&end=2026-12-08`, role: 'owner' }), null);
+});
+
+void test('worker: lượt làm nóng đọc nguồn team trước khi lập khoá bản lưu (web vừa mở, chưa ai gọi API)', () => {
+  const src = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8'), w = src.slice(src.indexOf('async function warmOnce('));
+  const nguon = w.indexOf('await refreshTeamSource();');
+  assert.ok(nguon > 0 && nguon < w.indexOf('cacheKeys(e.role') && nguon < w.indexOf('seedBody(e)'));
 });

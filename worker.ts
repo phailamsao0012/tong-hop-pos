@@ -309,6 +309,8 @@ async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
   } finally { if (warmingSince === mine) warmingSince = 0; }
 }
 async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
+  // Web vừa mở mà chưa ai gọi API thì nguồn team còn là giá trị mặc định: đọc trước, không thì bản làm nóng nằm dưới khoá không ai dùng (29/12/2026).
+  await refreshTeamSource();
   await napNguong(env.DB);
   const version = (await dataVersion(env, true)).v + khoaNguong();
   const started = Date.now();
