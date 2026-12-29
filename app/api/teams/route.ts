@@ -3,6 +3,7 @@ import { staffNames, teamSources } from '@/lib/teams/teams-api';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { groupTeams, mentorMap, type DeptRow, type TeamRow } from '@/lib/teams/hr-teams';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
+import { accountsOf } from '@/lib/shared/mkt-person';
 import { todayVn } from '@/lib/shared/report-time';
 import { WEB_TEAMS_KEY, WEB_TEAM_ID, overlayWebTeams, parseWebTeams } from '@/lib/teams/web-teams';
 import type { HrTeamGroup } from '@/lib/teams/hr-teams';
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
     const teams: ListTeam[] = depts.flatMap((dept) => { const o = saved.some((t) => t.dept === dept) ? onlyWeb(overlay(dept)) : overlay(dept); return o.teams.filter((t) => t.id !== 'none').map((t) => listTeam(t.id, t.name, t.office, dept, t.mentor ?? null, t.members.map((m) => ({ id: m.posUserId, name: m.name })), o.parent.get(t.id) ?? null)); });
     if (asked !== 'sale' && asked !== 'cskh') {
       const mkt = await mktTeams(env.DB);
-      teams.push(...mkt.teams.map((t) => listTeam(t.id, t.name, t.office ?? null, 'mkt', t.mentor ?? null, t.memberNames ? t.memberNames.map((name) => ({ id: '', name })) : t.memberIds.map((id) => ({ id, name: nameOf.get(id) ?? id })))));
+      teams.push(...mkt.teams.map((t) => listTeam(t.id, t.name, t.office ?? null, 'mkt', t.mentor ?? null, t.memberNames ? t.memberNames.flatMap((name) => { const acc = accountsOf(name, t.memberAccounts); return acc.length ? acc.map((a) => ({ id: '', name, acc: a })) : [{ id: '', name }]; }) : t.memberIds.map((id) => ({ id, name: nameOf.get(id) ?? id })))));
     }
     return Response.json({ teams: mineOnly(teams) }, { headers: { 'Cache-Control': 'private, max-age=60' } });
   }
@@ -46,11 +47,13 @@ export async function GET(request: Request) {
   return Response.json({ team, teams: mineOnly(group(team)), linked: rows.results.length > 0 || saved.length > 0 }, { headers: { 'Cache-Control': 'private, max-age=60' } });
 }
 
-type ListTeam = { id: string; name: string; office: string | null; dept: 'sale' | 'cskh' | 'mkt'; people: number; mentor: string | null; members: string[]; memberRefs: { id: string; name: string }[]; group: string | null };
+/** acc: tài khoản POS của người lấy tên theo web nhân sự (id để trống nên ô POS không ẩn họ), để bấm tên xem riêng ở trang Marketing. */
+type Ref = { id: string; name: string; acc?: string };
+type ListTeam = { id: string; name: string; office: string | null; dept: 'sale' | 'cskh' | 'mkt'; people: number; mentor: string | null; members: string[]; memberRefs: Ref[]; group: string | null };
 /** Một dòng trong ô chọn team; members là tên thành viên để xổ ra xem (anh Vũ 22/10/2026). Một người có tài khoản ở nhiều POS chỉ tính một lần. */
 /** group: thư mục mẹ ở ô Team (team web tổng nằm dưới team web nhân sự chứa họ).
  *  memberRefs: mã tài khoản kèm tên, để ô Team chỉ hiện người của POS đang chọn (anh Vũ 02/11/2026). */
-function listTeam(id: string, name: string, office: string | null, dept: ListTeam['dept'], mentor: string | null, refs: { id: string; name: string }[], group: string | null = null): ListTeam {
+function listTeam(id: string, name: string, office: string | null, dept: ListTeam['dept'], mentor: string | null, refs: Ref[], group: string | null = null): ListTeam {
   const members = [...new Set(refs.map((r) => r.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   return { id, name, office, dept, people: members.length, mentor, members, memberRefs: refs.filter((r) => r.name), group };
 }

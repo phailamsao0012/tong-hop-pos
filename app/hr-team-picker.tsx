@@ -5,13 +5,14 @@
 import { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, UsersRound } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { setHrUnit, useHrUnit, useTeam, setMktTeam, useMktTeam, type HrUnit } from './team-store';
+import { setHrUnit, useHrUnit, useTeam, setMktTeam, useMktTeam, setMktPerson, useMktPerson, useMktPersonPage, type HrUnit } from './team-store';
 import { useApi } from './use-api';
+import { accountsOf } from '@/lib/shared/mkt-person';
 import { pickerGroups } from '@/lib/teams/team-picker-groups';
 import { usePosStaffFilter } from './pos-store';
 import { officeLabel } from '@/lib/teams/web-teams';
 
-type TeamItem = { id: string; name: string; office: string | null; dept: 'sale' | 'cskh' | 'mkt'; people: number; mentor: string | null; members?: string[]; memberRefs?: { id: string; name: string }[]; group?: string | null };
+type TeamItem = { id: string; name: string; office: string | null; dept: 'sale' | 'cskh' | 'mkt'; people: number; mentor: string | null; members?: string[]; memberRefs?: { id: string; name: string; acc?: string }[]; group?: string | null };
 const DEPT_LABEL = { mkt: 'Team MKT', sale: 'Team Sale', cskh: 'Team CSKH' } as const;
 /** "Sale HN · Team Đại Bàng" → "Team Đại Bàng" cho nút nhỏ; tên đầy đủ ở danh sách. */
 const shortName = (name: string) => name.split(' · ').pop() ?? name;
@@ -19,6 +20,7 @@ const shortName = (name: string) => name.split(' · ').pop() ?? name;
 /** section: bộ phận đang mở ở thanh bên (sale / cskh / mkt / …); mở mục nào chỉ hiện team của mục đó (anh Vũ 03/11/2026). */
 export function HrTeamPicker({ className = '', section }: { className?: string; section?: string }) {
   const selectedMkt = useMktTeam();
+  const person = useMktPerson(), personPage = useMktPersonPage();
   const mktApi = useApi<{ teams: { id: string; name: string }[] }>('/api/marketing-teams');
   const unit = useHrUnit();
   const team = useTeam();
@@ -32,27 +34,28 @@ export function HrTeamPicker({ className = '', section }: { className?: string; 
   }).filter((t) => !inPos || t.people > 0 || t.id === unit?.id);
   // Bộ lọc chồng lên nhau (anh Vũ 03/11/2026): POS → mục đang mở → nút Sale/CSKH → team.
   const showMkt = section === 'mkt' || (section !== 'sale' && section !== 'cskh' && team === 'all');
-  if (!teams.length && !unit && !mktApi.data?.teams.length) return null;
+  if (!teams.length && !unit && !person && !selectedMkt && !mktApi.data?.teams.length) return null;
   const depts = (['sale', 'cskh'] as const).filter((d) => section !== 'mkt' && (section === 'sale' || section === 'cskh' ? section === d : team === 'all' || team === d) || unit?.dept === d);
   const pick = (t: TeamItem | null) => { if (t?.dept === 'mkt') return; setHrUnit(t ? { id: t.id, name: t.name, dept: t.dept } satisfies HrUnit : null); };
   return (
     <Popover>
-      <PopoverTrigger render={<button type="button" aria-label="Chọn team" className={`btn sm ${unit ? 'is-warn' : ''} ${className}`} title={unit ? `Đang xem riêng team ${unit.name}` : 'Xem riêng một team'} />}>
+      <PopoverTrigger render={<button type="button" aria-label="Chọn team" className={`btn sm ${unit || person ? 'is-warn' : ''} ${className}`} title={person ? `Đang xem riêng ${person.name}` : unit ? `Đang xem riêng team ${unit.name}` : 'Xem riêng một team'} />}>
         <UsersRound size={14} aria-hidden="true" />
-        <span className="max-w-36 truncate">{selectedMkt ? shortName(selectedMkt.name) : unit && !unit.branchOnly ? shortName(unit.name) : 'Team'}</span>
+        <span className="max-w-36 truncate">{person ? person.name || 'Một người' : selectedMkt ? shortName(selectedMkt.name) : unit && !unit.branchOnly ? shortName(unit.name) : 'Team'}</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[70vh] w-80 overflow-y-auto p-2">
         <button type="button" onClick={() => { pick(null); setMktTeam(null); }}
-          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-2 ${unit ? 'text-ink' : 'bg-tint font-semibold text-primary'}`}>
-          <Check size={14} className={unit ? 'invisible' : ''} aria-hidden="true" />Mọi team{team !== 'all' ? ` ${DEPT_LABEL[team]}` : ''}
+          className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-2 ${unit || person ? 'text-ink' : 'bg-tint font-semibold text-primary'}`}>
+          <Check size={14} className={unit || person ? 'invisible' : ''} aria-hidden="true" />Mọi team{team !== 'all' ? ` ${DEPT_LABEL[team]}` : ''}
         </button>
         {showMkt && <>
-        <p className="mt-1 border-t px-2 pt-2 text-[11px] font-semibold text-ink-3">Team MKT</p>
+        <p className="mt-1 border-t px-2 pt-2 text-[11px] font-semibold text-ink-3">Team MKT{personPage && <span className="font-normal"> · mở team rồi bấm tên để xem một người</span>}</p>
         {[...(mktApi.data?.teams ?? []), { id: '__unassigned', name: 'Không thuộc team MKT' }].map((t) => {
           const full = teams.find((x) => x.dept === 'mkt' && x.id === t.id);
           // Đang lọc POS mà team MKT không còn ai ở POS đó thì ẩn (trừ team đang chọn).
           if (inPos && t.id !== '__unassigned' && !full && selectedMkt?.id !== t.id) return null;
-          return <TeamRow key={t.id} t={{ office: null, people: 0, mentor: null, ...full, id: t.id, name: t.name, dept: 'mkt' }} child={false} on={selectedMkt?.id === t.id} onPick={() => setMktTeam(t)} />;
+          return <TeamRow key={t.id} t={{ office: null, people: 0, mentor: null, ...full, id: t.id, name: t.name, dept: 'mkt' }} child={false} on={selectedMkt?.id === t.id} onPick={() => setMktTeam(t)}
+            personId={person?.id ?? null} onPerson={personPage ? (p) => setMktPerson(person?.id === p.id ? null : { ...p, team: { id: t.id, name: t.name } }) : undefined} />;
         })}
         </>}
         {/* Lọc mẹ-con (anh Vũ 21/10/2026): mỗi người phụ trách là một nhóm (Team C Mơ), bấm tên nhóm xem gộp, bấm mũi tên xổ các team con (Sale HN, Sale TN của người đó).
@@ -100,8 +103,9 @@ function TeamGroup({ label, mentor, teams, unitId, onPick, onPickGroup }: { labe
 }
 
 /** Một team: bấm tên để xem riêng, bấm mũi tên xổ tên thành viên (anh Vũ 22/10/2026: "xổ xuống sẽ thấy được tên các thành viên trong team"). */
-function TeamRow({ t, child, on, onPick }: { t: TeamItem; child: boolean; on: boolean; onPick: (t: TeamItem) => void }) {
-  const [open, setOpen] = useState(false);
+function TeamRow({ t, child, on, onPick, personId = null, onPerson }: { t: TeamItem; child: boolean; on: boolean; onPick: (t: TeamItem) => void;
+  personId?: string | null; /** Có thì bấm được tên thành viên để xem riêng người đó (trang Marketing). */ onPerson?: (p: { id: string; name: string }) => void }) {
+  const [open, setOpen] = useState(() => !!personId && (t.memberRefs ?? []).some((r) => (r.acc ?? r.id) === personId));
   const members = t.members ?? [];
   return (
     <div>
@@ -120,7 +124,15 @@ function TeamRow({ t, child, on, onPick }: { t: TeamItem; child: boolean; on: bo
       </div>
       {open && (
         <ol className={`mb-1 grid gap-0.5 py-1 pr-2 text-[12.5px] text-ink-2 ${child ? 'pl-14' : 'pl-8'}`}>
-          {members.map((m, i) => <li key={m} className="min-w-0"><span className="mr-1.5 inline-block w-5 text-right text-ink-3 tabular-nums">{i + 1}.</span>{m}</li>)}
+          {members.map((m, i) => {
+            const no = <span className="mr-1.5 inline-block w-5 text-right text-ink-3 tabular-nums">{i + 1}.</span>;
+            // Người chưa có mã tài khoản POS thì chỉ hiện tên. Hai tài khoản cùng tên: mỗi tài khoản một nút, như bảng Xếp hạng marketer.
+            const ids = onPerson ? accountsOf(m, t.memberRefs) : [];
+            return <li key={m} className="min-w-0">{ids.length ? ids.map((id, k) => (
+              <button key={id} type="button" aria-pressed={personId === id} title={personId === id ? `Bỏ xem riêng ${m}` : `Cả trang chỉ tính ${m}`} onClick={() => onPerson!({ id, name: m })}
+                className={`flex min-h-8 w-full items-center rounded-md px-1 text-left hover:bg-surface-2 hover:text-primary ${personId === id ? 'bg-tint font-semibold text-primary' : ''}`}>{no}<span className="min-w-0 flex-1">{m}{ids.length > 1 ? ` · tài khoản ${k + 1}` : ''}</span>{personId === id && <Check size={14} aria-hidden="true" />}</button>
+            )) : <>{no}{m}</>}</li>;
+          })}
         </ol>
       )}
     </div>

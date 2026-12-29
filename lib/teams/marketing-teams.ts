@@ -1,5 +1,5 @@
 import { officeList, teamOwnerPeople } from '@/lib/teams/web-teams';
-export type MarketingTeam = { id: string; name: string; memberIds: string[]; office?: string | null; mentor?: string | null; /** Tên thành viên theo web nhân sự, gồm cả người chưa gắn tài khoản POS. */ memberNames?: string[];
+export type MarketingTeam = { id: string; name: string; memberIds: string[]; office?: string | null; mentor?: string | null; /** Tên thành viên theo web nhân sự, gồm cả người chưa gắn tài khoản POS. */ memberNames?: string[]; /** Tài khoản POS của các tên đó, người đã gắn. */ memberAccounts?: { id: string; name: string }[];
   /** Tài khoản đăng nhập phụ trách team, để gắn Zalo (anh Vũ 03/11/2026). Không đổi quyền xem. */
   mentorUserId?: string | null; leaderUserId?: string | null;
   /** Người trong team làm Mentor / Leader (mã người POS), tài khoản gắn sau (anh Vũ 06/11/2026). */

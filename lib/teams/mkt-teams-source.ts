@@ -13,7 +13,7 @@ export type HrStaff = { employees: { id: string; full_name: string; status: stri
 export function selectMktTeams(source: string | undefined, saved: string | undefined, rows: TeamRow[], depts: DeptRow[], offices: Map<string, string>, mentors = new Map<string, string>(), staff?: HrStaff) {
   const linked = groupTeams(rows.filter((r) => r.status !== 'da_nghi' && !!r.pos_user_id.trim()), depts, offices, 'mkt', mentors)
     .filter((t) => t.id !== 'none' && t.members.length);
-  const teams = new Map(linked.map((t): [string, MarketingTeam] => [t.id, { id: `hr:${t.id}`, name: t.name, office: t.office, mentor: t.mentor ?? null, memberIds: [...new Set(t.members.map((m) => m.posUserId))], memberNames: [...new Set(t.members.map((m) => m.name))] }]));
+  const teams = new Map(linked.map((t): [string, MarketingTeam] => [t.id, { id: `hr:${t.id}`, name: t.name, office: t.office, mentor: t.mentor ?? null, memberIds: [...new Set(t.members.map((m) => m.posUserId))], memberNames: [...new Set(t.members.map((m) => m.name))], memberAccounts: t.members.map((m) => ({ id: m.posUserId, name: m.name })) }]));
   if (staff) {
     const byId = new Map(depts.map((d) => [d.id, d]));
     const deptMap = new Map(depts.map((d): [string, HrDepartment] => [d.id, { ...d, kind: d.kind ?? '', director_employee_id: null, active: 1 }]));

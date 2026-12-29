@@ -10,9 +10,12 @@ export type { HrUnit, Team } from '@/lib/teams/team';
 export { TEAM_LABELS } from '@/lib/teams/team';
 
 type MktTeam = { id: string; name: string };
-type State = { team: Team; unit: HrUnit | null; branch: string | null; mktTeam: MktTeam | null };
+/** Một marketer đang xem (29/12/2026); team: team của người đó, để có đường quay lại xem cả team. */
+export type MktPerson = { id: string; name: string; team?: MktTeam | null };
+type State = { team: Team; unit: HrUnit | null; branch: string | null; mktTeam: MktTeam | null; person: MktPerson | null; /** Trang đang mở lọc được theo một marketer. */ personPage: boolean };
+const initialPerson = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('marketer');
 const initialMkt = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('mktTeam');
-let current: State = { team: 'all', unit: null, branch: typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('branch'), mktTeam: initialMkt && initialMkt !== '__all' ? { id: initialMkt, name: 'đã chọn' } : null };
+let current: State = { team: 'all', unit: null, branch: typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('branch'), mktTeam: initialMkt && initialMkt !== '__all' ? { id: initialMkt, name: 'đã chọn' } : null, person: initialPerson ? { id: initialPerson.slice(0, 100), name: '' } : null, personPage: false };
 // Giữ một đối tượng ổn định giữa các lần đọc: URL useMemo của các trang đang phụ thuộc unit.
 const scopedUnit = (state: State): HrUnit | null => state.branch
   ? state.unit ? { ...state.unit, branch: state.branch } : { id: `branch_${state.branch}`, name: '', dept: state.team === 'cskh' ? 'cskh' : 'sale', branch: state.branch, branchOnly: true }
@@ -30,12 +33,31 @@ export function setHrUnit(unit: HrUnit | null) {
   emit(unit ? { ...current, team: unit.dept, unit } : { ...current, unit: null });
 }
 export function setMktTeam(mktTeam: MktTeam | null) {
-  emit({ ...current, mktTeam, unit: null });
-  if (typeof window !== 'undefined') {
-    const url = new URL(window.location.href);
-    if (mktTeam) url.searchParams.set('mktTeam', mktTeam.id); else url.searchParams.delete('mktTeam');
-    window.history.replaceState(window.history.state, '', url);
-  }
+  emit({ ...current, mktTeam, person: null, unit: null });
+  syncMktUrl();
+}
+/** Xem riêng một marketer (null = bỏ). Thay cho team MKT đang chọn: số của một người không cần thêm điều kiện team. */
+export function setMktPerson(person: MktPerson | null) {
+  emit(person ? { ...current, person, mktTeam: null, unit: null } : { ...current, person: null });
+  syncMktUrl();
+}
+function syncMktUrl() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (current.mktTeam) url.searchParams.set('mktTeam', current.mktTeam.id); else url.searchParams.delete('mktTeam');
+  if (current.person) url.searchParams.set('marketer', current.person.id); else url.searchParams.delete('marketer');
+  window.history.replaceState(window.history.state, '', url);
+}
+export function useMktPerson(): MktPerson | null {
+  return useSyncExternalStore(subscribe, () => current.person, () => null);
+}
+/** Trang gọi khi mở / đóng: chỉ trang lọc được theo một người mới cho bấm tên; rời trang thì bỏ chọn để không trang nào hiện sai phạm vi. */
+export function setMktPersonPage(on: boolean) {
+  emit({ ...current, personPage: on, person: on ? current.person : null });
+  if (!on) syncMktUrl();
+}
+export function useMktPersonPage(): boolean {
+  return useSyncExternalStore(subscribe, () => current.personPage, () => false);
 }
 export function useMktTeam(): MktTeam | null {
   return useSyncExternalStore(subscribe, () => current.mktTeam, () => null);

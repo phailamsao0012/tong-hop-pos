@@ -17,7 +17,7 @@ import { usePeriod } from './period-store';
 import { usePosIds } from './pos-store';
 import { scopedPos, useScope } from './access-store';
 import { posVar } from './ui-kit';
-import { TEAM_LABELS, setBranch, setHrUnit, setTeam, useBranch, useHrUnit, useTeamChoice } from './team-store';
+import { TEAM_LABELS, setBranch, setHrUnit, setTeam, useBranch, useHrUnit, useMktPerson, setMktPerson, useTeamChoice } from './team-store';
 import { setOrderStatus, useOrderStatus } from './status-store';
 import { GlobalStatusFilter } from './status-filter';
 import { HrTeamPicker } from './hr-team-picker';
@@ -158,6 +158,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const team = useTeamChoice();
   const branch = useBranch();
   const unit = useHrUnit();
+  const person = useMktPerson();
   const status = useOrderStatus();
   const locRules = useLocRules();
   const { busy, freshAt } = useRefreshStatus();
@@ -167,7 +168,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
   const dimmed: BoLoc[] = [];
   const dim = (f: BoLoc) => { dimmed.push(f); return true; };
   // Tài khoản khoá một bộ phận (Leader Sale...) không tính bộ phận là "đã đổi": Đặt lại không đụng tới bộ phận của họ.
-  const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || status !== DEFAULT_STATUS || (has('loc') && locRules.length > 0);
+  const changed = (canBoPhan && team !== 'all') || !!branch || !!unit || !!person || status !== DEFAULT_STATUS || (has('loc') && locRules.length > 0);
   const statusShort = parseStatus(status, DEFAULT_STATUS as StatusPreset).short;
   // Máy tính: POS là hàng viên bấm thẳng ngay dưới (anh Vũ 07/12/2026 "các pos cho về như cũ đi cho dễ bấm").
   // Điện thoại: giữ nút "POS" mở danh sách cho gọn, hàng viên dài sẽ tràn ngang.
@@ -184,7 +185,7 @@ export function DangXemBar({ filters, deptLabel, canTeam, canBoPhan, section }: 
       {canTeam && (has('team') ? <HrTeamPicker section={section} /> : dim('team') && <DimChip icon={UsersRound} f="team" value={unit && !unit.branchOnly ? unit.name.split(' · ').pop() ?? unit.name : 'Mọi team'} />)}
       {has('trang-thai') ? <GlobalStatusFilter /> : dim('trang-thai') && <DimChip icon={ListFilter} f="trang-thai" value={statusShort} />}
       {has('loc') ? <LocChip /> : locRules.length > 0 && dim('loc') && <DimChip icon={Filter} f="loc" value={`${locRules.length} điều kiện lọc · chưa theo`} />}
-      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setOrderStatus(DEFAULT_STATUS); if (has('loc')) setLocRules([]); }}>Đặt lại</button>}
+      {changed && <button type="button" className="link tap text-[12.5px] font-semibold" onClick={() => { if (canBoPhan) setTeam('all'); setBranch(null); setHrUnit(null); setMktPerson(null); setOrderStatus(DEFAULT_STATUS); if (has('loc')) setLocRules([]); }}>Đặt lại</button>}
       <span className="dang-xem-end">
         {dimmed.length > 0 && (() => {
           const other = dimmed.filter((f) => !(deptLabel && f === 'bo-phan')).map((f) => BO_LOC_TEN[f]);

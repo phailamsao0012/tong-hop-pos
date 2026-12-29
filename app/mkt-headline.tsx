@@ -326,7 +326,9 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
 }) {
   const [product, setProduct] = useState<string | null>(null);
   const [orders, setOrders] = useState<{ row: Row; kind: OrderKind; team: boolean } | null>(null);
-  const [tab, setTab] = useState<Tab>('teams');
+  const [tabPick, setTab] = useState<Tab>('teams');
+  // Đang xem một người thì không bày số của mọi team (anh Vũ 29/12/2026).
+  const tab: Tab = marketerId && tabPick === 'teams' ? 'time' : tabPick;
   const seg = useTeam();
   const url = useMemo(() => {
     const p = new URLSearchParams({ start, end, posIds: posIds.join(',') });
@@ -455,7 +457,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-ink">Tách theo</h3>
           <SegmentedControl<Tab> ariaLabel="Tách số Marketing theo" value={tab} onChange={setTab} options={[
-            { value: 'teams', label: 'Team', icon: UsersRound },
+            ...(marketerId ? [] : [{ value: 'teams', label: 'Team', icon: UsersRound } as const]),
             { value: 'products', label: 'Sản phẩm', icon: Package }, { value: 'time', label: data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng', icon: CalendarDays },
           ]} />
         </div>

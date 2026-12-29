@@ -92,7 +92,8 @@ import type { SessionUser } from '@/lib/auth/auth';
 import { SecurityPanel } from './security-panel';
 
 import { StaffStatusPanel, StatusPainter } from './staff-name';
-import { TEAM_LABELS, useMktTeam, setHrUnit, setPageDept, setTeam, useHrUnit, useTeamChoice } from './team-store';
+import { mktScopeLabel } from '@/lib/shared/mkt-person';
+import { TEAM_LABELS, useMktTeam, useMktPerson, setMktPerson, setMktTeam, setHrUnit, setPageDept, setTeam, useHrUnit, useTeamChoice } from './team-store';
 import { useBranch } from './team-store';
 import { noteCritterPage } from './loading-critter/pick';
 import { CritterSettingPanel } from './loading-critter/setting';
@@ -963,6 +964,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const selectedUnit = useHrUnit();
   const hrUnit = selectedUnit?.branchOnly ? null : selectedUnit;
   const mktLens = useMktTeam();
+  const mktPerson = useMktPerson();
   const branch = useBranch();
   // Sổ lượt xem (sổ đêm bước 2): lượt mở trang kèm bộ lọc, đổi bộ lọc, thông số bấm / nhìn. Cùng điều kiện với nhật ký hoạt động.
   const logPeriod = usePeriod();
@@ -1757,6 +1759,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               <button type="button" className="link tap ml-auto shrink-0 text-xs font-semibold underline" onClick={() => setTeam('all')}>Xem tất cả</button>
             </div>
           )}
+          {mktPerson && <output className="notice warn mb-4 flex-wrap items-center"><span className="min-w-0 flex-1"><strong>Đang xem một người: {mktPerson.name || 'marketer đã chọn'}</strong>. Cả trang chỉ tính đơn có Marketer là người này; Sale và CSKH là người chốt các đơn đó.</span>
+            {mktPerson.team && <button type="button" className="link tap shrink-0 text-xs font-semibold underline" onClick={() => setMktTeam(mktPerson.team!)}>{mktScopeLabel(null, mktPerson.team).replace('Cả', 'Xem cả')}</button>}
+            <button type="button" className="link tap shrink-0 text-xs font-semibold underline" onClick={() => setMktPerson(null)}>Xem mọi người</button></output>}
           {mktLens && <output className="notice warn mb-4">Đang xem team MKT {mktLens.name}: chỉ tính đơn có Marketer thuộc team này, Sale và CSKH là người chốt các đơn đó.</output>}
           {branch && <div className="notice warn mb-4" role="status">Trang này chưa lọc đầy đủ theo chi nhánh: các khối MKT, xu hướng và Theo team vẫn có thể hiện số Tổng.</div>}
           {hrUnit && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
