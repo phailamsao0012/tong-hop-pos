@@ -265,7 +265,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
 
   const moneyInput = (id: string, name: string) => {
     const shown = draft[id] ?? (sepCua(id)?.revenue ? vi.format(sepCua(id)!.revenue) : '');
-    return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder={items[id]?.congTy ? 'Theo công ty' : '0'} value={shown} aria-label={`KPI sếp đặt ${name}`}
+    return <Input inputMode="numeric" className={`${NUM_INPUT} w-[7.5rem] px-2`} placeholder={items[id]?.congTy ? 'Theo công ty' : '0'} value={shown} aria-label={`KPI sếp đặt ${name}`}
       onChange={(e) => setDraft((d) => ({ ...d, [id]: moneyChange(e) }))}
       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
   };
