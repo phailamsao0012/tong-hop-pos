@@ -121,4 +121,17 @@ class ConLaiTest {
         assertEquals("Tháng 12/2026", MktPhanTichChu.nhanMoc("2026-12", "month")); assertEquals("Tuần 07/12", MktPhanTichChu.nhanMoc("2026-12-07", "week"))
         assertEquals("60% tổng doanh thu MKT", MktPhanTichChu.phan(600.0, 1000.0, false)); assertNull(MktPhanTichChu.phan(600.0, 1000.0, true))
     }
+
+    @Test fun soAoPhanTichMarketing() {
+        val t = LocalDate.of(2026, 12, 29)
+        fun lay(path: String) = MktPhanTich.from(J.parse(DemoData.respond("owner", path, "GET", t).body))!!
+        val all = lay(MktPhanTichChu.path("2026-12-01", "2026-12-29", "", null, null, null))
+        assertEquals(3, all.people.size); assertEquals(2, all.teams.size); assertEquals(29, all.timeline.size)
+        assertEquals("2026-11-02", all.prevStart); assertTrue(MktPhanTichChu.coNew(all.people))
+        val mot = lay(MktPhanTichChu.path("2026-12-01", "2026-12-29", "", "m-1", null, null))
+        assertEquals("MKT Mẫu 1", mot.marketerName); assertTrue(mot.current.net < all.current.net)
+        val tm = lay(MktPhanTichChu.path("2026-12-01", "2026-12-29", "", null, "B", null))
+        assertEquals(listOf("m-3"), MktPhanTichChu.dong(tm, MktTach.People, MktXep.Phones, null, "B", null).map { it.id })
+        assertEquals(12_000_000.0, MktPhanTichChu.goals(J.parse(DemoData.respond("owner", "/api/targets?month=2026-12", "GET", t).body))["m-1"]!!, 0.1)
+    }
 }

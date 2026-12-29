@@ -225,20 +225,24 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     val nav = LocalNav.current
     val period = ps.period; val pos = ps.pos
     val (a, b) = period.range
-    var byTeam by rememberSaveable { mutableStateOf(false) }
-    var team by rememberSaveable { mutableStateOf(initialTeam) }
-    var sort by rememberSaveable { mutableStateOf(MktSort.Net) }
-    // Lọc theo sản phẩm của sheet chi phí (iPhone MarketingView product); null = mọi sản phẩm.
+    // Bộ lọc của trang (MarketingView): một marketer hoặc một team, một sản phẩm của sheet chi phí ("" = chưa ghi sản phẩm).
+    var marketerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var teamId by rememberSaveable { mutableStateOf(initialTeam) }
     var product by rememberSaveable { mutableStateOf(initialProduct) }
     val sec = loadSections()
-    val rank = load("mkt-rank", period.key, pos, team) {
-        try { Api.marketingRank(a, b, pos, team) } catch (e: Exception) { if (hidden(e)) null else throw e }
-    }
-    val scope = ScopeText.text(period, pos, "all", grantedPos())
+    val an0 = loadMktPhanTich(a, b, pos, marketerId, teamId, product)
+    // Bảng KPI tháng luôn theo cả tháng này, mọi người (cùng POS); kỳ đang xem là cả tháng và không lọc thì dùng chung số.
+    val today = VNDate.str(VNDate.today())
+    val kpiYM = today.take(7)
+    val mStart = "$kpiYM-01"
+    val laThang = a == mStart && b == today && marketerId == null && teamId == null && product == null
+    val thang = loadMktPhanTich(mStart, today, pos, null, null, null)
+    val targets = load("mkt-targets", kpiYM) { try { Api.targets(kpiYM) } catch (e: Exception) { if (KhoiAn.an(e)) null else throw e } }
     var mktInfo by remember { mutableStateOf(false) }
-    TabPage(refreshing = (sec.loading || rank.loading) && rank.data != null, onRefresh = { sec.reload(); rank.reload() }, header = { BigHeader("Marketing", "Đơn có Marketer · chốt = đã xác nhận") { HideMoneyAction() } }) {
+    TabPage(refreshing = (sec.loading || an0.loading) && an0.data != null, onRefresh = { sec.reload(); an0.reload(); thang.reload() }, header = { BigHeader("Marketing", "Đơn có Marketer · chốt = đã xác nhận") { HideMoneyAction() } }) {
         // 29/12: chép theo iPhone bản 32 (MarketingView.hero): thẻ xanh trên cùng, số lớn DT New (thiếu thì Doanh thu MKT),
         // dòng phụ Doanh thu MKT cả khách cũ, viên tỷ lệ chốt, chân thẻ Chi phí quảng cáo / Đơn lên / Giá trị TB; rồi thanh kỳ, bộ lọc.
+        // Số lớn không bấm được, như iPhone.
         val m = sec.data?.get("mkt")?.takeIf { !it.isNull }
         val mktDef = sec.data?.get("definitions")?.get("MKT")?.sn
         if (m != null) {
@@ -259,56 +263,38 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 if (m["cost"].isNull) "chi phí quảng cáo chưa có số liệu" else if (pos.isNotEmpty()) "chi phí quảng cáo là của mọi POS" else null).joinToString(" · "))
         } else if (sec.loading) TheXanhCho()
         ScopeBar()
-        product?.let { p -> MktSpDangXem(p) { product = null } }
+        val d = an0.data
+        MktDangXem(d, pos, marketerId, teamId, product, { ps.pos = "" }, { marketerId = null; teamId = null }, { product = null },
+            { marketerId = null; teamId = null; product = null; ps.pos = "" })
+        ErrorLine(an0.error.takeIf { d == null })
+        if (d != null) {
+            val periodLabel = "${period.title} · ${Fmt.dayRange(d.start, d.end)}" + if (marketerId != null || teamId != null || product != null || pos.isNotEmpty()) " · đang lọc" else ""
+            // Danh sách theo người đi theo kỳ đang chọn; bảng KPI tháng tách riêng ngay dưới (anh báo 28/12).
+            if (d.people.isNotEmpty() && !laThang) {
+                val coNew = MktPhanTichChu.coNew(d.people)
+                MktKpiThe(if (coNew) "DT New theo người" else "Doanh thu MKT theo người", periodLabel, MktPhanTichChu.kpi(d.people, emptyMap())) { kp ->
+                    nav.push(Screen.Orders(MktPhanTichChu.donNguoi(d.start, d.end, pos, kp.id, kp.name, coNew)))
+                }
+            }
+            val src = if (laThang) d else thang.data
+            if (src != null && src.people.isNotEmpty()) {
+                val coNew = MktPhanTichChu.coNew(src.people)
+                val goals = targets.data?.let { MktPhanTichChu.goals(it) } ?: emptyMap()
+                MktKpiThe("KPI tháng ${kpiYM.drop(5)}/${kpiYM.take(4)} · " + if (coNew) "DT New theo người" else "Doanh thu MKT theo người", null,
+                    MktPhanTichChu.kpi(src.people, if (coNew) goals else emptyMap())) { kp ->
+                    nav.push(Screen.Orders(MktPhanTichChu.donNguoi(src.start, src.end, pos, kp.id, kp.name, coNew)))
+                }
+            }
+            MktBieuDo(d)
+            MktCoCau(d.current, periodLabel)
+        } else if (an0.loading) Skeleton(200.dp)
         // Đơn MKT do CSKH chốt (MktCskh.swift): theo team khi đang xem riêng một team; 403/404/405 thì ẩn.
-        MktCskhBlock(a, b, pos, team)
+        MktCskhBlock(a, b, pos, teamId)
         MktSpBlock(a, b, pos, product) { product = it }
-        // Xếp hạng marketer / team (MarketingRank.swift).
-        val r = rank.data
-        ErrorLine(rank.error.takeIf { r == null })
-        if (r != null) {
-            // 29/12: chép theo iPhone bản 32 (MarketingRank): tên mục, thanh chọn, danh sách trong thẻ trắng.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { TenMuc(if (byTeam) "Xếp hạng team Marketing" else "Xếp hạng marketer") }
-                SelectMenu(sort.title, MktSort.entries.map { it to it.title }, Icons.Filled.SwapVert, Modifier.widthIn(max = 200.dp)) { sort = it }
-            }
-            GhiChuNho("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope · chạm tên marketer xem đơn")
-            if (product != null) GhiChuNho(MktSpChu.GHI_CHU_XEP_HANG)
-            ThanhChon(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
-            if (team != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                T("Đang xem riêng một team.", 12.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); OutlineButton("Xem mọi team") { team = null }
-            }
-            val rows = MktSort.sort((if (byTeam) r["byTeam"] else r["byMarketer"]).list, sort)
-            if (rows.isEmpty()) TheTrangKhoi { T(if (byTeam) "Không có team hoặc đơn Marketing trong phạm vi đang chọn." else "Không có đơn gắn Marketer trong phạm vi đang chọn.", 13.sp, color = P.muted) }
-            else TheTrang(padding = PaddingValues(0.dp)) {
-                rows.forEachIndexed { i, row ->
-                    val teamId = row["marketingTeamId"].str
-                    val marketerId = row["marketerId"].str
-                    // Bấm một marketer: đơn MKT đã chốt của người đó, đúng kỳ, đúng POS (như PersonKpiItem của iPhone).
-                    Row(Modifier.fillMaxWidth().then(if (byTeam && teamId != null) Modifier.clickable { team = teamId; byTeam = false }
-                        else if (!byTeam && !marketerId.isNullOrEmpty()) Modifier.clickable {
-                            nav.push(Screen.Orders(OrderQuery(a, b, if (pos.isEmpty()) emptyList() else listOf(pos), "closed", basis = "created", title = "Đơn MKT · ${MktSort.name(row)}", marketerId = marketerId, mktOnly = true)))
-                        } else Modifier).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Medal(i + 1); Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            T(MktSort.name(row), 15.sp, FontWeight.SemiBold, P.ink, maxLines = 1)
-                            T(listOfNotNull(if (byTeam) "${Fmt.int(row["marketerCount"].d)} người" else row["marketingTeamName"].str,
-                                "${Fmt.int(row["createdOrders"].d)} đơn tạo", "XN ${Fmt.pct(row["confirmationRate"].dn)}").joinToString(" · "), 12.5.sp, color = P.muted, maxLines = 1)
-                        }
-                        T(sort.display(row, HideMoney.on), 15.sp, FontWeight.Bold, P.ink)
-                        if (!byTeam && !marketerId.isNullOrEmpty()) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = P.muted)
-                    }
-                    if (i < rows.lastIndex) Box(Modifier.padding(start = 50.dp).fillMaxWidth().height(1.dp).background(P.vien))
-                }
-            }
-            r["summary"].takeIf { it.isObject }?.let { sum ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Tổng đơn tạo", Fmt.int(sum["createdOrders"].d), modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) }
-                    NumCell("Tổng ${sort.title.lowercase()}", sort.display(sum, HideMoney.on), modifier = Modifier.weight(1f))
-                }
-            }
-            GhiChuNho("Xếp hạng không lọc theo sản phẩm của sheet chi phí.")
-        } else if (rank.loading) Skeleton(200.dp)
+        if (d != null) {
+            MktChuyenSau(d, marketerId, teamId, product)
+            GhiChuNho(MktPhanTichChu.nguon(d, mktPosScope(pos)))
+        }
     }
     if (mktInfo) sec.data?.get("definitions")?.get("MKT")?.sn?.let { InfoSheet("Doanh thu MKT", it) { mktInfo = false } }
 }

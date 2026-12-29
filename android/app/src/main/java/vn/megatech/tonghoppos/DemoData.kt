@@ -97,7 +97,7 @@ object DemoData {
             "/api/prefs/metrics" -> o("rateBase" to "created", "returnBase" to "shipped", "success" to "delivered")
             "/api/sync/pos" -> a(Pos.order.map { o("posId" to it, "lastSyncAt" to "${t}T01:00:00Z", "lastError" to null) })
             "/api/teams" -> o("teams" to a(o("id" to "t1", "name" to "Team Sale Mẫu 1", "dept" to "sale", "people" to 5), o("id" to "t2", "name" to "Team CSKH Mẫu", "dept" to "cskh", "people" to 4)))
-            "/api/targets" -> o("targets" to a())
+            "/api/targets" -> o("targets" to a(), "items" to a(o("scope" to "employee", "refId" to "m-1", "revenue" to 12_000_000), o("scope" to "employee", "refId" to "m-2", "revenue" to 9_000_000)))
             "/api/app/ca-nhan" -> caNhan(q["thang"] ?: t.take(7), boPhan, t) ?: return Reply(400, o("error" to "Tháng không hợp lệ.").toString())
             "/api/top" -> top(q["boPhan"] ?: "", pv?.second?.optString("xem") == "team", start, end) ?: return Reply(400, o("error" to "Bộ phận không hợp lệ.").toString())
             "/api/reports/sections" -> sections(::k, start, end, nvPhamVi(role, "sale"), nvPhamVi(role, "cskh"))
@@ -106,7 +106,7 @@ object DemoData {
             "/api/reports/shift" -> shiftDay(q["date"] ?: t, t, posK)
             // 29/12: bấm số thẻ xanh Doanh thu công ty mở Tổng quan POS; số ảo khớp tổng thẻ xanh (pancake-ref).
             "/api/reports/overview" -> reportOverview(::k, q["posIds"] ?: "", start, end)
-            "/api/marketing/analytics" -> mktAnalytics(::k, q["product"])
+            "/api/marketing/analytics" -> mktAnalytics(::k, q["product"], start, end, q["marketerId"], q["teamId"])
             "/api/reports/van-don" -> vanDon(::k, start, end)
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
             "/api/app/van-don-s3" -> q["carrier"]?.takeIf { it.isNotEmpty() }?.let { hangChiTiet(::k, it, start, end, q["posIds"] ?: "", t) } ?: vanDonS3(::k, start, end, t, posK)
@@ -464,10 +464,28 @@ object DemoData {
     /** /api/marketing/analytics: số chung và từng sản phẩm của sheet chi phí; `product` lọc đúng một sản phẩm ("" = chưa ghi sản phẩm). */
     private val MKT_SP = listOf(Triple("Sản phẩm Mẫu A", true, 0.5), Triple("Sản phẩm Mẫu B", true, 0.35), Triple("", false, 0.15))
     private fun mktSo(k: (Double) -> Double, f: Double) = o("net" to k(5_400_000.0 * f), "closed" to k(14.0 * f), "roas" to 3.1, "cost" to k(1_740_000.0 * f), "costPerLead" to 29_000,
-        "costPerClosed" to 124_000, "phones" to k(60.0 * f), "orders" to k(52.0 * f))
-    private fun mktAnalytics(k: (Double) -> Double, product: String?): JSONObject {
-        val f = product?.let { p -> MKT_SP.firstOrNull { it.first == p }?.third ?: 0.0 } ?: 1.0
-        return o("current" to mktSo(k, f), "products" to a(MKT_SP.map { (p, linked, w) -> mktSo(k, w).put("product", p).put("linked", linked).put("matched", a()) }))
+        "costPerClosed" to 124_000, "phones" to k(60.0 * f), "orders" to k(52.0 * f), "coveredNet" to k(5_400_000.0 * f),
+        "newNet" to k(3_500_000.0 * f), "cskhNet" to k(1_620_000.0 * f), "otherNet" to k(280_000.0 * f))
+    /** Ba marketer ảo trong hai team (MKT Mẫu 1–3), cùng tên với khối Đơn MKT do CSKH chốt. */
+    private val MKT_NGUOI = listOf(Triple("m-1", "A", 0.45), Triple("m-2", "A", 0.35), Triple("m-3", "B", 0.2))
+    /** /api/marketing/analytics đủ như iPhone MarketingView: kỳ, kỳ trước, mốc, từng marketer, team, sản phẩm; lọc marketer / team / sản phẩm. */
+    private fun mktAnalytics(k: (Double) -> Double, product: String?, start: String, end: String, marketerId: String?, teamId: String?): JSONObject {
+        val fSp = product?.let { p -> MKT_SP.firstOrNull { it.first == p }?.third ?: 0.0 } ?: 1.0
+        val fNg = marketerId?.let { id -> MKT_NGUOI.firstOrNull { it.first == id }?.third ?: 0.0 }
+            ?: teamId?.let { t -> MKT_NGUOI.filter { it.second == t }.sumOf { it.third } } ?: 1.0
+        val f = fSp * fNg
+        val d0 = runCatching { LocalDate.parse(start) }.getOrNull(); val d1 = runCatching { LocalDate.parse(end) }.getOrNull()
+        val days = if (d0 == null || d1 == null || d1 < d0) emptyList() else generateSequence(d0) { it.plusDays(1) }.takeWhile { !it.isAfter(d1) }.toList().takeLast(31)
+        val len = days.size.coerceAtLeast(1)
+        val prev0 = d0?.minusDays(len.toLong()); val prev1 = d0?.minusDays(1)
+        val timeline = days.mapIndexed { i, d -> mktSo(k, f / len * (0.7 + 0.6 * ((i * 5) % 7) / 6.0)).put("key", d.toString()) }
+        val people = MKT_NGUOI.map { (id, tm, w) -> mktSo(k, fSp * w).put("id", id).put("name", "MKT Mẫu ${id.takeLast(1)}").put("teamId", tm)
+            .put("picked", teamId == null || teamId == tm).put("prevNet", k(4_800_000.0 * w)) }
+        val teams = MKT_NGUOI.groupBy { it.second }.map { (tm, xs) -> mktSo(k, fSp * xs.sumOf { it.third }).put("id", tm).put("name", "Team MKT $tm").put("people", xs.size).put("prevNet", 0) }
+        return o("period" to o("start" to start, "end" to end), "previous" to o("start" to (prev0?.toString() ?: start), "end" to (prev1?.toString() ?: end)),
+            "bucket" to "day", "filters" to o("marketerName" to marketerId?.let { "MKT Mẫu ${it.takeLast(1)}" }, "teamName" to teamId?.let { "Team MKT $it" }),
+            "current" to mktSo(k, f), "prev" to mktSo(k, f * 0.88), "timeline" to a(timeline), "people" to a(people), "teams" to a(teams),
+            "products" to a(MKT_SP.map { (p, linked, w) -> mktSo(k, w * fNg).put("product", p).put("linked", linked).put("matched", if (linked) a("Mẫu ${p.takeLast(1)}") else a()) }))
     }
 
     // ---------- Đơn MKT do CSKH chốt (MktCskh.swift) ----------

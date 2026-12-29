@@ -368,6 +368,8 @@ sealed interface Screen {
     data class Carrier(val q: CarrierQuery) : Screen
     /** Sơ đồ phòng ban mở từ Danh bạ (dòng "Sơ đồ Phòng ban & Nhân sự"). */
     data object DeptsPage : Screen
+    /** Trang phân tích Marketing (MarketingView.detailSheet của iPhone): bảng tách theo marketer, team, sản phẩm, mốc thời gian. */
+    data class MktPhanTichPage(val tach: MktTach, val marketerId: String?, val teamId: String?, val product: String?) : Screen
 }
 class Navigator { val stack = mutableStateListOf<Screen>(); fun push(s: Screen) { stack.add(s) }; fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) } }
 val LocalNav = staticCompositionLocalOf { Navigator() }
@@ -395,6 +397,7 @@ private val Blocker = Modifier.fillMaxSize().background(C.cream).pointerInput(Un
         is Screen.Overview -> OverviewScreen(s.pos, s.period)
         is Screen.Page -> PageScreen(s.id)
         Screen.DeptsPage -> DeptsTab()
+        is Screen.MktPhanTichPage -> MktPhanTichScreen(s)
         Screen.Alerts -> AlertsScreen()
         is Screen.Calls -> SubPage(if (s.team == "sale") "Cuộc gọi & đơn chốt Sale" else "Cuộc gọi CSKH") { CallsContent(s.team) }
         is Screen.Compare -> SubPage("So sánh nhân viên") { CompareContent(s.team) }
