@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
   const text = (k: string, max: number) => { const v = p.get(k); return v === null ? null : v.trim().slice(0, max); };
   const marketerId = text('marketerId', 120) || null, teamId = text('teamId', 120) || null, product = text('product', 200), saleTeam = text('saleTeam', 2500) || null;
-  return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: await mktAnalytics({ posIds: requested.length ? requested : [...valid], start, end, marketerId, teamId, product, team: parseTeam(p.get('team')), saleTeam }) }));
+  return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: await mktAnalytics({ posIds: requested.length ? requested : [...valid], start, end, marketerId, teamId, product, team: parseTeam(p.get('team')), saleTeam, theoNgay: p.get('theoNgay') === '1' }) }));
 }

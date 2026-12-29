@@ -131,15 +131,11 @@ export async function mktScope(p: URLSearchParams, posIds: string[], start: stri
   const cskhSellers = teamSubquery('cskh')!, saleSellers = teamSubquery('sale')!;
   return { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, scopeWith, extraBinds, PACKED_SQL, mscope };
 }
-/** src: nguồn đọc; test gọi thẳng để so hai nguồn. */
-export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
-  const PACKED_SQL = src.packed, AFTER_PACK_CANCELLED_SQL = src.afterPackCancelled, AFTER_PACK_RETURNED_SQL = src.afterPackReturned, NEVER_SENT_CANCELLED_SQL = src.neverSentCancelled;
-  // SĐT khách đầy đủ chỉ cho chủ hệ thống, giám đốc; người khác thấy 3 số cuối (bảo vệ dữ liệu cá nhân, 10/10/2026).
-  const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
-  const sc = await mktScope(p, posIds, start, end, checkedLens, src);
-  if (!sc) return null;
-  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, mscope } = sc;
-  const sums = `COUNT(*) AS orders,COUNT(DISTINCT NULLIF(TRIM(o.phone),'')) AS phones,COALESCE(SUM(COALESCE(o.current_total,0)),0) AS gross,COALESCE(SUM(${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')}),0) AS net,
+type Scope = NonNullable<Awaited<ReturnType<typeof mktScope>>>;
+type RankAggregate = Record<string, string | number | null>;
+// Ba phần dưới tách ra để bảng cả kỳ và file "Xuất theo ngày" (29/12/2026) dùng đúng một cách tính.
+/** Các tổng của một nhóm đơn. */
+const sumsSql = ({ cskhSellers, saleSellers }: Scope) => `COUNT(*) AS orders,COUNT(DISTINCT NULLIF(TRIM(o.phone),'')) AS phones,COALESCE(SUM(COALESCE(o.current_total,0)),0) AS gross,COALESCE(SUM(${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')}),0) AS net,
     SUM(${mktClosedSql('o')}) AS confirmed,SUM(o.status_code IN (2,3,16,4,5,15)) AS shipped,SUM(o.status_code IN (3,16)) AS delivered,SUM(o.status_code IN (4,5,15)) AS returned,SUM(o.status_code=6) AS cancelled,
     COALESCE(SUM(CASE WHEN o.status_code IN (4,5,15,6) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS refund_net,
     SUM(o.seller_id IN ${cskhSellers}) AS cskh_orders,
@@ -153,12 +149,11 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     COALESCE(SUM(CASE WHEN o.status_code IN (3,16) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS received_net,
     COALESCE(SUM(CASE WHEN o.seller_id IN ${saleSellers} AND o.status_code IN (3,16) THEN ${NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1')} ELSE 0 END),0) AS sale_received_net,
     SUM(o.seller_id IN ${saleSellers} AND o.status_code IN (3,16)) AS sale_received_orders`;
-
-  const optionScope = `o.pos_id IN (${ph}) AND ${marketer} IS NOT NULL${marketingTeam.sql}${teamFilter('o.seller_id', team)} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
-  const optionBinds = [...posIds, ...marketingTeam.binds, startUtc, endUtc];
-  // Ba lượt đọc có giới hạn kỳ: tổng, marketer, team. Mỗi lượt tính đủ bốn mốc.
+/** Bốn mốc xếp hạng và nhóm đơn chốt / đi / hủy / hoàn. */
+function rankSumsSql({ cskhSellers, saleSellers }: Scope, src: MktSource) {
+  const PACKED_SQL = src.packed, AFTER_PACK_CANCELLED_SQL = src.afterPackCancelled, AFTER_PACK_RETURNED_SQL = src.afterPackReturned, NEVER_SENT_CANCELLED_SQL = src.neverSentCancelled;
   const rankNet = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-  const rankSums = RANK_STAGES.flatMap((key) => {
+  return RANK_STAGES.flatMap((key) => {
     const condition = stageSql(key, 'o', PACKED_SQL);
     const count = (extra = '1') => `COALESCE(SUM(CASE WHEN (${condition}) AND (${extra}) THEN 1 ELSE 0 END),0)`;
     const sum = (value: string, extra = '1') => `COALESCE(SUM(CASE WHEN (${condition}) AND (${extra}) THEN ${value} ELSE 0 END),0)`;
@@ -196,6 +191,52 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${saleSellers} AND ${PACKED_SQL('o')} THEN ${rankNet} ELSE 0 END),0) AS xp_ship_net_new`,
     `COALESCE(SUM(CASE WHEN ${EVER_CONFIRMED} AND o.seller_id IN ${saleSellers} AND ${PACKED_SQL('o')} AND o.status_code IN (4,5,15,6) THEN ${rankNet} ELSE 0 END),0) AS xp_ship_refund_new`,
   ]).join(',');
+}
+const rankFields = (row?: RankAggregate) => {
+  const stageMetrics = Object.fromEntries(RANK_STAGES.map((key) => {
+    const r = aggregate(Object.fromEntries(Object.entries(row ?? {}).filter(([field]) => field.startsWith(`${key}_`)).map(([field, value]) => [field.slice(key.length + 1), num(value)])));
+    return [key, { ...r, averageOrder: r.orders ? r.net / r.orders : null, revenuePerPhone: r.phones ? r.net / r.phones : null, netAfterRefund: r.net - r.refundNet }];
+  })) as Record<RankStage, ReturnType<typeof aggregate> & { averageOrder: number | null; revenuePerPhone: number | null; netAfterRefund: number }>;
+  return {
+    stageMetrics, atConfirmed: stageMetrics.confirmed.orders, atPacked: stageMetrics.packed.orders, atShipped: stageMetrics.shipped.orders, atDelivered: stageMetrics.delivered.orders,
+    everConfirmed: num(row?.xp_confirmed), everPacked: num(row?.xp_packed),
+    packedCancelled: num(row?.xp_cancelled), packedReturned: num(row?.xp_returned),
+    newConfirmed: num(row?.xp_confirmed_new),
+    // Kho xác nhận = kho đã nhận đóng hàng. Trên POS, bước Đã xác nhận do Sale tự bấm; kho chỉ bấm từ Đang đóng hàng (đo 26/12/2026).
+    newWhConfirmed: num(row?.xp_packed_new), cskhConfirmed: num(row?.xp_confirmed_cskh), newPacked: num(row?.xp_packed_new),
+    newCancelled: num(row?.xp_cancelled_new), newReturned: num(row?.xp_returned_new),
+    newCancelledNet: num(row?.xp_cancelled_net_new), newReturnedNet: num(row?.xp_returned_net_new),
+    shipNet: num(row?.xp_ship_net_new), shipAfterRefund: num(row?.xp_ship_net_new) - num(row?.xp_ship_refund_new),
+  };
+};
+/** Số của một marketer: mốc xếp hạng + nhóm đơn đang xem + phễu đơn tạo. */
+function marketerSo(rank: RankAggregate | undefined, current = aggregate(), base = aggregate()) {
+  return {
+    ...rankFields(rank),
+    ...current, createdOrders: base.orders, createdPhones: base.phones, createdNewPhones: base.newPhones, createdNewClosedPhones: base.newClosedPhones, confirmedOrders: base.confirmed,
+    confirmationRate: base.orders ? base.confirmed / base.orders * 100 : null,
+    shippedOrders: base.shipped, shippingRate: base.confirmed ? base.shipped / base.confirmed * 100 : null,
+    deliveredOrders: base.delivered, deliveryRate: base.shipped ? base.delivered / base.shipped * 100 : null,
+    returnedOrders: base.returned, cancelledOrders: base.cancelled,
+    averageOrder: current.orders ? current.net / current.orders : null,
+    revenuePerPhone: current.phones ? current.net / current.phones : null,
+    // Doanh thu sau hoàn hủy = doanh thu theo mốc − tiền các đơn trong đó đang hoàn / đã hoàn / đã hủy.
+    netAfterRefund: current.net - current.refundNet,
+  };
+}
+/** src: nguồn đọc; test gọi thẳng để so hai nguồn. */
+export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource) {
+  // SĐT khách đầy đủ chỉ cho chủ hệ thống, giám đốc; người khác thấy 3 số cuối (bảo vệ dữ liệu cá nhân, 10/10/2026).
+  const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
+  const sc = await mktScope(p, posIds, start, end, checkedLens, src);
+  if (!sc) return null;
+  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, mscope } = sc;
+  const sums = sumsSql(sc);
+
+  const optionScope = `o.pos_id IN (${ph}) AND ${marketer} IS NOT NULL${marketingTeam.sql}${teamFilter('o.seller_id', team)} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
+  const optionBinds = [...posIds, ...marketingTeam.binds, startUtc, endUtc];
+  // Ba lượt đọc có giới hạn kỳ: tổng, marketer, team. Mỗi lượt tính đủ bốn mốc.
+  const rankSums = rankSumsSql(sc, src);
   const rankFrom = basis === 'confirmed'
     ? src.from('o', 'idx_raw_orders_pos_confirmed_status_money')
     : src.from('o', 'idx_raw_orders_pos_created_status_phone');
@@ -228,29 +269,10 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     env.DB.prepare(`SELECT ${teamGroup.sql} AS marketing_team_id,${rankSums} FROM ${rankFrom} WHERE ${rankWhere} GROUP BY 1`).bind(...teamGroup.binds, ...selectedBinds),
   ]);
 
-  type RankAggregate = Record<string, string | number | null>;
   const rankMaps = [
     new Map((rankResults[1].results as RankAggregate[]).map((r) => [String(r.marketer_id), r])),
     new Map((rankResults[2].results as RankAggregate[]).map((r) => [String(r.marketing_team_id), r])),
   ];
-  const rankFields = (row?: RankAggregate) => {
-    const stageMetrics = Object.fromEntries(RANK_STAGES.map((key) => {
-      const r = aggregate(Object.fromEntries(Object.entries(row ?? {}).filter(([field]) => field.startsWith(`${key}_`)).map(([field, value]) => [field.slice(key.length + 1), num(value)])));
-      return [key, { ...r, averageOrder: r.orders ? r.net / r.orders : null, revenuePerPhone: r.phones ? r.net / r.phones : null, netAfterRefund: r.net - r.refundNet }];
-    })) as Record<RankStage, ReturnType<typeof aggregate> & { averageOrder: number | null; revenuePerPhone: number | null; netAfterRefund: number }>;
-    return {
-      stageMetrics, atConfirmed: stageMetrics.confirmed.orders, atPacked: stageMetrics.packed.orders, atShipped: stageMetrics.shipped.orders, atDelivered: stageMetrics.delivered.orders,
-      everConfirmed: num(row?.xp_confirmed), everPacked: num(row?.xp_packed),
-      packedCancelled: num(row?.xp_cancelled), packedReturned: num(row?.xp_returned),
-      newConfirmed: num(row?.xp_confirmed_new),
-      // Kho xác nhận = kho đã nhận đóng hàng. Trên POS, bước Đã xác nhận do Sale tự bấm; kho chỉ bấm từ Đang đóng hàng (đo 26/12/2026).
-      newWhConfirmed: num(row?.xp_packed_new), cskhConfirmed: num(row?.xp_confirmed_cskh), newPacked: num(row?.xp_packed_new),
-      newCancelled: num(row?.xp_cancelled_new), newReturned: num(row?.xp_returned_new),
-      newCancelledNet: num(row?.xp_cancelled_net_new), newReturnedNet: num(row?.xp_returned_net_new),
-      shipNet: num(row?.xp_ship_net_new), shipAfterRefund: num(row?.xp_ship_net_new) - num(row?.xp_ship_refund_new),
-    };
-  };
-
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [String(r.user_id), r.name]));
   const selectedMap = new Map((selectedMarketers.results as MarketerRow[]).map((r) => [String(r.marketer_id), aggregate(r)]));
   const cohortMap = new Map((cohortMarketers.results as MarketerRow[]).map((r) => [String(r.marketer_id), aggregate(r)]));
@@ -261,23 +283,10 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
   const personOptions = (field: 'marketer_id' | 'seller_id' | 'care_id') => [...new Set(people.map((r) => r[field]).filter((id): id is string => !!id))]
     .map((id) => ({ id, name: nameMap.get(id) ?? `NV ${id.slice(0, 8)}` })).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   const sources = sourceOptions.results as { source: string | null }[];
-  const byMarketer = ids.map((id) => {
-    const current = selectedMap.get(id) ?? aggregate();
-    const base = cohortMap.get(id) ?? aggregate();
-    return {
-      ...rankFields(rankMaps[0].get(id)),
-      marketerId: id, marketerName: nameMap.get(id) ?? `MKT ${id.slice(0, 8)}`, marketingTeamName: teamByMember.get(id) ?? 'Chưa phân nhóm',
-      ...current, createdOrders: base.orders, createdPhones: base.phones, createdNewPhones: base.newPhones, createdNewClosedPhones: base.newClosedPhones, confirmedOrders: base.confirmed,
-      confirmationRate: base.orders ? base.confirmed / base.orders * 100 : null,
-      shippedOrders: base.shipped, shippingRate: base.confirmed ? base.shipped / base.confirmed * 100 : null,
-      deliveredOrders: base.delivered, deliveryRate: base.shipped ? base.delivered / base.shipped * 100 : null,
-      returnedOrders: base.returned, cancelledOrders: base.cancelled,
-      averageOrder: current.orders ? current.net / current.orders : null,
-      revenuePerPhone: current.phones ? current.net / current.phones : null,
-      // Doanh thu sau hoàn hủy = doanh thu theo mốc − tiền các đơn trong đó đang hoàn / đã hoàn / đã hủy.
-      netAfterRefund: current.net - current.refundNet,
-    };
-  });
+  const byMarketer = ids.map((id) => ({
+    marketerId: id, marketerName: nameMap.get(id) ?? `MKT ${id.slice(0, 8)}`, marketingTeamName: teamByMember.get(id) ?? 'Chưa phân nhóm',
+    ...marketerSo(rankMaps[0].get(id), selectedMap.get(id), cohortMap.get(id)),
+  }));
   const teamIds = marketingTeamId === '__all'
     ? [...new Set([...marketingTeams.filter((t) => !mscope || t.memberIds.some((id) => mscope.includes(id))).map((t) => t.id), ...selectedTeamMap.keys(), ...cohortTeamMap.keys(), ...rankMaps[1].keys()])]
     : [marketingTeamId];
@@ -344,3 +353,28 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
     },
   };
 }
+
+/** "Xuất theo ngày" (anh Vũ 29/12/2026): đúng số của bảng xếp hạng marketer, tách thêm theo ngày. Đơn tạo, SĐT, giao hàng xếp theo ngày tạo đơn;
+ *  phần còn lại theo ngày của "Mốc thời gian" đang chọn. moc: mốc xếp hạng đang chọn; null = nhóm đơn "Trạng thái khác" (stage) như trang. */
+export async function marketerTheoNgay(p: URLSearchParams, posIds: string[], start: string, end: string, checkedLens: Lens, src: MktSource, moc: RankStage | null) {
+  const sc = await mktScope(p, posIds, start, end, checkedLens, src);
+  if (!sc) return null;
+  const { basis, marketer, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, teamByMember, namesSql } = sc;
+  const sums = sumsSql(sc), ngay = (col: string) => `date(${col},'+7 hours') AS ngay,${marketer} AS marketer_id`;
+  const rankFrom = src.from('o', basis === 'confirmed' ? 'idx_raw_orders_pos_confirmed_status_money' : 'idx_raw_orders_pos_created_status_phone');
+  const [cohort, rank, names, selected] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${ngay('o.created_at')},${sums} FROM ${src.orders} o WHERE ${cohortWhere} GROUP BY 1,2`).bind(...cohortBinds),
+    env.DB.prepare(`SELECT ${ngay(timeCol)},${rankSumsSql(sc, src)} FROM ${rankFrom} WHERE ${scoped} AND ${period} GROUP BY 1,2`).bind(...selectedBinds),
+    env.DB.prepare(namesSql),
+    ...(moc ? [] : [env.DB.prepare(`SELECT ${ngay(timeCol)},${sums} FROM ${src.orders} o WHERE ${selectedWhere} GROUP BY 1,2`).bind(...selectedBinds)]),
+  ]);
+  const khoa = (r: RankAggregate) => `${r.ngay}|${r.marketer_id}`;
+  const bang = (rows?: { results: unknown[] }) => new Map(((rows?.results ?? []) as RankAggregate[]).map((r) => [khoa(r), r]));
+  const c = bang(cohort), k = bang(rank), sel = bang(selected), ten = new Map((names.results as { user_id: string; name: string }[]).map((r) => [String(r.user_id), r.name]));
+  return [...new Set([...c.keys(), ...k.keys(), ...sel.keys()])].sort().map((key) => {
+    const [day, id] = [key.slice(0, 10), key.slice(11)], g = (m: typeof c) => m.has(key) ? aggregate(m.get(key) as unknown as AggregateRow) : undefined;
+    const { stageMetrics, ...so } = marketerSo(k.get(key), g(sel), g(c));
+    return { ngay: day, marketerId: id, marketerName: ten.get(id) ?? `MKT ${id.slice(0, 8)}`, marketingTeamName: teamByMember.get(id) ?? 'Chưa phân nhóm', ...so, ...(moc ? stageMetrics[moc] : {}) };
+  });
+}
+export type MarketerNgay = NonNullable<Awaited<ReturnType<typeof marketerTheoNgay>>>[number];

@@ -132,10 +132,15 @@ export type UseApi<T> = ApiState<T> & { reload: () => void };
  * Tải một API báo cáo với số "lần cuối" hiện ngay. url = null → không tải (giữ data cũ).
  * Đổi url thì hiện số lưu của url mới (nếu có) và tải lại; refreshMs > 0 thì tự tải lại định kỳ (giữ số cũ trong lúc chờ).
  */
+/** Đường gọi kèm mọi bộ lọc chung đang bật, như useApi gọi; nút xuất file dùng để lấy đúng phạm vi đang hiện. */
+export function useUrlLoc(rawUrl: string | null): string | null {
+  return withLoc(withSeg(withSuccess(withOrderStatus(rawUrl, useOrderStatus()), useMetricSettings().success), useSegLens()), useLocParam());
+}
+
 export function useApi<T>(rawUrl: string | null, options: { refreshMs?: number; keep?: boolean; defer?: boolean } = {}): UseApi<T> {
   // Bộ lọc trạng thái đơn chung: gắn ?status= vào các API báo cáo có hỗ trợ, đổi trạng thái thì tải lại.
   // Bộ lọc Bao gồm / Loại trừ (loc-store): chỉ trang có nút Bộ lọc ở hàng Đang xem.
-  const url = withLoc(withSeg(withSuccess(withOrderStatus(rawUrl, useOrderStatus()), useMetricSettings().success), useSegLens()), useLocParam());
+  const url = useUrlLoc(rawUrl);
   const { refreshMs = 0, keep = true, defer = false } = options;
   const [state, setState] = useState<ApiState<T>>({ data: null, at: null, stale: false, loading: !!url, error: null });
   const [tick, setTick] = useState(0);

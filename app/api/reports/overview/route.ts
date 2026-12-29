@@ -18,6 +18,8 @@ import { parseMetricSettings } from '@/lib/reports/metrics';
 import { annotateRates } from '@/lib/reports/overview-rates';
 import { hideCskhAssigned, lensSegmentCards, overviewBranches, overviewForecastTarget } from '@/lib/reports/overview-api';
 import { heavyQuery } from '@/lib/shared/heavy-query';
+import { nhanVienTheoNgay } from '@/lib/reports/nhan-vien-ngay';
+import { CAU_QUA_DAI, kyQuaDai } from '@/lib/shared/xuat-theo-ngay';
 
 // Thẻ nhóm đơn (?productSegment=…): mỗi lượt quét đơn gốc ~0,7 s. Chạy trên luồng đọc nặng của PC (2 luồng riêng) để không chiếm hết
 // luồng thường, các ô nhẹ (cskh-badge, sale-nguon) không phải xếp hàng (Đầu não đo 09/12/2026 8h52: 16 lượt overview trong 1 phút làm
@@ -28,7 +30,7 @@ export function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const seg = params.get('productSegment');
   // Bộ lọc Bao gồm / Loại trừ (việc 3, 09/12/2026): mọi số tính lại từ đơn gốc nên cũng đi luồng nặng.
-  return (seg && seg !== 'all') || params.get('loc') || params.get('segmentCards') === '1' ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
+  return (seg && seg !== 'all') || params.get('loc') || params.get('segmentCards') === '1' || params.get('theoNgay') === '1' ? heavyQuery(() => overviewGet(request)) : overviewGet(request);
 }
 
 async function overviewGet(request: Request) {
@@ -72,6 +74,12 @@ async function overviewGet(request: Request) {
   const db = lensDatabase(env.DB, lens);
   const packedOpts = { posIds: requested.length ? requested : POS.map((p) => p.id), start, end,
     scope: { unit, employeeIds, filters: parseOrderFilters(params, team) } };
+  // ?theoNgay=1: từng người × POS × ngày cho nút "Xuất theo ngày" (29/12/2026). Cùng phạm vi, bộ lọc và quyền xem đơn chia như số overview.
+  if (params.get('theoNgay') === '1') {
+    if (kyQuaDai(start, end)) return Response.json({ error: CAU_QUA_DAI }, { status: 400 });
+    const rows = await nhanVienTheoNgay(db, { posIds: packedOpts.posIds, start, end, employeeIds, team, unit, filters: parseOrderFilters(params, team) }, !!lens, user.role === 'owner' || user.role === 'director');
+    return Response.json({ rows }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   if (team === 'sale' && params.get('packed') === '1') {
     const page = Math.min(100000, Math.max(0, Math.floor(Number(params.get('page')) || 0)));
     const rows = await packedOrderPage(db, packedOpts, page);

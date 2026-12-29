@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { MarketingTeam } from '@/lib/teams/marketing-teams';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SortTh, StatusChip, TableWrap, Toolbar, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
-import { useApi } from './use-api';
+import { useApi, useUrlLoc } from './use-api';
 import { StaleChip } from './stale-chip';
 import { TrendNotes } from './overview-trends';
 import { MktHeadline } from './mkt-headline';
@@ -19,7 +19,9 @@ import { LazyBlock } from './lazy-block';
 import { TopBoPhan } from './top-bo-phan';
 import { mktScopeLabel, personPick } from '@/lib/shared/mkt-person';
 import { useTeam, useMktTeam, setMktTeam, useMktPerson, setMktPerson, setMktPersonPage, useBranch } from './team-store';
-import { saveXlsx } from '@/app/save-xlsx';
+import { luuTrang } from '@/app/save-xlsx';
+import { NutXuatTheoNgay } from './xuat-theo-ngay';
+import { COT_MKT, dongDau, soMkt, trangMkt, type ChiPhiNgay, type MktNgay } from '@/lib/shared/xuat-theo-ngay';
 import { RANK_STAGES, rankByStage, type RankStage, type RankRow } from '@/lib/reports/mkt-rank';
 import { SegmentHintNote } from './segment-hint-note';
 import { MktProductsCard, MktRecentCard } from './mkt-compact-cards';
@@ -421,27 +423,38 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   // Dòng tổng: số như dòng Tổng cũ (Đơn tạo, Đã cho ĐVVC, Đã nhận theo tổng trang; DT / SĐT, AOV theo mốc xếp hạng).
   const totalNums: Nums = { ...outTotal, createdOrders: s?.createdOrders ?? 0, createdNewClosedPhones: s?.createdNewClosedPhones ?? 0, shippedOrders: s?.shippedOrders ?? 0, deliveredOrders: s?.deliveredOrders ?? 0,
     deliveryRate: s?.deliveryRate ?? null, revenuePerPhone: rankingSummary.revenuePerPhone ?? null, averageOrder: rankingSummary.averageOrder ?? null };
-  const outXlsx = (x: OutStats) => { const r = outRates(x); const p = (v: number | null) => v === null ? '' : Math.round(v * 10) / 10; return [x.newConfirmed, x.newWhConfirmed ?? '', x.cskhConfirmed, x.newNet, x.newReceivedNet ?? '', x.cskhNet, x.newPacked, x.shipNet, p(r.close), p(whRate(x)), p(r.go), p(r.cancel), p(r.ret)]; };
+  // Dòng đầu file: đang lọc gì (anh Vũ 29/12/2026).
+  const tenCua = (id: string, ds?: { id: string; name: string }[]) => ds?.find((x) => x.id === id)?.name ?? 'đang chọn';
+  const locFile = [`POS: ${posIds.length && posIds.length < POS.length ? POS.filter((x) => posIds.includes(x.id)).map((x) => x.name).join(', ') : 'tất cả'}`, person || selectedMkt ? totalLabel : 'Tất cả marketer', BASES[basis],
+    ...(team !== 'all' ? [`người bán: ${team === 'cskh' ? 'CSKH' : 'Sale'}`] : []), ...(saleTeam !== '__all' ? [`team Sale: ${tenCua(saleTeam, saleTeams)}`] : []),
+    ...(sellerId !== '__all' ? [`Sale: ${tenCua(sellerId, data?.sellerOptions)}`] : []), ...(careId !== '__all' ? [`CSKH: ${tenCua(careId, data?.careOptions)}`] : []),
+    ...(productKey !== '__all' ? [`sản phẩm: ${data?.productOptions.find((x) => x.key === productKey)?.name ?? 'đang chọn'}`] : []), ...(source !== '__all' ? [`nguồn: ${source}`] : [])].join(' · ');
+  const urlNgay = useUrlLoc(`${url}&theoNgay=1${otherStages ? '' : `&moc=${rankStage}`}`);
+  const urlPhiNgay = useUrlLoc(noCost ? null : `/api/marketing/analytics?${new URLSearchParams({ start, end, posIds: posIds.join(','), theoNgay: '1', ...(team !== 'all' ? { team } : {}), ...(marketerId !== '__all' ? { marketerId } : marketingTeamId !== '__all' ? { teamId: marketingTeamId } : {}) })}`);
+  const taiNgay = async (lay: <T>(u: string) => Promise<T>) => {
+    const [so, phi] = await Promise.all([lay<{ rows: MktNgay[] }>(urlNgay!), urlPhiNgay ? lay<{ chiPhiNgay: ChiPhiNgay[] }>(urlPhiNgay) : null]);
+    return trangMkt({ rows: so.rows, people: rows, chiPhi: phi?.chiPhiNgay ?? null, theoXacNhan: basis === 'confirmed', start, end, loc: locFile, mocXep: STAGES[otherStages ? stage : rankStage] });
+  };
   const exportExcel = async () => {
     if (!data) return;
-    const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ['Marketer', 'Team Marketing', 'Đơn tạo', 'SĐT trên đơn', 'Đơn New', 'Đơn New kho XN', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Kho XN / Số về %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
-      ...rows.map((r) => [r.marketerName, r.marketingTeamName, r.createdOrders, r.createdPhones, ...outXlsx(r), r.refundNet, r.netAfterRefund, Math.round(r.revenuePerPhone ?? 0), Math.round(r.averageOrder ?? 0), r.shippedOrders, r.deliveredOrders, r.deliveryRate ?? '', r.returnedOrders, r.cancelledOrders]),
-    ]), 'Hiệu suất marketer');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ['Team Marketing', 'Marketer có dữ liệu', 'Đơn tạo', 'SĐT duy nhất trong team', 'Đơn New', 'Đơn New kho XN', 'Đơn CSKH', 'DT chốt', 'DT New đã nhận', 'DT CSKH', 'Đơn đi (New)', 'DT chuyển', 'TL chốt New %', 'Kho XN / Số về %', 'Tỉ lệ đi %', 'Tỉ lệ hủy %', 'Tỉ lệ hoàn %', 'Tiền hoàn / hủy', 'Doanh thu sau hoàn hủy', 'Doanh thu / SĐT', 'AOV', 'Đã cho ĐVVC', 'Đã nhận', 'Tỷ lệ giao TC %', 'Hoàn', 'Hủy'],
-      ...teamRows.map((r) => [r.marketingTeamName, r.marketerCount, r.createdOrders, r.createdPhones, ...outXlsx(r), r.refundNet, r.netAfterRefund, Math.round(r.revenuePerPhone ?? 0), Math.round(r.averageOrder ?? 0), r.shippedOrders, r.deliveredOrders, r.deliveryRate ?? '', r.returnedOrders, r.cancelledOrders]),
-      ['TỔNG ĐƠN DUY NHẤT', '', s?.createdOrders ?? 0, s?.createdPhones ?? 0, ...outXlsx(outTotal), s?.refundNet ?? 0, s?.netAfterRefund ?? 0, Math.round(s?.revenuePerPhone ?? 0), Math.round(s?.averageOrder ?? 0), s?.shippedOrders ?? 0, s?.deliveredOrders ?? 0, s?.deliveryRate ?? '', s?.returnedOrders ?? 0, s?.cancelledOrders ?? 0],
-    ]), 'Hiệu suất team MKT');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ['Sản phẩm Pancake', 'Đơn có sản phẩm', 'SĐT', 'Số lượng bán', 'Thành tiền dòng sản phẩm'],
-      ...data.byProduct.map((r) => [r.productName, r.orders, r.phones, r.quantity, r.lineTotal]),
-      ['TỔNG DÒNG SẢN PHẨM', '', '', productTotals.quantity, productTotals.lineTotal],
-      ['TỔNG ĐƠN DUY NHẤT', s?.orders ?? 0, s?.phones ?? 0, '', s?.net ?? 0],
-    ]), 'Sản phẩm');
-    saveXlsx(XLSX, wb, `marketing-pancake_${start}_${end}.xlsx`);
+    const dau = (ten: string) => dongDau(ten, start, end, locFile);
+    luuTrang(await import('xlsx'), [
+      { ten: 'Hiệu suất marketer', cotYen: 1, dau: dau('Hiệu suất marketer, tổng cả kỳ'), rows: [
+        ['Marketer', 'Team Marketing', 'Đơn tạo', 'SĐT trên đơn', ...COT_MKT],
+        ...rows.map((r) => [r.marketerName, r.marketingTeamName, r.createdOrders, r.createdPhones, ...soMkt(r)]),
+      ] },
+      { ten: 'Hiệu suất team MKT', cotYen: 1, dau: dau('Hiệu suất team Marketing, tổng cả kỳ'), rows: [
+        ['Team Marketing', 'Marketer có dữ liệu', 'Đơn tạo', 'SĐT duy nhất trong team', ...COT_MKT],
+        ...teamRows.map((r) => [r.marketingTeamName, r.marketerCount, r.createdOrders, r.createdPhones, ...soMkt(r)]),
+        ['TỔNG ĐƠN DUY NHẤT', '', s?.createdOrders ?? 0, s?.createdPhones ?? 0, ...soMkt({ ...outTotal, createdOrders: 0, createdPhones: 0, refundNet: s?.refundNet ?? 0, netAfterRefund: s?.netAfterRefund ?? 0, revenuePerPhone: s?.revenuePerPhone ?? null, averageOrder: s?.averageOrder ?? null, shippedOrders: s?.shippedOrders ?? 0, deliveredOrders: s?.deliveredOrders ?? 0, deliveryRate: s?.deliveryRate ?? null, returnedOrders: s?.returnedOrders ?? 0, cancelledOrders: s?.cancelledOrders ?? 0 })],
+      ] },
+      { ten: 'Sản phẩm', cotYen: 1, dau: dau('Sản phẩm trên đơn Marketing'), rows: [
+        ['Sản phẩm Pancake', 'Đơn có sản phẩm', 'SĐT', 'Số lượng bán', 'Thành tiền dòng sản phẩm'],
+        ...data.byProduct.map((r) => [r.productName, r.orders, r.phones, r.quantity, r.lineTotal]),
+        ['TỔNG DÒNG SẢN PHẨM', '', '', productTotals.quantity, productTotals.lineTotal],
+        ['TỔNG ĐƠN DUY NHẤT', s?.orders ?? 0, s?.phones ?? 0, '', s?.net ?? 0],
+      ] },
+    ], `marketing-pancake_${start}_${end}.xlsx`);
     toast('Đã xuất báo cáo Marketing từ dữ liệu Pancake.');
   };
 
@@ -454,7 +467,8 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       <PeriodToolbar preset={preset} start={start} end={end}
         onPreset={setPreset}
         onStart={setStart} onEnd={setEnd}
-        loading={loading} onReload={reload} onExport={exportExcel} exportDisabled={!data} />
+        loading={loading} onReload={reload} onExport={exportExcel} exportDisabled={!data}
+        truocXuat={<NutXuatTheoNgay start={start} end={end} disabled={!data || !rows.length} tenFile={`marketing-theo-ngay_${start}_${end}.xlsx`} tai={taiNgay} />} />
       <PosChips posIds={posIds} onChange={setPosIds} />
       <KhiMo duong="/api/teams?list=1&team=sale"><div className="flex flex-wrap items-center gap-2">
         <span className="text-[12.5px] font-semibold text-ink-2">Team Sale</span>

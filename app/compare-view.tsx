@@ -23,10 +23,12 @@ import { Th, Avatar, ChartCard, ContextLine, Definitions, DeltaPill, ErrorBox, E
 import { daysInMonth, fetchTargets, type TargetItem } from './targets-panel';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import { useTeam } from './team-store';
-import { useApi } from './use-api';
+import { useApi, useUrlLoc } from './use-api';
+import { NutXuatTheoNgay } from './xuat-theo-ngay';
+import { dongDau, trangSale, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
 import { StaleChip } from './stale-chip';
 import { downloadDeck, pctText, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
-import { saveXlsx } from '@/app/save-xlsx';
+import { luuTrang } from '@/app/save-xlsx';
 
 // cuoc = số cuộc theo luật 30/11/2026 (lib/reports/calls-rules.ts); số lưu trên trình duyệt từ bản cũ chưa có thì lấy số ghi chú.
 type CallsStaff = { authorId: string; notes: number; cuoc?: number; customers: number; activeDays: number; orders: number; net: number };
@@ -75,6 +77,7 @@ export function CompareView() {
   // Số lần trước hiện ngay (useApi đọc bản lưu trong trình duyệt); đổi kỳ / POS / nhóm thì tải lại, request cũ bị hủy nên số kỳ trước không đè lên kỳ mới.
   const url = useMemo(() => `/api/reports/overview?${new URLSearchParams({ start, end, posIds: posIds.join(','), groupBy: 'day', compare: 'previous', team, orderOrigin, marketerId })}`, [start, end, posIds, team, orderOrigin, marketerId]);
   const { data: report, at, stale, loading, error, reload } = useApi<Report>(url, { keep: false });
+  const urlNgay = useUrlLoc(`${url}&theoNgay=1`);
   // "Tải lại": báo toast khi lượt tải thủ công thành công.
   const manualRef = useRef(false);
   const update = () => { manualRef.current = true; reload(); };
@@ -220,14 +223,13 @@ export function CompareView() {
     await downloadDeck(deck, `slide-so-sanh-nhan-vien_${start}_${end}`);
   };
 
+  const locFile = [`POS: ${posIds.length ? posIds.map(posName).join(', ') : 'tất cả'}`, `bộ phận: ${department === 'all' ? 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `${active.length} dòng đang hiện trên bảng`].join(' · ');
   const exportExcel = async () => {
     const XLSX = await import('xlsx');
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    luuTrang(XLSX, [{ ten: 'So sánh nhân viên', cotYen: 1, dau: dongDau('So sánh nhân viên', start, end, locFile), rows: [
       ['Nhân viên', 'POS', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Tỷ lệ chốt %', 'Doanh thu đơn chốt', 'GTTB (AOV)', 'Giao TC', 'Hoàn', 'Hủy', 'Kỳ trước: tỷ lệ %', 'Kỳ trước: đơn chốt', 'Nhận xét'],
       ...active.map((r) => [r.name, posName(r.posId), r.department ?? '', r.assignedHidden ? '' : r.assignedOrders, r.closedOrders, closeRateOf(r, ms.rateBase) === null ? '' : Number((closeRateOf(r, ms.rateBase) ?? 0).toFixed(2)), r.closedNet, Math.round(r.averageOrder ?? 0), r.groups.delivered.orders, r.groups.returned.orders, r.groups.cancelled.orders, r.prevRate === null ? '' : Number(r.prevRate.toFixed(2)), r.prevClosed ?? '', r.tag.label]),
-    ]), 'So sánh nhân viên');
-    saveXlsx(XLSX, wb, `so-sanh-nhan-vien_${start}_${end}.xlsx`);
+    ] }], `so-sanh-nhan-vien_${start}_${end}.xlsx`);
   };
 
   const quickBlocks = [
@@ -240,7 +242,8 @@ export function CompareView() {
     <div className="space-y-5">
       <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)} · so với kỳ liền trước`} title="So sánh nhân viên" subtitle="Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%)"
         badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />}
-        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button><Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
+        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button>{team !== 'cskh' && <NutXuatTheoNgay start={start} end={end} disabled={!report || !active.length} tenFile={`nhan-vien-theo-ngay_${start}_${end}.xlsx`}
+          tai={async (lay) => trangSale({ rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: active, tachPos: splitPos, rateBase: ms.rateBase, start, end, tenPos: posName, loc: locFile })} />}<Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
       <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
         onStart={setStart} onEnd={setEnd} loading={loading} onReload={update} />
       <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />

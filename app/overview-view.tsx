@@ -133,7 +133,7 @@ export function PeriodToolbar(props: {
   preset: string; start: string; end: string; groupBy?: 'day' | 'week' | 'month'; compare?: string; cstart?: string; cend?: string;
   onPreset: (v: string) => void; onStart: (v: string) => void; onEnd: (v: string) => void;
   onGroupBy?: (v: 'day' | 'week' | 'month') => void; onCompare?: (v: string) => void; onCstart?: (v: string) => void; onCend?: (v: string) => void;
-  loading?: boolean; onReload?: () => void; onExport?: () => void; exportDisabled?: boolean; extra?: React.ReactNode;
+  loading?: boolean; onReload?: () => void; onExport?: () => void; exportDisabled?: boolean; extra?: React.ReactNode; /** Nút đứng ngay trước Xuất Excel. */ truocXuat?: React.ReactNode;
 }) {
   // Hàng "Đang xem" giữ kỳ và nút Tải lại: thanh này chỉ còn nhóm theo / so với / phần riêng của trang / xuất Excel, không còn gì thì ẩn.
   const barKy = useBarOwns('ky');
@@ -171,6 +171,7 @@ export function PeriodToolbar(props: {
             <RotateCcw size={14} aria-hidden="true" />{props.loading ? 'Đang tính…' : 'Tải lại'}
           </Button>
         )}
+        {props.truocXuat}
         {props.onExport && <Button onClick={props.onExport} disabled={props.exportDisabled}>Xuất Excel</Button>}
       </div>
     </Toolbar>

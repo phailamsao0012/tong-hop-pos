@@ -82,7 +82,8 @@ function bucketKey(day: string, b: Bucket) {
 
 /** source: nguồn đọc (mặc định chọn theo kỳ, lib/reports/mkt-source.ts); test truyền thẳng để so hai nguồn. */
 export async function mktAnalytics(opts: { posIds: string[]; start: string; end: string; marketerId?: string | null; teamId?: string | null; product?: string | null; team?: Team; db?: D1Database; saleTeam?: string | null; untilUtc?: string;
-  /** Chỉ tính đơn đã chốt (xác nhận lần đầu) trước mốc này; mặc định = untilUtc (báo cáo sếp cắt giờ). Không có thì không cắt. */ closedUntilUtc?: string; source?: MktSource }) {
+  /** Chỉ tính đơn đã chốt (xác nhận lần đầu) trước mốc này; mặc định = untilUtc (báo cáo sếp cắt giờ). Không có thì không cắt. */ closedUntilUtc?: string; source?: MktSource;
+  /** Kèm chi phí từng người từng ngày (file "Xuất theo ngày", 29/12/2026). */ theoNgay?: boolean }) {
   await ensureAdCostSchema();
   const db = opts.db ?? env.DB;
   const src = opts.source ?? await mktReadSource(db, env, opts.start, opts.end);
@@ -264,6 +265,7 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
     period: { start: opts.start, end: opts.end }, previous: { start: prev.start, end: prev.end, cutoff: win.cutoff, costUntil }, bucket,
     filters: { marketerId: opts.marketerId ?? null, marketerName: opts.marketerId ? who(opts.marketerId) : null, teamId: opts.teamId ?? null, teamName: opts.teamId === UNASSIGNED_TEAM ? 'Chưa phân team' : teams.find((t) => t.id === opts.teamId)?.name ?? null, product },
     team, split: { current: splitOf(rowsOf(3)), prev: splitOf(rowsOf(6)) },
+    ...(opts.theoNgay ? { chiPhiNgay: rowsOf(0).filter((r) => picked(String(r.marketer_id))).map((r) => ({ id: String(r.marketer_id), ngay: String(r.day), chiPhi: n(r.amount) })) } : {}),
     current, prev: previous, timeline, people, teams: teamRows, products: productRows,
     unmatchedSheet: await unmatchedSheetCosts(db, opts.posIds, opts.start, opts.end, src.orders),
   };
