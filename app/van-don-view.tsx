@@ -309,7 +309,7 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
   </>;
   if (TOI_GIAN) {
     const choUrl = url.replace('/van-don?', '/van-don/cho?'), dangXem = xem?.url === url ? xem.v : null;
-    const moDon = (v: MoVd) => { setXem({ url, v }); window.setTimeout(() => document.getElementById('vd-don')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); };
+    const moDon = (v: MoVd) => { setXem({ url, v }); window.setTimeout(() => document.querySelector('.tg-don-xem')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); };
     const chonCap = <div className="tg-hang-nut mb-3"><SegmentedControl<Level> size="sm" ariaLabel="Xem theo" value={level} onChange={setLevel} options={[{ value: 'person', label: 'Người' }, { value: 'team', label: 'Team' }, { value: 'dept', label: 'Bộ phận' }]} /></div>;
     const chua = t && !bySent ? Math.max(0, t.closed - t.sent) : 0, chuaNet = t && !bySent ? Math.max(0, t.closedNet - t.sentNet) : 0, ghiChu = xu?.notes?.vandon;
     return (
@@ -320,7 +320,7 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
         {error && !report ? <ErrorBox error={error} onRetry={reload} /> : !report || !t ? <ChoTai /> : <>
           <ManVanDon t={t} ds={{ person: report.sellers, team: report.sellerTeams, dept: report.sellerDepts }} cap={level} setCap={setLevel} period={period} end={end} bySent={bySent} uocTinh={report.sentEstimated ?? 0}
             choUrl={choUrl} posIds={posIds} coXuHuong={coXu} mo={dangXem} onMo={moDon} />
-          {dangXem && <div id="vd-don" className="mt-4"><DonDangXem key={JSON.stringify(dangXem)} mo={dangXem} url={url} choUrl={choUrl} period={period} posIds={posIds} onDong={() => setXem(null)} /></div>}
+          {dangXem && <div className="tg-don-xem mt-4"><DonDangXem key={JSON.stringify(dangXem)} mo={dangXem} url={url} choUrl={choUrl} period={period} posIds={posIds} onDong={() => setXem(null)} /></div>}
           <TheTab ids={{ 'vd-xac-nhan': 'xac-nhan', 'vd-chi-tiet': 'chi-tiet', 'theo-don-vi-van-chuyen': 'hang', 'vd-cho-xac-nhan': 'cho', 'vd-ly-do-khong-xac-nhan': 'khong', 'vd-return': 'hoan' }} tabs={[
             { id: 'xac-nhan', ten: 'Người xác nhận', noi: <div id="vd-xac-nhan" className="tg-khit">{chonCap}<LineTable rows={confirmers} cols={CONFIRMER_GON} level={level} first={first} /></div> },
             { id: 'len-don', ten: 'Người lên đơn', noi: <div className="tg-khit">{chonCap}<LineTable rows={sellers} cols={SELLER_GON} level={level} first={first} /></div> },

@@ -107,4 +107,19 @@ Mỗi bước một nhánh `claude/toi-gian-<n>`, kiểm đủ bốn lệnh, ả
 
 **Khác hình mẫu, chờ quyết.** "Theo bộ phận" so với cùng kỳ tháng trước thay cho % KPI (trang này chưa có KPI từng bộ phận); nút "Xem" thay "Đồng bộ"; tên cửa hàng giữ đủ như Pancake; không có tab "Dự báo" (nằm trong "Thêm số liệu").
 
-**Còn lại.** Ruột của năm trang bộ phận (bước 5).
+**Bước 5 (ruột năm trang, Theo POS và Sản phẩm).** Mỗi trang: một màn đầu gồm ô số nhỏ, bảng gom vào một thẻ có tab, giải thích nằm trong dấu "i". Số chữ trên mặt trang (dữ liệu ảo, web cũ còn bản mới):
+
+| Trang | Cũ | Mới |
+|---|---|---|
+| Tổng thể | 501 | 242 |
+| Theo POS | 2.629 | 259 |
+| Sản phẩm | 464 | 289 |
+| Sale | 1.773 | 334 |
+| CSKH | 1.244 | 311 |
+| Marketing | 1.087 | 240 |
+| Vận đơn | 4.626 | 554 |
+| Lương | 629 | 314 |
+
+Đã xem ở 1920, 1440, 820 và 390: không cuộn ngang, không lỗi trang. Tab Nhân viên của Theo POS đã rút gọn: số tiền theo tr, tỷ; phần trăm đã nhận nằm ở chỗ rê chuột; xếp bằng cách bấm tên cột.
+
+**Vá lúc soát tắt cờ.** 350 quy tắc `.tg-...` chưa có lớp `tg` phía trước nên lọt sang giao diện cũ (mất dòng "chưa dùng AI" ở Điều hành). Nay mọi quy tắc đều nằm dưới `:where(.tg)`, có bài kiểm giữ.

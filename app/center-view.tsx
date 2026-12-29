@@ -682,7 +682,6 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   );
   if (TOI_GIAN) {
     const caThang = start === `${end.slice(0, 7)}-01` && (end === today || addDays(end, 1).slice(0, 7) !== end.slice(0, 7));
-    const thang = Number(end.slice(5, 7));
     const tl = cur ? closeRateOf(cur, ms.rateBase) : null, tlTruoc = prev ? closeRateOf(prev, ms.rateBase) : null;
     const the = (key: string, day: number[]) => {
       const k = kpis.find((x) => x.key === key);

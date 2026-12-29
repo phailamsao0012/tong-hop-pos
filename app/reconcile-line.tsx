@@ -37,7 +37,7 @@ export function ReconcileLine({ check, className = '', goc = false }: { check: N
   // Giao diện tối giản: một viên nhỏ cạnh trạng thái đồng bộ, câu đầy đủ hiện khi rê chuột.
   if (TOI_GIAN && !goc) {
     const tot = !!check?.ok && check.khach?.ok !== false;
-    return <VaoKhe ten="cuoi"><Tooltip content={<ReconcileLine check={check} goc />}><span tabIndex={0} className={`tg-vien-nho ${!check ? '' : tot ? 'ok' : 'xau'}`}>{!check ? 'Chưa đối chiếu' : tot ? `Khớp ${ranAt(check.at).slice(0, 5)}` : `Lệch ${vi.format(check.lech.length + (check.khach?.lech.length ?? 0))} chỗ`}</span></Tooltip></VaoKhe>;
+    return <VaoKhe ten="cuoi"><Tooltip content={<ReconcileLine check={check} goc />}><button type="button" className={`tg-vien-nho ${!check ? '' : tot ? 'ok' : 'xau'}`}>{!check ? 'Chưa đối chiếu' : tot ? `Khớp ${ranAt(check.at).slice(0, 5)}` : `Lệch ${vi.format(check.lech.length + (check.khach?.lech.length ?? 0))} chỗ`}</button></Tooltip></VaoKhe>;
   }
   const muted = `flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-3 ${className}`;
   if (!check) return <p className={muted} aria-live="polite"><span>Đối chiếu đêm với đơn gốc chưa chạy lần nào.</span></p>;

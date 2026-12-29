@@ -514,7 +514,7 @@ export function TeamOverviewView({
         </VaoKhe>
         {team === 'cskh' && <CskhFocusBar />}
         {api.error && !report ? <ErrorBox error={api.error} onRetry={api.reload} /> : !cur || !report ? <ChoTai /> : <>
-          <ManBoPhan soNgay={forecast ? new Date(Date.UTC(+end.slice(0, 4), +end.slice(5, 7), 0)).getUTCDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}.`}
+          <ManBoPhan soNgay={forecast ? new Date(+end.slice(0, 4), +end.slice(5, 7), 0).getDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}.`}
             doanhThu={{ net: cur.closedNet, d: prev ? dlt(cur.closedNet, prev.closedNet) : null, i: <><p>{money(cur.closedNet)}{prev ? `, kỳ trước ${money(prev.closedNet)}` : ''}</p>{forecast?.targetPercent != null && <p>Đạt {pct(forecast.targetPercent)} mục tiêu tháng.</p>}<p>{report.definitions.revenue}</p></> }}
             bon={{
               chot: { so: vi.format(cur.closedOrders), d: prev ? dlt(cur.closedOrders, prev.closedOrders) : null, day: cot((x) => x.don ?? 0), goi: xem({ mo: `${vi.format(cur.closedOrders)} đơn`, truoc: prev ? vi.format(prev.closedOrders) : undefined, dinhNghia: report.definitions.closed,

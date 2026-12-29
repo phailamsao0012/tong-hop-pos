@@ -494,6 +494,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                   before={report.compare ? Object.fromEntries(report.compare.byPos.map((r) => [r.posId, metricOf(r, metric)])) : null} />
               : <PosCombined rows={series} posIds={posIds} isMoney={isMoney} groupBy={groupBy} config={chartConfig} animate={motionOn} />}
           </ChartCard>;
+  const tien = TOI_GIAN ? shortMoney : money;
   const kNhanVien = report && cur && <ChartCard icon={CheckCircle2} title="Nhân viên" subtitle={team === 'cskh' ? 'CSKH: tỷ lệ chốt = trong số đơn tạo mới, bao nhiêu đơn đã chốt' : 'Tỷ lệ chốt = trong số đơn chia, bao nhiêu đơn đã chốt (không vượt 100%)'} info={team === 'cskh' ? 'CSKH: đơn tạo mới theo ngày tạo; đơn chốt theo giờ chốt; tỷ lệ = đơn tạo mới trong kỳ đã chốt ÷ đơn tạo mới (không vượt 100%). Bộ lọc tự ups / từ MKT / từng marketer áp dụng cho cả tử số và mẫu số.' : 'Đơn chia = đơn được giao cho nhân viên trong kỳ; Đơn chốt = đơn của nhân viên chốt trong kỳ (theo giờ chốt); Tỷ lệ = trong số đơn chia trong kỳ, bao nhiêu đơn nay đã chốt (không vượt 100%); cột Đơn chốt vẫn theo giờ chốt như Pancake nên có cả đơn chia từ trước.'}
             action={<div className="flex flex-wrap items-center gap-2">
               <Select value={department} items={{ all: 'Tất cả bộ phận', ...Object.fromEntries(report.departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => { setDepartmentTouched(true); setDepartment(String(v)); }}>
@@ -504,11 +505,11 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                   <SelectItem value="__none">Chưa có bộ phận</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={empSortKey} items={EMP_SORT_LABELS} onValueChange={(v) => { setEmpSort(v as EmpSort); setEmpDesc(true); }}>
+              {!TOI_GIAN && <><Select value={empSortKey} items={EMP_SORT_LABELS} onValueChange={(v) => { setEmpSort(v as EmpSort); setEmpDesc(true); }}>
                 <SelectTrigger className="min-w-32" aria-label="Sắp xếp nhân viên theo"><span className="text-ink-3">Xếp:&nbsp;</span><SelectValue /></SelectTrigger>
                 <SelectContent>{(Object.keys(EMP_SORT_LABELS) as EmpSort[]).filter((k) => team !== 'cskh' || k !== 'assignedOrders').map((k) => <SelectItem key={k} value={k}>{EMP_SORT_LABELS[k]}</SelectItem>)}</SelectContent>
               </Select>
-              <Button size="sm" variant="ghost" onClick={() => setEmpDesc((d) => !d)} title="Đảo chiều sắp xếp" aria-label={`Đang xếp ${empDesc ? 'cao → thấp' : 'thấp → cao'}, bấm để đảo chiều`}>{empDesc ? 'Cao → thấp' : 'Thấp → cao'}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEmpDesc((d) => !d)} title="Đảo chiều sắp xếp" aria-label={`Đang xếp ${empDesc ? 'cao → thấp' : 'thấp → cao'}, bấm để đảo chiều`}>{empDesc ? 'Cao → thấp' : 'Thấp → cao'}</Button></>}
             </div>}>
             <TableWrap minWidth={700} maxHeight="32rem" stickyFirst>
               <table className="tbl">
@@ -527,15 +528,15 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                     return (
                       <tr key={`${r.posId}:${r.sellerId || 'none'}`}>
                         {/* Gộp POS và bộ phận xuống dòng dưới tên để bảng vừa màn hình, không kéo ngang (anh Vũ 07/11/2026). */}
-                        <td className="max-w-60 whitespace-normal font-medium"><span className="flex items-start gap-2"><span className="num mt-0.5 w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="min-w-0"><ProfileLink id={r.sellerId} name={r.name} /><span className="block text-[11px] font-normal text-ink-3" title={r.department ?? ''}>{splitPos && <><PosBadge posId={r.posId} size={12} className="mr-1 align-[-2px]" />{posName(r.posId)} · </>}{deptShort(r.department)}</span></span></span></td>
+                        <td className="max-w-60 whitespace-normal font-medium"><span className="flex items-start gap-2"><span className="num mt-0.5 w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="min-w-0"><ProfileLink id={r.sellerId} name={r.name} /><span className="block text-[11px] font-normal text-ink-3" title={r.department ?? ''}>{splitPos && <><PosBadge posId={r.posId} size={12} className="mr-1 align-[-2px]" />{posName(r.posId)}{(!TOI_GIAN || department === 'all') && ' · '}</>}{(!TOI_GIAN || department === 'all') && deptShort(r.department)}</span></span></span></td>
                         {team === 'cskh' && <><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td></>}
                         {team !== 'cskh' && <><td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
                         <td className="n">{vi.format(r.closedOrders)}</td>
                         <td className="n">{r.assignedHidden ? '—' : <><span className="inline-flex items-center gap-1.5"><ProgressBar value={rate ?? 0} max={100} width={36} size="sm" color={rateColor(rate)} />{pct(rate, 1)}</span></>}</td></>}
-                        <td className="n whitespace-nowrap">{money(r.closedNet)}<span className="mt-0.5 block"><DeltaPill value={delta(r.closedNet, p?.closedNet)} /></span></td>
-                        <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
+                        <td className="n whitespace-nowrap" title={TOI_GIAN ? money(r.closedNet) : undefined}>{tien(r.closedNet)}<span className={TOI_GIAN ? 'ml-2' : 'mt-0.5 block'}><DeltaPill value={delta(r.closedNet, p?.closedNet)} /></span></td>
+                        <td className="n">{r.averageOrder ? tien(r.averageOrder) : '—'}</td>
                         <td className="n">{vi.format(r.closedQuantity)}</td>
-                        <td className="n">{short(r.receivedNet ?? r.groups.delivered.net)}<span className="block text-[11px] text-ink-3">{pct(r.receivedShare ?? null, 0)} · {vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn</span></td>
+                        <td className="n" title={TOI_GIAN ? `${pct(r.receivedShare ?? null, 0)} doanh thu, ${vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn` : undefined}>{short(r.receivedNet ?? r.groups.delivered.net)}{!TOI_GIAN && <span className="block text-[11px] text-ink-3">{pct(r.receivedShare ?? null, 0)} · {vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn</span>}</td>
                         <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
                       </tr>
                     );
@@ -548,9 +549,9 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                     {team !== 'cskh' && <><td className="n">{vi.format(empTotal.assignedOrders)}</td>
                     <td className="n">{vi.format(empTotal.closedOrders)}</td>
                     <td className="n">{empTotal.rateAssigned ? pct(empTotal.assignedClosed / empTotal.rateAssigned * 100, 1) : '—'}</td></>}
-                    <td className="n">{money(empTotal.closedNet)}</td>
-                    <td className="n">{empTotal.closedOrders ? money(empTotal.closedNet / empTotal.closedOrders) : '—'}</td>
-                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td className="n">{short(empTotal.receivedNet)}<span className="block text-[11px] text-ink-3">{pct(empTotal.closedNet ? empTotal.receivedNet / empTotal.closedNet * 100 : null, 0)}</span></td><td />
+                    <td className="n">{tien(empTotal.closedNet)}</td>
+                    <td className="n">{empTotal.closedOrders ? tien(empTotal.closedNet / empTotal.closedOrders) : '—'}</td>
+                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td className="n">{short(empTotal.receivedNet)}{!TOI_GIAN && <span className="block text-[11px] text-ink-3">{pct(empTotal.closedNet ? empTotal.receivedNet / empTotal.closedNet * 100 : null, 0)}</span>}</td><td />
                   </tr>
                 </tfoot>
               </table>

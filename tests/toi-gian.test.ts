@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { TOI_GIAN } from '../app/tg/co';
 import { dongCot, type NhomCot } from '../app/tg/muc-cot';
-import { congDon, mocTruc, theoNgay, theoTuan, tomTat, type ThangSo } from '../app/tg/so-tong-quan';
+import { duNgay } from '../app/tg/bo-phan';
+import { PAGE_BLOCKS } from '../lib/shared/khoi-trang';
+import { congDon, mocTruc, theoNgay, theoTuan, tomTat, tuanCua, type ThangSo } from '../app/tg/so-tong-quan';
 
 // 01/12/2026 là thứ Ba; số ảo.
 const thang: ThangSo = { month: '2026-12', day: 9, daysInMonth: 31, total: { orders: 6, net: 600 },
@@ -50,13 +52,39 @@ void test('cột biểu tượng giữ đúng mục của menu theo quyền, kh�
   assert.equal(nhanVien.duoi.length, 0);
 });
 
+// Quy tắc bắt đầu bằng .tg-... mà thiếu lớp tg phía trước sẽ lọt sang giao diện cũ, vì nhiều khối dùng chung mã.
 void test('CSS giao diện mới nằm trọn trong lớp tg, nút dùng một chiều cao chung', () => {
   const css = readFileSync('app/tg/tg.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const chon = css.split('}').flatMap((k) => k.split('{').slice(0, -1)).map((s) => s.trim()).filter((s) => s && !s.startsWith('@'));
-  for (const s of chon) for (const p of s.split(/,(?![^(]*\))/)) assert.match(p, /(^|[\s.:(])\.?tg|^\d+%$|^(from|to)$/, p.trim());
+  for (const s of chon) for (const p of s.split(/,(?![^(]*\))/)) assert.match(p.trim(), /^(:where\(\.tg\)|:root\.tg|html\.tg|\.tg)(?![\w-])|^\d+%$|^(from|to)$/, p.trim());
   assert.match(css, /--tg-nut:\s*3[4-6]px/);
 });
 
-void test('mã giao diện mới không gọi thêm API', () => {
-  for (const f of readdirSync('app/tg').filter((f) => /\.tsx?$/.test(f))) assert.doesNotMatch(readFileSync(`app/tg/${f}`, 'utf8'), /useApi|apiFetch|\bfetch\(/, f);
+void test('mã giao diện mới chỉ đọc đường API trang cũ đang đọc, qua useApi dùng chung', () => {
+  const cu = readdirSync('app').filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(`app/${f}`, 'utf8')).join('\n');
+  for (const f of readdirSync('app/tg').filter((f) => /\.tsx?$/.test(f))) {
+    const ma = readFileSync(`app/tg/${f}`, 'utf8');
+    assert.doesNotMatch(ma, /apiFetch|\bfetch\(/, f);
+    for (const [duong] of ma.matchAll(/\/api\/[\w/-]+/g)) assert.ok(cu.includes(duong), `${f}: ${duong}`);
+  }
+});
+
+void test('gom tuần theo thứ Hai, cộng lại đúng tổng; ngày trống thành 0 và không vẽ ngày chưa tới', () => {
+  const ngay = duNgay('2026-12-01', '2026-12-31', '2026-12-09', [{ day: '2026-12-06', net: 200, orders: 2 }, { day: '2026-12-07', net: 300, orders: 3 }]);
+  assert.equal(ngay.length, 9);
+  assert.deepEqual(ngay[0], { day: '2026-12-01', v: 0, don: 0 });
+  assert.deepEqual(tuanCua(ngay).map((t) => [t.tu, t.den, t.ngay, t.v]), [['2026-12-01', '2026-12-06', 6, 200], ['2026-12-07', '2026-12-09', 3, 300]]);
+});
+
+void test('tab gom bảng: mỗi khối trỏ tới tab có thật và là khối tìm được', () => {
+  const khoi = new Set(PAGE_BLOCKS.map((b) => b.id)), app = readdirSync('app').filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(`app/${f}`, 'utf8')).join('\n');
+  for (const f of ['center-view', 'overview-view', 'team-overview-view', 'marketing-view', 'van-don-view']) {
+    const ma = readFileSync(`app/${f}.tsx`, 'utf8');
+    const ids = [...(/<TheTab ids=\{\{([^}]*)\}\}/.exec(ma)?.[1] ?? '').matchAll(/'?([\w-]+)'?: '([\w-]+)'/g)];
+    assert.ok(ids.length > 0, f);
+    for (const [, id, tab] of ids) {
+      assert.ok(khoi.has(id) || app.includes(`id="${id}"`), `${f}: ${id}`);
+      assert.match(ma, new RegExp(`(id|value): '${tab}'`), `${f}: tab ${tab}`);
+    }
+  }
 });

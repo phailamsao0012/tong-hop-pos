@@ -17,6 +17,7 @@ export function Nhan({ d, diem = false, xau = false }: { d: number | null | unde
 
 /** Bấm được thì là nút, không thì khung thường; có lời giải thích thì hiện khi rê chuột hoặc bấm phím Tab tới. */
 function Vo({ className, onClick, goi, id, children }: { className: string; onClick?: () => void; goi?: ReactNode; id?: string; children: ReactNode }) {
+  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- ô có khung giải thích, bàn phím phải dừng được ở đây
   const the = onClick ? <button type="button" id={id} className={className} onClick={onClick}>{children}</button> : <div id={id} className={className} tabIndex={goi ? 0 : undefined}>{children}</div>;
   return goi ? <Tooltip content={goi} auto={false}>{the}</Tooltip> : the;
 }
@@ -160,7 +161,7 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
   const coTab = (t: string) => co.some((x) => x.id === t);
   return (
     <section ref={ref} id={id} className="tg-the tg-tab">
-      <header><span className="tg-cong-tac" role="tablist">{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} aria-pressed={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>
+      <header><span className="tg-cong-tac" role="tablist">{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>
       <PhangCtx value={true}>
         {co.map((t) => t.id === dang || daMo[t.id] ? <div key={t.id} role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{t.noi}</div> : null)}
       </PhangCtx>

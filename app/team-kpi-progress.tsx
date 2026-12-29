@@ -13,7 +13,7 @@ import { usePosStaffFilter, usePosIds } from './pos-store';
 import { closeRateOfMany } from '@/lib/reports/metrics';
 import { daysInMonth, type TargetItem } from './targets-panel';
 import { useGoalShare } from './goal-share-store';
-import { ChartCard, ErrorBox, SkeletonTable, money, pct, short, shortMoney, vi } from './ui-kit';
+import { ChartCard, ErrorBox, SkeletonTable, money, pct, shortMoney, vi } from './ui-kit';
 import { useApi } from './use-api';
 
 type KpiTeam = Exclude<Team, 'all'>;

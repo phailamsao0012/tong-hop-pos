@@ -165,7 +165,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const [pick, setPick] = useState<CellPick | null>(null);
   const laNhanVien = useLaNhanVien(), mo = useMo();
   const saleTeamList = useApi<{ teams: SaleTeamOption[] }>('/api/teams?list=1&team=sale', { keep: true });
-  const sort = useSort<SortKey>('rank');
+  const sort = useSort<SortKey>('rank'), datSap = sort.setKey;
   // Chọn POS nào chỉ hiện người có tài khoản trên POS đó (anh Vũ 04/11/2026: "chỉ có tên của các thành viên trong pos đó thôi");
   // tổng đơn duy nhất giữ nguyên như các mục khác (#113).
   const onPos = usePosStaffFilter();
@@ -494,6 +494,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     setSource('__all'); setStage('confirmed'); setBasis('created'); setRankStage('confirmed'); setOtherStages(false); if (TOI_GIAN) setSaleTeam('__all');
   };
   if (TOI_GIAN) {
+    const kCheo = <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))} onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} />;
     const nguoi = (ds: { id: string; name: string }[] | undefined) => (ds ?? []).filter((x) => !onPos || onPos(x.id));
     // Bộ lọc chi phí không chia được: màn đầu chuyển hẳn sang số của đơn.
     const rieng = [sellerId, careId, productKey, source].filter((v) => v !== '__all').length + (basis !== 'created' ? 1 : 0) + (stage !== 'confirmed' ? 1 : 0);
@@ -528,11 +529,11 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <TheTab ids={{ 'xep-hang-marketer': 'xep-hang', 'mkt-cskh-chot': 'cskh' }} tabs={[
             { id: 'xep-hang', ten: 'Xếp hạng', noi: <div id="xep-hang-marketer" className="flex flex-col gap-3">
               <div className="tg-hang-nut">
-                <SegmentedControl<'marketer' | 'team'> size="sm" ariaLabel="Cấp xếp hạng" value={rankingMode} onChange={(v) => { setRankingMode(v); if (v === 'team' && sort.key === 'team') sort.setKey('newNet'); }} options={[{ value: 'marketer', label: 'Người' }, { value: 'team', label: 'Team' }]} />
+                <SegmentedControl<'marketer' | 'team'> size="sm" ariaLabel="Cấp xếp hạng" value={rankingMode} onChange={(v) => { setRankingMode(v); if (v === 'team' && sort.key === 'team') datSap('newNet'); }} options={[{ value: 'marketer', label: 'Người' }, { value: 'team', label: 'Team' }]} />
                 <SegmentedControl<ViewGroup> size="sm" ariaLabel="Nhóm cột" value={colGroup} onChange={setColGroup} options={[{ value: 'gon', label: 'Gọn' }, ...COL_GROUPS.filter((g) => g.value !== 'chiphi' || !noCost), { value: 'tatca', label: 'Tất cả' }]} />
                 <span className="ml-auto flex gap-2">
-                  {!otherStages && <NutChon icon={Target} ten="Xếp theo mốc" value={rankStage} macDinh="confirmed" onChange={(v) => { setRankStage(v); sort.setKey('rank'); }} options={RANK_STAGES.map((k) => ({ value: k, label: ({ confirmed: 'Chốt', packed: 'Đóng hàng', shipped: 'Đã gửi', delivered: 'Đã nhận' })[k] }))} i="Hạng theo doanh thu Sale chốt ở mốc này, rồi tới số đơn New. Đơn CSKH không tính vào hạng." />}
-                  <NutChon icon={BarChart3} ten="Sắp xếp" value={sort.key} macDinh="rank" onChange={(v) => sort.setKey(v)} options={(Object.entries(rankingMode === 'team' ? TEAM_SORTS : SORTS) as [SortKey, string][]).filter(([k]) => (rankingMode !== 'team' || k !== 'team') && (!noCost || (k !== 'cost' && k !== 'roas'))).map(([value, label]) => ({ value, label }))} />
+                  {!otherStages && <NutChon icon={Target} ten="Xếp theo mốc" value={rankStage} macDinh="confirmed" onChange={(v) => { setRankStage(v); datSap('rank'); }} options={RANK_STAGES.map((k) => ({ value: k, label: ({ confirmed: 'Chốt', packed: 'Đóng hàng', shipped: 'Đã gửi', delivered: 'Đã nhận' })[k] }))} i="Hạng theo doanh thu Sale chốt ở mốc này, rồi tới số đơn New. Đơn CSKH không tính vào hạng." />}
+                  <NutChon icon={BarChart3} ten="Sắp xếp" value={sort.key} macDinh="rank" onChange={(v) => datSap(v)} options={(Object.entries(rankingMode === 'team' ? TEAM_SORTS : SORTS) as [SortKey, string][]).filter(([k]) => (rankingMode !== 'team' || k !== 'team') && (!noCost || (k !== 'cost' && k !== 'roas'))).map(([value, label]) => ({ value, label }))} />
                 </span>
               </div>
               {kChiPhi && rankingMode === 'marketer' && !noCost && <MktSheetBar start={start} end={end} posIds={posIds} unmatchedSheet={costApi.data?.unmatchedSheet} onSheet={setSheet} />}
@@ -543,8 +544,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
             mo('/api/reports/marketing/cskh') && { id: 'cskh', ten: 'CSKH chốt', noi: <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} only={person ? { id: person.id, name: totalLabel } : null} totalLabel={totalLabel} onPick={setPick} /> },
             saleTeam === '__all' && mo('/api/marketing/trend') && { id: 'xu-huong', ten: 'Xu hướng', noi: <><MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} />{!onOpenRoas && !person && mo('/api/reports/trend-cards') && <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />}</> },
             { id: 'san-pham', ten: 'Sản phẩm bán', noi: <MktProductsCard rows={data.byProduct} totalOrders={s.orders} totalNet={s.net} /> },
-            !person && mo('/api/marketing/cross') && { id: 'team-sale', ten: 'Team Sale', noi: <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}
-              onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} /> },
+            !person && mo('/api/marketing/cross') && { id: 'team-sale', ten: 'Team Sale', noi: kCheo },
             { id: 'don', ten: 'Đơn gần nhất', noi: <><HangSo ds={soTheoDon(s)} /><MktRecentCard rows={data.recentOrders} basis={basis} /></> },
             !person && mo('/api/reports/advisor') && { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel dept="mkt" /> },
           ]} />
