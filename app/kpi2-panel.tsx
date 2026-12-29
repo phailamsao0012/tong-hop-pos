@@ -1,10 +1,11 @@
 'use client';
 import { seesAllKpi, type KpiSeen } from '@/lib/kpi/kpi-seen';
+import { phanSepDat } from '@/lib/kpi/kpi-ap-dung';
 import { usePosIds } from './pos-store';
 
 // Chỉ tiêu KPI mới của từng team và phần chia cho từng người (anh Vũ 07/11/2026: "giao tổng 1 cái cho cả team, các đầu lead và mentor
 // sẽ tự chia"). Sale: số nhận, số chốt, doanh số, số đơn, số lượng sản phẩm. CSKH: doanh số, tỷ lệ tự upsell, số lượng sản phẩm.
-// Chủ hệ thống đặt KPI team; Leader / Mentor đặt cho người của mình. Doanh số lưu ở bảng targets như cũ (/api/targets),
+// Chỉ chủ hệ thống đặt KPI (29/12/2026); vai trò khác chỉ xem. Doanh số lưu ở bảng targets như cũ (/api/targets),
 // các chỉ tiêu khác ở /api/kpi2. Không dùng bảng kéo ngang: mỗi người một khối ô xuống dòng trên điện thoại.
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Save, UsersRound } from 'lucide-react';
@@ -27,7 +28,7 @@ const splitLeft = (split: number, team: number, fmt: (n: number) => string) =>
 
 export type Kpi2Team = { id: string; name: string; leader: string | null; members: { id: string; name: string }[] };
 type Extra = { qty: QtyBySeller; prevQty: QtyBySeller; upsell: UpsellRow[]; prevPeriod: { start: string; end: string; cutoff: string | null } };
-type Kpi2Resp = { items: Kpi2Map; editable?: string[] | null };
+type Kpi2Resp = { items: Kpi2Map };
 
 type Field = { key: string; label: string; kind: 'count' | 'money' | 'rate' };
 const FIELDS: Record<Dept, Field[]> = {
@@ -70,14 +71,13 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
   const uid = useId(), fields = FIELDS[dept], label = dept === 'sale' ? 'Sale' : 'CSKH';
   const months = useMemo(() => monthsBetween(period.start, period.end), [period.start, period.end]);
   const [kpi, setKpi] = useState<Record<string, Kpi2Map>>({});
-  const [editable, setEditable] = useState<string[] | null>(null);
   const [err, setErr] = useState('');
   const [reload, setReload] = useState(0);
   const monthsKey = months.join(',');
   useEffect(() => {
     let live = true;
     void Promise.all(monthsKey.split(',').map((m) => apiJson<Kpi2Resp>(`/api/kpi2?month=${m}`).then((b) => [m, b] as const)))
-      .then((list) => { if (!live) return; setKpi((x) => ({ ...x, ...Object.fromEntries(list.map(([m, b]) => [m, b.items])) })); setEditable(list[0]?.[1].editable ?? null); setErr(''); })
+      .then((list) => { if (!live) return; setKpi((x) => ({ ...x, ...Object.fromEntries(list.map(([m, b]) => [m, b.items])) })); setErr(''); })
       .catch((e: Error) => { if (live) setErr(e.message); });
     return () => { live = false; };
   }, [monthsKey, reload]);
@@ -111,13 +111,15 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
   // Nháp theo "khoá" → ô → chữ đang gõ.
   const [draft, setDraft] = useState<Record<string, Record<string, string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const sepDat = (key: string) => { const t = targets[editMonth]?.find((x) => x.scope === 'employee' && x.refId === key.slice(9)); return t && phanSepDat(t); };
   const shown = (key: string, f: Field) => {
     const d = draft[key]?.[f.key];
     if (d !== undefined) return d;
-    const v = monthValue(editMonth, key, f.key);
+    // Ô nhập doanh số của người là KPI sếp đặt; đang theo KPI công ty thì để trống, số đó hiện ở ô gợi ý.
+    const v = key.startsWith('employee:') && f.key === 'revenue' ? sepDat(key)?.revenue : monthValue(editMonth, key, f.key);
     return v ? (f.kind === 'rate' ? String(v).replace('.', ',') : vi.format(v)) : '';
   };
-  const canEdit = (key: string) => owner || (key.startsWith('employee:') && !!editable?.includes(key.slice(9)));
+  const canEdit = (_key: string) => owner;
   const save = async (team: Kpi2Team) => {
     const keys = [`team:${team.id}`, ...team.members.map((m) => `employee:${m.id}`)].filter((k) => draft[k] && canEdit(k));
     if (!keys.length) return;
@@ -130,7 +132,7 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
       const revKeys = keys.filter((k) => k.startsWith('employee:') && (draft[k]?.revenue !== undefined || draft[k]?.aov !== undefined));
       if (revKeys.length) {
         const items = revKeys.map((k) => {
-          const s = targets[editMonth]?.find((t) => t.scope === 'employee' && t.refId === k.slice(9));
+          const s = sepDat(k);
           const sa = s as (TargetItem & { aov?: number | null }) | undefined;
           return { scope: 'employee' as const, refId: k.slice(9), revenue: draft[k].revenue !== undefined ? parseMoney(draft[k].revenue) : s?.revenue ?? 0, closedOrders: s?.closedOrders ?? 0, workingDays: s?.workingDays ?? null, closeRate: s?.closeRate ?? null,
             aov: draft[k].aov !== undefined ? (parseMoney(draft[k].aov) || null) : sa?.aov ?? null };
@@ -153,7 +155,7 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
       <div key={f.key} className="min-w-0 rounded-lg bg-surface-2 px-2 py-1.5">
         <label htmlFor={id} className="block truncate text-[11px] text-ink-3">{f.label}</label>
         {editableHere
-          ? <Input id={id} className="num mt-0.5 h-7 px-1.5 text-right text-[13px]" inputMode="decimal" value={shown(k, f)} placeholder="KPI tháng"
+          ? <Input id={id} className="num mt-0.5 h-7 px-1.5 text-right text-[13px]" inputMode="decimal" value={shown(k, f)} placeholder={f.key === 'revenue' && monthValue(editMonth, k, 'revenue') ? `${fmt(f, monthValue(editMonth, k, 'revenue'))} (công ty)` : 'KPI tháng'}
               onChange={(e) => setDraft((d) => ({ ...d, [k]: { ...d[k], [f.key]: f.kind === 'money' ? moneyChange(e) : e.target.value } }))} />
           : <p id={id} className="num mt-0.5 text-right text-[13px] font-semibold">{fmt(f, monthValue(editMonth, k, f.key, ids))}</p>}
         <p className="num mt-0.5 text-right text-[11px] text-ink-3">đạt {fmt(f, got)}{p !== null && <span className={p >= 100 ? 'text-good' : 'text-warn'}> · {pct(p, 0)}</span>}</p>
@@ -161,7 +163,7 @@ export function Kpi2Panel({ seen, dept, teams, rows, period, end, editMonth, own
     );
   };
 
-  const ready = !err && Object.keys(kpi).length >= months.length && editable !== undefined;
+  const ready = !err && Object.keys(kpi).length >= months.length;
   return (
     <ChartCard icon={UsersRound} title={`Chỉ tiêu team ${label} và chia cho người`} subtitle={`Ô nhập là KPI tháng ${mmyyyy(editMonth)}; "đạt" tính trong kỳ đang chọn, % so KPI quy về kỳ`}>
       {err ? <ErrorBox error={err} onRetry={() => { setErr(''); setReload((k) => k + 1); }} />

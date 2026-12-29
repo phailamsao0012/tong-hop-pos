@@ -62,14 +62,12 @@ void test('Team của tôi: Mentor đã gán team có tick nhận bảng Mentor 
   assert.ok(scopeApi(sale(['mentor']), 'GET', u('/api/reports/customers')).blocked, 'không có mentorView thì theo cổng trang như cũ');
 });
 
-void test('Ghi KPI: Leader / Mentor (gán team hay chưa) bị chặn ở máy chủ, giám đốc và chủ hệ thống như cũ', () => {
-  for (const a of [mentorA(), leadA(), parseAccess({ role: 'mentor' }), parseAccess({ role: 'lead' })]) {
+void test('Ghi KPI: Leader / Mentor (gán team hay chưa) bị chặn ở máy chủ, giám đốc cũng chỉ xem (29/12/2026), chỉ chủ hệ thống đặt', () => {
+  for (const a of [mentorA(), leadA(), parseAccess({ role: 'mentor' }), parseAccess({ role: 'lead' }), parseAccess({ role: 'director' })]) {
     for (const path of ['/api/targets', '/api/kpi2', '/api/staff-settings']) assert.ok(scopeApi(a, 'PUT', u(path)).blocked, `${a.role} ${path}`);
-    assert.equal(canWriteTarget(a, ['c1'], 'employee', 'c1'), false);
+    assert.equal(canWriteTarget(a), false);
   }
-  assert.equal(scopeApi(parseAccess({ role: 'director' }), 'PUT', u('/api/targets')).blocked, undefined);
-  assert.equal(canWriteTarget(parseAccess({ role: 'director' }), ['c1'], 'employee', 'c1'), true);
-  assert.equal(canWriteTarget(parseAccess({ role: 'owner' }), null, 'team', TA), true);
+  assert.equal(canWriteTarget(parseAccess({ role: 'owner' })), true);
 });
 
 const setup = () => {
@@ -94,11 +92,10 @@ void test('Trang KPI: Mentor team A thấy đúng 4 người team mình và KPI 
   const scope = scopeApi(mentorA(), 'GET', u('/api/employees?team=cskh')).url;
   const staff = await withSegLens(scope, async () => (await getEmployees(new Request(scope))).json()) as { id: string }[];
   assert.deepEqual(staff.map((p) => p.id).sort(), ['c1', 'c2', 'c3', 'c4']);
-  const body = await (await getTargets(new Request('http://x/api/targets?month=2026-12'))).json() as { items: { scope: string; refId: string }[]; seeKpiOf: string[]; editable: string[] };
+  const body = await (await getTargets(new Request('http://x/api/targets?month=2026-12'))).json() as { items: { scope: string; refId: string }[]; seeKpiOf: string[] };
   assert.deepEqual(body.seeKpiOf.sort(), ['c1', 'c2', 'c3', 'c4']);
   assert.deepEqual(body.items.filter((i) => i.scope === 'employee').map((i) => i.refId).sort(), ['c1', 'c2', 'c3', 'c4']);
   assert.deepEqual(body.items.filter((i) => i.scope === 'team').map((i) => i.refId), [TA]);
-  assert.deepEqual(body.editable, []);
   const teams = await (await getTeams(new Request('http://x/api/teams?team=cskh'))).json() as { teams: { id: string }[] };
   assert.deepEqual(teams.teams.map((t) => t.id), [TA]);
   const put = (items: unknown[], only: string[]) => new Request('http://x/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: '2026-12', items, only }) });
@@ -108,9 +105,8 @@ void test('Trang KPI: Mentor team A thấy đúng 4 người team mình và KPI 
   // Leader team B: không thấy KPI người team A, ghi người team A hay team B đều bị chặn.
   raw.prepare('UPDATE sessions SET expires_at=? WHERE user_id=?').run(new Date(0).toISOString(), mentor);
   await loginAs(raw, 'lead').then((id) => raw.prepare("UPDATE app_settings SET value=replace(value, ?, ?) WHERE key='web_teams_v1'").run(leadB, id));
-  const b = await (await getTargets(new Request('http://x/api/targets?month=2026-12'))).json() as { items: { scope: string; refId: string }[]; editable: string[] };
+  const b = await (await getTargets(new Request('http://x/api/targets?month=2026-12'))).json() as { items: { scope: string; refId: string }[] };
   assert.deepEqual(b.items.filter((i) => i.scope === 'employee').map((i) => i.refId).sort(), ['c5', 'c6']);
-  assert.deepEqual(b.editable, []);
   for (const id of ['c1', 'c5']) assert.equal((await putTargets(put([{ scope: 'employee', refId: id, revenue: 9, closedOrders: 0 }], [`employee:${id}`]))).status, 403);
   assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM targets WHERE revenue=9").get()?.n, 0);
 

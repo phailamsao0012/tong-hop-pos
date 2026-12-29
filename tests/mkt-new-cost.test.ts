@@ -37,6 +37,7 @@ void test('mkt-new-cost: ba nơi cùng New, nút Sale/CSKH giữ chi phí, số 
       assert.equal(x.roas,team==='cskh'?null:10);
     }
     assert.equal(report.rows[0].costShare,team==='cskh'?null:0.1);
+    assert.equal(analytics.current.costShareReceived,null,'chưa đơn nào được nhận thì để trống');
   }
   raw.close();
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canWriteKpi2, cleanKpi2, mergeKpi2, parseKpi2, splitStatus, visibleKpi2 } from '../lib/kpi/kpi2';
+import { cleanKpi2, mergeKpi2, parseKpi2, splitStatus, visibleKpi2 } from '../lib/kpi/kpi2';
 
 void test('kpi2: làm sạch, lưu, đọc', () => {
   assert.deepEqual(cleanKpi2({ assigned: '120', closed: 50.4, orders: -3, upsellRate: 150, products: { gentadox: 40, la: 9, oxy: 0 } }),
@@ -20,14 +20,6 @@ void test('kpi2: quyền xem và ghi (Leader không sửa team, không sửa ng�
   assert.deepEqual(visibleKpi2(map, null, null), map);
   assert.deepEqual(Object.keys(visibleKpi2(map, ['t1'], ['e1'])), ['team:t1', 'employee:e1']);
   assert.deepEqual(visibleKpi2(map, [], []), {});
-  assert.equal(canWriteKpi2(true, null, 'team:t1'), true);
-  assert.equal(canWriteKpi2(false, ['e1'], 'team:t1'), false);
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'director'), true);
-  // Leader / Mentor chỉ xem (anh Vũ 07/12/2026).
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'lead'), false);
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e1', 'mentor'), false);
-  assert.equal(canWriteKpi2(false, ['e1'], 'employee:e9', 'director'), false);
-  assert.equal(canWriteKpi2(false, null, 'employee:e1'), false);
 });
 
 void test('kpi2: đã chia / tổng, báo chia vượt', () => {

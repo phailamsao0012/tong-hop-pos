@@ -15,10 +15,10 @@ test('KPI pages are owner-only, even for a director granted them', () => {
   assert.equal(canView(director, 'overview'), true);
 });
 
-test('director passes the KPI gate; staff settings and shifts remain owner-only', () => {
+test('only the owner sets KPI, staff settings and shifts (29/12/2026)', () => {
   assert.equal(req(owner, 'PUT', '/api/targets'), undefined);
   assert.equal(req(owner, 'PUT', '/api/staff-settings'), undefined);
-  assert.equal(req(director, 'PUT', '/api/targets'), undefined);
+  assert.ok(req(director, 'PUT', '/api/targets'));
   assert.ok(req(director, 'PUT', '/api/staff-settings'));
 });
 

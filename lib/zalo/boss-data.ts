@@ -20,6 +20,7 @@ import { vanDonCarriers } from '@/lib/reports/van-don-carriers';
 import { vanDonByPos } from '@/lib/reports/van-don-by-pos';
 import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@/lib/reports/van-don';
 import { KPI2_KEY, parseKpi2 } from '@/lib/kpi/kpi2';
+import { listTargets } from '@/lib/kpi/targets';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { loadPersonSplits, splitAmount } from '@/lib/zalo/team-pos-split';
 import { posCode } from '@/lib/shared/pos-short';
@@ -64,7 +65,9 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   // Thứ tự đúng các dấu ? trong sums(): today_net, today_orders, month_net, prev_net, prev_orders (mỗi cái 3: từ, tới, chốt trước).
   // prev_orders (12/12/2026): ô CSKH "Đơn chốt so hôm qua" trước đây luôn "–" vì số đơn hôm qua bị gán 0.
   const sumBinds = [dayR.startUtc, cut, closedCut, dayR.startUtc, cut, closedCut, monthR.startUtc, cut, closedCut, prevR.startUtc, prevCut, prevClosedCut, prevR.startUtc, prevCut, prevClosedCut];
-  const [bySeller, byPos, ratesToday, ratesPrev, afterPack, teamsRow, targets, kpi2Row, hrTeam, overdue, costRow] = await db.batch([
+  // KPI đang áp dụng của từng người (sếp đặt, không có thì KPI công ty; 29/12/2026), cùng nguồn với trang KPI.
+  const targets = await listTargets(month, db);
+  const [bySeller, byPos, ratesToday, ratesPrev, afterPack, teamsRow, kpi2Row, hrTeam, overdue, costRow] = await db.batch([
     db.prepare(`SELECT o.seller_id AS id, CASE WHEN o.seller_id IN ${sale} THEN 'sale' WHEN o.seller_id IN ${cskh} THEN 'cskh' ELSE '' END AS dept,
         o.pos_id AS pos, (SELECT MAX(name) FROM pos_users p WHERE p.user_id=o.seller_id AND p.name<>'') AS name, ${sums()}
       FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND ${at}>=? AND ${at}<? AND o.first_closed_at IS NOT NULL AND o.status_code<>7 GROUP BY o.seller_id, o.pos_id`)
@@ -86,11 +89,10 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
       FROM raw_pos_orders o WHERE o.pos_id IN (${ph}) AND o.first_confirmed_at>=? AND o.first_confirmed_at<? AND o.status_code NOT IN (0,17,7) AND o.seller_id IN ${sale}`)
       .bind(...posIds, monthR.startUtc, cut),
     db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY),
-    db.prepare("SELECT scope, ref_id, revenue FROM targets WHERE month=? AND scope IN ('employee','team','dept_pos')").bind(month),
     db.prepare('SELECT value FROM app_settings WHERE key=?').bind(KPI2_KEY(month)),
     // Bộ phận của tài khoản theo HẬU TỐ TÊN, đúng cách xếp doanh thu (luật số 1; plan Đầu não bước 6, 14/11/2026).
     db.prepare(`SELECT u.user_id AS id, CASE WHEN u.user_id IN ${sale} THEN 'sale' WHEN u.user_id IN ${cskh} THEN 'cskh' WHEN u.user_id IN ${MKT_ACCOUNTS} THEN 'mkt' ELSE '' END AS team
-      FROM (SELECT DISTINCT ref_id AS user_id FROM targets WHERE month=? AND scope='employee') u`).bind(month),
+      FROM (SELECT DISTINCT value AS user_id FROM json_each(?)) u`).bind(JSON.stringify(targets.filter((t) => t.scope === 'employee').map((t) => t.refId))),
     db.prepare("SELECT COUNT(*) AS n FROM zalo_tasks WHERE status NOT IN ('xong','huy') AND due_date IS NOT NULL AND due_date<?").bind(sendDay),
     // Chi phí QC của ngày nhập từ sheet lúc nào (sheet thường đủ khoảng 9h–9h45 sáng hôm sau).
     db.prepare('SELECT MAX(updated_at) AS at FROM ad_costs WHERE day=?').bind(day),
@@ -129,7 +131,7 @@ export async function bossReportData(sendDay: string, hour: string, morning: boo
   const prevRate = new Map<string, { base: number; closed: number }>();
   for (const r of prevRatePos) { const x = prevRate.get(r.dept) ?? { base: 0, closed: 0 }; x.base += r.base; x.closed += r.closed; prevRate.set(r.dept, x); }
   const teams = parseWebTeams((teamsRow.results as { value: string }[])[0]?.value);
-  const tg = targets.results as { scope: string; ref_id: string; revenue: number }[];
+  const tg = targets.map((t) => ({ scope: t.scope as string, ref_id: t.refId, revenue: t.revenue }));
   const empGoal = new Map(tg.filter((t) => t.scope === 'employee').map((t) => [t.ref_id, Number(t.revenue) || 0]));
   const deptPos = (dept: string) => tg.filter((t) => t.scope === 'dept_pos' && t.ref_id.startsWith(`${dept}:`)).reduce((a, t) => a + (Number(t.revenue) || 0), 0);
   const deptOf = new Map((hrTeam.results as { id: string; team: string }[]).map((r) => [String(r.id), r.team]));

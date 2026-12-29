@@ -20,7 +20,8 @@ const TABS: DonCell[] = ['new', 'xnKho', 've', 'chua', 'dt', 'dtNhan', 'cskh', '
 /** Số của dòng trên bảng cho từng ô (để ghi trên thẻ). */
 export type CellValues = Partial<Record<DonCell, number>>;
 export type CellPick = { row: string; name: string; cell: DonCell; values: CellValues;
-  /** Khối "Đơn MKT do CSKH chốt": chỉ đơn có sản phẩm này. */ sp?: string };
+  /** Khối "Đơn MKT do CSKH chốt": chỉ đơn có sản phẩm này. */ sp?: string;
+  /** Ô có phạm vi riêng (% chi phí / DT New đã nhận): tham số, mốc và người của chính ô đó, thay cho bộ lọc của bảng. */ rieng?: { query: string; nguoi: string[]; nhan: string } };
 
 const hm = (iso: string | null) => (iso ? new Date(Date.parse(iso.endsWith('Z') ? iso : `${iso}Z`) + 7 * 3600000).toISOString().slice(11, 16) : '—');
 const dmHm = (iso: string | null) => {
@@ -37,7 +38,7 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
   pick: CellPick | null; query: string; stage: string; stageLabel: string; scopeLabel: string; onClose: () => void; onPick: (cell: DonCell) => void;
 }) {
   const [q, setQ] = useState('');
-  const url = pick ? `/api/reports/marketing/don?${(() => { const p = new URLSearchParams(query); p.set('cell', pick.cell); p.set('row', pick.row); p.set('cellStage', stage); if (pick.sp) p.set('sp', pick.sp); return p; })()}` : null;
+  const url = pick ? `/api/reports/marketing/don?${(() => { const p = new URLSearchParams(pick.rieng?.query ?? query); p.set('cell', pick.cell); p.set('row', pick.row); p.set('cellStage', pick.rieng ? 'confirmed' : stage); if (pick.rieng?.nguoi.length) p.set('nguoi', pick.rieng.nguoi.join(',')); if (pick.sp) p.set('sp', pick.sp); return p; })()}` : null;
   // Kết quả và cách sắp gắn với đường dẫn: đổi ô / đổi dòng thì tự về trạng thái đang tải, không cần đặt lại trong effect.
   const [res, setRes] = useState<{ url: string; data?: CellResult; error?: string }>({ url: '' });
   const [sortState, setSortState] = useState<{ url: string | null; k: string; asc: boolean }>({ url: null, k: '', asc: true });
@@ -93,7 +94,7 @@ export function MktCellDialog({ pick, query, stage, stageLabel, scopeLabel, onCl
       <DialogContent className="flex max-h-[85vh] w-full max-w-[min(1100px,calc(100%-2rem))] flex-col gap-3 p-0 sm:max-w-[min(1100px,calc(100%-2rem))] max-sm:h-[96dvh] max-sm:max-h-[96dvh] max-sm:max-w-[calc(100%-1rem)]">
         <div className="border-b border-line px-4 pt-4 pb-3 pr-12">
           <DialogTitle className="flex items-center gap-2 text-base"><ListOrdered size={16} className="shrink-0 text-primary" />{CELL_LABEL[cell]} · {pick.name}</DialogTitle>
-          <DialogDescription className="mt-0.5 text-xs">{scopeLabel} · mốc {cell.startsWith('chot') ? 'Đã chốt' : stageLabel} · bấm từ ô {valText(cell, pick.values[cell])}{pick.sp ? ' · tiền là của cả đơn' : ''}</DialogDescription>
+          <DialogDescription className="mt-0.5 text-xs">{scopeLabel} · mốc {pick.rieng ? pick.rieng.nhan : cell.startsWith('chot') ? 'Đã chốt' : stageLabel} · bấm từ ô {valText(cell, pick.values[cell])}{pick.sp ? ' · tiền là của cả đơn' : ''}</DialogDescription>
           <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Chuyển ô">
             {TABS.filter((t) => pick.values[t] !== undefined).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={t === cell} onClick={() => onPick(t)}

@@ -24,6 +24,9 @@ export async function GET(request: Request) {
   const sp = p.get('sp') ?? '';
   if (sp && !isSpKey(sp)) return Response.json({ error: 'Sản phẩm không hợp lệ.' }, { status: 400 });
   if (isChotCell(cell) && seesOneSide(user)) return Response.json({ error: 'Tài khoản chỉ xem được một bộ phận nên không có danh sách này.' }, { status: 403 });
+  // nguoi: chỉ thu hẹp thêm trong phạm vi được xem, không mở rộng.
+  const nguoi = (p.get('nguoi') ?? '').split(',').filter(Boolean);
+  if (nguoi.length > 300 || nguoi.some((id) => !/^[\w.:-]{1,100}$/.test(id))) return Response.json({ error: 'Danh sách marketer không hợp lệ.' }, { status: 400 });
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   const validPos = new Set<string>(POS.map((x) => x.id));
   if (requested.some((id) => !validPos.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
@@ -32,7 +35,7 @@ export async function GET(request: Request) {
   if (lens instanceof Response) return lens;
   const stage = (p.get('cellStage') ?? 'confirmed') as MarketingStage;
   return longOrNow(request, user.userId, start, end, async () => {
-    const body = await mktCellOrders(p, posIds, start, end, lens, cell, row, stage, sp);
+    const body = await mktCellOrders(p, posIds, start, end, lens, cell, row, stage, sp, nguoi);
     return body ? { status: 200, body } : { status: 400, body: { error: 'Team Marketing không còn tồn tại.' } };
   });
 }

@@ -296,7 +296,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const detailScope = start === end ? dmy(start) : `${dmy(start)}–${dmy(end)}`;
   const dialogScope = `${detailScope} · ${posIds.length && posIds.length < POS.length ? POS.filter((x) => posIds.includes(x.id)).map((x) => x.name).join(', ') : 'Mọi POS'}`;
   const sub = (text: string, title?: string) => <span className="block w-0 min-w-full whitespace-normal text-[11px] font-normal text-ink-3" title={title}>{text}</span>;
-  const GROUP_COLS = 6;
+  const GROUP_COLS = 7;
   /** all = đang xem "Tất cả": nhóm Chi phí bỏ cột DT chốt (đã có ở nhóm Chốt). */
   const headsOf = (g: ColGroup, all: boolean) => g === 'chot' ? <>
     {/* Bỏ cột Số đã chốt, thay bằng Số về (anh Vũ 08/12/2026: "số chốt với đơn new là 1 mà… cái cần là số về, số chốt, đơn new"). Số đã chốt còn trong khung rê chuột. */}
@@ -314,6 +314,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <Th className="n" hint="Chi phí ÷ đơn New của người có chi phí.">CP / đơn New</Th>
     <Th className="n" hint="Chi phí ÷ số của người có chi phí.">CP / số</Th>
     <Th className="n" hint="Chi phí ÷ DT chốt của người có chi phí.">% CP / DT chốt</Th>
+    <Th className="n" hint="Chi phí ÷ DT New đã nhận của người có chi phí. Đã nhận = đơn New đã chốt, tạo trong kỳ, đang ở Đã nhận / Đã thu tiền. Đơn đang giao chưa tính, nên kỳ gần đây tỉ lệ này cao hơn thật. Bấm số để mở danh sách đơn.">% CP / DT đã nhận</Th>
     <SortTh k="roas" label="ROAS" hint="DT chốt của người có chi phí ÷ chi phí. Xanh từ 3×, vàng từ 1,5×, đỏ dưới 1,5×." sort={sort} />
   </> : <>
     <SortTh k="atPacked" label="Đơn đi" hint="Đơn New đã vào Đang đóng hàng trở đi (đóng hàng, chờ lấy, đã gửi, đã nhận, hoàn, hủy sau đóng hàng). Rê chuột: Đã cho ĐVVC." sort={sort} />
@@ -331,6 +332,15 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     setStage('delivered');
     if (id) setMarketerId(id);
     toast('Đã lọc trạng thái Đã nhận / đã thu tiền. Danh sách đơn ở mục Đơn gần nhất cuối trang.');
+  };
+  /** Bấm ô % CP / DT đã nhận: danh sách đơn cộng đúng bằng mẫu số, tức cùng phạm vi với cột chi phí (ngày tạo đơn, POS, team, người có chi phí). */
+  const moDaNhan = (cost: CostRow, name: string, rowKey?: string) => {
+    if (!rowKey || cost.costShareReceived == null) return undefined;
+    const q = new URLSearchParams({ start, end, posIds: posIds.join(','), basis: 'created', stage: 'confirmed' });
+    if (team !== 'all') q.set('team', team);
+    if (marketingTeamId !== '__all') q.set('mktTeam', marketingTeamId);
+    const nguoi = rowKey.startsWith('m:') ? [] : (costApi.data?.people ?? []).filter((x) => x.cost > 0).map((x) => x.id);
+    return () => setPick({ row: rowKey, name, cell: 'dtNhan', values: { dtNhan: cost.coveredReceived ?? 0 }, rieng: { query: q.toString(), nguoi, nhan: 'Đã chốt, theo ngày tạo đơn, người có chi phí' } });
   };
   /** split: mã marketer / null (dòng tổng) cho khung tách sản phẩm; undefined = không có (team, người ngoài POS). */
   const cellsOf = (g: ColGroup, all: boolean, x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => {
@@ -361,6 +371,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
         <td className="n"><NumDetail spec={mktCellDetail('cpc', cost, ctx)}>{cost.costPerClosed === null ? '—' : shortMoney(cost.costPerClosed)}</NumDetail>{sh && ok && <SheetLine label="đơn sheet" sheet={sh.sheet.orders} pos={sh.posClosed} fmt={(n) => vi.format(n)} />}</td>
         <td className="n"><NumDetail spec={mktCellDetail('cpl', cost, ctx)}>{cost.costPerLead === null ? '—' : shortMoney(cost.costPerLead)}</NumDetail>{sh && ok && <SheetLine label="số sheet" sheet={sh.sheet.phones} pos={sh.posPhones} fmt={(n) => vi.format(n)} />}</td>
         <td className="n"><NumDetail spec={mktCellDetail('share', cost, ctx)}>{share === null ? '—' : pct(share)}</NumDetail></td>
+        <td className="n"><NumDetail spec={mktCellDetail('shareNhan', cost, { ...ctx, ordersHint: true })} onOpen={moDaNhan(cost, name, rowKey)}>{cost.costShareReceived == null ? '—' : pct(cost.costShareReceived * 100)}</NumDetail></td>
         <td className={`n ${roasClass(cost.roas)}`}><NumDetail spec={mktCellDetail('roas', cost, ctx)}>{roasText(cost.roas)}</NumDetail></td>
       </>;
     }
@@ -541,6 +552,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
                 <span className="min-w-0"><button type="button" className="text-left font-medium underline-offset-2 hover:text-primary hover:underline tap" title="Xem chi tiết marketer" onClick={() => setDetailId(r.marketerId)}>{r.marketerName}</button><span className="block text-[11px] font-normal text-ink-3">{r.marketingTeamName}</span></span>
               </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
             <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
+          {!noCost && (colGroup === 'chiphi' || colGroup === 'tatca') && <p className="mt-2 text-xs text-ink-3">% CP / DT đã nhận: đơn đang giao chưa tính là đã nhận, nên kỳ gần đây tỉ lệ này cao hơn thật.</p>}
         </ChartCard>
         <KhiMo duong="/api/reports/marketing/cskh"><MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} onPick={setPick} /></KhiMo>
         <MktCellDialog pick={pick} query={url.split('?')[1] ?? ''} stage={otherStages ? 'confirmed' : rankStage} stageLabel={STAGES[otherStages ? 'confirmed' : rankStage]}

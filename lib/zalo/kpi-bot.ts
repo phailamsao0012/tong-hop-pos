@@ -11,6 +11,7 @@
 // - Từ ngày 25 bot hỏi thêm tháng này hay tháng sau.
 import { daysInMonthOf } from '@/lib/kpi/kpi-day';
 import { KPI2_KEY, parseKpi2, type Kpi2 } from '@/lib/kpi/kpi2';
+import { cauChot, cauSo, ghiLichSuKpi } from '@/lib/kpi/kpi-cong-ty';
 import { POS } from '@/lib/shared/report-model';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
@@ -345,6 +346,7 @@ export async function settleKpi(db: D1Database, chatId: string, confirm: boolean
   if (p.undoOf) { const e = log.find((x) => x.at === p.undoOf); if (e) e.undone = at; }
   log.unshift({ at, who, metric: p.metric, month: p.month, summary: p.summary, changes: p.changes, backup: backupKey, ...(p.undoOf ? { undoOf: p.undoOf } : {}) } as never);
   await writeJson(db, LOG_KEY, log.slice(0, 200), now);
+  if (p.metric === 'revenue' || p.metric === 'rate') await ghiLichSuKpi(db, { luc: at, boi: `${who} (bot Zalo)`, thang: p.month, chu: p.changes.filter((c) => (c.old || 0) !== (c.next || 0)).map((c) => (p.metric === 'rate' ? cauChot : cauSo)(`KPI sếp đặt cho ${c.label}`, c.old, c.next)) });
   return `Đã lưu ${p.summary}. Xem trên web: Giao việc → KPI.${p.undoOf ? '' : ' Nhắn "hoàn tác kpi" nếu muốn trả về số cũ.'}`;
 }
 

@@ -19,9 +19,9 @@ import { RAW_SOURCE, mktReadSource, withItems, type MktSource } from '@/lib/repo
 
 export const NO_PRODUCT = '';
 export type Bucket = 'day' | 'week' | 'month';
-export type Metrics = NewSplit & { cost: number; net: number; closed: number; orders: number; phones: number; coveredNet: number; coveredClosed: number; coveredPhones: number; marketers: number; roas: number | null; costPerClosed: number | null; costPerLead: number | null };
+export type Metrics = NewSplit & { cost: number; net: number; closed: number; orders: number; phones: number; coveredNet: number; coveredClosed: number; coveredPhones: number; marketers: number; roas: number | null; costPerClosed: number | null; costPerLead: number | null; costShare?: number | null };
 /** newCancelled: giữ cho tương thích, luôn 0 từ 24/11/2026 (đơn chốt rồi huỷ đã nằm trong newOrders). Trước đây: đơn người bán Sale đã chốt trong kỳ rồi huỷ (bảng đầu trang). */
-type Base = NewSplit & Pick<Metrics, 'cost' | 'net' | 'closed' | 'orders' | 'phones'> & { newCancelled: number };
+type Base = NewSplit & Pick<Metrics, 'cost' | 'net' | 'closed' | 'orders' | 'phones'> & { newCancelled: number; /** DT New đã nhận (29/12/2026): phần của newNet đang ở Đã nhận / Đã thu tiền. Chỉ có ở số theo marketer của kỳ đang xem. */ receivedNet?: number };
 /** Doanh thu MKT tách theo người bán trên đơn (anh Vũ 12/10/2026): Sale chốt = doanh thu New, CSKH chốt = doanh thu CSKH, Khác = người bán ngoài hai bộ phận. */
 export type Split = { sale: { net: number; closed: number }; cskh: { net: number; closed: number }; other: { net: number; closed: number } };
 
@@ -34,6 +34,13 @@ export function finish(rows: Iterable<Base>, team: Team = 'all'): Metrics & { ne
   return { ...t, newCancelled: list.reduce((s, r) => s + (r.newCancelled ?? 0), 0), coveredNet: t.covered.net, coveredClosed: t.covered.closed, coveredPhones: t.covered.phones, marketers: t.covered.marketers };
 }
 
+/** % chi phí trên DT New đã nhận (anh Vũ 29/12/2026 "chi phí tính trên doanh số nhận"): cùng cách với costShare, mẫu số là DT New đã nhận của người có chi phí.
+ *  Không có chi phí hoặc chưa đơn nào được nhận thì null. */
+export function receivedShare(rows: Iterable<Base>, team: Team = 'all') {
+  const paid = [...rows].filter((r) => r.cost > 0);
+  const cost = paid.reduce((s, r) => s + r.cost, 0), coveredReceived = paid.reduce((s, r) => s + (r.receivedNet ?? 0), 0);
+  return { coveredReceived, costShareReceived: team !== 'cskh' && cost > 0 && coveredReceived > 0 ? cost / coveredReceived : null };
+}
 
 /** Khớp tên sản phẩm của sheet với nhãn đơn / tên sản phẩm Pancake (không dấu, bỏ dấu cách). Trả về danh sách nhãn, tên khớp để lọc bằng IN. */
 export function matchProduct(product: string, tags: string[], items: string[]) {
@@ -163,7 +170,7 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
     /* 0 */ db.prepare(`SELECT marketer_id, day, SUM(amount) AS amount FROM ${costFrom} WHERE day>=? AND day<=?${notSan('marketer_id')}${costPf} GROUP BY 1,2`).bind(opts.start, opts.end, ...costPfBinds),
     /* 1 */ db.prepare(`SELECT marketer_id, day, SUM(amount) AS amount FROM ${costFrom} WHERE day>=? AND day<=?${notSan('marketer_id')}${costPf} GROUP BY 1,2`).bind(prev.start, prev.end, ...costPfBinds),
     /* 2 */ db.prepare(`SELECT ${label} AS product, marketer_id, SUM(amount) AS amount FROM ${costFrom} WHERE day>=? AND day<=?${notSan('marketer_id')} GROUP BY 1,2`).bind(opts.start, opts.end),
-    /* 3 */ db.prepare(`SELECT ${mk} AS m, ${bucketExpr('o.created_at', bucket)} AS b, COUNT(*) AS closed, COALESCE(SUM(${net}),0) AS net, ${splitCols} FROM ${src.orders} o WHERE ${cw}${pfSql} GROUP BY 1,2`).bind(...cb, ...pfBinds),
+    /* 3 */ db.prepare(`SELECT ${mk} AS m, ${bucketExpr('o.created_at', bucket)} AS b, COUNT(*) AS closed, COALESCE(SUM(${net}),0) AS net, ${splitCols}, COALESCE(SUM(CASE WHEN o.seller_id IN ${saleSub} AND o.status_code IN (3,16) THEN ${net} ELSE 0 END),0) AS received FROM ${src.orders} o WHERE ${cw}${pfSql} GROUP BY 1,2`).bind(...cb, ...pfBinds),
     /* 4 */ db.prepare(`SELECT ${mk} AS m, COUNT(*) AS orders, COUNT(DISTINCT o.phone) AS phones FROM ${src.orders} o WHERE ${lw}${pfSql} GROUP BY 1`).bind(...lb, ...pfBinds),
     /* 5 */ db.prepare(`SELECT ${mk} AS m, ${bucketExpr('o.created_at', bucket)} AS b, COUNT(*) AS orders, COUNT(DISTINCT o.phone) AS phones FROM ${src.orders} o WHERE ${lw}${pfSql} GROUP BY 1,2`).bind(...lb, ...pfBinds),
     /* 6 */ db.prepare(`SELECT ${mk} AS m, COUNT(*) AS closed, COALESCE(SUM(${net}),0) AS net, ${splitCols} FROM ${src.orders} o WHERE ${pcw}${pfSql} GROUP BY 1`).bind(...pcb, ...pfBinds),
@@ -188,7 +195,7 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
   const byM = new Map<string, Base>(), prevM = new Map<string, Base>();
   const get = (m: Map<string, Base>, id: string) => { let x = m.get(id); if (!x) { x = zero(); m.set(id, x); } return x; };
   for (const r of rowsOf(0)) get(byM, String(r.marketer_id)).cost += n(r.amount);
-  for (const r of rowsOf(3)) { const x = get(byM, String(r.m)); x.closed += n(r.closed); x.net += n(r.net); for (const k of ["newOrders", "newNet", "cskhOrders", "cskhNet", "otherNet"] as const) x[k] += n(r[k]); }
+  for (const r of rowsOf(3)) { const x = get(byM, String(r.m)); x.closed += n(r.closed); x.net += n(r.net); x.receivedNet = (x.receivedNet ?? 0) + n(r.received); for (const k of ["newOrders", "newNet", "cskhOrders", "cskhNet", "otherNet"] as const) x[k] += n(r[k]); }
   for (const r of rowsOf(4)) { const x = get(byM, String(r.m)); x.orders = n(r.orders); x.phones = n(r.phones); }
   // Kỳ đang xem tới hôm nay mà hôm nay chưa có chi phí (sheet thường ghi sau): chi phí kỳ trước cũng chỉ tính tới hết ngày áp chót, để so cùng mốc.
   const todayCost = rowsOf(0).some((r) => r.day === opts.end && picked(String(r.marketer_id)) && n(r.amount) > 0);
@@ -210,16 +217,17 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
 
   const people = [...byM.entries()].map(([id, x]) => {
     const p = prevM.get(id);
-    return { id, name: who(id), teamId: teamOf.get(id)?.id ?? UNASSIGNED_TEAM, picked: picked(id), ...finish([x], team), prevNet: p ? finish([p], team).net : 0, prevCost: p?.cost ?? 0 };
+    return { id, name: who(id), teamId: teamOf.get(id)?.id ?? UNASSIGNED_TEAM, picked: picked(id), ...finish([x], team), ...receivedShare([x], team), prevNet: p ? finish([p], team).net : 0, prevCost: p?.cost ?? 0 };
   }).sort((a, b) => b.net - a.net || b.cost - a.cost);
-  const current = finish([...byM.entries()].filter(([id]) => picked(id)).map(([, x]) => x), team);
+  const pickedRows = [...byM.entries()].filter(([id]) => picked(id)).map(([, x]) => x);
+  const current = { ...finish(pickedRows, team), ...receivedShare(pickedRows, team) };
   const previous = finish([...prevM.entries()].filter(([id]) => picked(id)).map(([, x]) => x), team);
 
   // Theo team (tổng các marketer của team).
   const teamRows = [...teams.map((t) => ({ id: t.id, name: t.name })), { id: UNASSIGNED_TEAM, name: 'Chưa phân team' }].map((t) => {
     const members = [...byM.entries()].filter(([id]) => (teamOf.get(id)?.id ?? UNASSIGNED_TEAM) === t.id);
     const before = [...prevM.entries()].filter(([id]) => (teamOf.get(id)?.id ?? UNASSIGNED_TEAM) === t.id);
-    return { ...t, people: members.length, ...finish(members.map(([, x]) => x), team), prevNet: finish(before.map(([, x]) => x), team).net, prevCost: before.reduce((s, [, x]) => s + x.cost, 0) };
+    return { ...t, people: members.length, ...finish(members.map(([, x]) => x), team), ...receivedShare(members.map(([, x]) => x), team), prevNet: finish(before.map(([, x]) => x), team).net, prevCost: before.reduce((s, [, x]) => s + x.cost, 0) };
   }).filter((t) => t.cost || t.net || t.orders);
 
   // Theo ngày / tuần / tháng (đã áp mọi lọc). Có chi phí = marketer có chi phí trong cả kỳ đang xem.

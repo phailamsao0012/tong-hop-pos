@@ -30,8 +30,9 @@ export type MktNumbers = {
   /** Phần của người có chi phí (ROAS, chi phí / đơn, chi phí / số chỉ tính phần này). */
   coveredNet?: number; coveredClosed?: number; coveredPhones?: number;
   covered?: { net: number; closed: number; phones: number };
+  /** DT New đã nhận của người có chi phí và % chi phí trên số đó (29/12/2026); số lưu cũ chưa có thì undefined. */ coveredReceived?: number; costShareReceived?: number | null;
 };
-export type MktCell = 'cost' | 'net' | 'newNet' | 'cskhNet' | 'roas' | 'closed' | 'phones' | 'rate' | 'cpc' | 'cpl' | 'share';
+export type MktCell = 'cost' | 'net' | 'newNet' | 'cskhNet' | 'roas' | 'closed' | 'phones' | 'rate' | 'cpc' | 'cpl' | 'share' | 'shareNhan';
 
 const cov = (m: MktNumbers) => m.covered ?? { net: m.coveredNet ?? m.newNet ?? 0, closed: m.coveredClosed ?? m.newOrders ?? 0, phones: m.coveredPhones ?? m.phones };
 
@@ -102,6 +103,12 @@ export function mktCellDetail(cell: MktCell, m: MktNumbers, ctx: { name: string;
     case 'share': return {
       title: '% chi phí / DT chốt', scope, op: 'div',
       parts: [{ label: 'Chi phí', value: m.cost, kind: 'money' }, { label: 'DT chốt của người có chi phí', value: c.net, kind: 'money' }, { label: '% chi phí', value: m.costShare == null ? null : m.costShare * 100, kind: 'pct', strong: true }],
+    };
+    case 'shareNhan': return {
+      title: '% chi phí / DT New đã nhận', scope, op: 'div',
+      parts: [{ label: 'Chi phí', value: m.cost, kind: 'money' }, { label: 'DT New đã nhận của người có chi phí', value: m.coveredReceived ?? null, kind: 'money' }, { label: '% chi phí', value: m.costShareReceived == null ? null : m.costShareReceived * 100, kind: 'pct', strong: true }],
+      how: 'Đơn New đã chốt, tạo trong kỳ, đang ở Đã nhận / Đã thu tiền. Đơn đang giao chưa tính là đã nhận, nên kỳ gần đây tỉ lệ này cao hơn thật.',
+      hint: ctx.ordersHint && m.costShareReceived != null ? 'Bấm vào số để mở danh sách đơn đã nhận.' : undefined,
     };
   }
 }

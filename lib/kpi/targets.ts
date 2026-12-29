@@ -2,6 +2,8 @@ import { env } from 'cloudflare:workers';
 import { isOwner, type Access } from '@/lib/auth/access';
 import { POS } from '@/lib/shared/report-model';
 import { staffScope } from '@/lib/teams/staff-scope';
+import { apDungKpi, type ThemKpi } from '@/lib/kpi/kpi-ap-dung';
+import { cauChot, cauSo, docThangKpi, ghiLichSuKpi, tenNguoi } from '@/lib/kpi/kpi-cong-ty';
 
 export function parseTargetCosts(value?: string): Record<string, number> {
   try {
@@ -123,13 +125,19 @@ export function isDeptPosRef(refId: string): boolean {
   const at = refId.indexOf(':');
   return at > 0 && (DEPT_POS_DEPTS as readonly string[]).includes(refId.slice(0, at)) && POS.some((p) => p.id === refId.slice(at + 1));
 }
-export type TargetRow = { scope: 'pos' | 'employee' | 'team' | 'dept_pos'; refId: string; revenue: number; closedOrders: number; workingDays: number | null; updatedAt: string; costCeiling?: number | null; closeRate?: number | null; aov?: number | null };
-/** Mục tiêu của một tháng (YYYY-MM). */
-export async function listTargets(month: string): Promise<TargetRow[]> {
-  const rows = await env.DB.prepare('SELECT scope,ref_id,revenue,closed_orders,working_days,updated_at FROM targets WHERE month=?').bind(month)
+export type TargetRow = { scope: 'pos' | 'employee' | 'team' | 'dept_pos'; refId: string; revenue: number; closedOrders: number; workingDays: number | null; updatedAt: string; costCeiling?: number | null; closeRate?: number | null; aov?: number | null } & ThemKpi;
+/** Mục tiêu của một tháng (YYYY-MM), KPI từng người là KPI ĐANG ÁP DỤNG (sếp đặt, không có thì KPI công ty; lib/kpi/kpi-ap-dung.ts).
+ *  Mọi nơi cần KPI của người đọc hàm này, không tự đọc bảng targets. */
+export async function listTargets(month: string, db: D1Database = env.DB): Promise<TargetRow[]> {
+  const [rows, thang] = await Promise.all([storedTargets(month, db), docThangKpi(db, month)]);
+  return apDungKpi(rows, thang);
+}
+/** Đúng số đã lưu trong bảng targets (KPI sếp đặt, KPI team, POS, bộ phận), chưa xét KPI công ty. */
+export async function storedTargets(month: string, db: D1Database = env.DB): Promise<TargetRow[]> {
+  const rows = await db.prepare('SELECT scope,ref_id,revenue,closed_orders,working_days,updated_at FROM targets WHERE month=?').bind(month)
     .all<{ scope: 'pos' | 'employee' | 'team' | 'dept_pos'; ref_id: string; revenue: number; closed_orders: number; working_days: number | null; updated_at: string }>();
   // Chi phí trần, tỉ lệ chốt, TB đơn: một lần đọc app_settings.
-  const settings = new Map((await env.DB.prepare('SELECT key,value,updated_at FROM app_settings WHERE key IN (?,?,?)').bind(`target_cost:${month}`, `target_rate:${month}`, `target_aov:${month}`)
+  const settings = new Map((await db.prepare('SELECT key,value,updated_at FROM app_settings WHERE key IN (?,?,?)').bind(`target_cost:${month}`, `target_rate:${month}`, `target_aov:${month}`)
     .all<{ key: string; value: string; updated_at: string }>()).results.map((r) => [r.key.slice(0, r.key.indexOf(':')), r]));
   const costs = parseTargetCosts(settings.get('target_cost')?.value);
   const rates = settings.get('target_rate'), aov = settings.get('target_aov');
@@ -137,7 +145,7 @@ export async function listTargets(month: string): Promise<TargetRow[]> {
   return aov ? withTargetAov(base, parseTargetCosts(aov.value), aov.updated_at) : base;
 }
 
-/** Tài khoản POS được phép đặt KPI; null dành riêng cho chủ hệ thống. */
+/** Tài khoản POS người này được xem KPI; null dành riêng cho chủ hệ thống. */
 export async function targetStaff(db: D1Database, user: Access & { userId: string }): Promise<string[] | null> {
   if (user.role === 'owner') return null;
   if (user.role === 'mentor' || (user.role === 'lead' && user.teamScope)) {
@@ -163,12 +171,20 @@ export async function targetStaff(db: D1Database, user: Access & { userId: strin
   return rows.results.map((row) => row.pos_user_id);
 }
 
-/** Leader / Mentor chỉ xem KPI, không đặt (anh Vũ 07/12/2026 "Chỉ xem, không sửa"); giám đốc đặt KPI người mình quản lý như cũ. */
-export function canWriteTarget(user: Access, ids: string[] | null, scope: string, refId: string) {
-  return user.role === 'owner' || (scope === 'employee' && user.role === 'director' && !!ids?.includes(refId));
+/** Chỉ chủ hệ thống được đặt KPI (anh Vũ 29/12/2026); vai trò khác chỉ xem. */
+export const canWriteTarget = (user: Pick<Access, 'role'>) => user.role === 'owner';
+
+/** Ghi lịch sử KPI từng người: của ai, số cũ, số mới. Loại khác (team, POS, bộ phận) chỉ ghi số dòng. */
+async function lichSuDatKpi(month: string, truoc: TargetRow[], keys: string[], by: string, luc: string, dau = '') {
+  const lay = (l: TargetRow[]) => new Map(l.map((r) => [`${r.scope}:${r.refId}`, r])), a = lay(truoc), b = lay(await storedTargets(month));
+  const doi = keys.filter((k) => a.get(k)?.revenue !== b.get(k)?.revenue || (a.get(k)?.closeRate ?? null) !== (b.get(k)?.closeRate ?? null));
+  const nguoi = doi.filter((k) => k.startsWith('employee:')), ten = await tenNguoi(env.DB, nguoi.map((k) => k.slice(9))), khac = doi.length - nguoi.length;
+  const chu = nguoi.flatMap((k) => {
+    const n = `${dau}KPI sếp đặt cho ${ten.get(k.slice(9)) ?? 'người không còn trên Pancake'}`, x = a.get(k), y = b.get(k);
+    return [...((x?.revenue || 0) !== (y?.revenue || 0) ? [cauSo(n, x?.revenue, y?.revenue)] : []), ...((x?.closeRate ?? null) !== (y?.closeRate ?? null) ? [cauChot(n, x?.closeRate, y?.closeRate)] : [])];
+  });
+  await ghiLichSuKpi(env.DB, { luc, boi: by, thang: month, chu: khac ? [...chu, `${dau}KPI team, POS hoặc bộ phận: ${khac} dòng`] : chu });
 }
-/** Người được sửa KPI cá nhân (cờ `editable` trả cho trang): chỉ giám đốc; Leader / Mentor / nhân viên luôn rỗng. */
-export const editableStaff = (user: Access, ids: string[] | null) => user.role === 'director' ? ids : [];
 
 // Ghi KPI tháng (PUT /api/targets). Tách khỏi app/api/targets/route.ts (cải tổ B5, 05/11/2026), câu SQL giữ nguyên.
 /** Một dòng app_settings của KPI: chi phí trần `target_cost:<tháng>`, tỷ lệ chốt `target_rate:<tháng>`. */
@@ -212,9 +228,10 @@ export async function lastTargetBackup(month: string) {
 const readJson = async (key: string) => parseTargetCosts((await env.DB.prepare('SELECT value FROM app_settings WHERE key=?').bind(key).first<{ value: string }>())?.value);
 /** Hoàn tác lần lưu KPI gần nhất của tháng trên web: chỉ các khoá của lần lưu đó, và chỉ khoá còn y nguyên như lần lưu để lại.
  *  Ghi trọn một lần. Trả số khoá đã trả về và các khoá bỏ qua vì đã bị đổi sau đó. */
-export async function undoTargets(month: string, now: string) {
+export async function undoTargets(month: string, now: string, by = '') {
   const r = await latestBackup(month);
   if (!r) return null;
+  const truoc = await storedTargets(month);
   const b = JSON.parse(r.value) as TargetBackup;
   const ids = b.keys.map((k) => `${month}:${k}`);
   const cur = new Map((ids.length ? (await env.DB.prepare('SELECT id, updated_at FROM targets WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all<{ id: string; updated_at: string | null }>()).results : []).map((x) => [x.id, x]));
@@ -245,13 +262,14 @@ export async function undoTargets(month: string, now: string) {
   }
   st.push(env.DB.prepare('DELETE FROM app_settings WHERE key=?').bind(r.key));
   await env.DB.batch(st);
+  await lichSuDatKpi(month, truoc, restored, by, now, 'Hoàn tác, ');
   return { at: b.at, by: b.by, count: restored.length, skipped };
 }
 
 /** Thay KPI của tháng (chỉ các khoá trong `only`, hoặc khoá của các dòng gửi lên khi không có `only`) và lưu chi phí trần / tỷ lệ chốt;
  *  trả `only` để ghi nhật ký. Plan sửa web 1.1 (17/11/2026): không bao giờ xoá cả tháng (trước đây thiếu `only` thì xoá hết KPI tháng
  *  rồi ghi lại theo lô 100 câu); dòng gửi lên mà để trống (0) là xoá dòng đó. Sao lưu các dòng sắp đổi rồi ghi trọn MỘT lần. */
-export async function writeTargets(user: { role: Access['role']; email: string }, body: { only?: string[]; items: { scope?: string; refId?: string; revenue?: number; closedOrders?: number; workingDays?: number | null; costCeiling?: number | null; closeRate?: number | null; aov?: number | null }[] }, month: string, caps: Record<string, number>, storedRates: { value: string } | null, now: string, storedAovJson: string | null = null) {
+export async function writeTargets(user: { role: Access['role']; email: string; displayName?: string }, body: { only?: string[]; items: { scope?: string; refId?: string; revenue?: number; closedOrders?: number; workingDays?: number | null; costCeiling?: number | null; closeRate?: number | null; aov?: number | null }[] }, month: string, caps: Record<string, number>, storedRates: { value: string } | null, now: string, storedAovJson: string | null = null) {
   const sentKeys = body.items.map((it) => `${it.scope}:${String(it.refId ?? '').slice(0, 100)}`).filter((k) => /^(pos|employee|team|dept_pos):[^\s]{1,100}$/.test(k));
   const only = [...new Set(Array.isArray(body.only) ? body.only.map(String).filter((k) => /^(pos|employee|team|dept_pos):[^\s]{1,100}$/.test(k)) : sentKeys)].slice(0, 500);
   // KPI bộ phận × POS (dept_pos) chỉ đổi khi gửi đúng khoá của nó (trang Mục tiêu gửi riêng); lưu dòng khác không đụng tới.
@@ -281,7 +299,9 @@ export async function writeTargets(user: { role: Access['role']; email: string }
   // batch là một giao dịch, lỗi ở câu nào thì không đổi gì, kể cả bản chụp.
   const backup = await backupStatements({ at: now, by: user.email, month, keys: only, wrote,
     before: part(only, storedRateMap, storedAov, capsBefore), after: part(only, rates, aov, isOwner(user) ? caps : capsBefore) });
+  const truoc = await storedTargets(month);
   await env.DB.batch([...backup, ...statements]);
+  await lichSuDatKpi(month, truoc, only, user.displayName || user.email, now);
   return only;
 }
 

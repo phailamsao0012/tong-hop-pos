@@ -40,7 +40,7 @@ export type CellResult = { cell: DonCell; kind: 'orders' | 'phones'; count: numb
   orders: CellOrder[]; phones: CellPhone[] };
 
 /** row: 'all' | 'm:<mã marketer>' | 't:<mã team>'. stage: mốc của các ô theo mốc (DT chốt, DT đã nhận, DT CSKH). */
-export async function mktCellOrders(p: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, cell: DonCell, row: string, stage: MarketingStage, sp = ''): Promise<CellResult | null> {
+export async function mktCellOrders(p: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, cell: DonCell, row: string, stage: MarketingStage, sp = '', nguoi: string[] = []): Promise<CellResult | null> {
   const chot = isChotCell(cell);
   const sc = await mktScope(chot ? bothSides(p) : p, posIds, start, end, lens, RAW_SOURCE);
   if (!sc) return null;
@@ -50,6 +50,8 @@ export async function mktCellOrders(p: URLSearchParams, posIds: string[], start:
   const rowBinds: string[] = [];
   if (row.startsWith('m:')) { rowSql = ` AND ${sc.marketer}=?`; rowBinds.push(row.slice(2, 102)); }
   else if (row.startsWith('t:')) { rowSql = ` AND (${sc.teamGroup.sql})=?`; rowBinds.push(...sc.teamGroup.binds, row.slice(2, 102)); }
+  // Ô % chi phí / DT New đã nhận: dòng team, dòng tổng chỉ tính người có chi phí, nên danh sách thu hẹp đúng các marketer đó.
+  if (nguoi.length) { rowSql += ` AND ${sc.marketer} IN (SELECT value FROM json_each(?))`; rowBinds.push(JSON.stringify(nguoi)); }
   if (chot && sp) { rowSql += ` AND ${orderHasSpKey()}`; rowBinds.push(sp); }
   const S = STAGES.includes(stage) ? stage : 'confirmed';
   const rank = { where: `${sc.scoped} AND ${sc.period}`, binds: sc.selectedBinds };

@@ -151,7 +151,7 @@ export function parseAccess(row: { role: unknown; views_json?: string | null; po
 
 /** API nào cần trang nào (khớp tiền tố đường dẫn). Không có trong danh sách = mọi người đăng nhập đều gọi được
  *  (đã bị thu hẹp POS/nhóm), trừ Nhân viên: mặc định đóng, xem lib/auth/staff-paths.ts. */
-const OWNER_ONLY = ['/api/canh-bao', '/api/top-cai-dat', '/api/doi-bo-phan', '/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/ai/trends', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
+const OWNER_ONLY = ['/api/kpi-cong-ty', '/api/canh-bao', '/api/top-cai-dat', '/api/doi-bo-phan', '/api/ai/ask', '/api/ai/forecast/review', '/api/ai/pack', '/api/ai/insights', '/api/ai/pair', '/api/ai/trends', '/api/dispatch', '/api/users', '/api/config', '/api/connection', '/api/telegram', '/api/sync/scheduler', '/api/import', '/api/audit', '/api/hr-sync', '/api/backup', '/api/reports/growth', '/api/reports/staff-profile', '/api/reports/live', '/api/luong', '/api/view-habits', '/api/chat/bao-cao', '/api/chat/kiem-duyet'];
 const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/advisor', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
   ['/api/reports/trend-cards', ['overview', 'sale-overview', 'cskh-overview', 'marketing', 'van-don']],
@@ -308,8 +308,8 @@ export function scopeApi(a: Access & { userId?: string }, method: string, url: U
   if (path.startsWith('/api/recruit') && !canView(a, 'recruit')) return { blocked: 'Phần Tuyển dụng chỉ dành cho chủ hệ thống và giám đốc.', url };
   if (!isOwner(a)) {
     if (OWNER_ONLY.some((p) => path === p || path.startsWith(`${p}/`))) return { blocked: 'Chỉ chủ hệ thống mới dùng được phần này.', url };
-    // Leader / Mentor chỉ xem KPI (anh Vũ 07/12/2026); giám đốc giữ quyền đặt KPI người mình quản lý như cũ.
-    if ((((path === '/api/targets' || path === '/api/kpi2') && a.role !== 'director') || path === '/api/staff-settings') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới đặt KPI và mục tiêu.', url };
+    // Chỉ chủ hệ thống được đặt KPI (anh Vũ 29/12/2026); vai trò khác chỉ xem.
+    if ((path === '/api/targets' || path === '/api/kpi2' || path === '/api/staff-settings') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới đặt KPI và mục tiêu.', url };
     if (path.startsWith('/api/sync/') && method !== 'GET') return { blocked: 'Chỉ chủ hệ thống mới chạy đồng bộ.', url };
     const gate = VIEW_GATES.find(([p]) => path === p || path.startsWith(`${p}/`));
     if (gate && !mentorPage(a, method, url) && !gate[1].some((v) => canView(a, v))) return { blocked: 'Tài khoản của bạn không được cấp quyền xem phần này.', url };

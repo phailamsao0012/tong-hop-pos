@@ -1,6 +1,7 @@
 'use client';
 
 // Cấu hình mục tiêu tháng: doanh thu đơn chốt và số đơn chốt cho từng POS và từng nhân viên.
+import { phanSepDat, type ThemKpi } from '@/lib/kpi/kpi-ap-dung';
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { PosBadge } from './pos-badge';
@@ -18,7 +19,7 @@ import { caretAfterGroup, groupMoney } from '@/lib/shared/money-input';
 // Nạp muộn để không vòng import (overview-view cũng import file này).
 const PosChips = lazy(() => import('./overview-view').then((m) => ({ default: m.PosChips })));
 
-export type TargetItem = { scope: 'pos' | 'employee' | 'team'; refId: string; revenue: number; closedOrders: number; workingDays?: number | null; costCeiling?: number | null; closeRate?: number | null };
+export type TargetItem = { scope: 'pos' | 'employee' | 'team'; refId: string; revenue: number; closedOrders: number; workingDays?: number | null; costCeiling?: number | null; closeRate?: number | null } & ThemKpi;
 type Shift = { shiftStart: number | null; shiftEnd: number | null };
 /** Số ngày trong tháng YYYY-MM (mặc định cho KPI ngày khi chưa nhập ngày làm việc). */
 export const daysInMonth = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
@@ -58,6 +59,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   const [previous, setPrevious] = useState<Resp['previous'] | null>(null);
   // Bản đã tải từ máy chủ: lúc lưu chỉ gửi đúng dòng khác bản này (plan sửa web 1.1, 17/11/2026).
   const [loadedItems, setLoadedItems] = useState<Record<string, TargetItem>>({});
+  const [theoCty, setTheoCty] = useState<Record<string, number>>({});
   const [undo, setUndo] = useState<Undo>(null);
   const [undoAsk, setUndoAsk] = useState(false);
   const [mktTeams, setMktTeams] = useState<{ id: string; name: string }[]>([]);
@@ -97,7 +99,9 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
       const r = await fetch(`/api/targets?month=${month}`, { cache: 'no-store' });
       const body = await r.json() as Resp & { error?: string };
       if (!r.ok) throw new Error(body.error ?? 'Không tải được mục tiêu.');
-      const loadedMap = Object.fromEntries(body.items.map((i) => [key(i.scope, i.refId), i]));
+      // Bảng này sửa KPI sếp đặt; người để trống thì theo KPI công ty (ô gợi ý hiện số đó).
+      setTheoCty(Object.fromEntries(body.items.filter((i) => i.congTy).map((i) => [i.refId, i.congTy!])));
+      const loadedMap = Object.fromEntries(body.items.map(phanSepDat).map((i) => [key(i.scope, i.refId), i]));
       setItems(loadedMap); setLoadedItems(loadedMap); setUndo(body.undo ?? null);
       setPrevious(body.previous); setDirty(false); setDraft({});
     } catch (e) { setError(e instanceof Error ? e.message : 'Không tải được mục tiêu.'); }
@@ -123,7 +127,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
       const changed = Object.entries(items).filter(([k, it]) => JSON.stringify(it) !== JSON.stringify(loadedItems[k])).map(([, it]) => it);
       const removed = Object.keys(loadedItems).filter((k) => !items[k]).map((k) => ({ scope: loadedItems[k].scope, refId: loadedItems[k].refId, revenue: 0, closedOrders: 0, workingDays: null }));
       const send = [...changed, ...removed];
-      const r = send.length ? await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, only: send.map((it) => key(it.scope, it.refId)), items: send }) }) : null;
+      const r = send.length ? await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, only: send.map((it) => key(it.scope, it.refId)), items: send, cu: Object.fromEntries(send.map((it) => { const c = loadedItems[key(it.scope, it.refId)]; return [key(it.scope, it.refId), { revenue: c?.revenue ?? 0, closeRate: c?.closeRate ?? null }]; })) }) }) : null;
       const body = r ? await r.json() as { error?: string } : {};
       if (r && !r.ok) throw new Error(body.error ?? 'Không lưu được.');
       if (shiftsDirty) {
@@ -138,7 +142,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
   };
   const copyPrevious = () => {
     if (!previous?.items.length) return;
-    setItems(Object.fromEntries(previous.items.map((i) => [key(i.scope, i.refId), { ...i }])));
+    setItems(Object.fromEntries(previous.items.map(phanSepDat).filter((i) => i.scope !== 'employee' || i.revenue || i.closedOrders || i.workingDays || i.closeRate).map((i) => [key(i.scope, i.refId), { ...i }])));
     setDraft({}); setDirty(true); setMessage(`Đã sao chép từ tháng ${mmyyyy(previous.month)}, bấm Lưu để áp dụng.`);
   };
   // Hoàn tác lần lưu gần nhất (chủ hệ thống): trả đúng các dòng của lần lưu đó về như trước.
@@ -178,7 +182,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
     const k = key(scope, refId);
     const shown = draft[k] ?? (items[k]?.revenue ? vi.format(items[k].revenue) : '');
     return (
-      <Input inputMode="numeric" className={`${NUM_INPUT} w-36`} placeholder="0" disabled={!canEdit} value={shown} aria-label={`Doanh thu mục tiêu ${name}`}
+      <Input inputMode="numeric" className={`${NUM_INPUT} w-36`} placeholder={scope === 'employee' && theoCty[refId] ? `${vi.format(theoCty[refId])} (công ty)` : '0'} disabled={!canEdit} value={shown} aria-label={`Doanh thu mục tiêu ${name}`}
         onChange={(e) => setDraft((d) => ({ ...d, [k]: moneyChange(e) }))}
         onBlur={(e) => { const v = parseMoney(e.target.value); set(scope, refId, 'revenue', v); setDraft((d) => { const n = { ...d }; delete n[k]; return n; }); }} />
     );
@@ -250,7 +254,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
             <TableWrap maxHeight="28rem" sticky minWidth={640}>
               <table className="tbl sticky-first">
                 <thead><tr>
-                  <Th>Nhân viên</Th>{hasMixedDept(visibleEmployees) && <Th>Bộ phận</Th>}<Th className="n">Doanh thu (₫)</Th><Th className="n">Tỉ lệ chốt</Th>
+                  <Th>Nhân viên</Th>{hasMixedDept(visibleEmployees) && <Th>Bộ phận</Th>}<Th className="n">KPI sếp đặt (₫)</Th><Th className="n">Tỉ lệ chốt</Th>
                   
                   <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>
                 </tr></thead>
@@ -270,7 +274,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
               </table>
             </TableWrap>
           )}
-          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">KPI của bộ phận CSKH đặt theo đầu người ở mục CSKH → KPI CSKH. Đối chiếu bằng doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của nhân viên trong tháng. KPI ngày hôm nay = doanh thu chốt trong ngày ÷ (mục tiêu ÷ ngày làm việc); ngày vượt 300% hay ngày 0% đều bình thường, KPI chấm theo tháng. Ca làm việc dùng ở trang Trong ngày · chốt nóng (chọn "Ca cá nhân").</p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-ink-3">Để trống thì theo KPI công ty (đặt ở trang KPI Sale, KPI CSKH). KPI của bộ phận CSKH đặt theo đầu người ở mục CSKH → KPI CSKH. Đối chiếu bằng doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của nhân viên trong tháng. KPI ngày hôm nay = doanh thu chốt trong ngày ÷ (mục tiêu ÷ ngày làm việc); ngày vượt 300% hay ngày 0% đều bình thường, KPI chấm theo tháng. Ca làm việc dùng ở trang Trong ngày · chốt nóng (chọn "Ca cá nhân").</p>
         </div>
       </div>
 

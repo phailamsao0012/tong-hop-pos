@@ -29,7 +29,7 @@ export async function kpiTheoThang(db: D1Database, thang: string, today: string)
   const dem = (thucTe: number, mucTieu: number | null | undefined): SoKpi | null => (mucTieu ? { thucTe, mucTieu, denNay: kpiActual(mucTieu, thang, today, soNgay) ?? 0 } : null);
   const tiLe = (thucTe: number | null, mucTieu: number | null | undefined): SoKpi | null => (mucTieu && thucTe !== null ? { thucTe, mucTieu, denNay: mucTieu } : null);
   return (id, boPhan, xet) => {
-    if (xet === 'khong') return null;
+    if (xet === 'khong' || dat.get(id)?.khongTinh) return null;
     const r = nguoi[boPhan].get(id), t = dat.get(id), k = kpi2[`employee:${id}`];
     if (xet === 'ti-le') return boPhan === 'cskh' ? tiLe(upsellOf(upsell, [id]).rate, k?.upsellRate) : r ? tiLe(closeRateOf(r, DEFAULT_METRICS.rateBase), t?.closeRate) : null;
     return xet === 'so-don' ? dem(r?.closedOrders ?? 0, k?.orders) : dem(r?.closedNet ?? 0, t?.revenue);

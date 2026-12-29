@@ -168,12 +168,13 @@ async function mentorReportRun(db: D1Database, user: ScopeUser, request: Request
       SUM(returned_orders) AS returned,SUM(shipping_orders+delivered_orders+returned_orders) AS sent
       FROM stats_daily WHERE pos_id IN (${ph(posIds)}) AND day>=? AND day<=? AND seller_id IN (${ph(visibleIds)}) AND seller_id IN ${COUNTED_STAFF} GROUP BY seller_id`).bind(...posIds, start, end, ...visibleIds).all<{ id: string; net: number; closedOrders: number; created: number; createdClosed: number; returned: number; sent: number }>();
     const monthStats = await db.prepare(`SELECT seller_id AS id,SUM(closed_net) AS net FROM stats_daily WHERE pos_id IN (${ph(posIds)}) AND day>=? AND day<=? AND seller_id IN (${ph(visibleIds)}) AND seller_id IN ${COUNTED_STAFF} GROUP BY seller_id`).bind(...posIds, `${month}-01`, today, ...visibleIds).all<{ id: string; net: number }>();
-    const targets = await db.prepare(`SELECT ref_id AS id,revenue FROM targets WHERE month=? AND scope='employee' AND ref_id IN (${ph(visibleIds)})`).bind(month, ...visibleIds).all<{ id: string; revenue: number }>();
+    // KPI đang áp dụng (sếp đặt, không có thì KPI công ty).
+    const { listTargets } = await import('@/lib/kpi/targets'), targets = (await listTargets(month, db)).filter((t) => t.scope === 'employee' && t.revenue);
     base.staff = names.results.map((person) => {
       const r = stats.results.find((row) => row.id === person.id), closedOrders = Number(r?.closedOrders ?? 0), net = Number(r?.net ?? 0);
       return { ...person, name: maskPhonesIn(person.name), closedOrders, net, aov: closedOrders ? net / closedOrders : null,
         closeRate: r?.created ? r.createdClosed / r.created * 100 : null, returnRate: r?.sent ? r.returned / r.sent * 100 : null,
-        target: targets.results.find((row) => row.id === person.id)?.revenue ?? null, monthNet: Number(monthStats.results.find((row) => row.id === person.id)?.net ?? 0) };
+        target: targets.find((row) => row.refId === person.id)?.revenue ?? null, monthNet: Number(monthStats.results.find((row) => row.id === person.id)?.net ?? 0) };
     });
     return json(base);
   }

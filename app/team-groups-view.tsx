@@ -26,6 +26,7 @@ import { useBarOwns } from './dang-xem-bar';
 import { useApi } from './use-api';
 import { unitFor, useHrUnit } from './team-store';
 import { StaleChip } from './stale-chip';
+import { phanSepDat } from '@/lib/kpi/kpi-ap-dung';
 import { daysInMonth, fetchTargets, groupMoney, moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { KpiInlineEditor } from './kpi-inline-editor';
 import { officeLabel, officeList } from '@/lib/teams/web-teams';
@@ -98,12 +99,6 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
   const [kpiPos] = usePosIds();
   const kpiMonth = todayVn().slice(0, 7);
   const [personalTargets, setPersonalTargets] = useState<Record<string, TargetItem>>({});
-  const [editableStaff, setEditableStaff] = useState<string[]>([]);
-  useEffect(() => {
-    void fetch(`/api/targets?month=${kpiMonth}`, { cache: 'no-store' }).then(async (response) => {
-      if (response.ok) setEditableStaff(((await response.json()) as { editable?: string[] }).editable ?? []);
-    }).catch(() => undefined);
-  }, [kpiMonth]);
   useEffect(() => { void fetchTargets(kpiMonth).then(setPersonalTargets).catch(() => toast('Không tải được KPI cá nhân.')); }, [kpiMonth]);
   const kpiReport = useApi<OverviewReport>(`/api/reports/overview?${new URLSearchParams({ start: `${kpiMonth}-01`, end: todayVn(), team, posIds: kpiPos.join(',') })}`);
   const kpiShare = useGoalShare(kpiMonth);
@@ -114,10 +109,11 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
     const actual = kpiReport.data?.current.byEmployee.find((row) => row.sellerId === id)?.closedNet ?? 0;
     return goal && kpiReport.data ? pct(actual / goal * 100, 0) : '—';
   };
+  const sepCua = (id: string) => { const t = personalTargets[`employee:${id}`]; return t && phanSepDat(t); };
   // Đặt KPI cá nhân bằng ô nhập ngay trong bảng (trước đây là window.prompt; đánh giá giao diện điện thoại 21/10/2026).
   const [kpiEditing, setKpiEditing] = useState<string | null>(null);
   const editPersonal = async (id: string, revenue: number, rate: number | null) => {
-    const existing = personalTargets[`employee:${id}`];
+    const dong = personalTargets[`employee:${id}`], existing = dong && phanSepDat(dong);
     // Sale: thêm tỉ lệ chốt mục tiêu; CSKH chỉ KPI doanh số (anh Vũ 02/11/2026).
     const closeRate = team === 'sale' ? rate : existing?.closeRate ?? null;
     const response = await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month: kpiMonth, only: [`employee:${id}`], items: [{ ...existing, scope: 'employee', refId: id, revenue, closedOrders: existing?.closedOrders ?? 0, closeRate }] }) });
@@ -300,8 +296,8 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
                               <td className="r num">{vi.format(p.cur.closed)}</td>
                               <td className="r num">{shortMoney(aov(p.cur))}</td>
                               <td className="r num">{pct(rate(p.cur, ms.rateBase))}</td>
-                              <td>—</td><td className="r" title={`Cách tính: doanh thu đơn chốt tháng hiện tại ở POS đang chọn ÷ KPI doanh thu tháng${kpiShare.note ? ` (${kpiShare.note})` : ''}`}><span>{personalProgress(p.id)}</span> {(owner || editableStaff.includes(p.id)) && (kpiEditing === p.id
-                                ? <KpiInlineEditor withRate={team === 'sale'} initialRevenue={personalTargets[`employee:${p.id}`]?.revenue} initialRate={personalTargets[`employee:${p.id}`]?.closeRate}
+                              <td>—</td><td className="r" title={`Cách tính: doanh thu đơn chốt tháng hiện tại ở POS đang chọn ÷ KPI doanh thu tháng${kpiShare.note ? ` (${kpiShare.note})` : ''}`}><span>{personalProgress(p.id)}</span> {owner && (kpiEditing === p.id
+                                ? <KpiInlineEditor withRate={team === 'sale'} initialRevenue={sepCua(p.id)?.revenue} initialRate={sepCua(p.id)?.closeRate}
                                   onSave={(revenue, rate) => editPersonal(p.id, revenue, rate)} onCancel={() => setKpiEditing(null)} />
                                 : <button type="button" className="link" onClick={() => setKpiEditing(p.id)}>Đặt KPI</button>)}</td>
                               {careCells(p.care, r.care)}

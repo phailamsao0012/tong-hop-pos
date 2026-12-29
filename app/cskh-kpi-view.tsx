@@ -6,7 +6,7 @@
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, RotateCcw, RotateCw, Save, Target, TrendingUp, Users, Wallet, Wand2, X } from 'lucide-react';
+import { Copy, RotateCcw, RotateCw, Save, Target, TrendingUp, Undo2, Users, Wallet, Wand2, X } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,9 @@ import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { usePosIds, usePosStaffFilter } from './pos-store';
 import { seesKpi, type KpiSeen } from '@/lib/kpi/kpi-seen';
+import { phanSepDat, suaSepDat } from '@/lib/kpi/kpi-ap-dung';
+import { TEN_DU_AN, DU_AN_CO_CHE } from '@/lib/luong/hoa-hong-rules';
+import { KpiCongTyPanel, useKpiCongTy } from './kpi-cong-ty-panel';
 import { useGoalShare } from './goal-share-store';
 import { PosChips } from './overview-view';
 import { TeamKpiPanel } from './team-groups-view';
@@ -32,6 +35,7 @@ type Report = OverviewReport & { current: OverviewReport['current'] & { byEmploy
 type Employee = { id: string; name: string; department: string | null; active: boolean };
 type Shift = { shiftStart: number | null; shiftEnd: number | null };
 type Resp = { month: string; items: TargetItem[]; previous: { month: string; items: TargetItem[] } };
+const trongDong = (refId: string): TargetItem => ({ scope: 'employee', refId, revenue: 0, closedOrders: 0, workingDays: null, closeRate: null });
 const isSystem = (e: Employee) => /api[_ ]?connection|^api\b|webhook|system/i.test(e.name);
 const lastDay = (m: string) => `${m}-${String(daysInMonth(m)).padStart(2, '0')}`;
 const mmyyyy = (m: string) => `${m.slice(5)}/${m.slice(0, 4)}`;
@@ -54,10 +58,14 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [pendingMonth, setPendingMonth] = useState<string | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  // items: mỗi dòng gồm KPI sếp đặt, KPI công ty và số đang áp dụng (revenue, closeRate). goc: bản vừa tải, để chỉ lưu ô vừa sửa.
   const [items, setItems] = useState<Record<string, TargetItem>>({});
+  const [goc, setGoc] = useState<Record<string, TargetItem>>({});
+  const [coLuiSep, setCoLuiSep] = useState<{ at: string; by: string } | null>(null);
   const [seen, setSeen] = useState<KpiSeen>(undefined);
   const [previous, setPrevious] = useState<Resp['previous'] | null>(null);
   const [shifts, setShifts] = useState<Record<string, Shift>>({});
+  const [gocCa, setGocCa] = useState<Record<string, Shift>>({});
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [bulk, setBulk] = useState({ revenue: '', rate: '', days: '' });
   const isSale = team === 'sale';
@@ -73,7 +81,8 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
     try {
       const r = await fetch('/api/staff-settings', { cache: 'no-store' });
       const b = r.ok ? await r.json() as { items: (Shift & { userId: string })[] } : { items: [] };
-      setShifts(Object.fromEntries(b.items.map((i) => [i.userId, { shiftStart: i.shiftStart, shiftEnd: i.shiftEnd }])));
+      const ca = Object.fromEntries(b.items.map((i) => [i.userId, { shiftStart: i.shiftStart, shiftEnd: i.shiftEnd }]));
+      setShifts(ca); setGocCa(ca);
     } catch { /* giữ ca hiện có */ }
   }, []);
   useEffect(() => { if (!readOnly) void loadShifts(); }, [loadShifts, readOnly]);
@@ -83,13 +92,15 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
       const r = await fetch(`/api/targets?month=${month}`, { cache: 'no-store' });
       const body = await r.json() as Resp & { error?: string };
       if (!r.ok) throw new Error(body.error ?? 'Không tải được KPI.');
-      setItems(Object.fromEntries(body.items.filter((i) => i.scope === 'employee').map((i) => [i.refId, i])));
+      const tai = Object.fromEntries(body.items.filter((i) => i.scope === 'employee').map((i) => [i.refId, i]));
+      setItems(tai); setGoc(tai); setCoLuiSep((body as { undo?: { at: string; by: string } | null }).undo ?? null);
       setSeen((body as { seeKpiOf?: string[] | null }).seeKpiOf ?? null);
       setPrevious(body.previous); setDirty(false); setDraft({});
     } catch (e) { setError(e instanceof Error ? e.message : 'Không tải được KPI.'); }
     finally { setLoaded(true); }
   }, [month]);
   useEffect(() => { void load(); }, [load]);
+  const congTy = useKpiCongTy(month, !readOnly, () => void load());
   // Rời trang / tải lại khi còn thay đổi chưa lưu: trình duyệt hỏi trước.
   useEffect(() => {
     if (!dirty) return;
@@ -125,7 +136,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const inPos = usePosStaffFilter();
   const staff = useMemo(() => employees.filter((e) => !isSystem(e) && (e.active || items[e.id]) && (!focus || e.id === focus.id) && (!inPos || inPos(e.id)) && (!readOnly || !!seen?.includes(e.id))).sort((a, b) => a.name.localeCompare(b.name, 'vi')), [employees, items, focus, inPos, readOnly, seen]);
   const set = (id: string, field: 'revenue' | 'closeRate' | 'workingDays', value: number | null) => {
-    setItems((s) => ({ ...s, [id]: { scope: 'employee', refId: id, revenue: s[id]?.revenue ?? 0, closedOrders: s[id]?.closedOrders ?? 0, workingDays: s[id]?.workingDays ?? null, closeRate: s[id]?.closeRate ?? null, [field]: value } }));
+    setItems((s) => { const r = s[id] ?? trongDong(id); return { ...s, [id]: field === 'workingDays' ? { ...r, workingDays: value } : suaSepDat(r, field === 'revenue' ? { revenue: value ?? 0 } : { closeRate: value }) }; });
     setDirty(true);
   };
   const setShift = (id: string, field: keyof Shift, raw: string) => {
@@ -136,33 +147,56 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const applyBulk = () => {
     const rev = bulk.revenue ? parseMoney(bulk.revenue) : null, rate = isSale && bulk.rate ? parseRate(bulk.rate) : null, days = bulk.days ? Math.max(1, Math.min(31, Math.round(Number(bulk.days) || 0))) : null;
     if (rev === null && rate === null && days === null) return;
-    setItems((s) => { const n = { ...s }; for (const e of staff) n[e.id] = { scope: 'employee', refId: e.id, revenue: rev ?? s[e.id]?.revenue ?? 0, closedOrders: s[e.id]?.closedOrders ?? 0, workingDays: days ?? s[e.id]?.workingDays ?? null, closeRate: rate ?? s[e.id]?.closeRate ?? null }; return n; });
-    setDraft({}); setDirty(true); setMessage(`Đã áp cho ${staff.length} người, bấm Lưu để có hiệu lực.`);
+    setItems((s) => { const n = { ...s }; for (const e of staff) if (!s[e.id]?.khongTinh) { const r = s[e.id] ?? trongDong(e.id); n[e.id] = { ...suaSepDat(r, { ...(rev === null ? {} : { revenue: rev }), ...(rate === null ? {} : { closeRate: rate }) }), workingDays: days ?? r.workingDays ?? null }; } return n; });
+    setDraft({}); setDirty(true); setMessage(`Đã điền KPI sếp đặt cho ${staff.filter((e) => !items[e.id]?.khongTinh).length} người, bấm Lưu để có hiệu lực.`);
   };
   const copyPrevious = () => {
     if (!previous?.items.length) return;
-    const ids = new Set(staff.map((e) => e.id));
-    setItems(Object.fromEntries(previous.items.filter((i) => i.scope === 'employee' && ids.has(i.refId)).map((i) => [i.refId, { ...i }])));
+    // Chỉ chép KPI sếp đặt; KPI công ty tự theo sang tháng sau.
+    const cu = new Map(previous.items.filter((i) => i.scope === 'employee').map((i) => [i.refId, phanSepDat(i)]));
+    setItems((s) => ({ ...s, ...Object.fromEntries(staff.map((e) => { const c = cu.get(e.id), r = s[e.id] ?? trongDong(e.id); return [e.id, { ...suaSepDat(r, { revenue: c?.revenue ?? 0, closeRate: c?.closeRate ?? null }), closedOrders: c?.closedOrders ?? 0, workingDays: c?.workingDays ?? null }]; })) }));
     setDraft({}); setDirty(true); setMessage(`Đã sao chép từ tháng ${mmyyyy(previous.month)}, bấm Lưu để áp dụng.`);
   };
   const save = async () => {
     setSaving(true); setError(null);
     try {
-      const only = staff.map((e) => `employee:${e.id}`);
-      const r = await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, only, items: staff.map((e) => items[e.id]).filter(Boolean) }) });
-      const body = await r.json() as { error?: string };
-      if (!r.ok) throw new Error(body.error ?? 'Không lưu được.');
-      const rs = await fetch('/api/staff-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: staff.map((e) => ({ userId: e.id, ...(shifts[e.id] ?? { shiftStart: null, shiftEnd: null }) })) }) });
-      if (!rs.ok) throw new Error(((await rs.json().catch(() => ({}))) as { error?: string }).error ?? 'Không lưu được ca làm việc.');
+      // Chỉ gửi dòng vừa sửa, kèm số đang giữ (cu) để máy chủ không ghi đè lên số người khác vừa đổi.
+      const sep = (m: Record<string, TargetItem>, id: string) => phanSepDat(m[id] ?? trongDong(id));
+      const so = (t: TargetItem) => JSON.stringify([t.revenue || 0, t.closeRate || 0, t.workingDays || 0, t.closedOrders || 0]);
+      const doi = Object.keys(items).filter((id) => so(sep(items, id)) !== so(sep(goc, id)));
+      if (doi.length) {
+        const r = await fetch('/api/targets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, only: doi.map((id) => `employee:${id}`), items: doi.map((id) => sep(items, id)), cu: Object.fromEntries(doi.map((id) => { const c = sep(goc, id); return [`employee:${id}`, { revenue: c.revenue, closeRate: c.closeRate ?? null }]; })) }) });
+        const body = await r.json() as { error?: string };
+        if (!r.ok) throw new Error(body.error ?? 'Không lưu được.');
+        setGoc(items);
+      }
+      const ca = Object.keys(shifts).filter((id) => JSON.stringify(shifts[id]) !== JSON.stringify(gocCa[id]));
+      if (ca.length) {
+        const rs = await fetch('/api/staff-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: ca.map((id) => ({ userId: id, ...shifts[id] })) }) });
+        if (!rs.ok) throw new Error(((await rs.json().catch(() => ({}))) as { error?: string }).error ?? 'Không lưu được ca làm việc.');
+        setGocCa(shifts);
+      }
       setDirty(false); setMessage(null); toast(`Đã lưu KPI ${label} tháng ${mmyyyy(month)}`);
+      await load(); void congTy.tai();
     } catch (e) { setError(e instanceof Error ? e.message : 'Không lưu được.'); }
     finally { setSaving(false); }
+  };
+  const hoanTacSep = async () => {
+    setSaving(true); setError(null);
+    try {
+      const r = await fetch('/api/targets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ month, action: 'undo' }) });
+      const b = await r.json() as { error?: string; count?: number; skipped?: string[] };
+      if (!r.ok) throw new Error(b.error ?? 'Không hoàn tác được.');
+      toast(`Đã hoàn tác ${b.count ?? 0} dòng KPI${b.skipped?.length ? `, giữ nguyên ${b.skipped.length} dòng đã có người đổi sau đó` : ''}`);
+      await load(); void congTy.tai();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Không hoàn tác được.'); } finally { setSaving(false); }
   };
   const discard = () => { void load(); void loadShifts(); setBulk({ revenue: '', rate: '', days: '' }); };
   // Đổi tháng khi còn thay đổi chưa lưu → hỏi trước (hộp thoại), không âm thầm xoá.
   const requestMonth = (v: string) => { if (!v || v === month) return; if (dirty) setPendingMonth(v); else setMonth(v); };
 
   const dim = daysInMonth(month);
+  const sepCua = (id: string) => items[id] && phanSepDat(items[id]);
   const done = (id: string) => report?.current.byEmployee.find((r) => r.sellerId === id);
   const todayNet = (id: string) => (report?.current.byEmployeeDay ?? []).filter((d) => d.sellerId === id && d.day === today).reduce((a, d) => a + d.closedNet, 0);
   // Mục tiêu đã chia theo POS khi chọn ít hơn mọi POS (anh Vũ 12/11/2026, câu 2 chọn A); ô nhập vẫn là mục tiêu gốc.
@@ -211,8 +245,8 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
 
   const [rateDraft, setRateDraft] = useState<Record<string, string>>({});
   const rateInput = (id: string, name: string) => {
-    const shown = rateDraft[id] ?? (items[id]?.closeRate ? String(items[id].closeRate).replace('.', ',') : '');
-    return <span className="inline-flex items-center gap-1"><Input inputMode="decimal" className={`${NUM_INPUT} w-16`} placeholder="0" value={shown} aria-label={`KPI tỉ lệ chốt ${name}`}
+    const shown = rateDraft[id] ?? (sepCua(id)?.closeRate ? String(sepCua(id)!.closeRate).replace('.', ',') : '');
+    return <span className="inline-flex items-center gap-1"><Input inputMode="decimal" className={`${NUM_INPUT} w-16`} placeholder={items[id]?.congTyChot ? String(items[id].congTyChot).replace('.', ',') : '0'} value={shown} aria-label={`KPI tỉ lệ chốt ${name}`}
       onChange={(e) => setRateDraft((d) => ({ ...d, [id]: e.target.value }))}
       onBlur={(e) => { set(id, 'closeRate', parseRate(e.target.value)); setRateDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} /><span className="text-xs text-ink-3">%</span></span>;
   };
@@ -225,9 +259,13 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const goalRates = staff.map((e) => items[e.id]?.closeRate).filter((v): v is number => !!v);
   const avgGoalRate = goalRates.length ? goalRates.reduce((a, v) => a + v, 0) / goalRates.length : null;
 
+  // "Đang tính theo": KPI nào đang dùng cho người này ở mọi trang (Tổng quan, lương cơ bản theo KPI, cảnh báo, ảnh báo cáo, app).
+  const dangTheo = (id: string) => { const t = items[id]; return t?.khongTinh ? 'Không tính KPI' : !t?.revenue ? 'Chưa có KPI' : t.nguon === 'cong-ty' ? 'KPI công ty' : 'KPI sếp đặt'; };
+  const tatKpi = (id: string, name: string) => { const co = !items[id]?.khongTinh; void congTy.gui({ sua: { khong: { [id]: co } } }, co ? `${name}: không tính KPI tháng ${mmyyyy(month)}` : `${name}: tính KPI trở lại`); };
+
   const moneyInput = (id: string, name: string) => {
-    const shown = draft[id] ?? (items[id]?.revenue ? vi.format(items[id].revenue) : '');
-    return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder="0" value={shown} aria-label={`KPI doanh thu ${name}`}
+    const shown = draft[id] ?? (sepCua(id)?.revenue ? vi.format(sepCua(id)!.revenue) : '');
+    return <Input inputMode="numeric" className={`${NUM_INPUT} w-28`} placeholder={items[id]?.congTy ? 'Theo công ty' : '0'} value={shown} aria-label={`KPI sếp đặt ${name}`}
       onChange={(e) => setDraft((d) => ({ ...d, [id]: moneyChange(e) }))}
       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
   };
@@ -246,6 +284,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
           <Tooltip content={previous?.items.length ? `Chép KPI của tháng ${mmyyyy(previous.month)} sang tháng này` : 'Tháng trước chưa có KPI'}>
             <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
           </Tooltip>
+          {coLuiSep && !dirty && <Tooltip content={`Trả KPI sếp đặt của lần lưu lúc ${new Date(coLuiSep.at).toLocaleString('vi-VN')} (${coLuiSep.by}) về như trước`}><Button variant="outline" size="sm" onClick={() => void hoanTacSep()} disabled={saving}><Undo2 size={14} />Hoàn tác lần lưu trước</Button></Tooltip>}
           {dirty && <Button variant="ghost" size="sm" onClick={discard} disabled={saving}><RotateCcw size={14} />Hủy thay đổi</Button>}
           <Button size="sm" onClick={save} disabled={!dirty || saving}>{saving ? <RotateCw size={14} className="animate-spin" /> : <Save size={14} />}{saving ? 'Đang lưu…' : 'Lưu KPI'}</Button>
           </>}
@@ -264,21 +303,24 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
           tooltip={{ period: monthLabel, current: withGoal.length ? `${onTrack} / ${withGoal.length} người` : '—', definition: `Người đã đạt ít nhất ${daysElapsed}/${dim} KPI tháng (số ngày tính cả hôm nay). Thẻ xanh khi từ nửa đội trở lên đúng tiến độ.` }} />
       </div>
 
+      {!readOnly && <KpiCongTyPanel team={team} month={month} kho={congTy} khoa={dirty} />}
+
       <TeamKpiPanel team={team} readOnly={readOnly} />
 
       <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={readOnly ? `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng người trong team bạn · KPI do chủ hệ thống đặt` : `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
         action={readOnly ? undefined : <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
-          <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">Áp cho tất cả:</span>
+          <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">KPI sếp đặt cho tất cả:</span>
           <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
           {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
           <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
         </div>}>
         {!loaded ? <SkeletonTable rows={6} cols={isSale ? 10 : 9} /> : (
-          <TableWrap maxHeight="36rem" sticky minWidth={940}>
+          <TableWrap maxHeight="36rem" sticky minWidth={isSale ? 1240 : 1120}>
             <table className="tbl sticky-first">
               <thead><tr>
-                <Th>Nhân viên</Th><Th className="n">KPI tháng</Th>{isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">KPI tỉ lệ chốt<InfoTip text="Mục tiêu tỉ lệ chốt của tháng (%). Tỉ lệ thật tính theo Cách tính đang chọn (đơn lên hoặc data được chia)." /></span></Th>}
+                <Th>Nhân viên</Th><Th className="n"><span className="inline-flex items-center gap-0.5">KPI công ty<InfoTip text="Số đặt chung cho nhóm của người này (bộ phận và dự án chính), chưa đặt thì hiện —." /></span></Th><Th className="n">KPI sếp đặt</Th>{isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">KPI tỉ lệ chốt<InfoTip text="Mục tiêu tỉ lệ chốt của tháng (%). Tỉ lệ thật tính theo Cách tính đang chọn (đơn lên hoặc data được chia)." /></span></Th>}
                 
+                <Th><span className="inline-flex items-center gap-0.5">Đang tính theo<InfoTip text="Có KPI sếp đặt thì tính theo số đó. Để trống thì theo KPI công ty. KPI thực tế, % tháng, KPI ngày, So tiến độ, Cần/ngày đều tính theo số này." /></span></Th>
                 {isSale && !readOnly && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
                 <Th className="n"><span className="inline-flex items-center gap-0.5">KPI thực tế<InfoTip text="Phần KPI tháng phải có đến hôm nay: KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng." /></span></Th>
                 <Th className="n">Đã đạt</Th><Th>% tháng</Th><Th className="n">KPI ngày</Th>
@@ -294,9 +336,12 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
                   return (
                     <tr key={e.id}>
                       <td className="font-medium">{e.name}{!e.active && <span className="ml-1.5 rounded-[4px] bg-t-gray-bg px-1 py-px text-[11px] font-semibold text-t-gray">nghỉ</span>}</td>
-                      <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.revenue ? money(t.revenue) : '—'}</span> : moneyInput(e.id, e.name)) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
+                      <td className="n">{!seesKpi(seen, e.id) ? <span className="text-xs text-ink-4">–</span> : t?.congTy ? <><span className="num">{money(t.congTy)}</span>{t.nhomKpi && <span className="block text-[11px] text-ink-3">{TEN_DU_AN[DU_AN_CO_CHE[t.nhomKpi]]}{isSale && t.congTyChot ? ` · chốt ${pct(t.congTyChot, 1)}` : ''}</span>}</> : <span className="text-xs text-ink-4">—</span>}</td>
+                      <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{sepCua(e.id)?.revenue ? money(sepCua(e.id)!.revenue) : '—'}</span> : moneyInput(e.id, e.name)) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
                       {isSale && <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.closeRate ? pct(t.closeRate, 1) : '—'}</span> : rateInput(e.id, e.name)) : <span className="text-xs text-ink-4">–</span>}</td>}
                       
+                      <td className="text-xs">{seesKpi(seen, e.id) ? <span className={t?.nguon === 'cong-ty' ? 'font-semibold text-primary' : t?.khongTinh || !t?.revenue ? 'text-ink-3' : 'font-semibold text-ink'}>{dangTheo(e.id)}</span> : '–'}
+                        {!readOnly && <button type="button" className="link mt-0.5 block text-[11px]" disabled={dirty || congTy.dangLuu || !congTy.data} title={dirty ? 'Lưu hoặc hủy phần đang sửa trước' : undefined} onClick={() => tatKpi(e.id, e.name)}>{t?.khongTinh ? 'Tính KPI lại' : 'Không tính KPI'}</button>}</td>
                       {isSale && !readOnly && <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>}
                       <td className="n">{(() => { const a = seesKpi(seen, e.id) ? kpiActual(g, month, today, dim) : null; return a === null ? <span className="text-xs text-ink-4">—</span> : (
                         <Tooltip content={<><b>KPI thực tế · {e.name}</b><span className="r"><span>KPI tháng</span><span className="num">{money(g)}</span></span><span className="how block">= {short(g)} × {Math.min(daysElapsed, days)} ÷ {days} ngày (tính cả hôm nay)</span></>}>
@@ -320,10 +365,10 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
                     </tr>
                   );
                 })}
-                {!staff.length && <tr><td colSpan={11} className="py-6 text-center text-xs text-ink-3">Chưa có nhân viên {label} (danh sách lấy từ bộ phận trên Pancake sau khi đồng bộ).</td></tr>}
+                {!staff.length && <tr><td colSpan={13} className="py-6 text-center text-xs text-ink-3">Chưa có nhân viên {label} (danh sách lấy từ bộ phận trên Pancake sau khi đồng bộ).</td></tr>}
               </tbody>
               {staff.length > 0 && <tfoot><tr>
-                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(staff.length)}</span> người</td><td className="n">{hiddenKpi ? '–' : money(totalGoal)}</td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}{isSale && !readOnly && <td />}
+                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(staff.length)}</span> người</td><td className="n text-xs font-normal text-ink-3" colSpan={2}>KPI đang áp dụng<b className="num block text-[13px] text-ink">{hiddenKpi ? '–' : money(totalGoal)}</b></td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}<td className="n">—</td>{isSale && !readOnly && <td />}
                 <td className="n">{hiddenKpi || !totalGoal ? '–' : money(totalActual)}</td>
                 <td className="n">{report ? money(totalDone) : '—'}</td><td className="num text-xs">{totalGoal ? pct(totalDone / totalGoal * 100, 0) : '—'}</td><td className="n text-xs">{totalGoal ? `${short(totalDaily)} ₫` : '—'}</td><td className={`n text-xs font-semibold ${diffTone(totalTodayNet - totalDaily)}`}>{isCurrent && totalGoal ? <>{signedShort(totalTodayNet - totalDaily)} <span className="font-normal text-ink-3">{pct(totalTodayNet / totalDaily * 100, 0)}</span></> : '—'}</td>
                 <td className={`n text-xs font-semibold ${diffTone(totalPaceDiff)}`}>{report && totalGoal ? signedShort(totalPaceDiff) : '—'}</td>
@@ -332,7 +377,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
             </table>
           </TableWrap>
         )}
-        <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}KPI đặt riêng cho từng người. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</p>
+        <p className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</p>
       </ChartCard>
 
       <AlertDialog open={pendingMonth !== null} onOpenChange={(o) => { if (!o) setPendingMonth(null); }}>
