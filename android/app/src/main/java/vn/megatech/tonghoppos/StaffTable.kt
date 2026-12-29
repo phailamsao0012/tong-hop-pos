@@ -124,6 +124,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
     val compareIntoView = remember { BringIntoViewRequester() }
     val lastIntoView = remember { BringIntoViewRequester() }
     val compareColumnWidth = with(androidx.compose.ui.platform.LocalDensity.current) { 145.dp.roundToPx() }
+    fun sortMark(c: Int) = if (column == c) (if (descending) " ↓" else " ↑") else ""
     val table = data.data
     val rows = table?.staff.orEmpty().sortedWith { a, b ->
         val x = staffNumber(a, column); val y = staffNumber(b, column)
@@ -221,38 +222,42 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
         }
     }
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(data.loading, { data.reload(); compareTick++ }) {
-    Panel {
-        T(if (team == "cskh") "Từng nhân viên CSKH" else "Từng nhân viên Sale", 15.sp, FontWeight.Bold)
-        T((if (team == "cskh") "Đơn chốt trong kỳ của từng người (NV chăm sóc trên đơn, trống thì người bán) · so cùng kỳ chọn ngay dưới · bấm số để xem từng đơn" else "Đơn chốt trong kỳ của từng người bán · Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%) · bấm số để xem từng đơn") + " · Tỷ lệ chốt ở bảng này không theo Cách tính", 11.sp)
+    // 29/12: chép theo iPhone bản 32 (StaffTableBlock): thẻ trắng, tên 16 đậm, dòng giải thích mờ; nhóm đơn đang lọc thì ghi bảng không lọc theo nhóm.
+    TheTrangKhoi {
+        T(if (team == "cskh") "Từng nhân viên CSKH" else "Từng nhân viên Sale", 16.sp, FontWeight.Bold, P.ink)
+        T((if (team == "cskh") "Đơn chốt trong kỳ của từng người (NV chăm sóc trên đơn, trống thì người bán) · so cùng kỳ chọn ngay dưới · bấm số để xem từng đơn" else "Đơn chốt trong kỳ của từng người bán · Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%) · bấm số để xem từng đơn") + " · Tỷ lệ chốt ở bảng này không theo Cách tính", 12.sp, color = P.muted)
+        if (scopeProduct != "all") T("Bảng từng nhân viên không lọc theo nhóm đơn.", 12.sp, color = C.warn)
         CompareControls(comparison, compareResult, compareError.takeIf { compareTeamError == null }, compareLoading,
             rows.firstOrNull { it.sellerId == comparison.focusId }?.name, { comparison.focusId = null },
             Modifier.bringIntoViewRequester(compareIntoView)) { compareTick++ }
         if (tableTeamError != null) HrTeamErrorView(tableTeamError!!) else ErrorLine(data.error)
         if (compareTeamError != null) HrTeamErrorView(compareTeamError!!)
         else if (compareError != null) OutlineButton("Thử lại So cùng kỳ") { compareTick++ }
-        if (table == null && data.loading) Thinking()
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlineButton("Làm mới bảng") { data.reload() } }
-        if (table != null && rows.isEmpty()) T("Không có dữ liệu")
+        if (table == null && data.loading) Thinking(listOf("Đang tải bảng nhân viên…"))
+        if (data.error != null) OutlineButton("Tải lại bảng") { data.reload() }
+        if (table != null && rows.isEmpty()) T("Không có nhân viên trong kỳ này.", 13.sp, color = P.muted)
         val visible = (if (expanded) rows else rows.take(10)) + listOfNotNull(table?.staffTotal?.takeIf { (it.people ?: 0.0) > 1 }?.row())
         Row(Modifier.bringIntoViewRequester(bringIntoView)) {
             Column(Modifier.width(132.dp)) {
-                TextButton({ if (column == 0) descending = !descending else { column = 0; descending = false } }, Modifier.height(80.dp)) { T("Nhân viên") }
+                Box(Modifier.height(80.dp).fillMaxWidth().background(P.brand.copy(alpha = .1f)).clickable { if (column == 0) descending = !descending else { column = 0; descending = false } }.padding(horizontal = 6.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.CenterStart) { T("Nhân viên" + sortMark(0), 12.sp, FontWeight.SemiBold, P.ink) }
                 // Chạm tên mở trang riêng của người đó (StaffDetail.swift), cùng kỳ, POS, team.
                 visible.forEach { s ->
                     val id = s.sellerId
                     Column(Modifier.height(56.dp).then(if (id != null) Modifier.clickable {
                         nav.push(Screen.StaffDetail(StaffDetailQuery(start, end, pos, team, scopeProduct, hrTeam, id, s.name.orEmpty(), s.department.orEmpty()), period))
                     } else Modifier).padding(4.dp)) {
-                        T(if (id != null) "${s.name.orEmpty()} ›" else s.name.orEmpty(), maxLines = 1, weight = if (id != null) FontWeight.SemiBold else FontWeight.Normal)
-                        T(s.department.orEmpty(), 10.sp, maxLines = 1)
+                        T(if (id != null) "${s.name.orEmpty()} ›" else s.name.orEmpty(), 13.sp, if (id != null) FontWeight.SemiBold else FontWeight.Bold, P.ink, 1)
+                        T(s.department.orEmpty(), 11.sp, color = P.muted, maxLines = 1)
                     }
                 }
             }
             Column(Modifier.horizontalScroll(horizontal)) {
-                Row { (1..5).forEach { c -> Column(Modifier.width(if (c == 4) 220.dp else 145.dp).height(80.dp)) {
-                    TextButton({ if (column == c) descending = !descending else { column = c; descending = true } }) { T(staffColumns[c], maxLines = 2) }
-                    if (c == 4) T("Đơn chốt kho đã chuyển sang Đang đóng hàng (hoặc đã đi tiếp)", 9.sp, maxLines = 2)
-                } }; Box(Modifier.width(145.dp).height(80.dp).padding(4.dp)) { T("So cùng kỳ") } }
+                Row(Modifier.background(P.brand.copy(alpha = .1f))) { (1..5).forEach { c -> Column(Modifier.width(if (c == 4) 220.dp else 145.dp).height(80.dp)
+                    .clickable { if (column == c) descending = !descending else { column = c; descending = true } }.padding(6.dp), verticalArrangement = Arrangement.Center) {
+                    T(staffColumns[c] + sortMark(c), 12.sp, FontWeight.SemiBold, P.ink, 2)
+                    if (c == 4) T("Đơn chốt kho đã chuyển sang Đang đóng hàng (hoặc đã đi tiếp)", 9.sp, color = P.muted, maxLines = 2)
+                } }; Box(Modifier.width(145.dp).height(80.dp).padding(6.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) { T("So cùng kỳ", 12.sp, FontWeight.SemiBold, P.ink) } }
                 visible.forEach { s -> Row(if (s.sellerId != null && s.sellerId == rows.lastOrNull()?.sellerId) Modifier.bringIntoViewRequester(lastIntoView) else Modifier) {
                     (1..5).forEach { c -> Column(Modifier.width(if (c == 4) 220.dp else 145.dp).height(56.dp).padding(4.dp)) {
                         val value = when(c) { 3 -> Fmt.pct(s.closeRate); 4 -> Fmt.pct(s.packedRate); 5 -> s.closedNet?.let { Fmt.shortMoney(it) } ?: "—"; else -> staffCount(staffNumber(s, c)) }
@@ -278,7 +283,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
                 } }
             }
         }
-        if (!expanded && rows.size > 10) TextButton({ expanded = true }) { T("Xem cả ${Fmt.int(rows.size)} người") }
+        if (!expanded && rows.size > 10) TextButton({ expanded = true }, Modifier.fillMaxWidth()) { T("Xem cả ${Fmt.int(rows.size)} người", 13.sp, FontWeight.SemiBold, P.accent) }
     }
     }
     why?.let { explanation -> SafeSheet({ why = null }) {

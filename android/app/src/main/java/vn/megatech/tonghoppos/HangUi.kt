@@ -145,9 +145,10 @@ import androidx.compose.ui.unit.sp
     val mot = load("mkt-sp1", start, end, pos, product) { if (product == null) null else MktSpBao.from(Api.get(MktSpChu.path(start, end, pos, product))) }
     val ds = all.data?.products.orEmpty()
     if (ds.isEmpty() && product == null) return
-    Panel {
-        T("Hiệu quả theo sản phẩm", 15.sp, FontWeight.Bold)
-        T(MktSpChu.CACH_TINH, 11.sp, color = C.inkSoft)
+    // 29/12: chép theo iPhone bản 32 (MarketingView, bảng Sản phẩm): thẻ trắng, tên 16 đậm, dòng kẻ mảnh, dòng đang chọn tô xanh.
+    TheTrangKhoi {
+        T("Hiệu quả theo sản phẩm", 16.sp, FontWeight.Bold, P.ink)
+        T(MktSpChu.CACH_TINH, 12.sp, color = P.muted)
         if (product != null) {
             val c = mot.data?.current
             if (c == null) { if (mot.error != null) ErrorLine(mot.error) else Skeleton(90.dp) }
@@ -163,16 +164,21 @@ import androidx.compose.ui.unit.sp
                 }
             }
         }
-        ds.forEach { p ->
-            val dang = p.product == product
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (dang) C.brand.copy(alpha = .1f) else Color.Transparent).clickable { chon(MktSpChu.chon(product, p.product)) }.padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    T(MktSpChu.ten(p.product), 13.sp, FontWeight.SemiBold, if (dang) C.brand else C.ink, 1)
-                    MktSpChu.phu(p)?.let { T(it, 11.sp, color = C.inkSoft, maxLines = 1) }
+        Column {
+            ds.forEachIndexed { i, p ->
+                val dang = p.product == product
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(12.dp)).background(if (dang) P.brand.copy(alpha = .1f) else Color.Transparent).clickable { chon(MktSpChu.chon(product, p.product)) }.padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        T(MktSpChu.ten(p.product), 14.sp, FontWeight.SemiBold, if (dang) P.accent else P.ink, 1)
+                        MktSpChu.phu(p)?.let { T(it, 12.sp, color = P.muted, maxLines = 2) }
+                        T("${Fmt.int(p.so.phones)} số ĐT · ${Fmt.int(p.so.closed)} đơn chốt · ROAS ${p.so.roas?.let { Fmt.dec2(it) } ?: "—"}", 12.sp, color = P.muted, maxLines = 1)
+                    }
+                    T(HideMoney.money(p.so.net), 14.sp, FontWeight.Bold, if (dang) P.accent else P.ink)
                 }
-                T(HideMoney.money(p.so.net), 13.sp, FontWeight.Bold)
+                if (i < ds.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(P.vien))
             }
         }
+        T("Chạm một dòng để xem riêng, chạm lại để bỏ.", 12.sp, color = P.muted)
     }
 }
