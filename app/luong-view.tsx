@@ -17,6 +17,7 @@ import { takeNavHint } from './nav-focus';
 import { saveXlsx } from './save-xlsx';
 import { OSo, SuaKpi, SuaMoc } from './luong-o-sua';
 import { MucChung } from './luong-muc-chung';
+import { CanGan } from './luong-can-gan';
 
 const dong = (n: number) => vi.format(Math.round(n));
 const pt = (n: number) => `${n.toLocaleString('vi-VN', { maximumFractionDigits: 3 })}%`;
@@ -156,6 +157,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
       )}
       {data && tab === 'bang' && !data.chuaCaiDat && !data.chuaSanSang && (
         <div className="space-y-4" aria-busy={dangLuu > 0}>
+          <CanGan rows={data.rows} khoa={!duocSua} tenNhom={tenNhom} onSua={luu} />
           <p className="text-[12.5px] text-ink-2">{duocSua && !thangCu ? 'Gõ số rồi bấm Enter là tự lưu, gõ được cả “6tr”. Sửa áp từ tháng này, tháng trước giữ nguyên. ' : ''}{data.tinhDenLuc ? `Số tới ${luc(data.tinhDenLuc)}.` : ''}{data.tamTinh ? ' Tháng chưa hết nên là tạm tính.' : ''}
             {chuaNhom > 0 && nhom !== 'chua' && <> <button type="button" className="font-semibold text-warn underline" onClick={() => setNhom('chua')}>Còn {vi.format(chuaNhom)} người có đơn mà chưa có nhóm</button>.</>}
             {soChep > 0 && <> <button type="button" className="font-semibold text-warn underline" onClick={() => doiTab('chung')}>{soChep} nhóm đang chép tạm mốc cũ, cần xem lại</button>.</>}</p>
@@ -257,7 +259,7 @@ function ChiTiet({ r, data, khoa, tenNhom, onSua }: { r: DongHoaHong; data: BaoC
               {VAN_PHONG.map((v) => <option key={v} value={v}>{TEN_VAN_PHONG[v]}</option>)}
             </select></label>}
         {r.coRieng && !khoa && <button type="button" className="btn" onClick={() => onSua({ loai: 've-chung', id: r.id })}>Về mức chung của nhóm</button>}
-        <span className="text-[12.5px] text-ink-3">{r.coRieng ? `Đang riêng: ${riengGi}.` : 'Đang theo mức của nhóm. Sửa số nào ở đây thì chỉ người này đổi.'}</span>
+        <span className="text-[12.5px] text-ink-3">{r.coRieng ? `Đang riêng: ${riengGi}.` : 'Đang theo Mức chung của nhóm và văn phòng. Sửa số nào ở đây thì chỉ người này đổi.'}</span>
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
         <div><b className="mb-1.5 block text-[13px] text-ink">Lương cơ bản theo KPI{r.rieng?.kpi && <Nhan>riêng</Nhan>}</b><SuaKpi kpi={r.mucKpi} dat={r.coBan.moc} boPhan={r.boPhan} khoa={khoa} onLuu={(kpi) => dat({ kpi })} /></div>

@@ -30,6 +30,8 @@ import { checkScheduler } from '@/lib/bot/watch';
 import { WARM_PATHS, WARM_ROUTE_PATHS, recentKey, warmBody, warmExpired, warmRound, warmSessionOk, type RecentReport } from '@/lib/reports/report-warm';
 import { withPeriodVersion } from '@/lib/reports/period-share';
 import { warmRun } from '@/lib/shared/warm-run';
+import { marketingSeeds, seedBody } from '@/lib/reports/lam-nong-khoi-dong';
+import { webOrigin } from '@/lib/notify/origin';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { heavyRoute, isHeavyRoute } from '@/lib/shared/heavy-route';
 import { choKyDaiChoApp, isLongPending } from '@/lib/ops/long-response';
@@ -290,7 +292,15 @@ async function warmByRoute(env: Cloudflare.Env, ctx: ExecutionContext, e: Recent
 // WARM_STUCK_MS coi như hỏng, cho lượt mới chạy.
 const WARM_STUCK_MS = 5 * 60000;
 let warmingSince = 0;
+// Một lần sau khi web khởi động lại: đưa Marketing vào danh sách, vì danh sách vừa mất theo tiến trình cũ (lib/reports/lam-nong-khoi-dong.ts).
+let seeded = false;
+async function seedAfterStart(env: Cloudflare.Env) {
+  if (seeded) return;
+  seeded = true;
+  for (const e of await marketingSeeds(env.DB, webOrigin())) if (!recentReports.has(e.key)) recentReports.set(e.key, e);
+}
 async function warmRecentReports(env: Cloudflare.Env, ctx: ExecutionContext) {
+  if (onPc()) await seedAfterStart(env).catch((error) => console.error('seed reports failed', error));
   if (!recentReports.size) return;
   if (warmingSince && Date.now() - warmingSince < WARM_STUCK_MS) return;
   const mine = (warmingSince = Date.now());
@@ -312,7 +322,7 @@ async function warmOnce(env: Cloudflare.Env, ctx: ExecutionContext) {
     busy: (e) => inflight.has(keys(e).key),
     compute: async (e) => {
       const { key, staleKey } = keys(e);
-      const body = await withPeriodVersion(version, () => warmBody(new URL(e.url)));
+      const body = e.seed ? await withPeriodVersion(version, () => seedBody(e)) : await withPeriodVersion(version, () => warmBody(new URL(e.url)));
       const entry: CachedResponse | null = body
         ? { at: Date.now(), status: 200, headers: [['content-type', 'application/json'], ['cache-control', 'private, no-store']], body: new TextEncoder().encode(body).buffer as ArrayBuffer }
         : await withPeriodVersion(version, () => warmRun(() => warmByRoute(env, ctx, e)));

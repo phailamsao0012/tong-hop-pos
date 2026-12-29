@@ -57,3 +57,9 @@ export function buildPermissionTree(viewers: Viewer[], teams: WebTeam[], nameOf:
   const others = active.filter((v) => !placed.has(v.id) && !underLeader.has(v.id)).map(node);
   return { top, leaders, loneMentors, others };
 }
+
+/** Tài khoản có dấu nhắc (chưa gán team, chưa cấp POS, lệch bộ phận), gom thành một danh sách đầu Sơ đồ quyền (29/12/2026): trong sơ đồ thu nhỏ khó thấy. */
+export function canXuLy(tree: PermissionTree): TreeAccount[] {
+  const all = [...tree.top, ...tree.leaders.flatMap((l) => [l as TreeAccount, ...l.mentors]), ...tree.loneMentors, ...tree.others];
+  return [...new Map(all.filter((a) => a.warnings.length).map((a) => [a.id, a])).values()];
+}

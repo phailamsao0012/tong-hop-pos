@@ -39,7 +39,8 @@ export const WARM_OLD_MAX_DAYS = 31;
 
 /** key: vai trò + phạm vi người xem + URL (cùng thành phần với khoá cache). `tried` / `triedV`: lần thử làm nóng gần nhất và phiên bản
  *  dữ liệu lúc đó (worker.ts ghi), để mục không lưu được (đang tính nền, lỗi, quá lớn) không bị thử lại mỗi phút. */
-export type RecentReport = { key: string; url: string; role: string; scope: string; at: number; tried?: number; triedV?: string };
+export type RecentReport = { key: string; url: string; role: string; scope: string; at: number; tried?: number; triedV?: string;
+  /** Đưa vào lúc web vừa khởi động lại (lib/reports/lam-nong-khoi-dong.ts), chưa có phiên người xem. */ seed?: boolean };
 export const recentKey = (role: string, scope: string, url: string) => `${role}|${scope}|${url}`;
 
 /** Phiên dùng để làm nóng còn đúng vai trò và phạm vi của mục đang nhớ không. Bản lưu khoá theo hai thứ này lúc người đó xem; mục được

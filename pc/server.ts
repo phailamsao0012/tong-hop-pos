@@ -62,6 +62,8 @@ const ctx = (): Ctx => ({
 });
 
 // ---- khởi động ----
+// Ghi từng chặng (29/12/2026: lượt đổi bản 15h53 web ngắt 70 giây mà nhật ký không cho biết chậm ở đâu). Giây tính từ lúc tiến trình bắt đầu.
+const chang = (ten: string) => console.log(`khởi động: ${ten} sau ${process.uptime().toFixed(1)} giây`);
 const vars = {
   ...(existsSync(join(DIST, 'server', 'wrangler.json')) ? (JSON.parse(readFileSync(join(DIST, 'server', 'wrangler.json'), 'utf8')) as { vars?: Record<string, string> }).vars : {}),
   ...(process.env.THP_VARS ? parseVars(readFileSync(process.env.THP_VARS, 'utf8')) : {}),
@@ -73,14 +75,17 @@ markPcRuntime();
 // Lịch tính nặng (việc 4, 09/12/2026): việc AI / việc nặng chỉ chạy khi RAM trống đủ (lib/ops/lich-nang.ts).
 setFreeMemReader(freemem);
 const db = await openD1(resolve(DB_FILE), { readers: Number(process.env.THP_READERS ?? 6) });
+chang('mở dữ liệu');
 // Đợt B (09/12/2026): bảng JSON gốc đơn phải có trước khi phục vụ (đọc dùng COALESCE bảng mới → cột cũ).
 await db.prepare(RAW_JSON_TABLE_SQL).run();
 // Cột giờ xoá của ghi chú cũng vậy: mọi câu đếm cuộc gọi đều đọc cột này (25/12/2026).
 await ensureNoteRemovedAt(db);
+chang('kiểm bảng');
 Object.assign(env, vars, { DB: db });
 (env as Record<string, unknown>).APK = khoApk(process.env.THP_APK_DIR ?? 'C:\\thp\\apk');
 register(new URL(import.meta.url.endsWith('.ts') ? './hooks.ts' : './hooks.js', import.meta.url));
 const worker = (await import(pathToFileURL(join(DIST, 'server', 'index.js')).href)) as WorkerModule;
+chang('nạp mã web');
 const sched = durableNamespace(DO_FILE, 'SyncScheduler', worker.SyncScheduler, env);
 env.SYNC_SCHEDULER = sched;
 
@@ -111,7 +116,7 @@ const server = createServer((req, res) => {
     .finally(() => { const ms = Date.now() - started; if (ms > 3000) console.warn(`slow ${req.method} ${path} ${ms}ms`); });
 });
 server.keepAliveTimeout = 65000;
-server.listen(PORT, HOST, () => console.log(`web tổng (Node) chạy ở http://${HOST}:${PORT}, dữ liệu ${DB_FILE}`));
+server.listen(PORT, HOST, () => { console.log(`web tổng (Node) chạy ở http://${HOST}:${PORT}, dữ liệu ${DB_FILE}`); chang('nhận request'); });
 
 // ---- Cron mỗi phút (thay Cron Trigger của Cloudflare; Task Scheduler không cần gọi nữa) ----
 let cronTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,13 +130,20 @@ function nextCron() {
 }
 if (process.env.THP_CRON !== '0') nextCron();
 
+let dangDung = false;
 async function shutdown(signal: string) {
-  console.log(`${signal}: dừng nhận request, chờ việc nền xong`);
+  if (dangDung) return;
+  dangDung = true;
+  const luc = Date.now(), buoc = (ten: string) => console.log(`dừng: ${ten} sau ${((Date.now() - luc) / 1000).toFixed(1)} giây`);
+  console.log(`${signal}: chờ việc nền xong (${pending.size}), vẫn trả lời trang`);
   if (cronTimer) clearTimeout(cronTimer);
-  server.close();
+  // Vẫn nhận request trong lúc chờ việc nền (tối đa 10 giây, 29/12/2026): trước đây đóng cổng ngay nên người dùng chịu cả quãng chờ này.
   await Promise.race([Promise.allSettled(pending), new Promise((r) => setTimeout(r, 10000))]);
+  buoc('hết việc nền');
+  server.close();
   sched.close();
   await db.close();
+  buoc('đóng dữ liệu');
   process.exit(0);
 }
 process.on('SIGINT', () => void shutdown('SIGINT'));

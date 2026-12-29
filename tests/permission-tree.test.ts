@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildPermissionTree, posLabel } from '../lib/teams/permission-tree';
+import { buildPermissionTree, canXuLy, posLabel } from '../lib/teams/permission-tree';
 import type { WebTeam } from '../lib/teams/web-teams';
 
 const id = (n: number) => `wt_00000000-0000-0000-0000-00000000000${n}`;
@@ -35,6 +35,7 @@ void test('sơ đồ quyền: Giám đốc → Leader → Mentor, mỗi người
   assert.deepEqual(t.others.map((a) => a.name), ['Nhân viên demo']);
   assert.deepEqual(t.others[0].people, ['Nhân viên demo'], 'nhân viên chỉ thấy chính mình'); assert.deepEqual(t.loneMentors[1].people, [], 'chưa gán team: không ai');
   assert.ok(![...t.top, ...t.others].some((a) => a.role === 'owner'));
+  assert.deepEqual(canXuLy(t).map((a) => a.name), ['Mentor 2', 'Mentor 4'], 'gom người có dấu nhắc lên đầu sơ đồ, mỗi người một lần');
 });
 
 void test('sơ đồ quyền: leader team MKT có bộ phận Marketing, không bị báo thiếu team', () => {

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   buildPermissionTree,
+  canXuLy,
   deptLabel,
   posLabel,
   type PermissionTree,
@@ -166,8 +167,26 @@ export function PermissionTreeView({ tree }: { tree: PermissionTree }) {
       />
     );
   });
+  const nhac = canXuLy(tree);
   return (
     <div className="space-y-4">
+      {nhac.length > 0 && (
+        <output className="notice warn block">
+          <b className="font-semibold">
+            Cần xử lý: {nhac.length} tài khoản.
+          </b>{' '}
+          Gán Leader, Mentor ở Chia team; bộ phận, POS ở Tài khoản.
+          <ul className="mt-1 list-disc pl-5">
+            {nhac.map((a) => (
+              <li key={a.id}>
+                <b className="font-semibold">{a.name}</b>
+                {ROLE[a.role] ? ` (${ROLE[a.role]})` : ''}:{' '}
+                {a.warnings.join(' ')}
+              </li>
+            ))}
+          </ul>
+        </output>
+      )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-3">
         {(['director', 'lead', 'mentor'] as const).map((r) => (
           <span key={r} className="inline-flex items-center gap-1.5">
