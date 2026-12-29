@@ -166,7 +166,7 @@ import kotlinx.coroutines.launch
 }
 
 /** Dòng kẻ xanh mờ (mtGreenRow): dòng lẻ nền nhạt, vạch mảnh dưới trừ dòng cuối. */
-@Composable private fun HangDong(i: Int, last: Boolean, content: @Composable RowScope.() -> Unit) {
+@Composable private fun HangDongKe(i: Int, last: Boolean, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().background(if (i % 2 == 1) P.brand.copy(alpha = .06f) else Color.Transparent).padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(P.vien))
@@ -203,7 +203,7 @@ import kotlinx.coroutines.launch
             if (rows.isEmpty()) T("Không có đơn chuyển đi trong ${period.title.lowercase()}.", 13.sp, color = P.muted, modifier = Modifier.padding(14.dp))
             rows.forEachIndexed { i, r ->
                 val ten = CarrierChu.fullName(r.carrier)
-                HangDong(i, i == rows.lastIndex) {
+                HangDongKe(i, i == rows.lastIndex) {
                     Row(Modifier.weight(1f).heightIn(min = 42.dp).clickable { mo(a, b, "shipped", r.carrier, HangBang.tieuDe("shipped", r.carrier)) }, verticalAlignment = Alignment.CenterVertically) {
                         T(ten, 13.5.sp, FontWeight.Medium, P.ink, 2)
                     }
@@ -223,7 +223,7 @@ import kotlinx.coroutines.launch
         if (mRows.isEmpty()) T("Chưa có đơn xuất đi theo hãng trong tháng.", 13.sp, color = P.muted, modifier = Modifier.padding(14.dp))
         mRows.forEachIndexed { i, r ->
             val ret = CarrierChu.returnPct(r)
-            HangDong(i, i == mRows.lastIndex) {
+            HangDongKe(i, i == mRows.lastIndex) {
                 Row(Modifier.weight(1f).heightIn(min = 42.dp).clickable { nav.push(Screen.Carrier(CarrierQuery(r.carrier, ms, today, pos))) }, verticalAlignment = Alignment.CenterVertically) {
                     T(CarrierChu.fullName(r.carrier), 13.sp, FontWeight.Medium, P.ink, 2)
                 }

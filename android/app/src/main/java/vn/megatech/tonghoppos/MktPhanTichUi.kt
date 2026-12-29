@@ -173,16 +173,16 @@ private fun tienVnd(v: Double?, an: Boolean) = v?.let { if (an) "•••" else
 // ---------- Trang tách ----------
 
 private val COT_SO: List<Pair<String, (MktSo, Boolean) -> String>> = listOf(
-    "Chi phí quảng cáo" to { m, an -> if (an) "•••" else Fmt.shortMoney(m.cost) },
-    "Doanh thu MKT" to { m, an -> if (an) "•••" else Fmt.shortMoney(m.net) },
-    "Doanh thu mới" to { m, an -> tien(m.newNet, an) },
-    "Doanh thu CSKH" to { m, an -> tien(m.cskhNet, an) },
-    "Khác" to { m, an -> tien(m.otherNet, an) },
-    "Số ĐT về" to { m, _ -> Fmt.int(m.phones) },
-    "Đơn chốt" to { m, _ -> Fmt.int(m.closed) },
-    "ROAS" to { m, _ -> MktPhanTichChu.roas(m.roas) },
-    "Chi phí / số ĐT" to { m, an -> tienVnd(m.costPerLead, an) },
-    "Chi phí / đơn" to { m, an -> tienVnd(m.costPerClosed, an) },
+    "Chi phí quảng cáo" to { m: MktSo, an: Boolean -> if (an) "•••" else Fmt.shortMoney(m.cost) },
+    "Doanh thu MKT" to { m: MktSo, an: Boolean -> if (an) "•••" else Fmt.shortMoney(m.net) },
+    "Doanh thu mới" to { m: MktSo, an: Boolean -> tien(m.newNet, an) },
+    "Doanh thu CSKH" to { m: MktSo, an: Boolean -> tien(m.cskhNet, an) },
+    "Khác" to { m: MktSo, an: Boolean -> tien(m.otherNet, an) },
+    "Số ĐT về" to { m: MktSo, _: Boolean -> Fmt.int(m.phones) },
+    "Đơn chốt" to { m: MktSo, _: Boolean -> Fmt.int(m.closed) },
+    "ROAS" to { m: MktSo, _: Boolean -> MktPhanTichChu.roas(m.roas) },
+    "Chi phí / số ĐT" to { m: MktSo, an: Boolean -> tienVnd(m.costPerLead, an) },
+    "Chi phí / đơn" to { m: MktSo, an: Boolean -> tienVnd(m.costPerClosed, an) },
 )
 
 /** Bảng có cột tên cố định, phần số cuộn ngang (MTStickyColumnTable): bảng Sản phẩm và bảng theo mốc. */
