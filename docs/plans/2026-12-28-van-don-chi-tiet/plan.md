@@ -40,4 +40,5 @@ Web có đủ dữ liệu để ra mọi cột trong bảng của sếp. Không 
 Web trước, app sau. Xếp sau bản thử Lương và thời gian chờ xác nhận.
 
 ## 8. Kết quả
-(chưa làm)
+- Phần web đã lên web thật tối 28/12/2026 (bản d7fed113).
+- Phần làm tiếp nằm ở plan 2026-12-28-van-don-theo-cach-sep. Phần app do Tổ app iOS ghi.

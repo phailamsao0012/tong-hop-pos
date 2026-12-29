@@ -57,4 +57,6 @@ Việc của Tổ web tổng: bộ gửi thông báo Android ở máy chủ chat
 4. Câu hỏi: có phát sớm sau đợt 2 cho nhân viên xem số trước, Tin nhắn bổ sung sau không. Em đề xuất có.
 
 ## 8. Kết quả
-(chưa làm)
+- Phần máy chủ đã lên web thật 08h17 ngày 29/12/2026 (bản 05559eec): trang /tai-app, đường báo bản mới, đăng nhập Google cho Android. Không thêm bảng hay cột.
+- Phần gửi thông báo nằm ở máy chủ chat, máy đó chưa đổi mã nên chưa chạy.
+- Chưa thử FCM, đăng nhập Google và tệp cài thật. Phần app do Tổ app iOS ghi.

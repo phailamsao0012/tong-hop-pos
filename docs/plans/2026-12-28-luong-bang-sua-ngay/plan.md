@@ -46,4 +46,5 @@ doanh số ăn bao nhiêu; không đạt KPI thì không nhận đủ lương c�
 Làm một đợt, khoảng một buổi.
 
 ## 8. Kết quả
-(chưa làm)
+- Đã lên web thật tối 28/12/2026 (bản d7fed113), hiện nằm trong bản 05559eec.
+- Trước khi dùng, sếp phải nhập mức lương cơ bản. Các con số chỉ nhập trên web, không ghi ở đây.

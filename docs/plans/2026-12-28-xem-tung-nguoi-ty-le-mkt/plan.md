@@ -56,4 +56,5 @@ Anh chốt 13h46 ngày 28/12: phần tỉ lệ đặt ở mục MKT (không đ�
 - Đủ bốn lệnh typecheck, test, lint, build; có bài kiểm cho hàm tính mới và bản giả trong bộ số ảo.
 
 ## 8. Kết quả
-(chưa làm)
+- Phần web đã lên web thật 14h16 ngày 28/12/2026 (bản fcd86be3).
+- Chưa so với Pancake cho 2 marketer. Phần app do Tổ app iOS ghi.

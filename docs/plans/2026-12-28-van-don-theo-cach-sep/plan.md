@@ -47,4 +47,6 @@ Không làm: không đổi doanh số, KPI, lương, Top 1-2-3. Bảng ở bư�
 Công sức: khoảng một buổi rưỡi, một gói, làm sau gói quyền xem.
 
 ## 8. Kết quả
-(chưa làm)
+- Đã lên web thật 08h17 ngày 29/12/2026 (bản 05559eec, anh Vũ bấm thẻ 07h43). Không migration.
+- Hai câu ở mục 7 đang làm theo phương án tạm: người không có đuôi chỉ vào một bộ phận khi chủ hệ thống ghi; đổi bộ phận theo ngày chỉ áp cho bảng này.
+- Chưa so lại với bảng thật của sếp trên bản đang chạy.

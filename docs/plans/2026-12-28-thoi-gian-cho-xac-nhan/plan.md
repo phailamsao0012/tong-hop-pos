@@ -35,4 +35,5 @@ Biết mỗi đơn chờ bao lâu từ lúc Sale đổi trạng thái "Mới" sa
 PC đếm, tổ làm bản thử, anh xem hình, anh bấm thẻ lên web.
 
 ## 8. Kết quả
-(chưa làm)
+- Đã lên web thật tối 28/12/2026 (bản d7fed113).
+- Bản 05559eec (29/12) tách riêng nhóm "máy tự chuyển, không ai bấm".

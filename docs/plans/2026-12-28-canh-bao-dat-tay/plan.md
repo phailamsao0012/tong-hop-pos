@@ -35,4 +35,6 @@ Phần quyền xem theo vai trò (`docs/plans/2026-12-28-quyen-xem-theo-vai-tro/
 - Đủ bốn lệnh typecheck, test, lint, build. Hình bản thử số ảo gửi anh. Công sức khoảng một buổi rưỡi. Lên web thật chờ anh bấm thẻ.
 
 ## 8. Kết quả
-(chưa làm)
+- Phần web đã lên web thật 08h17 ngày 29/12/2026 (bản 05559eec, anh Vũ bấm thẻ 07h43).
+- Mặc định mọi cảnh báo đang tắt, chủ hệ thống tự bật.
+- Chưa thử gửi tin thật. Màu trong app chưa đổi theo ngưỡng mới.

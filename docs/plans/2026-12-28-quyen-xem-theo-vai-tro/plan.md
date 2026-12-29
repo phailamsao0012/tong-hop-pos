@@ -54,7 +54,7 @@ dữ liệu cũng chỉ vậy. Mentor, leader xem thêm người trong team. Đ�
 2. Đợt 2: hàm phạm vi và toàn bộ đường báo cáo, đơn, khách. 3. Đợt 3: giao diện web và app.
 
 ## 8. Kết quả
-(chưa làm)
-
 - Đợt 1 đã lên web thật 17h16 ngày 28/12/2026 (bản 8583c66d, anh Vũ bấm thẻ 16h58). Mọi bước kiểm đạt, 0 lỗi 5xx trong 30 phút,
-  không phải quay lại. Lúc lên chưa có tài khoản vai trò Nhân viên nào nên chưa ai bị đổi gì. Đợt 2 và 3 chưa làm.
+  không phải quay lại. Lúc lên chưa có tài khoản vai trò Nhân viên nào nên chưa ai bị đổi gì.
+- Đợt 2, 3 và Top 1-2-3 đã lên web thật 08h17 ngày 29/12/2026 (bản 05559eec, anh Vũ bấm thẻ 07h43). PC kiểm 15 phút, 0 lỗi 5xx.
+- Khác plan: leader, mentor giữ các trang đang được tick; số liệu trong trang vẫn theo phạm vi của tài khoản.
