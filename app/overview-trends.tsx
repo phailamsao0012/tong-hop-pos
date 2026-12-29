@@ -18,7 +18,7 @@ import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
 import { useVo } from './tg/phang';
 import { TOI_GIAN } from './tg/co';
-import { Th, ChuThich, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, vi } from './ui-kit';
+import { Th, ChuThich, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, shortMoney, vi } from './ui-kit';
 
 export type TrendsData = TrendReport & { definitions: Record<string, string> };
 type Metric = 'net' | 'n';
@@ -47,7 +47,7 @@ export function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-const fmtVal = (v: number, metric: Metric) => metric === 'net' ? `${short(v)} ₫` : vi.format(Math.round(v));
+const fmtVal = (v: number, metric: Metric) => metric === 'net' ? shortMoney(v) : vi.format(Math.round(v));
 const nLabel = (dim: TrendDim) => dim === 'product' ? 'Số lượng' : 'Số đơn';
 /** Vận đơn không bán nên không gọi là doanh thu (anh Vũ 09–10/10/2026): tiền của Vận đơn là "Doanh số chuyển đi", đơn là "Đơn chuyển đi". */
 const netLabel = (s: TrendSeries) => isOrdersOnly(s) ? 'Doanh số chuyển đi' : 'Doanh thu';
@@ -130,7 +130,7 @@ export function BigTrendChart({ data, series, metric, height = 260 }: { data: Tr
           <path d={line(maT)} fill="none" stroke="var(--primary)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" {...drawIn(seen, 250)} />
           {lastMa !== null && lastMa !== undefined && maT[lastIdx] !== null && <g className={seen ? 'chart-fade' : 'opacity-0'} style={{ animationDelay: '1.2s' }}>
             <circle cx={x(lastIdx)} cy={y(maT[lastIdx]!)} r={4.5} fill="var(--primary)" stroke="var(--surface)" strokeWidth={2} />
-            <text x={x(lastIdx) - 8} y={y(maT[lastIdx]!) - 9} textAnchor="end" className="fill-ink text-[11px] font-semibold">TB 7 ngày {fmtVal(lastMa, metric)}</text>
+            <text style={TOI_GIAN ? { display: 'none' } : undefined} x={x(lastIdx) - 8} y={y(maT[lastIdx]!) - 9} textAnchor="end" className="fill-ink text-[11px] font-semibold">TB 7 ngày {fmtVal(lastMa, metric)}</text>
           </g>}
           {Array.from({ length: TREND_WEEKS }, (_, w) => w * 7).filter((k) => step * 7 >= 44 || k % 14 === 0).map((k) => <text key={k} x={x(k)} y={H - 6} textAnchor="middle" className="fill-ink-3 text-[10.5px]">{dmy(data.days[from + k])}</text>)}
           {gx !== null && <g pointerEvents="none">
@@ -181,12 +181,12 @@ function MiniTile({ s, data, metric, active, onClick }: { s: TrendSeries; data: 
   const ret = returnRate(s, data.fullIndex);
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      title={`${s.label}: 4 tuần gần nhất ${w.slice(-4).map((v) => fmtVal(v, metric)).join(' · ')}. Bấm để xem biểu đồ to.`}
+      title={`${s.label}: 4 tuần gần nhất ${w.slice(-4).map((v) => fmtVal(v, metric)).join(' · ')}.${TOI_GIAN && ret ? ` Hoàn ${pct1(ret.now)}, 4 tuần trước ${pct1(ret.before)}.` : ''} Bấm để xem biểu đồ to.`}
       className={`min-w-0 cursor-pointer rounded-xl px-3 py-2 text-left transition-colors ${active ? 'bg-tint ring-2 ring-primary' : 'bg-surface-2 hover:bg-surface-3'}`}>
-      <span className="block truncate text-[12px] text-ink-2">{s.label}</span>
-      <span className="num block text-[17px] font-semibold leading-tight text-ink">{fmtVal(c.now, metric)}<span className="ml-1 text-[11px] font-normal text-ink-3">{isOrdersOnly(s) ? (metric === 'net' ? 'doanh số chuyển đi ' : 'đơn chuyển đi ') : ''}tuần này</span></span>
+      <span className="block truncate text-[12px] text-ink-2">{s.label}{TOI_GIAN && isOrdersOnly(s) ? ' chuyển đi' : ''}</span>
+      <span className="num block text-[17px] font-semibold leading-tight text-ink">{fmtVal(c.now, metric)}<span hidden={TOI_GIAN} className="ml-1 text-[11px] font-normal text-ink-3">{isOrdersOnly(s) ? (metric === 'net' ? 'doanh số chuyển đi ' : 'đơn chuyển đi ') : ''}tuần này</span></span>
       <ChangeChip c={c} suffix="" />
-      {ret && <span className="num mt-0.5 block text-[11px] text-ink-3">hoàn {pct1(ret.now)} · 4 tuần trước {pct1(ret.before)}</span>}
+      {ret && !TOI_GIAN && <span className="num mt-0.5 block text-[11px] text-ink-3">hoàn {pct1(ret.now)} · 4 tuần trước {pct1(ret.before)}</span>}
       <MiniLine w={w} color={DIR_COLOR[c.dir] === 'var(--ink-3)' ? 'var(--primary)' : DIR_COLOR[c.dir]} />
     </button>
   );
@@ -272,7 +272,7 @@ export function TrendPanel({ data, error, onRetry, legacy, legacySubtitle }: { d
             <p className="mb-1 text-[12.5px] font-semibold text-ink">{selected.label}</p>
             <BigTrendChart data={data} series={selected} metric={metric} height={220} />
           </div>
-          <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))]">
+          <div className={`grid gap-2 ${TOI_GIAN && dim === 'dept' ? 'grid-cols-2 sm:grid-cols-5' : '[grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))]'}`}>
             {dim === 'dept' && <MiniTile s={data.depts[0]} data={data} metric={metric} active={pick === data.depts[0].key} onClick={() => setPick(data.depts[0].key)} />}
             {(dim === 'dept' ? list.slice(1) : list).map((s) => <MiniTile key={s.key} s={s} data={data} metric={metric} active={pick === s.key} onClick={() => setPick(s.key)} />)}
           </div>
@@ -325,7 +325,7 @@ function StatusBar({ g, created }: { g: Groups; created: number }) {
         <div key={k} className="rounded-lg bg-surface-2 px-2.5 py-2">
           <p className="flex items-center gap-1.5 truncate text-[11.5px] text-ink-2"><i className="inline-block size-2 shrink-0 rounded-sm" style={{ background: STATUS_VARS[k] }} />{STATUS_LABELS[k].split(' (')[0]}</p>
           <p className="num text-[17px] font-semibold leading-tight text-ink"><CountUp value={g[k].orders} /></p>
-          <p className="num truncate text-[11px] text-ink-3">{share(g[k].orders, created)}{g[k].net ? ` · ${short(g[k].net)} ₫` : ''}</p>
+          <p className="num truncate text-[11px] text-ink-3">{share(g[k].orders, created)}{g[k].net ? ` · ${shortMoney(g[k].net)}` : ''}</p>
         </div>
       ))}
     </div>
@@ -508,7 +508,7 @@ export function StatusPanel({ groups, created, cohort, legacy, onOpenDay }: { gr
 export type NoteDept = Exclude<DeptKey, 'company'>;
 const NOTE_DEPTS: NoteDept[] = ['sale', 'cskh', 'mkt', 'vandon'];
 type Card = NonNullable<TrendCardsResponse['cards'][NoteDept]>;
-const chartVal = (v: number, unit: Card['unit']) => unit === 'money' ? `${short(v)} ₫` : `${vi.format(Math.round(v))} đơn`;
+const chartVal = (v: number, unit: Card['unit']) => unit === 'money' ? shortMoney(v) : `${vi.format(Math.round(v))} đơn`;
 
 /** Biểu đồ kỳ đang chọn so kỳ trước cùng mốc: cột từng giờ / ngày, đường, hoặc cộng dồn. */
 export function PeriodBars({ series, unit, fill = false, kind = 'bars', periodEnd }: { series: Card['series']; unit: Card['unit']; /** Giãn cao lấp chỗ trống của khung cha (flex-col). */ fill?: boolean;

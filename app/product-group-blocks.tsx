@@ -926,7 +926,7 @@ export function SaleGroupBlock({
       ) : !r.staff.length ? (
         <EmptyState text="Chưa có đơn trong kỳ." />
       ) : (
-        <div className="space-y-4">
+        <div className={TOI_GIAN ? 'flex flex-col gap-4 [&>*]:min-w-0' : 'space-y-4'}>
           {/* Thẻ từng nhóm sản phẩm (Gentadox, SK + GK...): anh Vũ 21/10/2026 "trả lại cho t nhé". */}
           {TOI_GIAN && phan === 'nhom' && (
             <TableWrap minWidth={0}><table className="tbl">

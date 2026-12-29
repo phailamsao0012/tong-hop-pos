@@ -409,4 +409,5 @@ button.tg-dst-d:hover { background: var(--bg); }
 .tg-nguoi table.tbl :is(th, td) { padding-inline: 8px; }
 @media (max-width: 767px) { .tg-hai-cot .tg-dst { grid-template-columns: minmax(0,1fr); } }
 .tg-hai-cot .tg-dst-d b, .tg-hai-cot .tg-dst-d small { justify-self: end; }
-.tg-hai-cot + * .tg-bang table.tbl :is(th, td):not(:first-child) { padding-inline: 4px; }
+.tg-khit table.tbl :is(th, td):not(:first-child) { padding-inline: 3px; }
+.tg-bang.tg-khit { margin-inline: 0; }

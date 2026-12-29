@@ -13,7 +13,7 @@ import { usePosStaffFilter, usePosIds } from './pos-store';
 import { closeRateOfMany } from '@/lib/reports/metrics';
 import { daysInMonth, type TargetItem } from './targets-panel';
 import { useGoalShare } from './goal-share-store';
-import { ChartCard, ErrorBox, SkeletonTable, money, pct, short, vi } from './ui-kit';
+import { ChartCard, ErrorBox, SkeletonTable, money, pct, short, shortMoney, vi } from './ui-kit';
 import { useApi } from './use-api';
 
 type KpiTeam = Exclude<Team, 'all'>;
@@ -73,19 +73,19 @@ export function TeamKpiProgress({ team, focusId, onOpen }: { team: KpiTeam; focu
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
               <div>
                 <div className="text-xs font-semibold text-ink-2">Đã đạt</div>
-                <div className="num text-3xl font-bold text-ink">{short(done)} ₫ <span className="text-base font-semibold text-ink-3">/ {short(goal)} ₫</span></div>
+                <div className="num text-3xl font-bold text-ink">{shortMoney(done)} <span className="text-base font-semibold text-ink-3">/ {shortMoney(goal)}</span></div>
               </div>
               <div className="num text-3xl font-bold" style={{ color: tone(p / expected * 100) }}>{pct(p, 0)}</div>
             </div>
             <div className="relative" title={`Đúng tiến độ hôm nay: ${pct(expected, 0)} KPI`}>
               <div className="h-3 overflow-hidden rounded-full bg-surface-2"><i className="block h-full rounded-full transition-[width]" style={{ width: `${Math.min(100, p)}%`, background: tone(p / expected * 100) }} /></div>
               <span className="absolute -top-1 h-5 w-0.5 rounded bg-ink" style={{ left: `calc(${Math.min(100, expected)}% - 1px)` }} aria-hidden="true" />
-              <div className="mt-1 flex justify-between text-[11px] text-ink-3"><span>0</span><span>Vạch đen = mức cần đạt tới hôm nay ({pct(expected, 0)})</span><span>{short(goal)} ₫</span></div>
+              <div className="mt-1 flex justify-between text-[11px] text-ink-3"><span>0</span><span>Vạch đen = mức cần đạt tới hôm nay ({pct(expected, 0)})</span><span>{shortMoney(goal)}</span></div>
             </div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="So với tiến độ" value={`${gap >= 0 ? 'Vượt' : 'Thiếu'} ${short(Math.abs(gap))} ₫`} tone={gap >= 0 ? 'text-good' : 'text-bad'} note={`Cần có ${short(should)} ₫ tới hôm nay`} />
-              <Stat label="Cần mỗi ngày còn lại" value={goal > done ? `${short(need)} ₫` : 'Đã đạt KPI'} tone={goal > done ? 'text-ink' : 'text-good'} note={goal > done ? `Còn ${short(goal - done)} ₫ · ${daysLeft} ngày (tính cả hôm nay)` : `Vượt ${short(done - goal)} ₫`} />
-              <Stat label="Hôm nay" value={`${short(todayNet)} ₫`} tone={daily && todayNet >= daily ? 'text-good' : 'text-ink'} note={daily ? `${pct(todayNet / daily * 100, 0)} KPI ngày (${short(daily)} ₫)` : '—'} />
+              <Stat label="So với tiến độ" value={`${gap >= 0 ? 'Vượt' : 'Thiếu'} ${shortMoney(Math.abs(gap))}`} tone={gap >= 0 ? 'text-good' : 'text-bad'} note={`Cần có ${shortMoney(should)} tới hôm nay`} />
+              <Stat label="Cần mỗi ngày còn lại" value={goal > done ? shortMoney(need) : 'Đã đạt KPI'} tone={goal > done ? 'text-ink' : 'text-good'} note={goal > done ? `Còn ${shortMoney(goal - done)} · ${daysLeft} ngày (tính cả hôm nay)` : `Vượt ${shortMoney(done - goal)}`} />
+              <Stat label="Hôm nay" value={shortMoney(todayNet)} tone={daily && todayNet >= daily ? 'text-good' : 'text-ink'} note={daily ? `${pct(todayNet / daily * 100, 0)} KPI ngày (${shortMoney(daily)})` : '—'} />
               <Stat label="Đúng tiến độ" value={`${onTrack} / ${withGoal.length} người`} tone={withGoal.length && onTrack / withGoal.length >= 0.5 ? 'text-good' : 'text-warn'}
                 note={team === 'sale' && rate !== null ? `Tỉ lệ chốt ${pct(rate, 1)}${goalRate ? ` / KPI ${pct(goalRate, 1)}` : ''}` : `${vi.format(doneOrders)} đơn chốt`} />
             </div>

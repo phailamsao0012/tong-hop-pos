@@ -105,7 +105,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
       </>}
       <div className="mt-4">
         {loading ? <SkeletonTable rows={5} cols={4} /> : !rows.length ? <EmptyState text="Chưa có đơn chốt trong kỳ này." /> : (
-          <TableWrap maxHeight="30rem" sticky stickyFirst className={TOI_GIAN ? 'tg-bang' : undefined}>
+          <TableWrap maxHeight="30rem" sticky stickyFirst className={TOI_GIAN ? 'tg-bang tg-khit' : undefined}>
             <table className="tbl">
               <thead><tr>
                 <SortTh k="name" label="Nhân viên" sort={sort} align="left" />

@@ -9,7 +9,7 @@ import { FloatTip, niceMax, useWidth } from './overview-trends';
 import { PosBadge } from './pos-badge';
 import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
-import { DeltaPill, delta, dmy, money, posName, posVar, short, vi } from './ui-kit';
+import { DeltaPill, delta, dmy, money, posName, posVar, short, shortMoney, vi } from './ui-kit';
 
 type Row = Record<string, number | string | null> & { bucket: string };
 const label = (b: string, groupBy: string) => groupBy === 'month' ? b : dmy(b);
@@ -31,7 +31,7 @@ function PosMini({ posId, rows, isMoney, groupBy, total, before, shared, onShare
   const x = (i: number) => N <= 1 ? W / 2 : L + i * (W - L - R) / (N - 1), y = (v: number) => T + (H - T - B) * (1 - v / (maxT ?? max));
   const d = tv.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const gx = useGlide(hover ? x(hover.i) : null);
-  const fmt = (v: number) => isMoney ? `${short(v)} ₫` : vi.format(v);
+  const fmt = (v: number) => isMoney ? shortMoney(v) : vi.format(v);
   const color = posVar(posId);
   return (
     <div className="min-w-0 rounded-xl border border-line px-3 pb-2 pt-2.5">
