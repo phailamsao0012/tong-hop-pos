@@ -4,14 +4,14 @@
 //   - Lương cơ bản theo KPI: đạt từ X% KPI thì nhận Y% lương cơ bản; chưa có KPI thì nhận đủ.
 // Repo công khai: không ghi số lương, mốc thật ở đây.
 import {
-  BO_PHAN_CO_CHE, DU_AN, KPI_XET, MA_CO_CHE, TEN_CO_CHE, TEN_DU_AN,
-  type BacHoaHong, type BoPhanLuong, type CoChe, type KpiLuong, type KpiXet, type MaCoChe, type MocKpi, type PosDuAn,
+  BO_PHAN_CO_CHE, DU_AN, KPI_XET, MA_CO_CHE, TEN_CO_CHE, TEN_DU_AN, TEN_VAN_PHONG, VAN_PHONG,
+  type BacHoaHong, type BoPhanLuong, type CoChe, type KpiLuong, type KpiXet, type MaCoChe, type MaVanPhong, type MocKpi, type MucVanPhong, type PosDuAn,
 } from '@/lib/luong/hoa-hong-rules';
 
 /** Một mốc hoa hồng: doanh số từ `tu` trở lên (tới mốc kế) ăn `phanTram` % trên toàn bộ doanh số, thưởng thêm `thuong`. */
 export type Moc = { tu: number; phanTram: number; thuong: number };
 /** Phần đặt riêng của một người; trường nào không có thì theo nhóm. phanTram = một % cho mọi doanh số (kiểu "tỉ lệ riêng" 09/12/2026). */
-export type RiengNguoi = { coChe?: MaCoChe; luongCoBan?: number; phanTram?: number; moc?: Moc[]; kpi?: KpiLuong };
+export type RiengNguoi = { coChe?: MaCoChe; /** Văn phòng chọn tay, chỉ dùng khi hệ thống không biết người này ở đâu. */ vanPhong?: MaVanPhong; luongCoBan?: number; phanTram?: number; moc?: Moc[]; kpi?: KpiLuong };
 export type NguoiRieng = Record<string, RiengNguoi>;
 /** Nội dung cài đặt của một bản (một khoảng tháng). */
 export type NoiDungLuong = { coChe: CoChe[]; posDuAn: PosDuAn; nguoi: NguoiRieng };
@@ -41,15 +41,16 @@ export const bacTuMoc = (moc: Moc[]): BacHoaHong[] => moc.map((m, i) => ({ tu: m
 
 const coCheTrong = (id: MaCoChe): CoChe => ({ id, ten: TEN_CO_CHE[id], boPhan: BO_PHAN_CO_CHE[id], kpi: 0, thuViec: null, phanTramThuViec: 0, bac: [] });
 
-/** Mức đang áp cho một người: của nhóm `ma`, thay bằng phần riêng nếu có. */
-export function mucCuaNguoi(nd: Pick<NoiDungLuong, 'coChe'>, ma: MaCoChe | null, rieng: RiengNguoi | undefined) {
+/** Mức đang áp cho một người: phần riêng, rồi (lương cơ bản, mức KPI) mức của văn phòng `vp`, rồi mức chung của nhóm `ma`. */
+export function mucCuaNguoi(nd: Pick<NoiDungLuong, 'coChe'>, ma: MaCoChe | null, rieng: RiengNguoi | undefined, vp: MaVanPhong | null = null) {
   const nhom = ma ? nd.coChe.find((c) => c.id === ma) ?? null : null;
+  const noi = vp ? nhom?.vanPhong?.[vp] : undefined;
   const moc = rieng?.moc ?? mocTuBac(nhom?.bac ?? []);
   const coChe: CoChe | null = ma && (nhom || rieng?.moc || rieng?.phanTram !== undefined) ? { ...(nhom ?? coCheTrong(ma)), bac: bacTuMoc(moc) } : null;
   return {
     coChe, moc,
-    luongCoBan: rieng?.luongCoBan ?? nhom?.luongCoBan ?? 0,
-    kpi: rieng?.kpi ?? nhom?.kpiLuong ?? KPI_KHONG_XET,
+    luongCoBan: rieng?.luongCoBan ?? noi?.luongCoBan ?? nhom?.luongCoBan ?? 0,
+    kpi: rieng?.kpi ?? noi?.kpiLuong ?? nhom?.kpiLuong ?? KPI_KHONG_XET,
     phanTram: coChe ? rieng?.phanTram ?? null : null,
   };
 }
@@ -90,6 +91,7 @@ export function tinhLuongCoBan(du: number, kpi: KpiLuong, so: SoKpi | null): Ket
 const tien = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_TIEN ? Math.round(v) : null);
 const phan = (v: unknown, max = 100) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v * 1000) / 1000 : null);
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null);
+const laVp = (v: unknown): v is MaVanPhong => (VAN_PHONG as readonly unknown[]).includes(v);
 const laMa = (v: unknown): v is MaCoChe => typeof v === 'string' && (MA_CO_CHE as readonly string[]).includes(v);
 
 /** Mốc hợp lệ: mỗi mốc một số "từ" khác nhau, tự xếp tăng dần; doanh số dưới mốc đầu là 0% (thêm mốc 0 nếu thiếu). */
@@ -117,6 +119,18 @@ export function kiemKpi(input: unknown): KpiLuong | null {
   moc.sort((a, b) => a.tu - b.tu);
   return moc[0].tu === 0 ? { xet: r.xet as KpiXet, moc } : null;
 }
+/** Mức theo văn phòng của một nhóm; chỗ hỏng thì null, không có mức nào thì undefined. */
+export function kiemMucVanPhong(input: unknown): CoChe['vanPhong'] | null {
+  if (input === undefined || input === null) return undefined;
+  const r = obj(input), out: NonNullable<CoChe['vanPhong']> = {};
+  if (!r) return null;
+  for (const [k, v] of Object.entries(r)) {
+    const m = obj(v), cb = m?.luongCoBan === undefined ? undefined : tien(m.luongCoBan), kpi = m?.kpiLuong === undefined ? undefined : kiemKpi(m.kpiLuong);
+    if (!laVp(k) || !m || cb === null || kpi === null) return null;
+    if (cb !== undefined || kpi) out[k] = { ...(cb === undefined ? {} : { luongCoBan: cb }), ...(kpi ? { kpiLuong: kpi } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 const maNguoiDung = (id: string) => !!id && id.length <= 100 && !Array.from(id).some((ch) => ch.charCodeAt(0) < 32) && id !== '__proto__';
 
 /** Phần riêng của mọi người đọc từ bản lưu; trường hỏng thì bỏ trường đó. */
@@ -126,7 +140,7 @@ export function docNguoi(input: unknown): NguoiRieng {
     const r = obj(v);
     if (!r || !maNguoiDung(id)) continue;
     const cb = tien(r.luongCoBan), pt = phan(r.phanTram), moc = r.moc === undefined ? null : kiemMoc(r.moc), kpi = kiemKpi(r.kpi);
-    const n: RiengNguoi = { ...(laMa(r.coChe) ? { coChe: r.coChe } : {}), ...(cb === null ? {} : { luongCoBan: cb }), ...(pt === null ? {} : { phanTram: pt }), ...(moc ? { moc } : {}), ...(kpi ? { kpi } : {}) };
+    const n: RiengNguoi = { ...(laMa(r.coChe) ? { coChe: r.coChe } : {}), ...(laVp(r.vanPhong) ? { vanPhong: r.vanPhong } : {}), ...(cb === null ? {} : { luongCoBan: cb }), ...(pt === null ? {} : { phanTram: pt }), ...(moc ? { moc } : {}), ...(kpi ? { kpi } : {}) };
     if (Object.keys(n).length) out[id] = n;
   }
   return out;
@@ -134,12 +148,15 @@ export function docNguoi(input: unknown): NguoiRieng {
 
 // ---- Một lần sửa ----
 /** null = bỏ số riêng, về mức chung của nhóm (coChe null = theo gợi ý). */
-export type DatNguoi = { coChe?: MaCoChe | null; luongCoBan?: number | null; phanTram?: number | null; moc?: Moc[] | null; kpi?: KpiLuong | null };
+export type DatNguoi = { coChe?: MaCoChe | null; vanPhong?: MaVanPhong | null; luongCoBan?: number | null; phanTram?: number | null; moc?: Moc[] | null; kpi?: KpiLuong | null };
 export type DatNhom = { luongCoBan?: number; moc?: Moc[]; kpi?: KpiLuong; thuViec?: [number, number] | null; phanTramThuViec?: number };
+/** Mức của một văn phòng trong nhóm; null = bỏ, về mức chung của nhóm. */
+export type DatVanPhong = { luongCoBan?: number | null; kpi?: KpiLuong | null };
 export type SuaLuong =
   | { loai: 'nguoi'; id: string; dat: DatNguoi }
   | { loai: 've-chung'; id: string }
   | { loai: 'nhom'; ma: MaCoChe; dat: DatNhom }
+  | { loai: 'van-phong'; ma: MaCoChe; vp: MaVanPhong; dat: DatVanPhong }
   | { loai: 'pos'; pos: string; duAn: (typeof DU_AN)[number] | null };
 
 /** Kiểm một lần sửa gửi lên. `posIds`: mã POS có thật. */
@@ -154,17 +171,20 @@ export function kiemSua(input: unknown, posIds: readonly string[]): { sua?: SuaL
   if (r.loai === 'nguoi' || r.loai === 've-chung') {
     if (typeof r.id !== 'string' || !maNguoiDung(r.id)) return loi('Mã người không hợp lệ.');
     if (r.loai === 've-chung') return { sua: { loai: 've-chung', id: r.id } };
-  } else if (r.loai !== 'nhom' || !laMa(r.ma)) return loi('Nhóm không hợp lệ.');
+  } else if ((r.loai !== 'nhom' && r.loai !== 'van-phong') || !laMa(r.ma)) return loi('Nhóm không hợp lệ.');
+  if (r.loai === 'van-phong' && !laVp(r.vp)) return loi('Văn phòng không hợp lệ.');
   const d = obj(r.dat);
   if (!d || !Object.keys(d).length) return loi('Không có gì để lưu.');
-  const dat: Record<string, unknown> = {}, boDuoc = r.loai === 'nguoi';
+  const dat: Record<string, unknown> = {}, boDuoc = r.loai === 'nguoi', noi = r.loai === 'van-phong';
   for (const [k, v] of Object.entries(d)) {
-    if (v === null && (boDuoc || k === 'thuViec')) { dat[k] = null; continue; }
+    if (noi && k !== 'luongCoBan' && k !== 'kpi') return loi('Phần sửa không hợp lệ.');
+    if (v === null && (boDuoc || noi || k === 'thuViec')) { dat[k] = null; continue; }
     if (k === 'luongCoBan') { const n = tien(v); if (n === null) return loi('Lương cơ bản không hợp lệ.'); dat[k] = n; }
     else if (k === 'moc') { const m = kiemMoc(v); if (!m) return loi('Mốc không hợp lệ: mỗi mốc một số khác nhau, phần trăm từ 0 tới 100.'); dat[k] = m; }
     else if (k === 'kpi') { const m = kiemKpi(v); if (!m) return loi('Mức KPI không hợp lệ: mức đầu từ 0%, mỗi mức một số khác nhau.'); dat[k] = m; }
     else if (k === 'phanTram' && boDuoc) { const n = phan(v); if (n === null) return loi('Phần trăm phải từ 0 tới 100.'); dat[k] = n; }
     else if (k === 'coChe' && boDuoc) { if (!laMa(v)) return loi('Nhóm không hợp lệ.'); dat[k] = v; }
+    else if (k === 'vanPhong' && boDuoc) { if (!laVp(v)) return loi('Văn phòng không hợp lệ.'); dat[k] = v; }
     else if (k === 'phanTramThuViec' && !boDuoc) { const n = phan(v); if (n === null) return loi('Phần trăm thử việc phải từ 0 tới 100.'); dat[k] = n; }
     else if (k === 'thuViec' && !boDuoc) {
       const a = Array.isArray(v) ? tien(v[0]) : null, b = Array.isArray(v) ? tien(v[1]) : null;
@@ -172,6 +192,7 @@ export function kiemSua(input: unknown, posIds: readonly string[]): { sua?: SuaL
       dat[k] = [a, b];
     } else return loi('Phần sửa không hợp lệ.');
   }
+  if (noi) return { sua: { loai: 'van-phong', ma: r.ma as MaCoChe, vp: r.vp as MaVanPhong, dat: dat as DatVanPhong } };
   return { sua: r.loai === 'nguoi' ? { loai: 'nguoi', id: r.id as string, dat: dat as DatNguoi } : { loai: 'nhom', ma: r.ma as MaCoChe, dat: dat as DatNhom } };
 }
 
@@ -182,14 +203,22 @@ export function apSua(nd: NoiDungLuong, sua: SuaLuong): NoiDungLuong {
     if (sua.duAn) posDuAn[sua.duAn].push(sua.pos);
     return { ...nd, posDuAn };
   }
+  const thayNhom = (moi: CoChe): NoiDungLuong => ({ ...nd, coChe: [...nd.coChe.filter((c) => c.id !== moi.id), moi].sort((a, b) => MA_CO_CHE.indexOf(a.id) - MA_CO_CHE.indexOf(b.id)) });
+  if (sua.loai === 'van-phong') {
+    const { vanPhong, ...nhom } = nd.coChe.find((c) => c.id === sua.ma) ?? coCheTrong(sua.ma), muc: MucVanPhong = { ...vanPhong?.[sua.vp] }, { luongCoBan, kpi } = sua.dat;
+    if (luongCoBan === null) delete muc.luongCoBan; else if (luongCoBan !== undefined) muc.luongCoBan = luongCoBan;
+    if (kpi === null) delete muc.kpiLuong; else if (kpi) muc.kpiLuong = kpi;
+    const moi = kiemMucVanPhong({ ...vanPhong, [sua.vp]: muc });
+    return thayNhom(moi ? { ...nhom, vanPhong: moi } : nhom);
+  }
   if (sua.loai === 'nhom') {
     const cu = nd.coChe.find((c) => c.id === sua.ma) ?? coCheTrong(sua.ma), { moc, kpi, ...con } = sua.dat;
     const moi: CoChe = { ...cu, ...con, ...(moc ? { bac: bacTuMoc(moc) } : {}), ...(kpi ? { kpiLuong: kpi } : {}) };
-    return { ...nd, coChe: [...nd.coChe.filter((c) => c.id !== sua.ma), moi].sort((a, b) => MA_CO_CHE.indexOf(a.id) - MA_CO_CHE.indexOf(b.id)) };
+    return thayNhom(moi);
   }
   const cu = nd.nguoi[sua.id] ?? {}, nguoi = { ...nd.nguoi };
   let moi: RiengNguoi;
-  if (sua.loai === 've-chung') moi = cu.coChe ? { coChe: cu.coChe } : {};
+  if (sua.loai === 've-chung') moi = { ...(cu.coChe ? { coChe: cu.coChe } : {}), ...(cu.vanPhong ? { vanPhong: cu.vanPhong } : {}) };
   else {
     const gop: Record<string, unknown> = { ...cu, ...sua.dat };
     // Mốc riêng và "một % cho mọi doanh số" thay nhau, không để cả hai.
@@ -222,8 +251,8 @@ const soKpi = (a: KpiLuong, b: KpiLuong, bp: BoPhanLuong) => [
   ...soMoc(a.moc, b.moc, (n) => `${pt(n)} KPI`, (x, y) => (x.nhan === y.nhan ? [] : [`đạt từ ${pt(y.tu)} KPI nhận ${pt(x.nhan)} thành ${pt(y.nhan)} lương cơ bản`]), (m) => `nhận ${pt(m.nhan)} lương cơ bản`),
 ];
 
-/** Câu ghi lịch sử của một lần sửa (chỉ chủ hệ thống xem). `nhomCua`: nhóm đang áp của người đó; không đổi gì thì chuỗi rỗng. */
-export function cauLichSu(nd: NoiDungLuong, sua: SuaLuong, ten: { nguoi: (id: string) => string; pos: (id: string) => string }, nhomCua: MaCoChe | null): string {
+/** Câu ghi lịch sử của một lần sửa (chỉ chủ hệ thống xem). `nhomCua`, `vpCua`: nhóm và văn phòng đang áp của người đó; không đổi gì thì chuỗi rỗng. */
+export function cauLichSu(nd: NoiDungLuong, sua: SuaLuong, ten: { nguoi: (id: string) => string; pos: (id: string) => string }, nhomCua: MaCoChe | null, vpCua: MaVanPhong | null = null): string {
   const tenNhom = (m: MaCoChe) => nd.coChe.find((c) => c.id === m)?.ten ?? TEN_CO_CHE[m];
   const sau = apSua(nd, sua), kq: string[] = [];
   if (sua.loai === 'pos') {
@@ -239,10 +268,20 @@ export function cauLichSu(nd: NoiDungLuong, sua: SuaLuong, ten: { nguoi: (id: st
     if (a.phanTramThuViec !== b.phanTramThuViec) kq.push(`thử việc ăn ${pt(a.phanTramThuViec)} thành ${pt(b.phanTramThuViec)}`);
     return kq.length ? `Nhóm ${tenNhom(sua.ma)}: ${kq.join('; ')}` : '';
   }
+  if (sua.loai === 'van-phong') {
+    const nhom = (n: NoiDungLuong) => n.coChe.find((c) => c.id === sua.ma) ?? coCheTrong(sua.ma), a = nhom(nd), b = nhom(sau), x = a.vanPhong?.[sua.vp], y = b.vanPhong?.[sua.vp];
+    const chung = ' (theo mức chung của nhóm)', cb = (v: number | undefined, c: CoChe) => (v === undefined ? `${so(c.luongCoBan ?? 0)}${chung}` : so(v));
+    if (x?.luongCoBan !== y?.luongCoBan) kq.push(`lương cơ bản ${cb(x?.luongCoBan, a)} thành ${cb(y?.luongCoBan, b)}`);
+    kq.push(...soKpi(x?.kpiLuong ?? a.kpiLuong ?? KPI_KHONG_XET, y?.kpiLuong ?? b.kpiLuong ?? KPI_KHONG_XET, a.boPhan));
+    if (!!x?.kpiLuong !== !!y?.kpiLuong) kq.push(y?.kpiLuong ? 'đặt mức theo KPI riêng cho văn phòng' : 'mức theo KPI về mức chung của nhóm');
+    return kq.length ? `Nhóm ${tenNhom(sua.ma)}, văn phòng ${TEN_VAN_PHONG[sua.vp]}: ${kq.join('; ')}` : '';
+  }
   const ra = nd.nguoi[sua.id], rb = sau.nguoi[sua.id];
   if (sua.loai === 've-chung') return coRieng(ra) ? `${ten.nguoi(sua.id)}: về mức chung của nhóm` : '';
   if (ra?.coChe !== rb?.coChe) kq.push(`nhóm ${ra?.coChe ? tenNhom(ra.coChe) : 'theo gợi ý'} thành ${rb?.coChe ? tenNhom(rb.coChe) : 'theo gợi ý'}`);
-  const a = mucCuaNguoi(nd, nhomCua, ra), b = mucCuaNguoi(sau, nhomCua, rb), bp = nhomCua ? BO_PHAN_CO_CHE[nhomCua] : 'sale';
+  const noi = (v: MaVanPhong | undefined) => (v ? TEN_VAN_PHONG[v] : 'chưa rõ');
+  if (ra?.vanPhong !== rb?.vanPhong) kq.push(`văn phòng ${noi(ra?.vanPhong)} thành ${noi(rb?.vanPhong)}`);
+  const a = mucCuaNguoi(nd, nhomCua, ra, vpCua), b = mucCuaNguoi(sau, nhomCua, rb, vpCua), bp = nhomCua ? BO_PHAN_CO_CHE[nhomCua] : 'sale';
   if (a.luongCoBan !== b.luongCoBan) kq.push(`lương cơ bản ${so(a.luongCoBan)} thành ${so(b.luongCoBan)}`);
   kq.push(...soKpi(a.kpi, b.kpi, bp));
   const pa = ra?.phanTram, pb = rb?.phanTram;

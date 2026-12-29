@@ -8,8 +8,8 @@
 import { POS } from '@/lib/shared/report-model';
 import { LUONG_THANG_KEY, banChoThang, docPhienBan, lichSuHien, luuBan, veBanTruoc, type LichSuSua, type PhienBanLuu, type TiLeRieng } from '@/lib/luong/phien-ban';
 import { LUONG_LICH_SU_KEY, docLichSu, lichSuChu, luiLanCuoi, themLichSu, xepBan, type Ban, type DongLichSu } from '@/lib/luong/lich-su';
-import { apSua, cauLichSu, docNguoi, kiemKpi, type NguoiRieng, type NoiDungLuong, type SuaLuong } from '@/lib/luong/muc-luong';
-import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, TEN_DU_AN, type BacHoaHong, type BoPhanLuong, type CoChe, type KpiLuong, type MaCoChe, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
+import { apSua, cauLichSu, docNguoi, kiemKpi, kiemMucVanPhong, type NguoiRieng, type NoiDungLuong, type SuaLuong } from '@/lib/luong/muc-luong';
+import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, TEN_DU_AN, type BacHoaHong, type BoPhanLuong, type CoChe, type KpiLuong, type MaCoChe, type MaVanPhong, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
 export const LUONG_GAN_KEY = 'luong_gan_co_che_v1';
@@ -50,7 +50,7 @@ function kiemBac(input: unknown, tenCoChe: string): { bac?: BacHoaHong[]; loi?: 
   return { bac };
 }
 
-type MotCoChe<M extends string> = { id: M; ten: string; boPhan: BoPhanLuong; kpi: number; thuViec: [number, number] | null; phanTramThuViec: number; bac: BacHoaHong[]; luongCoBan?: number; kpiLuong?: KpiLuong };
+type MotCoChe<M extends string> = { id: M; ten: string; boPhan: BoPhanLuong; kpi: number; thuViec: [number, number] | null; phanTramThuViec: number; bac: BacHoaHong[]; luongCoBan?: number; kpiLuong?: KpiLuong; vanPhong?: CoChe['vanPhong'] };
 /** Kiểm một cơ chế (dùng chung cho bản mới và bản cũ khi chuyển). */
 function kiemMotCoChe<M extends string>(x: unknown, boPhanCua: Record<M, BoPhanLuong>): { c?: MotCoChe<M>; loi?: string } {
   const c = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -72,7 +72,9 @@ function kiemMotCoChe<M extends string>(x: unknown, boPhanCua: Record<M, BoPhanL
   if (!b.bac) return { loi: b.loi };
   const luongCoBan = c.luongCoBan === undefined ? undefined : tien(c.luongCoBan), kpiLuong = c.kpiLuong === undefined ? undefined : kiemKpi(c.kpiLuong);
   if (luongCoBan === null || kpiLuong === null) return { loi: `${tenCoChe}: lương cơ bản hoặc mức KPI không hợp lệ.` };
-  return { c: { id, ten: tenCoChe, boPhan, kpi, thuViec, phanTramThuViec: ptThuViec, bac: b.bac, ...(luongCoBan === undefined ? {} : { luongCoBan }), ...(kpiLuong ? { kpiLuong } : {}) } };
+  const vanPhong = kiemMucVanPhong(c.vanPhong);
+  if (vanPhong === null) return { loi: `${tenCoChe}: mức theo văn phòng không hợp lệ.` };
+  return { c: { id, ten: tenCoChe, boPhan, kpi, thuViec, phanTramThuViec: ptThuViec, bac: b.bac, ...(luongCoBan === undefined ? {} : { luongCoBan }), ...(kpiLuong ? { kpiLuong } : {}), ...(vanPhong ? { vanPhong } : {}) } };
 }
 
 const posTen = (id: string) => POS.find((p) => p.id === id)?.name ?? id;
@@ -237,7 +239,7 @@ export async function readLichSuLuong(db: D1Database): Promise<{ lichSu: DongLic
 
 /** Lưu MỘT lần sửa (đường lưu duy nhất của trang Lương). Sửa tháng đang chạy: áp từ tháng đó trở đi. Sửa tháng đã qua: chỉ tháng đó đổi
  *  (tháng kế được chép giữ số cũ). caThangTruoc: áp đúng phần sửa này cho mọi bản tới tháng đó. Trả câu lịch sử, rỗng = không đổi gì. */
-export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: string; thangNay: string; caThangTruoc: boolean; nhomCua: MaCoChe | null }, boi: string, luc: string): Promise<string> {
+export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: string; thangNay: string; caThangTruoc: boolean; nhomCua: MaCoChe | null; vpCua?: MaVanPhong | null }, boi: string, luc: string): Promise<string> {
   const id = input.sua.loai === 'nguoi' || input.sua.loai === 've-chung' ? input.sua.id : '';
   const [cai, ten] = await db.batch([
     db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?,?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY, LUONG_THANG_KEY, LUONG_LICH_SU_KEY),
@@ -258,7 +260,7 @@ export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: st
   };
   const dangXem = banChoThang(pb, goc, input.thang);
   const tenNguoi = String((ten.results[0] as { name: string | null } | undefined)?.name ?? '').trim();
-  const chu = cauLichSu(doc(dangXem).nd, input.sua, { nguoi: () => tenNguoi || 'Một nhân viên', pos: posTen }, input.nhomCua);
+  const chu = cauLichSu(doc(dangXem).nd, input.sua, { nguoi: () => tenNguoi || 'Một nhân viên', pos: posTen }, input.nhomCua, input.vpCua ?? null);
   if (!chu && !input.caThangTruoc) return '';
   const { bans, lui } = xepBan({ goc, pb }, { thang: input.thang, thangNay: input.thangNay, caThangTruoc: input.caThangTruoc }, ghi);
   const ls = themLichSu(docLichSu(get(LUONG_LICH_SU_KEY)), { luc, boi, thang: input.thang, chiThangNay: !input.caThangTruoc && input.thang < input.thangNay, caThangTruoc: input.caThangTruoc, chu: chu || 'Áp cho cả các tháng trước', lui });

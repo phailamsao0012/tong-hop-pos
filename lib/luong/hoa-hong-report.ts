@@ -16,8 +16,8 @@ import { staffTenure } from '@/lib/teams/tenure';
 import { revenueStatsReady } from '@/lib/reports/stats';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
 import {
-  MA_CO_CHE, TEN_CO_CHE, TONG_LUONG_CONG_THUC, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, posChinhTu, tinhHoaHong,
-  type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type KpiLuong, type LyDoGoiY, type MaCoChe, type PosDuAn,
+  MA_CO_CHE, TEN_CO_CHE, TONG_LUONG_CONG_THUC, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, maVanPhong, posChinhTu, tinhHoaHong,
+  type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type KpiLuong, type LyDoGoiY, type MaCoChe, type MaVanPhong, type PosDuAn,
 } from '@/lib/luong/hoa-hong-rules';
 import { coRieng, mocDat, mucCuaNguoi, tinhLuongCoBan, type KetQuaCoBan, type Moc, type RiengNguoi } from '@/lib/luong/muc-luong';
 import { kpiTheoThang } from '@/lib/luong/kpi-dat';
@@ -32,7 +32,8 @@ export type DongHoaHong = {
   daNghi: boolean;
   /** POS chính trong tháng (doanh số đã nhận lớn nhất trên mọi POS): ngoài 4 dự án thì chưa xếp. */
   posChinh: string | null;
-  vanPhong: string | null; vanPhongNguon: 'team-web' | 'nhan-su' | 'ten' | null;
+  /** Văn phòng đang tính lương cơ bản; null = chưa rõ, dùng mức chung của nhóm. vanPhongNguon 'tay' = chủ hệ thống chọn vì không nguồn nào biết. */
+  vanPhong: MaVanPhong | null; vanPhongNguon: 'team-web' | 'nhan-su' | 'ten' | 'tay' | null;
   /** Cơ chế đang tính (gán tay nếu có, không thì gợi ý); null = chưa xếp dự án, hoa hồng chưa tính. goiY = cơ chế gợi ý; ganTay = đang theo gán tay. */
   coChe: MaCoChe | null; goiY: MaCoChe | null; ganTay: boolean;
   /** Dự án gợi ý (doanh số lớn nhất tháng) hoặc chưa xếp. */
@@ -85,7 +86,8 @@ const vanPhongTheoTen = (name: string) => {
 
 const DINH_NGHIA: Record<string, string> = {
   tongLuong: `${TONG_LUONG_CONG_THUC}. Không gồm phụ cấp, công, phạt.`,
-  coBan: 'Lương cơ bản: mức của nhóm hoặc mức riêng của từng người, tính đủ tháng. Nếu nhóm hoặc người đó có xét KPI thì đạt từ bao nhiêu % KPI nhận bấy nhiêu % lương cơ bản. Chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
+  coBan: 'Lương cơ bản: mức riêng của từng người, không có thì mức của văn phòng (Hà Nội, Thái Nguyên) trong nhóm, không có nữa thì mức chung của nhóm; tính đủ tháng. Nếu nhóm hoặc người đó có xét KPI thì đạt từ bao nhiêu % KPI nhận bấy nhiêu % lương cơ bản. Chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
+  vanPhong: 'Văn phòng của từng người: theo team chia trên web, rồi web nhân sự, rồi chữ HN, TN sau tên trên POS. Chưa rõ thì tính mức chung của nhóm và có dấu nhắc. Ai đổi văn phòng giữa tháng thì cả tháng tính theo văn phòng lúc xem.',
   kpi: 'KPI để xét lương cơ bản lấy đúng số ở trang KPI khi chọn đủ POS (doanh số chốt, tỉ lệ chốt của Sale hoặc tỉ lệ tự upsell của CSKH, số đơn chốt). Tháng chưa hết thì so với phần KPI phải có đến hôm nay nên là tạm tính; hết tháng so với KPI cả tháng.',
   doanhSo: 'Doanh số giao thành công = doanh thu đã nhận: trong các đơn tính doanh thu (theo ngày tạo đơn, cùng cách Tổng quan), tổng tiền đơn đang ở Đã nhận hoặc Đã thu tiền. Luôn cộng mọi POS, từ ngày 1 tới hết ngày cuối tháng, không theo nút chọn POS.',
   hoaHong: 'Hoa hồng = % của mốc đạt được × toàn bộ doanh số giao thành công (không luỹ tiến), làm tròn tới đồng. Mốc 0% thì không có hoa hồng.',
@@ -172,7 +174,7 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
   ]);
   const nameOf = new Map((names.results as { id: string; name: string | null }[]).map((r) => [String(r.id), (r.name ?? '').trim()]));
   const hrOf = new Map((hrOffice.results as { id: string; office: string | null }[]).map((r) => [String(r.id), r.office]));
-  // Văn phòng theo team chia trên web tổng (Cài đặt → Chia team): chỉ lấy khi team ghi đúng một văn phòng. Chỉ để hiện, không dùng xếp cơ chế.
+  // Văn phòng theo team chia trên web tổng (Cài đặt → Chia team): chỉ lấy khi team ghi đúng một văn phòng. Dùng chọn lương cơ bản theo văn phòng (29/12/2026), không dùng xếp nhóm.
   const webOf = new Map<string, string>();
   for (const t of parseWebTeams((webTeams.results[0] as { value?: string } | undefined)?.value)) {
     const offices = officeList(t.office);
@@ -182,8 +184,9 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
 
   const muc = new Map(ids.map((id) => {
     const p = people.get(id)!, g = goiYCoCheLyDo(p.boPhan, p.theoPos, caiDat.posDuAn, THU_TU_POS), rieng = nguoi[id];
-    const ma = rieng?.coChe ?? g.ma;
-    return [id, { g, ma, rieng, m: mucCuaNguoi(caiDat, ma, rieng) }] as const;
+    const ma = rieng?.coChe ?? g.ma, web = maVanPhong(webOf.get(id)), hr = maVanPhong(hrOf.get(id)), byName = maVanPhong(vanPhongTheoTen(nameOf.get(id) ?? '')), tay = rieng?.vanPhong ?? null;
+    const vp = web ?? hr ?? byName ?? tay, vpNguon = web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : tay ? 'tay' : null;
+    return [id, { g, ma, rieng, vp, vpNguon, m: mucCuaNguoi(caiDat, ma, rieng, vp) }] as const;
   }));
   // Trang KPI đọc nặng hơn: chỉ đọc khi có người đang xét KPI.
   const layKpi = [...muc.values()].some(({ m }) => m.kpi.xet !== 'khong' && m.luongCoBan > 0) ? await kpiTheoThang(db, thang, today) : () => null;
@@ -198,8 +201,7 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
     // Chưa có đơn: chỉ người đã vào làm trong tháng đó; không rõ ngày vào thì chỉ hiện ở tháng đang chạy.
     if (chuaCoDon && (ngayVaoLam ? ngayVaoLam.slice(0, 7) > thang : thang !== today.slice(0, 7))) continue;
     const ten = nameOf.get(id) || id;
-    const web = webOf.get(id) ?? null, hr = hrOf.get(id) ?? null, byName = vanPhongTheoTen(ten);
-    const { g, ma, rieng, m } = muc.get(id)!;
+    const { g, ma, rieng, vp, vpNguon, m } = muc.get(id)!;
     const gd = giaiDoanCuaThang(ngayVaoLam, thang);
     const kq0: KetQuaHoaHong = m.coChe ? tinhHoaHong(m.coChe, doanhSo, gd.giaiDoan)
       : { bac: null, theoThuViec: false, phanTram: 0, hoaHong: 0, thuong: 0, tong: 0, conThieuDeLenBac: null };
@@ -208,7 +210,7 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
     const coBan = tinhLuongCoBan(m.luongCoBan, m.kpi, m.kpi.xet === 'khong' || !m.luongCoBan ? null : layKpi(id, p.boPhan, m.kpi.xet));
     rows.push({
       id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh: posChinhTu(p.theoPos.filter((x) => x.doanhSo > 0 || x.don > 0), THU_TU_POS),
-      vanPhong: web ?? hr ?? byName, vanPhongNguon: web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : null,
+      vanPhong: vp, vanPhongNguon: vpNguon,
       coChe: ma, goiY: g.ma, ganTay: !!rieng?.coChe, lyDoGoiY: g.lyDo, duAnGoiY: g.duAn, theoDuAn: g.theoDuAn, coCaiDat: !!m.coChe,
       ngayVaoLam, giaiDoan: gd.giaiDoan, chuaRoNgayVao: gd.chuaRoNgayVao, doanhSo, donDaNhan, theoPos: theoPos.map(({ posId, doanhSo: ds, don }) => ({ posId, doanhSo: ds, don })),
       ...kq, phanTramRieng: m.phanTram, moc: m.moc, mocDat: mocDat(m.moc, doanhSo), mucKpi: m.kpi, coBan, rieng: rieng ?? null, coRieng: coRieng(rieng), tongLuong: coBan.tien + kq.tong, chuaCoDon,

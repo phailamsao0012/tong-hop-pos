@@ -6,7 +6,7 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, ListOrdered, Search, Undo2, X } from 'lucide-react';
 import { todayVn } from '@/lib/shared/report-time';
-import { BO_PHAN_CO_CHE, DU_AN, DU_AN_CO_CHE, MA_CO_CHE, TEN_BO_PHAN, TEN_CO_CHE, TEN_DU_AN, TEN_GIAI_DOAN, TONG_LUONG_CONG_THUC, type BoPhanLuong, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
+import { BO_PHAN_CO_CHE, DU_AN, DU_AN_CO_CHE, MA_CO_CHE, TEN_BO_PHAN, TEN_CO_CHE, TEN_DU_AN, TEN_GIAI_DOAN, TEN_VAN_PHONG, TONG_LUONG_CONG_THUC, VAN_PHONG, type BoPhanLuong, type MaCoChe, type MaVanPhong } from '@/lib/luong/hoa-hong-rules';
 import { TEN_KPI, type SuaLuong } from '@/lib/luong/muc-luong';
 import type { BaoCaoHoaHong, DongHoaHong, TongNhom } from '@/lib/luong/hoa-hong-report';
 import type { DongLichSu } from '@/lib/luong/lich-su';
@@ -46,7 +46,7 @@ type Tab = 'bang' | 'chung' | 'lich-su';
 type SapKey = 'ten' | 'coBan' | 'doanhSo' | 'phanTram' | 'hoaHong' | 'thuong' | 'tongLuong';
 const giaTri = (r: DongHoaHong, k: SapKey) => (k === 'coBan' ? r.coBan.tien : r[k]);
 type TraLoi = { chu: string; coLui: boolean; lichSu: DongLichSu[]; baoCao: BaoCaoHoaHong };
-type LanSua = { sua: SuaLuong; nhom: MaCoChe | null };
+type LanSua = { sua: SuaLuong; nhom: MaCoChe | null; vanPhong?: MaVanPhong | null };
 /** Sửa % ngay ở bảng: đổi % của mốc đang đạt; đang thử việc hoặc đã đặt một mức chung cho mọi doanh số thì đổi mức đó. */
 function suaPhanTram(r: DongHoaHong, n: number): SuaLuong {
   if (r.phanTramRieng !== null || r.mocDat === null || r.bac === null) return { loai: 'nguoi', id: r.id, dat: { phanTram: n } };
@@ -112,10 +112,10 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
       [`Bảng lương tháng ${thangText(data.thang)}${data.tamTinh ? ' (tạm tính)' : ''} · mọi POS · số tới ${luc(data.tinhDenLuc)}`], [`${TONG_LUONG_CONG_THUC}. ${data.definitions.pham_vi}`], [],
-      ['Nhân viên', 'Bộ phận', 'Nhóm', 'Giai đoạn', 'Ngày vào làm', 'Có số riêng', 'Lương cơ bản đủ', '% đạt KPI', '% lương cơ bản được nhận', 'Lương cơ bản được nhận', 'Doanh số giao thành công', 'Đơn đã nhận', '% hoa hồng', 'Hoa hồng', 'Thưởng doanh số', 'Tổng lương'],
-      ...rows.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, TEN_BO_PHAN[r.boPhan], tenNhom(r.coChe), TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ', r.coRieng ? 'có' : '',
+      ['Nhân viên', 'Bộ phận', 'Nhóm', 'Văn phòng', 'Giai đoạn', 'Ngày vào làm', 'Có số riêng', 'Lương cơ bản đủ', '% đạt KPI', '% lương cơ bản được nhận', 'Lương cơ bản được nhận', 'Doanh số giao thành công', 'Đơn đã nhận', '% hoa hồng', 'Hoa hồng', 'Thưởng doanh số', 'Tổng lương'],
+      ...rows.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, TEN_BO_PHAN[r.boPhan], tenNhom(r.coChe), r.vanPhong ? TEN_VAN_PHONG[r.vanPhong] : 'Chưa rõ', TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ', r.coRieng ? 'có' : '',
         r.coBan.du, r.coBan.dat ?? (r.coBan.thieuKpi ? 'chưa có KPI' : ''), r.coBan.nhan, r.coBan.tien, r.doanhSo, r.donDaNhan, r.phanTram, r.hoaHong, r.thuong, r.tongLuong]),
-      [`Tổng ${rows.length} người`, '', '', '', '', '', '', '', '', tong.coBan, tong.doanhSo, '', '', tong.hoaHong, tong.thuong, tong.tongLuong],
+      [`Tổng ${rows.length} người`, '', '', '', '', '', '', '', '', '', tong.coBan, tong.doanhSo, '', '', tong.hoaHong, tong.thuong, tong.tongLuong],
     ]), 'Bảng lương');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Cách tính'], ...Object.values(data.definitions).map((d) => [d])]), 'Cách tính');
     saveXlsx(XLSX, wb, `bang-luong_${data.thang}.xlsx`, { ten: 'Bảng lương Sale và CSKH', loc: 'mọi POS' });
@@ -165,12 +165,12 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
             </div>
             {!rows.length && <EmptyState text="Không có ai khớp." />}
             {rows.map((r) => {
-              const dangMo = mo === r.id, sua = (s: SuaLuong) => luu({ sua: s, nhom: r.coChe });
+              const dangMo = mo === r.id, sua = (s: SuaLuong) => luu({ sua: s, nhom: r.coChe, vanPhong: r.vanPhong });
               return (
                 <Fragment key={r.id}>
                   <div className={`grid grid-cols-2 items-center gap-x-3 gap-y-2 border-b border-line py-3 lg:py-2 ${COT}`}>
                     <div className="min-w-0 text-[13.5px]"><b className="font-semibold text-ink">{r.ten}</b>{r.coRieng && <Nhan>riêng</Nhan>}{r.daNghi && <span className="ml-1.5 text-[11.5px] text-ink-3" title="Đã nghỉ theo web nhân sự; vẫn tính các đơn đã nhận trong tháng">đã nghỉ</span>}
-                      <span className={`block text-[12px] ${r.coChe ? 'text-ink-3' : 'text-warn'}`}>{tenNhom(r.coChe)}{r.giaiDoan !== 'chinh-thuc' && <span className="text-t-orange"> · {TEN_GIAI_DOAN[r.giaiDoan].toLowerCase()}</span>}</span></div>
+                      <span className={`block text-[12px] ${r.coChe ? 'text-ink-3' : 'text-warn'}`}>{tenNhom(r.coChe)}{r.vanPhong ? ` · ${TEN_VAN_PHONG[r.vanPhong]}` : <span className="text-warn"> · chưa rõ văn phòng</span>}{r.giaiDoan !== 'chinh-thuc' && <span className="text-t-orange"> · {TEN_GIAI_DOAN[r.giaiDoan].toLowerCase()}</span>}</span></div>
                     <So nhan="Tổng lương" className="text-right text-[17px] font-bold text-ink lg:hidden">{dong(r.tongLuong)}</So>
                     <O nhan="Lương cơ bản"><OSo id={`cb-${r.id}`} nhan={`Lương cơ bản của ${r.ten}`} value={r.coBan.du} rieng={r.rieng?.luongCoBan !== undefined} khoa={!duocSua} onLuu={(luongCoBan) => sua({ loai: 'nguoi', id: r.id, dat: { luongCoBan } })} />
                       <span className="block text-right text-[11.5px] leading-4 text-ink-3">{r.coBan.thieuKpi ? <span className="text-warn">chưa đặt KPI, vẫn nhận đủ</span> : r.coBan.nhan === 100 ? (r.coBan.dat !== null ? `nhận đủ, đạt ${pt(r.coBan.dat)} KPI` : '') : <>nhận <b className="num text-[12.5px] text-ink">{dong(r.coBan.tien)}</b><span className="block">{pt(r.coBan.nhan)}{r.coBan.dat !== null && ` vì đạt ${pt(r.coBan.dat)} KPI`}</span></>}</span></O>
@@ -237,6 +237,7 @@ function GiaiThich({ r, data }: { r: DongHoaHong; data: BaoCaoHoaHong }) {
   );
 }
 
+const NGUON_VP: Record<string, string> = { 'team-web': 'Theo team chia trên web', 'nhan-su': 'Theo web nhân sự', ten: 'Theo chữ HN, TN sau tên trên POS' };
 function ChiTiet({ r, data, khoa, tenNhom, onSua }: { r: DongHoaHong; data: BaoCaoHoaHong; khoa: boolean; tenNhom: (m: MaCoChe | null) => string; onSua: (s: SuaLuong) => void }) {
   const dat = (d: Extract<SuaLuong, { loai: 'nguoi' }>['dat']) => onSua({ loai: 'nguoi', id: r.id, dat: d });
   const riengGi = [r.rieng?.luongCoBan !== undefined && 'lương cơ bản', r.rieng?.kpi && 'mức theo KPI', r.phanTramRieng !== null && 'phần trăm', r.rieng?.moc && 'mốc hoa hồng'].filter(Boolean).join(', ');
@@ -249,8 +250,14 @@ function ChiTiet({ r, data, khoa, tenNhom, onSua }: { r: DongHoaHong; data: BaoC
             <option value="">Theo gợi ý ({r.goiY ? tenNhom(r.goiY) : 'chưa xếp được'})</option>
             {MA_CO_CHE.filter((m) => BO_PHAN_CO_CHE[m] === r.boPhan).map((m) => <option key={m} value={m}>{tenNhom(m)}</option>)}
           </select></label>
+        {r.vanPhong && r.vanPhongNguon !== 'tay' ? <span className="text-ink-2" title={NGUON_VP[r.vanPhongNguon ?? '']}>Văn phòng <b className="font-semibold text-ink">{TEN_VAN_PHONG[r.vanPhong]}</b></span>
+          : <label className="flex flex-wrap items-center gap-2 text-ink-2">Văn phòng
+            <select disabled={khoa} value={r.vanPhong ?? ''} onChange={(e) => dat({ vanPhong: (e.target.value || null) as MaVanPhong | null })} className="h-11 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink lg:h-9">
+              <option value="">Chưa rõ, tính mức chung của nhóm</option>
+              {VAN_PHONG.map((v) => <option key={v} value={v}>{TEN_VAN_PHONG[v]}</option>)}
+            </select></label>}
         {r.coRieng && !khoa && <button type="button" className="btn" onClick={() => onSua({ loai: 've-chung', id: r.id })}>Về mức chung của nhóm</button>}
-        <span className="text-[12.5px] text-ink-3">{r.coRieng ? `Đang riêng: ${riengGi}.` : 'Đang theo mức chung của nhóm. Sửa số nào ở đây thì chỉ người này đổi.'}</span>
+        <span className="text-[12.5px] text-ink-3">{r.coRieng ? `Đang riêng: ${riengGi}.` : 'Đang theo mức của nhóm. Sửa số nào ở đây thì chỉ người này đổi.'}</span>
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
         <div><b className="mb-1.5 block text-[13px] text-ink">Lương cơ bản theo KPI{r.rieng?.kpi && <Nhan>riêng</Nhan>}</b><SuaKpi kpi={r.mucKpi} dat={r.coBan.moc} boPhan={r.boPhan} khoa={khoa} onLuu={(kpi) => dat({ kpi })} /></div>
