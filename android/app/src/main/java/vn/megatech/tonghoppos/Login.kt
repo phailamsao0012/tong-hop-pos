@@ -117,6 +117,11 @@ fun maskEmail(e: String): String { val at = e.indexOf('@'); return if (at <= 0) 
     fun signedIn() = scope.launch {
         if (keep) Api.lastEmail = email.trim().lowercase().ifEmpty { Api.lastEmail }
         Auth.restore()
+        // 29/12: máy chủ vừa nhận mật khẩu mà hỏi lại phiên vẫn trượt thì báo rõ, không quay về "Phiên đã hết hạn".
+        if (Auth.state != Auth.State.SignedIn) {
+            Auth.expired = false; form = true
+            error = Auth.loiSauDangNhap(Api.session != null)
+        }
     }
     fun bio() {
         AppLock.authenticate(act, "Đăng nhập MEGATECH", "Xác thực để mở phiên đã lưu trên máy này") { ok ->

@@ -83,7 +83,7 @@ object HostList {
     private val localHosts = setOf("10.0.2.2", "localhost")
     fun allows(url: HttpUrl, debug: Boolean): Boolean =
         url.username.isEmpty() && url.password.isEmpty() &&
-            ((url.scheme == "https" && (url.host == "tonghopposmegatech.io.vn" ||
+            ((url.scheme == "https" && (url.host == "posmegatech.com" || url.host == "tonghopposmegatech.io.vn" ||
                 (debug && (url.host == "demo.tonghopposmegatech.io.vn" || url.host in localHosts)))) ||
                 (debug && url.scheme == "http" && url.host in localHosts))
 
@@ -96,13 +96,13 @@ object HostList {
 }
 
 /**
- * Gọi API của web tonghopposmegatech.io.vn. Phiên đăng nhập là cookie `thp_session`; cùng cookie nhớ máy `thp_device`
+ * Gọi API của web posmegatech.com (29/12: trỏ thẳng như iPhone; tên io.vn chuyển hướng 307 sang .com nên cookie phiên bị bỏ, đúng mật khẩu vẫn không vào được). Phiên đăng nhập là cookie `thp_session`; cùng cookie nhớ máy `thp_device`
  * được mã hoá bằng Keystore (Vault) nên mở lại app vẫn còn đăng nhập. Tắt "Nhớ máy này" thì phiên chỉ giữ trong bộ nhớ.
  * Mọi request gửi X-Megatech-Client / X-Megatech-Device để máy chủ ghi đúng thiết bị.
  * Bản debug nhận base / session qua intent (máy thử) để khỏi gõ đăng nhập.
  */
 object Api {
-    var base = "https://tonghopposmegatech.io.vn"
+    var base = "https://posmegatech.com"
     private lateinit var prefs: SharedPreferences
     private const val COOKIE = "thp_session"
     private const val DEVICE = "thp_device"

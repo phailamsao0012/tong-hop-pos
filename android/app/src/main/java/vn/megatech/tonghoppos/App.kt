@@ -115,6 +115,10 @@ object Auth {
         catch (e: ApiError) { if (e.code == 401) { Api.session = null; expired = true }; State.SignedOut }
         catch (e: Exception) { if (Api.session != null) State.SignedIn.also { me = me } else State.SignedOut }
     }
+    /** Lý do hiện khi mật khẩu đúng nhưng app không vào được (logic thuần, có bài kiểm). */
+    fun loiSauDangNhap(coPhien: Boolean): String =
+        if (coPhien) "Đã đăng nhập nhưng không tải được thông tin tài khoản. Kiểm tra mạng rồi thử lại."
+        else "Máy chủ nhận mật khẩu nhưng app không giữ được phiên. Thử lại; vẫn lỗi thì báo quản trị (mã: PHIEN)."
     suspend fun signOut() { Push.unregister(); ChatStore.reset(); AppUpdates.reset(); Api.logout(); me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
     /** Đã xoá tài khoản trên máy chủ: quên phiên và email đã nhớ. */
     suspend fun forgetAccount() { Api.session = null; Api.lastEmail = null; me = null; MetricPrefs.clear(); TeamState.clear(); Demo.set(null); AppPos.reset(); state = State.SignedOut }
