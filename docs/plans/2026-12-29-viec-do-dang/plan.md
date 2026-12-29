@@ -56,3 +56,11 @@ Chưa kiểm: thời gian trên số thật; giờ từng chặng khi đổi b�
 - Bản cũ còn mở thêm một vòng đồng bộ trong lúc dừng rồi bị cắt. Cách dừng chỉ tắt nhịp cron, chưa tắt hẹn giờ đồng bộ. Không mất đơn: mốc đọc chỉ lưu sau khi đơn đã ghi, vòng sau đọc tiếp từ mốc cũ.
 - Đã sửa trên nhánh, có bài kiểm, chờ gói sau: hẹn giờ đồng bộ tắt ngay khi bắt đầu dừng.
 - Chưa cần C (mở sẵn bản chờ). B và D để sau, xem thêm số đo của lượt đổi kế tiếp.
+
+## Hai vòng đồng bộ chạy song song từ 19h05 29/12 (bản sửa 6cb4d2ae)
+- Dấu hiệu: mỗi 5 phút có hai lần bắt đầu đồng bộ, lệch nhau khoảng 18 giây. Bắt đầu từ 19h05, tức trước khi đổi bản, nên không phải do đổi bản.
+- Nguyên nhân: vòng chính hẹn 5 phút một lần, lượt gác (cron) coi vòng chính là hỏng sau 4 phút. Khi một vòng xong nhanh, lượt gác chạy thêm một vòng, rồi hai nhịp cứ thế giữ nhau.
+- Sửa: lượt gác chỉ chen vào khi vòng chính trễ quá 7 phút. Kèm theo: web bắt đầu dừng thì tắt luôn hẹn giờ đồng bộ.
+- Kiểm: tests/nhip-dong-bo.test.ts dựng lại đúng chuỗi vòng chậm rồi vòng nhanh. Ngưỡng cũ cho 23 đến 24 vòng một giờ, ngưỡng mới 12 đến 13.
+- Không đổi số liệu, quyền xem, bảng dữ liệu. Quay lại: 44cd2821.
+- Sau khi lên: một giờ phải có 12 lần bắt đầu đồng bộ, tính từ 10 phút sau lúc khởi động.
