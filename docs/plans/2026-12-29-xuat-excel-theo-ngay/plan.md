@@ -37,4 +37,43 @@ Không migration, không gọi Pancake, không ghi dữ liệu thật. Đọc D1
 "Số CSKH" của nhân viên CSKH là gì: số khách được chia cho bạn đó chăm trong ngày, hay số đơn bạn đó chốt? Web đang ẩn số chia của CSKH, nên đợt 3 mới có đơn chốt và doanh thu.
 
 ## 8. Kết quả
-Chưa có.
+Đợt 1 (Sale) và đợt 2 (Marketing) đã lên web thật 14h16 ngày 29/12/2026: bản e750ed08, quay lại f89bbe7f. Không migration, không đổi số đang hiện, không đổi quyền xem.
+
+Khác với plan ban đầu:
+- Sale có thêm cột "Đơn lên". Đầu file ghi rõ tỉ lệ chốt = đơn chốt ÷ đơn lên.
+- Marketing có đủ cột của sheet "Hiệu suất marketer", thêm "Số về (chia Sale)" và "Chi phí QC". Chạy được cả khi trang đang xem một người hoặc một team.
+- Tổng từng người nằm ở trang riêng trong file, không xen vào các dòng ngày.
+- File "Xuất Excel" cũ của hai trang này có dòng đầu ghi kỳ, POS, người đang lọc, giờ xuất; cột rộng theo chữ, tiêu đề đứng yên. Các file Excel khác trên web được nới độ rộng cột.
+
+Đã kiểm trên số ảo:
+- Cả bộ 1.994/1.994 bài đạt.
+- Cộng các ngày bằng đúng cả kỳ với đơn, tiền và chi phí. Số điện thoại không cộng được, đầu file có ghi.
+- Kỳ 29 ngày xuất mất khoảng nửa giây.
+- Hình: https://claude.ai/artifact/PqTkLUz1aKQtMJX19uDnKo
+
+Chưa kiểm:
+- Bấm xuất trên số thật và thời gian chạy trên số thật.
+- Mở file bằng Microsoft Excel (mới mở bằng LibreOffice).
+- Trang Marketing bằng tài khoản leader.
+
+Đợt 3 (CSKH) chưa làm. CSKH không cần tỉ lệ chốt, chỉ cần số được chia, đơn chốt và doanh thu. Cách đếm "số được chia" chờ anh chọn.
+
+## 9. Chuẩn đầu ra của mọi file Excel (anh yêu cầu 29/12/2026)
+Áp dụng cho mọi nút xuất Excel trên web. File mới sau này cũng phải theo.
+
+Nội dung:
+- File theo đúng thứ đang xem trên màn: kỳ, POS, bộ phận, team, người.
+- Đang xem một người thì file chỉ có người đó: không trang team, không dòng tổng cả team.
+- Đang xem một team thì file chỉ có team đó.
+- Phạm vi người dùng được xem do máy chủ quyết định, file không lấy thêm nguồn nào khác.
+- Số trong file bằng số trên màn. Trình bày không được làm đổi số.
+
+Trình bày:
+- Dòng 1: tên báo cáo. Dòng 2: kỳ, phạm vi, giờ xuất. Các dòng sau: ghi chú, nếu có.
+- Tiêu đề cột nền xanh, chữ trắng, đứng yên khi cuộn; cột đầu cũng đứng yên.
+- Viền mảnh, dòng xen kẽ, dòng tổng in đậm.
+- Số căn phải, có dấu phân cách. Tỉ lệ một số lẻ, có dấu %. Ngày dd/mm/yyyy. Ô vẫn là số và ngày thật để lọc, cộng được.
+- Cột rộng theo chữ. In khổ ngang, vừa bề rộng trang giấy; bảng rất nhiều cột thì chia hai trang.
+- Ngoại lệ: file mẫu nhập chi phí giữ dạng trơn vì sẽ nạp lại vào web.
+
+Code dùng chung nằm ở `lib/shared/trang-excel.ts` và `app/save-xlsx.ts`. Hình mẫu số ảo: https://claude.ai/artifact/QfWZWhpy8uLsDS9AK32rW5
