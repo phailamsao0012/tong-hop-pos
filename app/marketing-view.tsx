@@ -145,7 +145,6 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   useEffect(() => { setMktPersonPage(true); return () => setMktPersonPage(false); }, []);
   const branch = useBranch();
   const marketingTeamId = selectedMkt?.id ?? '__all';
-  const setMarketingTeamId = (id: string) => setMktTeam(id === '__all' ? null : { id, name: marketingTeams.find((t) => t.id === id)?.name ?? (id === '__unassigned' ? 'Không thuộc team MKT' : 'đã chọn') });
   const [rankingMode, setRankingMode] = useState<'marketer' | 'team'>('marketer');
   // Bảng xếp hạng gộp (25/11/2026): một bảng, nút chọn nhóm cột Chốt | Chi phí | Giao hàng.
   // "Tất cả" (anh Vũ 26/11/2026: "t nhớ nó dài lắm mà"): hiện cả ba nhóm trên một bảng, cuộn ngang trong khung bảng.
@@ -153,6 +152,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const [colGroup, setColGroup] = useState<ViewGroup>(TOI_GIAN ? 'gon' : 'tatca');
   const [sheet, setSheet] = useState<SheetCompare | null>(null);
   const [marketingTeams, setMarketingTeams] = useState<MarketingTeam[]>([]);
+  const setMarketingTeamId = (id: string) => setMktTeam(id === '__all' ? null : { id, name: marketingTeams.find((t) => t.id === id)?.name ?? (id === '__unassigned' ? 'Không thuộc team MKT' : 'đã chọn') });
   const [sellerId, setSellerId] = useState('__all');
   const [careId, setCareId] = useState('__all');
   const [productKey, setProductKey] = useState('__all');
