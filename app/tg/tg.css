@@ -411,3 +411,10 @@ button.tg-dst-d:hover { background: var(--bg); }
 .tg-hai-cot .tg-dst-d b, .tg-hai-cot .tg-dst-d small { justify-self: end; }
 .tg-khit table.tbl :is(th, td):not(:first-child) { padding-inline: 3px; }
 .tg-bang.tg-khit { margin-inline: 0; }
+
+/* Marketing */
+.tg-hang2 .tg-viec { grid-area: auto; }
+.tg-loc-them { display: grid; gap: 6px; padding: 8px; width: 288px; max-width: 100%; }
+.tg-loc-them > label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-3); }
+.tg-loc-them > label > button { width: 100%; max-width: none; }
+.tg-hang-nut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

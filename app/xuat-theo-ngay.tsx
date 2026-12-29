@@ -16,7 +16,9 @@ const lay: Lay = async <T,>(url: string) => {
   return data;
 };
 
-export function NutXuatTheoNgay({ start, end, tenFile, disabled, tai }: { start: string; end: string; tenFile: string; disabled?: boolean; tai: (lay: Lay) => Promise<Trang[]> }) {
+type Can = { start: string; end: string; tenFile: string; disabled?: boolean; tai: (lay: Lay) => Promise<Trang[]> };
+/** Phần chạy của nút, cho chỗ gom mọi kiểu xuất vào một nút. */
+export function useXuatTheoNgay({ start, end, tenFile, tai }: Can) {
   const [dang, setDang] = useState(false);
   const xuat = async () => {
     if (kyQuaDai(start, end)) { toast(CAU_QUA_DAI, { kind: 'error' }); return; }
@@ -30,5 +32,9 @@ export function NutXuatTheoNgay({ start, end, tenFile, disabled, tai }: { start:
       toast(e instanceof Error ? e.message : 'Không xuất được, thử lại.', { kind: 'error' });
     } finally { setDang(false); }
   };
+  return { dang, xuat };
+}
+export function NutXuatTheoNgay(p: Can) {
+  const { dang, xuat } = useXuatTheoNgay(p), { disabled } = p;
   return <Button variant="outline" onClick={() => void xuat()} disabled={disabled || dang} aria-busy={dang || undefined} title="File Excel mỗi dòng một người, một ngày"><CalendarDays size={14} />{dang ? 'Đang xuất…' : 'Xuất theo ngày'}</Button>;
 }

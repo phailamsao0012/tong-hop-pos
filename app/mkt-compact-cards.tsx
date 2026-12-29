@@ -6,6 +6,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Boxes, Phone } from 'lucide-react';
 import { ChartCard, EmptyState, TableWrap, Th, money, shortMoney, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
 import { posShortName } from '@/lib/shared/pos-short';
 
 export type McProduct = { productKey: string; productName: string; orders: number; phones: number; quantity: number; lineTotal: number };
@@ -43,12 +44,12 @@ export function MktProductsCard({ rows, totalOrders, totalNet }: { rows: McProdu
               <td className="font-medium" title={r.parts.length > 1 ? r.parts.map((p) => `${p.productName}: ${vi.format(p.orders)} đơn · ${money(p.lineTotal)}`).join('\n') : undefined}>{r.productName}{r.parts.length > 1 && <span className="ml-1.5 text-[11px] font-normal text-ink-3">gộp {r.parts.length}</span>}</td>
               <td className="n" title={`${vi.format(r.phones)} SĐT`}>{vi.format(r.orders)}</td>
               <td className="n">{vi.format(r.quantity)}</td>
-              <td className="n">{money(r.lineTotal)}</td>
+              <td className="n" title={TOI_GIAN ? money(r.lineTotal) : undefined}>{(TOI_GIAN ? shortMoney : money)(r.lineTotal)}</td>
             </tr>
           ))}</tbody>
           <tfoot>
-            <tr><td><span className="sr-only">Tổng dòng sản phẩm</span></td><td>Tổng dòng sản phẩm</td><td className="n">—</td><td className="n">{vi.format(totals.quantity)}</td><td className="n">{money(totals.lineTotal)}</td></tr>
-            <tr><td><span className="sr-only">Tổng đơn duy nhất</span></td><td>Tổng đơn duy nhất</td><td className="n">{vi.format(totalOrders)}</td><td className="n">—</td><td className="n">{money(totalNet)}</td></tr>
+            <tr><td><span className="sr-only">Tổng dòng sản phẩm</span></td><td>Tổng dòng sản phẩm</td><td className="n">—</td><td className="n">{vi.format(totals.quantity)}</td><td className="n">{(TOI_GIAN ? shortMoney : money)(totals.lineTotal)}</td></tr>
+            <tr><td><span className="sr-only">Tổng đơn duy nhất</span></td><td>Tổng đơn duy nhất</td><td className="n">{vi.format(totalOrders)}</td><td className="n">—</td><td className="n">{(TOI_GIAN ? shortMoney : money)(totalNet)}</td></tr>
           </tfoot>
         </table></TableWrap>
         <MoreButton shown={limit} total={merged.length} onMore={() => setLimit((n) => n + STEP)} />

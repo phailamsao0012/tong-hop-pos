@@ -8,6 +8,8 @@ import { Headset, X } from 'lucide-react';
 import { ChartCard, EmptyState, ErrorBox, ProgressBar, SegmentedControl, TableWrap, Th, money, pct, shortMoney, vi } from './ui-kit';
 import type { CellPick } from './mkt-cell-dialog';
 import { SpBadge } from './sp-badge';
+import { TOI_GIAN } from './tg/co';
+import { HangSo } from './tg/manh';
 import { useApi } from './use-api';
 import { SP_BY_KH } from '@/lib/shared/san-pham-chung';
 import type { ChotCell } from '@/lib/reports/mkt-cell-orders';
@@ -61,11 +63,17 @@ export function MktCskhCard({ query, basis, scopeLabel, onPos, only, totalLabel,
   const sp = (key: string, name: string, orders: number, cskh: number, cell: ChotCell) => onPick({ row: who?.row ?? 'all', name: `${name} · ${who?.name ?? totalLabel}`, cell, sp: key, values: { chot: orders, chotCskh: cskh } });
   const count = tab === 'sp' ? data?.products.length ?? 0 : lines.length;
   return (
-    <ChartCard id="mkt-cskh-chot" icon={Headset} title="Đơn MKT do CSKH chốt" info={data ? Object.entries(data.definitions).map(([k, v]) => `${k}: ${v}`).join('\n') : undefined}
+    <ChartCard id="mkt-cskh-chot" icon={Headset} title="Đơn MKT do CSKH chốt" subtitle={TOI_GIAN ? `${basis === 'created' ? 'Theo ngày tạo đơn' : 'Theo ngày xác nhận lần đầu'}, ${totalLabel}, ${scopeLabel}. Không đổi theo nút Sale, CSKH` : undefined} info={data ? Object.entries(data.definitions).map(([k, v]) => `${k}: ${v}`).join('\n') : undefined}
       loading={loading && !data}
       action={only ? undefined : <SegmentedControl<Tab> size="sm" ariaLabel="Xem tỉ lệ theo" value={tab} onChange={(v) => { setTab(v); setLimit(STEP); if (v !== 'sp') setWho(null); }}
         options={[{ value: 'marketer', label: 'Từng marketer' }, { value: 'team', label: 'Từng team' }, { value: 'sp', label: 'Sản phẩm' }]} />}>
       {error && !data ? <ErrorBox error={error} /> : !data || !t ? null : !t.orders ? <EmptyState text="Không có đơn MKT đã chốt trong phạm vi đang chọn." /> : <div className="flex flex-col gap-3">
+        {TOI_GIAN ? <HangSo ds={[
+          { ten: 'Trên số đơn', so: share(t.cskhOrderRate), phu: `${vi.format(t.cskhOrders)} / ${vi.format(t.orders)}`, onClick: () => open(t, 'chotCskh'), goi: `CSKH chốt ${vi.format(t.cskhOrders)} trên ${vi.format(t.orders)} đơn có Marketer đã chốt.` },
+          { ten: 'Trên doanh thu', so: share(t.cskhNetRate), phu: `${shortMoney(t.cskhNet)} / ${shortMoney(t.net)}`, onClick: () => open(t, 'chot'), goi: `CSKH chốt ${money(t.cskhNet)} trên ${money(t.net)}.` },
+          { ten: 'Sale chốt', so: vi.format(t.saleOrders), phu: shortMoney(t.saleNet), onClick: () => open(t, 'chotSale'), goi: 'Số đơn và doanh thu do Sale chốt.' },
+          ...(t.otherOrders > 0 ? [{ ten: 'Người khác chốt', so: vi.format(t.otherOrders), phu: shortMoney(t.otherNet), onClick: () => open(t, 'chotKhac'), goi: 'Người bán không thuộc Sale lẫn CSKH.' }] : []),
+        ]} /> : <>
         <p className="text-xs text-ink-3">Trong đơn MKT đã chốt, bao nhiêu do CSKH chốt · {basis === 'created' ? 'theo ngày tạo đơn' : 'theo ngày xác nhận lần đầu'} · {totalLabel} · {scopeLabel}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {([['Theo số đơn', t.cskhOrderRate, vi.format(t.cskhOrders), vi.format(t.orders), 'đơn MKT đã chốt'], ['Theo doanh thu', t.cskhNetRate, shortMoney(t.cskhNet), shortMoney(t.net), 'của đơn MKT đã chốt']] as const).map(([label, rate, part, whole, unit]) => (
@@ -79,6 +87,7 @@ export function MktCskhCard({ query, basis, scopeLabel, onPos, only, totalLabel,
         </div>
         <p className="text-xs text-ink-3">Còn lại: Sale chốt <Num inline off={!t.saleOrders} label="Đơn MKT do Sale chốt" onClick={() => open(t, 'chotSale')}>{`${vi.format(t.saleOrders)} đơn`}</Num> · {shortMoney(t.saleNet)}
           {t.otherOrders > 0 && <>; người bán khác (không thuộc Sale lẫn CSKH) <Num inline label="Đơn MKT do người bán khác chốt" onClick={() => open(t, 'chotKhac')}>{`${vi.format(t.otherOrders)} đơn`}</Num> · {shortMoney(t.otherNet)}</>}. Không đổi theo nút Sale / CSKH đầu trang.</p>
+        </>}
         {tab === 'sp' ? <>
           {who && <button type="button" onClick={() => setWho(null)} className="tap inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-2 hover:bg-surface-2">Sản phẩm của {who.name}<X size={12} aria-label="Bỏ, xem lại mọi người đang lọc" /></button>}
           {data.products.length ? <TableWrap><table className="tbl compact"><thead><tr><Th>Sản phẩm</Th><Th className="n" hint="Đơn MKT đã chốt có sản phẩm này. Đơn nhiều sản phẩm được đếm ở từng sản phẩm.">Số đơn</Th><Th className="n">CSKH chốt</Th><Th className="n">% đơn</Th><Th className="n">SL bán</Th><Th className="n">SL qua CSKH</Th><Th className="n" hint="Số lượng ở đơn CSKH chốt ÷ mọi số lượng bán của sản phẩm.">% SL</Th><Th className="n" hint="Thành tiền các dòng sản phẩm này, chưa trừ giảm giá cả đơn.">Tiền hàng</Th><Th className="n">Qua CSKH</Th><Th className="n" hint="Tiền hàng ở đơn CSKH chốt ÷ mọi tiền hàng của sản phẩm.">% tiền</Th></tr></thead>

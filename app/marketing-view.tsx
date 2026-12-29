@@ -20,7 +20,7 @@ import { TopBoPhan } from './top-bo-phan';
 import { mktScopeLabel, personPick } from '@/lib/shared/mkt-person';
 import { useTeam, useMktTeam, setMktTeam, useMktPerson, setMktPerson, setMktPersonPage, useBranch } from './team-store';
 import { luuTrang } from '@/app/save-xlsx';
-import { NutXuatTheoNgay } from './xuat-theo-ngay';
+import { NutXuatTheoNgay, useXuatTheoNgay } from './xuat-theo-ngay';
 import { trangMkt, trangMktKy, type ChiPhiNgay, type MktNgay } from '@/lib/shared/xuat-theo-ngay';
 import { RANK_STAGES, rankByStage, type RankStage, type RankRow } from '@/lib/reports/mkt-rank';
 import { SegmentHintNote } from './segment-hint-note';
@@ -37,7 +37,12 @@ import { POS } from '@/lib/shared/report-model';
 import { mktCellDetail, type MktNumbers } from '@/lib/shared/num-detail';
 import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, whConfirmedDetail, whRate, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
 import { MktSheetBar, SheetLine } from './mkt-sheet-bar';
-import { KhiMo, useLaNhanVien } from './quyen-xem';
+import { KhiMo, useLaNhanVien, useMo } from './quyen-xem';
+import { TOI_GIAN } from './tg/co';
+import { ManMarketing, soTheoDon } from './tg/marketing';
+import { DsThanh, HangSo, The, TheTab, ChoTai } from './tg/manh';
+import { NutChon, NutLocThem, NutXuat } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
 import type { SheetCompare } from '@/lib/shared/mkt-sheet-compare';
 
 type Basis = 'created' | 'confirmed';
@@ -79,7 +84,7 @@ type CostRow = MktNumbers & { id: string };
 type CostData = { team?: string; current: MktNumbers; people: CostRow[]; teams: CostRow[]; unmatchedSheet?: { name: string; cost: number }[] };
 type Nums = RankNums & OutStats;
 /** Nhóm cột đang xem: ba nhóm của bảng gộp, hoặc "Tất cả" (cả ba cùng lúc). */
-type ViewGroup = ColGroup | 'tatca';
+type ViewGroup = ColGroup | 'tatca' | /** Giao diện tối giản: chín cột chính vừa một màn. */ 'gon';
 // Bảng xếp hạng gộp chỉ còn ~8 cột: bảng rộng theo nội dung, không kéo giãn hết bề ngang thẻ (anh Vũ 25/11/2026: "khoảng cách các cột bớt ô trống lại").
 const RANK_TABLE_STYLE = { width: 'auto' } as const;
 const roasText = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${n.toFixed(2).replace('.', ',')}×`;
@@ -145,7 +150,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   // Bảng xếp hạng gộp (25/11/2026): một bảng, nút chọn nhóm cột Chốt | Chi phí | Giao hàng.
   // "Tất cả" (anh Vũ 26/11/2026: "t nhớ nó dài lắm mà"): hiện cả ba nhóm trên một bảng, cuộn ngang trong khung bảng.
   // Mặc định "Tất cả" (anh Vũ 27/11/2026 8h23: "ok để Tất cả cột làm mặc định"); không nhớ lựa chọn giữa các lần mở như trước.
-  const [colGroup, setColGroup] = useState<ViewGroup>('tatca');
+  const [colGroup, setColGroup] = useState<ViewGroup>(TOI_GIAN ? 'gon' : 'tatca');
   const [sheet, setSheet] = useState<SheetCompare | null>(null);
   const [marketingTeams, setMarketingTeams] = useState<MarketingTeam[]>([]);
   const [sellerId, setSellerId] = useState('__all');
@@ -158,7 +163,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const [detailId, setDetailId] = useState<string | null>(null);
   // Bấm ô ở bảng xếp hạng: khung danh sách đơn / số của ô đó (anh Vũ duyệt 11/12/2026 "ok popup đơn chốt").
   const [pick, setPick] = useState<CellPick | null>(null);
-  const laNhanVien = useLaNhanVien();
+  const laNhanVien = useLaNhanVien(), mo = useMo();
   const saleTeamList = useApi<{ teams: SaleTeamOption[] }>('/api/teams?list=1&team=sale', { keep: true });
   const sort = useSort<SortKey>('rank');
   // Chọn POS nào chỉ hiện người có tài khoản trên POS đó (anh Vũ 04/11/2026: "chỉ có tên của các thành viên trong pos đó thôi");
@@ -187,7 +192,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const productUrl = splitUrl(url);
   // Chi phí chỉ khi người xem được trang Chi phí & ROAS và không lọc team Sale (chi phí là của Marketing); chỉ tải khi mở nhóm Chi phí hoặc sắp theo chi phí.
   const noCost = !onOpenRoas || saleTeam !== '__all';
-  const costOn = !noCost && (colGroup === 'chiphi' || colGroup === 'tatca' || sort.key === 'cost' || sort.key === 'roas');
+  const costOn = !noCost && (colGroup === 'chiphi' || colGroup === 'tatca' || colGroup === 'gon' || sort.key === 'cost' || sort.key === 'roas');
   const costUrl = useMemo(() => {
     if (!costOn) return null;
     const p = new URLSearchParams({ start, end, posIds: posIds.join(',') });
@@ -337,7 +342,16 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     <SortTh k="returnRate" label="Hoàn" hint={`Số lớn: tiền đơn New đang hoàn / đã hoàn + hủy sau khi đã giao ĐVVC. Dòng nhỏ: tỉ lệ hoàn = số đơn đó ÷ Đơn New, từ ${chuNguong(RETURN_RATE_RED)}% tô đỏ. Sắp xếp theo tỉ lệ.`} sort={sort} />
     <SortTh k="delivered" label="Đã nhận" hint="Đơn đã nhận / đã thu tiền theo mốc. Rê chuột: % giao thành công." sort={sort} />
   </>;
-  const groupHeads = colGroup === 'tatca' ? <>{headsOf('chot', true)}{!noCost && headsOf('chiphi', true)}{headsOf('giao', true)}</> : headsOf(colGroup, false);
+  const gonHeads = <>
+    <SortTh k="newPhones" label="Số về" hint="SĐT khác nhau trên đơn tạo trong kỳ đã chia cho Sale." sort={sort} />
+    <SortTh k="atConfirmed" label="Đơn New" hint="Đơn Sale chốt, kể cả hủy hoặc hoàn sau đó." sort={sort} />
+    <SortTh k="rate" label="Tỷ lệ chốt" hint={`Đơn New chia số về, tối đa 100%. Dưới ${chuNguong(CLOSE_RATE_RED)}% tô đỏ.`} sort={sort} />
+    <SortTh k="newNet" label="Sale chốt" hint="Tiền đơn New, kể cả hủy hoặc hoàn sau đó." sort={sort} />
+    <SortTh k="newReceivedNet" label="Đã nhận" hint="Tiền đơn New khách đã nhận hoặc đã trả tiền." sort={sort} />
+    <SortTh k="cskhNet" label="CSKH chốt" hint="Tiền đơn có Marketer do CSKH chốt, không cộng vào Sale chốt." sort={sort} />
+    {!noCost && <><SortTh k="cost" label="Chi phí" hint="Theo sheet CPQC và nhập tay." sort={sort} /><Th className="n" hint="Chi phí chia đơn New.">Phí một đơn</Th><Th className="n" hint="Chi phí chia số về.">Phí một số</Th></>}
+  </>;
+  const groupHeads = colGroup === 'gon' ? gonHeads : colGroup === 'tatca' ? <>{headsOf('chot', true)}{!noCost && headsOf('chiphi', true)}{headsOf('giao', true)}</> : headsOf(colGroup, false);
   const dash = (n: number, why?: string) => Array.from({ length: n }, (_, i) => <td key={i} className="n text-ink-3" title={why}>—</td>);
   type SheetRow = SheetCompare['byMarketer'] extends Map<string, infer V> ? V : never;
   // Bấm "Xem đơn đã nhận" trong khung DT New đã nhận: giữ mọi bộ lọc, chỉ đổi Trạng thái sang Đã nhận / đã thu tiền (và lọc marketer của dòng); danh sách ở mục Đơn gần nhất.
@@ -357,6 +371,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     return () => setPick({ row: rowKey, name, cell: 'dtNhan', values: { dtNhan: cost.coveredReceived ?? 0 }, rieng: { query: q.toString(), nguoi, nhan: 'Đã chốt, theo ngày tạo đơn, người có chi phí' } });
   };
   /** split: mã marketer / null (dòng tổng) cho khung tách sản phẩm; undefined = không có (team, người ngoài POS). */
+  const tien = TOI_GIAN ? shortMoney : money;
   const cellsOf = (g: ColGroup, all: boolean, x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => {
     const r = outRates(x), ctx = { name, scope: detailScope };
     // Ô tiền theo mốc (DT chốt, DT New đã nhận, DT CSKH) chỉ mở khi đang xem một mốc xếp hạng: danh sách tính theo đúng mốc đó.
@@ -366,11 +381,11 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
       <td className="n" title={`${vi.format(x.newConfirmed)} đơn New · trên ${vi.format(x.createdNewClosedPhones ?? 0)} số đã chốt`}><NumDetail spec={null} onOpen={open('new')}>{vi.format(x.newConfirmed)}</NumDetail></td>
       <td className={`n ${closeRateClass(r.close)}`} title={`${vi.format(x.newConfirmed)} đơn New / ${vi.format(x.createdNewPhones)} SĐT chia cho Sale`}>{r.close === null ? '—' : pct(r.close)}</td>
       {x.newWhConfirmed === undefined ? <td className="n text-ink-3" title="Số lưu từ trước khi có cột này, tải lại để xem">—</td> : <td className="n font-semibold"><NumDetail spec={whConfirmedDetail(x, ctx)} onOpen={open('xnKho')}>{whRate(x) === null ? '—' : pct(whRate(x)!)}</NumDetail>{sub(`${vi.format(x.newWhConfirmed)} đơn`)}</td>}
-      <td className="n"><NumDetail spec={newNetDetail(x, ctx)} onOpen={open('dt')}>{money(x.newNet)}</NumDetail>{sub(`sau hoàn hủy ${shortMoney(x.newAfterRefund)}`, `${vi.format(x.newOrders)} đơn · sau hoàn hủy ${money(x.newAfterRefund)}`)}</td>
+      <td className="n"><NumDetail spec={newNetDetail(x, ctx)} onOpen={open('dt')}>{tien(x.newNet)}</NumDetail>{sub(`sau hoàn hủy ${shortMoney(x.newAfterRefund)}`, `${vi.format(x.newOrders)} đơn · sau hoàn hủy ${money(x.newAfterRefund)}`)}</td>
       {x.newReceivedNet === undefined ? <td className="n text-ink-3" title="Số lưu từ trước khi có cột này, tải lại để xem">—</td> : <td className="n" title={`${money(x.newReceivedNet)} ÷ ${money(x.newNet)} DT chốt = ${pct(newReceivedRate(x), 1)}`}>
-        <NumDetail spec={newReceivedDetail(x, ctx)} onOpen={open('dtNhan')} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{money(x.newReceivedNet)}</NumDetail>
+        <NumDetail spec={newReceivedDetail(x, ctx)} onOpen={open('dtNhan')} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{tien(x.newReceivedNet)}</NumDetail>
         {sub(`${pct(newReceivedRate(x), 0)} DT chốt${x.newReceivedOrders === undefined ? '' : ` · ${vi.format(x.newReceivedOrders)} đơn`}`)}</td>}
-      <td className="n"><NumDetail spec={null} onOpen={open('cskh')}>{money(x.cskhNet)}</NumDetail>{sub(`${vi.format(x.cskhConfirmed)} đơn`, `${vi.format(x.cskhConfirmed)} đơn chốt CSKH`)}{sub(`sau hoàn hủy ${shortMoney(x.cskhAfterRefund)}`, `${vi.format(x.cskhOrders)} đơn · sau hoàn hủy ${money(x.cskhAfterRefund)}`)}</td>
+      <td className="n"><NumDetail spec={null} onOpen={open('cskh')}>{tien(x.cskhNet)}</NumDetail>{sub(`${vi.format(x.cskhConfirmed)} đơn`, `${vi.format(x.cskhConfirmed)} đơn chốt CSKH`)}{sub(`sau hoàn hủy ${shortMoney(x.cskhAfterRefund)}`, `${vi.format(x.cskhOrders)} đơn · sau hoàn hủy ${money(x.cskhAfterRefund)}`)}</td>
     </>;
     if (g === 'chiphi') {
       const cols = all ? GROUP_COLS - 1 : GROUP_COLS;
@@ -391,15 +406,29 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     }
     return <>
       <td className="n"><NumDetail spec={packedDetail(x, ctx)} onOpen={open('di')}>{vi.format(x.newPacked)}</NumDetail></td>
-      <td className="n">{money(x.shipNet)}{sub(`sau hoàn hủy ${shortMoney(x.shipAfterRefund)}`, `${vi.format(x.newPacked)} đơn đi · sau hoàn hủy ${money(x.shipAfterRefund)}`)}</td>
+      <td className="n">{tien(x.shipNet)}{sub(`sau hoàn hủy ${shortMoney(x.shipAfterRefund)}`, `${vi.format(x.newPacked)} đơn đi · sau hoàn hủy ${money(x.shipAfterRefund)}`)}</td>
       <td className="n" title={`${vi.format(x.newPacked)} đơn đi / ${vi.format(x.newConfirmed)} đơn New`}>{r.go === null ? '—' : pct(r.go)}</td>
       {/* Ô hủy / hoàn: tiền ở trên, % ở dưới (anh Vũ 25/11/2026: "muốn thấy cả 2 nma k muốn thêm cột"). % vẫn tô đỏ theo ngưỡng cũ. */}
-      <td className="n"><NumDetail spec={cancelReturnDetail('cancel', x, ctx)} onOpen={open('huy')}>{money(x.newCancelledNet ?? 0)}</NumDetail><span className={`block text-[11px] font-semibold ${cancelRateClass(r.cancel) || 'text-ink-3'}`} title={`${vi.format(x.newCancelled)} đơn hủy / ${vi.format(x.newConfirmed)} đơn New`}>{r.cancel === null ? '—' : pct(r.cancel)}</span></td>
-      <td className="n"><NumDetail spec={cancelReturnDetail('return', x, ctx)} onOpen={open('hoan')}>{money(x.newReturnedNet ?? 0)}</NumDetail><span className={`block text-[11px] font-semibold ${returnRateClass(r.ret) || 'text-ink-3'}`} title={`${vi.format(x.newReturned)} đơn hoàn / ${vi.format(x.newConfirmed)} đơn New`}>{r.ret === null ? '—' : pct(r.ret)}</span></td>
+      <td className="n"><NumDetail spec={cancelReturnDetail('cancel', x, ctx)} onOpen={open('huy')}>{tien(x.newCancelledNet ?? 0)}</NumDetail><span className={`block text-[11px] font-semibold ${cancelRateClass(r.cancel) || 'text-ink-3'}`} title={`${vi.format(x.newCancelled)} đơn hủy / ${vi.format(x.newConfirmed)} đơn New`}>{r.cancel === null ? '—' : pct(r.cancel)}</span></td>
+      <td className="n"><NumDetail spec={cancelReturnDetail('return', x, ctx)} onOpen={open('hoan')}>{tien(x.newReturnedNet ?? 0)}</NumDetail><span className={`block text-[11px] font-semibold ${returnRateClass(r.ret) || 'text-ink-3'}`} title={`${vi.format(x.newReturned)} đơn hoàn / ${vi.format(x.newConfirmed)} đơn New`}>{r.ret === null ? '—' : pct(r.ret)}</span></td>
       <td className="n"><NumDetail spec={deliveredDetail(x, ctx)} onOpen={open('nhan')}>{vi.format(x.deliveredOrders)}</NumDetail></td>
     </>;
   };
-  const groupCells = (x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => colGroup === 'tatca'
+  const gonCells = (x: Nums, name: string, cost: CostRow | null | undefined, split?: string | null, rowKey?: string) => {
+    const r = outRates(x), ctx = { name, scope: detailScope }, moc = (cell: MktCell) => otherStages && ['dt', 'dtNhan', 'cskh'].includes(cell);
+    const open = (cell: MktCell) => (rowKey && !moc(cell) ? () => setPick({ row: rowKey, name, cell, values: cellValues(x) }) : undefined);
+    const tron = (n: number | null) => (n === null ? '—' : vi.format(Math.round(n)));
+    return <>
+      <td className="n"><NumDetail spec={newPhonesDetail(x, ctx)} onOpen={open('ve')} more={split === undefined ? undefined : () => <ProductSplitHover url={productUrl} marketerId={split} field="phones"><span className="text-[11px] font-semibold text-primary">Tách theo sản phẩm ›</span></ProductSplitHover>}>{vi.format(x.createdNewPhones)}</NumDetail></td>
+      <td className="n"><NumDetail spec={null} onOpen={open('new')}>{vi.format(x.newConfirmed)}</NumDetail></td>
+      <td className={`n ${closeRateClass(r.close)}`} title={`${vi.format(x.newConfirmed)} đơn New ÷ ${vi.format(x.createdNewPhones)} số về`}>{r.close === null ? '—' : pct(r.close)}</td>
+      <td className="n font-semibold"><NumDetail spec={newNetDetail(x, ctx)} onOpen={open('dt')}>{shortMoney(x.newNet)}</NumDetail></td>
+      <td className="n">{x.newReceivedNet === undefined ? '—' : <NumDetail spec={newReceivedDetail(x, ctx)} onOpen={open('dtNhan')} more={split === undefined ? undefined : () => <button type="button" className="tap self-start text-[11px] font-semibold text-primary hover:underline" onClick={() => openReceived(split)}>Xem đơn đã nhận ›</button>}>{shortMoney(x.newReceivedNet)}</NumDetail>}</td>
+      <td className="n" title={`${vi.format(x.cskhConfirmed)} đơn chốt, sau hoàn hủy ${shortMoney(x.cskhAfterRefund)}`}><NumDetail spec={null} onOpen={open('cskh')}>{shortMoney(x.cskhNet)}</NumDetail></td>
+      {!noCost && (cost ? <><td className="n"><NumDetail spec={mktCellDetail('cost', cost, ctx)}>{shortMoney(cost.cost)}</NumDetail></td><td className="n"><NumDetail spec={mktCellDetail('cpc', cost, ctx)}>{tron(cost.costPerClosed)}</NumDetail></td><td className="n"><NumDetail spec={mktCellDetail('cpl', cost, ctx)}>{tron(cost.costPerLead)}</NumDetail></td></> : dash(3, costApi.loading ? 'Đang tải chi phí…' : 'Không có dòng chi phí'))}
+    </>;
+  };
+  const groupCells = (x: Nums, name: string, cost: CostRow | null | undefined, sh?: SheetRow, split?: string | null, rowKey?: string) => colGroup === 'gon' ? gonCells(x, name, cost, split, rowKey) : colGroup === 'tatca'
     ? <>{cellsOf('chot', true, x, name, cost, sh, split, rowKey)}{!noCost && cellsOf('chiphi', true, x, name, cost, sh, split, rowKey)}{cellsOf('giao', true, x, name, cost, sh, split, rowKey)}</>
     : cellsOf(colGroup, false, x, name, cost, sh, split, rowKey);
   const outTotal: OutStats = { ...NEW_FIELDS, ...data?.afterPackSummary, createdNewPhones: s?.createdNewPhones ?? 0, newNet: rankingSummary.newNet ?? 0, newReceivedNet: rankingSummary.newReceivedNet, newReceivedOrders: rankingSummary.newReceivedOrders, newOrders: rankingSummary.newOrders ?? 0, newAfterRefund: rankingSummary.newAfterRefund ?? 0, cskhNet: rankingSummary.cskhNet ?? 0, cskhOrders: rankingSummary.cskhOrders ?? 0, cskhAfterRefund: rankingSummary.cskhAfterRefund ?? 0 };
@@ -443,6 +472,89 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     `marketing-pancake_${start}_${end}.xlsx`);
     toast('Đã xuất báo cáo Marketing từ dữ liệu Pancake.');
   };
+
+  const kXep = rankingMode === 'team' ? (teamRows.length ? <>
+            {!TOI_GIAN && <p className="mb-3 text-xs text-ink-3">Bấm tên team để xem thành viên. SĐT được đếm duy nhất trong từng team; hàng tổng đếm duy nhất trên toàn bộ phạm vi lọc.</p>}
+            <TableWrap><table className="tbl compact" style={TOI_GIAN ? undefined : RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Team Marketing" sort={sort} align="left" /><Th className="n">Marketer</Th>{groupHeads}</tr></thead>
+              <tbody>{teamRows.map((r) => <tr key={r.marketingTeamId}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td><button type="button" className="font-semibold text-primary underline-offset-2 hover:underline tap" onClick={() => { setMarketingTeamId(r.marketingTeamId); setMarketerId('__all'); setRankingMode('marketer'); }}>{r.marketingTeamName}</button></td><td className="n">{vi.format(r.marketerCount)}</td>{groupCells(r, r.marketingTeamName, costTeams.get(r.marketingTeamId), undefined, undefined, `t:${r.marketingTeamId}`)}</tr>)}</tbody>
+              <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất</td><td className="n">{vi.format(rows.length)}</td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap>
+          </> : <EmptyState text="Không có team hoặc đơn Marketing trong phạm vi đang chọn." />) : rows.length ? <TableWrap><table className="tbl compact" style={TOI_GIAN ? undefined : RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Marketer · team" sort={sort} align="left" />{groupHeads}</tr></thead>
+            <tbody>{rows.map((r) => <tr key={r.marketerId} className={marketerId === r.marketerId ? 'bg-tint-2' : ''}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td className="max-w-56 whitespace-normal font-medium">
+              <span className="flex items-start gap-1">
+                {/* Nút lọc như tab Marketer cũ ở khối trên: lọc cả trang (khối số chính + bảng) theo người này; bấm lại để bỏ. */}
+                <button type="button" onClick={() => setMarketerId(marketerId === r.marketerId ? '__all' : r.marketerId)} aria-pressed={marketerId === r.marketerId} aria-label={marketerId === r.marketerId ? `Bỏ lọc ${r.marketerName}` : `Lọc cả trang theo ${r.marketerName}`} title={marketerId === r.marketerId ? 'Bỏ lọc' : 'Lọc cả trang theo người này'}
+                  className={`grid size-6 shrink-0 place-items-center rounded-md tap hover:bg-tint-2 hover:text-primary ${marketerId === r.marketerId ? 'text-primary' : 'text-ink-3'}`}>{marketerId === r.marketerId ? <Check size={14} /> : <Filter size={13} />}</button>
+                <span className="min-w-0"><button type="button" className="text-left font-medium underline-offset-2 hover:text-primary hover:underline tap" title="Xem chi tiết marketer" onClick={() => setDetailId(r.marketerId)}>{r.marketerName}</button><span className="block text-[11px] font-normal text-ink-3">{r.marketingTeamName}</span></span>
+              </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
+            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{person ? totalLabel : marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />;
+  // Bản tối giản: một nút Lọc đơn cho các ô lọc ít dùng, một nút Xuất cho hai kiểu file.
+  const xuatNgay = useXuatTheoNgay({ start, end, tenFile: `marketing-theo-ngay_${start}_${end}.xlsx`, tai: taiNgay });
+  const xoaLoc = () => {
+    setMarketingTeamId('__all'); setMarketerId('__all'); setSellerId('__all'); setCareId('__all'); setProductKey('__all');
+    setSource('__all'); setStage('confirmed'); setBasis('created'); setRankStage('confirmed'); setOtherStages(false); if (TOI_GIAN) setSaleTeam('__all');
+  };
+  if (TOI_GIAN) {
+    const nguoi = (ds: { id: string; name: string }[] | undefined) => (ds ?? []).filter((x) => !onPos || onPos(x.id));
+    // Bộ lọc chi phí không chia được: màn đầu chuyển hẳn sang số của đơn.
+    const rieng = [sellerId, careId, productKey, source].filter((v) => v !== '__all').length + (basis !== 'created' ? 1 : 0) + (stage !== 'confirmed' ? 1 : 0);
+    const chonLoc = (nhan: string, node: React.ReactNode) => <label>{nhan}{node}</label>;
+    const topDuoc = !selectedMkt && !person && mo('/api/top?boPhan=mkt'), xep = [...rows].sort((a, b) => b.newNet - a.newNet).slice(0, 6);
+    const kTop = !s ? null : topDuoc ? <TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} />
+      : <The id="top-mkt" ten="Marketer" i="Theo doanh thu Sale chốt, theo bộ lọc đang chọn.">{xep.length ? <DsThanh ds={xep.map((r) => ({ key: r.marketerId, ten: r.marketerName, so: shortMoney(r.newNet), ti: r.newNet / (xep[0].newNet || 1) * 100, goi: `${vi.format(r.newConfirmed)} đơn New, ${vi.format(r.createdNewPhones)} số về`, onClick: () => setDetailId(r.marketerId) }))} /> : <p className="tg-trong">Chưa có số.</p>}</The>;
+    const kChiPhi = colGroup === 'chiphi' || colGroup === 'tatca';
+    return (
+      <div aria-busy={loading && !!data}>
+        <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title="Tổng quan Marketing" subtitle="Chi phí từ sheet CPQC Daily và nhập tay; đơn, số, doanh thu từ Pancake. Người bán thuộc Sale thì đơn là New"
+          actions={<>
+            <NutLocThem so={rieng + (saleTeam !== '__all' ? 1 : 0)} onXoa={xoaLoc}>
+              {chonLoc('Tính theo', <Select value={basis} items={BASES} onValueChange={(v) => setBasis(v as Basis)}><SelectTrigger aria-label="Mốc thời gian"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(BASES).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>)}
+              {chonLoc('Trạng thái', <Select value={stage} items={STAGES} onValueChange={(v) => { setStage(v as Stage); setOtherStages(v !== 'confirmed'); }}><SelectTrigger aria-label="Trạng thái đơn"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(STAGES).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>)}
+              {mo('/api/teams?list=1&team=sale') && chonLoc('Team Sale', <FilterSelect label="team Sale" value={saleTeam} onChange={setSaleTeam} options={saleTeams} />)}
+              {chonLoc('Sale', <FilterSelect label="Sale" value={sellerId} onChange={setSellerId} options={nguoi(data?.sellerOptions)} />)}
+              {chonLoc('CSKH', <FilterSelect label="CSKH" value={careId} onChange={setCareId} options={nguoi(data?.careOptions)} />)}
+              {chonLoc('Sản phẩm', <FilterSelect label="sản phẩm" value={productKey} onChange={setProductKey} options={(data?.productOptions ?? []).map((x) => ({ id: x.key, name: x.name }))} />)}
+              {chonLoc('Nguồn', <FilterSelect label="nguồn" value={source} onChange={setSource} options={(data?.sourceOptions ?? []).map((v) => ({ id: v, name: v }))} />)}
+            </NutLocThem>
+            <NutXuat disabled={!data || xuatNgay.dang} ds={[{ ten: 'Excel', chay: () => void exportExcel() }, ...(rows.length ? [{ ten: 'Theo từng ngày', chay: () => void xuatNgay.xuat() }] : [])]} />
+            {onManageTeams && <button type="button" className="btn sm" onClick={onManageTeams} title="Quản lý team Marketing"><UsersRound size={14} /> Team</button>}
+          </>} />
+        <VaoKhe ten="cuoi">
+          <StaleChip at={at} stale={stale} loading={loading} error={data ? error : null} onRetry={reload} />
+          {rieng > 0 && onOpenRoas && <span className="tg-vien-nho vang" title="Chi phí không chia được theo bộ lọc đơn đang chọn, nên màn đầu chỉ có số của đơn.">Không có chi phí</span>}
+        </VaoKhe>
+        {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data || !s ? <ChoTai /> : <>
+          <ManMarketing start={start} end={end} posIds={posIds} marketerId={marketerId === '__all' ? null : marketerId} teamId={marketingTeamId === '__all' ? null : marketingTeamId} saleTeam={saleTeam === '__all' ? null : saleTeam}
+            onOpen={onOpenRoas} rieng={rieng > 0} s={s} tiLeChot={outRates(totalNums).close} nhanDon={STAGES[stage]} moc={BASES[basis]} top={kTop} />
+          <TheTab ids={{ 'xep-hang-marketer': 'xep-hang', 'mkt-cskh-chot': 'cskh' }} tabs={[
+            { id: 'xep-hang', ten: 'Xếp hạng', noi: <div id="xep-hang-marketer" className="flex flex-col gap-3">
+              <div className="tg-hang-nut">
+                <SegmentedControl<'marketer' | 'team'> size="sm" ariaLabel="Cấp xếp hạng" value={rankingMode} onChange={(v) => { setRankingMode(v); if (v === 'team' && sort.key === 'team') sort.setKey('newNet'); }} options={[{ value: 'marketer', label: 'Người' }, { value: 'team', label: 'Team' }]} />
+                <SegmentedControl<ViewGroup> size="sm" ariaLabel="Nhóm cột" value={colGroup} onChange={setColGroup} options={[{ value: 'gon', label: 'Gọn' }, ...COL_GROUPS.filter((g) => g.value !== 'chiphi' || !noCost), { value: 'tatca', label: 'Tất cả' }]} />
+                <span className="ml-auto flex gap-2">
+                  {!otherStages && <NutChon icon={Target} ten="Xếp theo mốc" value={rankStage} macDinh="confirmed" onChange={(v) => { setRankStage(v); sort.setKey('rank'); }} options={RANK_STAGES.map((k) => ({ value: k, label: ({ confirmed: 'Chốt', packed: 'Đóng hàng', shipped: 'Đã gửi', delivered: 'Đã nhận' })[k] }))} i="Hạng theo doanh thu Sale chốt ở mốc này, rồi tới số đơn New. Đơn CSKH không tính vào hạng." />}
+                  <NutChon icon={BarChart3} ten="Sắp xếp" value={sort.key} macDinh="rank" onChange={(v) => sort.setKey(v)} options={(Object.entries(rankingMode === 'team' ? TEAM_SORTS : SORTS) as [SortKey, string][]).filter(([k]) => (rankingMode !== 'team' || k !== 'team') && (!noCost || (k !== 'cost' && k !== 'roas'))).map(([value, label]) => ({ value, label }))} />
+                </span>
+              </div>
+              {kChiPhi && rankingMode === 'marketer' && !noCost && <MktSheetBar start={start} end={end} posIds={posIds} unmatchedSheet={costApi.data?.unmatchedSheet} onSheet={setSheet} />}
+              <div className={`tg-bang ${colGroup === 'gon' ? 'tg-khit' : ''}`}>{kXep}</div>
+            </div> },
+            !!onOpenRoas && { id: 'tach', ten: person ? 'Sản phẩm, ngày' : 'Team, sản phẩm', noi: <MktHeadline chiTach start={start} end={end} posIds={posIds} onOpen={onOpenRoas} marketerId={marketerId === '__all' ? null : marketerId} onMarketer={(id) => setMarketerId(id ?? '__all')}
+              teamId={marketingTeamId === '__all' ? null : marketingTeamId} onTeam={(id) => { setMarketingTeamId(id ?? '__all'); setMarketerId('__all'); }} saleTeam={saleTeam === '__all' ? null : saleTeam} /> },
+            mo('/api/reports/marketing/cskh') && { id: 'cskh', ten: 'CSKH chốt', noi: <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} only={person ? { id: person.id, name: totalLabel } : null} totalLabel={totalLabel} onPick={setPick} /> },
+            saleTeam === '__all' && mo('/api/marketing/trend') && { id: 'xu-huong', ten: 'Xu hướng', noi: <><MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} />{!onOpenRoas && !person && mo('/api/reports/trend-cards') && <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />}</> },
+            { id: 'san-pham', ten: 'Sản phẩm bán', noi: <MktProductsCard rows={data.byProduct} totalOrders={s.orders} totalNet={s.net} /> },
+            !person && mo('/api/marketing/cross') && { id: 'team-sale', ten: 'Team Sale', noi: <MktCrossCard start={start} end={end} posIds={posIds} saleTeams={saleTeams} mktTeams={marketingTeams.filter((t) => !onPos || t.memberIds.some((id) => onPos(id)))}
+              onPick={(st, mt) => { setSaleTeam(st ?? '__all'); if (mt) { setMarketingTeamId(mt); setMarketerId('__all'); } window.scrollTo({ top: 0, behavior: 'smooth' }); }} /> },
+            { id: 'don', ten: 'Đơn gần nhất', noi: <><HangSo ds={soTheoDon(s)} /><MktRecentCard rows={data.recentOrders} basis={basis} /></> },
+            !person && mo('/api/reports/advisor') && { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel dept="mkt" /> },
+          ]} />
+          <Definitions className="mt-4" items={data.definitions} />
+        </>}
+        <MktCellDialog pick={pick} query={url.split('?')[1] ?? ''} stage={otherStages ? 'confirmed' : rankStage} stageLabel={STAGES[otherStages ? 'confirmed' : rankStage]} scopeLabel={dialogScope} onClose={() => setPick(null)} onPick={(c) => setPick((p) => p && { ...p, cell: c })} />
+        <MarketerDetailSheet marketerId={detailId} onClose={() => setDetailId(null)} posIds={posIds} page={{ start, end }} saleTeams={saleTeams} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -497,10 +609,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
         <span className="px-1 text-[12.5px] font-semibold text-ink-2">Nguồn đơn</span>
         <FilterSelect label="nguồn đơn" value={source} onChange={setSource} options={(data?.sourceOptions ?? []).map((v) => ({ id: v, name: v }))} />
         <span className="text-xs text-ink-3">Page, bài viết và mã quảng cáo chưa có trường chuẩn cho toàn bộ lịch sử đơn.</span>
-        <button type="button" className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-2 hover:bg-surface-2" onClick={() => {
-          setMarketingTeamId('__all'); setMarketerId('__all'); setSellerId('__all'); setCareId('__all'); setProductKey('__all');
-          setSource('__all'); setStage('confirmed'); setBasis('created'); setRankStage('confirmed'); setOtherStages(false);
-        }}>Xóa bộ lọc</button>
+        <button type="button" className="rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink-2 hover:bg-surface-2" onClick={xoaLoc}>Xóa bộ lọc</button>
       </Toolbar>
 
       {error && <ErrorBox error={error} onRetry={reload} />}
@@ -555,20 +664,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
             {(colGroup === 'chiphi' || (colGroup === 'tatca' && !noCost)) && <span className="text-[11.5px] text-ink-3">Chi phí theo ngày trên sheet; doanh thu tính ROAS theo ngày tạo đơn, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</span>}
           </div>
           {(colGroup === 'chiphi' || colGroup === 'tatca') && rankingMode === 'marketer' && !noCost && <MktSheetBar start={start} end={end} posIds={posIds} unmatchedSheet={costApi.data?.unmatchedSheet} onSheet={setSheet} />}
-          {rankingMode === 'team' ? (teamRows.length ? <>
-            <p className="mb-3 text-xs text-ink-3">Bấm tên team để xem thành viên. SĐT được đếm duy nhất trong từng team; hàng tổng đếm duy nhất trên toàn bộ phạm vi lọc.</p>
-            <TableWrap><table className="tbl compact" style={RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Team Marketing" sort={sort} align="left" /><Th className="n">Marketer</Th>{groupHeads}</tr></thead>
-              <tbody>{teamRows.map((r) => <tr key={r.marketingTeamId}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td><button type="button" className="font-semibold text-primary underline-offset-2 hover:underline tap" onClick={() => { setMarketingTeamId(r.marketingTeamId); setMarketerId('__all'); setRankingMode('marketer'); }}>{r.marketingTeamName}</button></td><td className="n">{vi.format(r.marketerCount)}</td>{groupCells(r, r.marketingTeamName, costTeams.get(r.marketingTeamId), undefined, undefined, `t:${r.marketingTeamId}`)}</tr>)}</tbody>
-              <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất</td><td className="n">{vi.format(rows.length)}</td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap>
-          </> : <EmptyState text="Không có team hoặc đơn Marketing trong phạm vi đang chọn." />) : rows.length ? <TableWrap><table className="tbl compact" style={RANK_TABLE_STYLE}><thead><tr><Th title="Cách tính: DT chốt tại mốc giảm dần, rồi số đơn New, rồi tên. Đơn CSKH không tính vào hạng.">Hạng</Th>{!otherStages && rankStage !== 'confirmed' && <Th className="n">Đổi hạng</Th>}<SortTh k="name" label="Marketer · team" sort={sort} align="left" />{groupHeads}</tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.marketerId} className={marketerId === r.marketerId ? 'bg-tint-2' : ''}><td className="num text-ink-3">{r.rank}</td>{rankColumns(r)}<td className="max-w-56 whitespace-normal font-medium">
-              <span className="flex items-start gap-1">
-                {/* Nút lọc như tab Marketer cũ ở khối trên: lọc cả trang (khối số chính + bảng) theo người này; bấm lại để bỏ. */}
-                <button type="button" onClick={() => setMarketerId(marketerId === r.marketerId ? '__all' : r.marketerId)} aria-pressed={marketerId === r.marketerId} aria-label={marketerId === r.marketerId ? `Bỏ lọc ${r.marketerName}` : `Lọc cả trang theo ${r.marketerName}`} title={marketerId === r.marketerId ? 'Bỏ lọc' : 'Lọc cả trang theo người này'}
-                  className={`grid size-6 shrink-0 place-items-center rounded-md tap hover:bg-tint-2 hover:text-primary ${marketerId === r.marketerId ? 'text-primary' : 'text-ink-3'}`}>{marketerId === r.marketerId ? <Check size={14} /> : <Filter size={13} />}</button>
-                <span className="min-w-0"><button type="button" className="text-left font-medium underline-offset-2 hover:text-primary hover:underline tap" title="Xem chi tiết marketer" onClick={() => setDetailId(r.marketerId)}>{r.marketerName}</button><span className="block text-[11px] font-normal text-ink-3">{r.marketingTeamName}</span></span>
-              </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
-            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{person ? totalLabel : marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />}
+          {s && kXep}
           {!noCost && (colGroup === 'chiphi' || colGroup === 'tatca') && <p className="mt-2 text-xs text-ink-3">% CP / DT đã nhận: đơn đang giao chưa tính là đã nhận, nên kỳ gần đây tỉ lệ này cao hơn thật.</p>}
         </ChartCard>
 

@@ -14,8 +14,10 @@ import type { LucideIcon } from 'lucide-react';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
 import { CountUp } from './ui/count-up';
-import { Th, DeltaPill, EmptyState, StatusChip, orderStatusTone, SegmentedControl, SortTh, TableWrap, delta, dmy, money, posName, short, shortMoney, useSort, vi } from './ui-kit';
+import { Th, DeltaPill, EmptyState, InfoTip, StatusChip, orderStatusTone, SegmentedControl, SortTh, TableWrap, delta, dmy, money, posName, short, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
+import { HangSo } from './tg/manh';
 import { chuNguong, CLOSE_RATE_RED, closeRateClass, ratePctCapped } from '@/lib/shared/close-rate';
 import { NumDetail } from './num-detail';
 import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
@@ -31,7 +33,7 @@ type ProductRow = Metrics & { product: string; matched: string[]; linked: boolea
 type Split = Record<'sale' | 'cskh' | 'other', { net: number; closed: number }>;
 type NewSplit = { newOrders: number; newNet: number; cskhOrders: number; cskhNet: number };
 type Point = { costShare?: number | null; key: string; cost: number; net: number; closed: number; orders: number; phones: number; roas: number | null; costPerClosed: number | null; costPerLead: number | null };
-type Analytics = {
+export type Analytics = {
   period: { start: string; end: string }; previous: { start: string; end: string; cutoff: string | null; costUntil: string }; bucket: 'day' | 'week' | 'month';
   filters: { marketerId: string | null; marketerName: string | null; teamId: string | null; teamName: string | null; product: string | null };
   team?: Seg; split?: { current: Split; prev: Split };
@@ -39,11 +41,25 @@ type Analytics = {
   /** Chi phí theo tên trên sheet chưa ghép POS: không cộng vào số, chỉ nhắc (19/11/2026). */ unmatchedSheet?: { name: string; cost: number }[];
 };
 // Tab Marketer đã gộp vào bảng xếp hạng marketer bên dưới (25/11/2026, app/marketing-view.tsx); còn Team, Sản phẩm, thời gian.
+/** Địa chỉ số chính Marketing; màn đầu bản tối giản và khối Tách theo cùng dùng để chỉ tải một lần. */
+export function analyticsUrl(o: { start: string; end: string; posIds: string[]; seg: Seg; marketerId: string | null; teamId: string | null; product: string | null; saleTeam: string | null }) {
+  const p = new URLSearchParams({ start: o.start, end: o.end, posIds: o.posIds.join(',') });
+  if (o.seg !== 'all') p.set('team', o.seg);
+  if (o.marketerId) p.set('marketerId', o.marketerId);
+  else if (o.teamId) p.set('teamId', o.teamId);
+  if (o.product !== null) p.set('product', o.product);
+  if (o.saleTeam) p.set('saleTeam', o.saleTeam);
+  return `/api/marketing/analytics?${p}`;
+}
+// Luật số MKT (Đầu não kiểm 19/11/2026): xem "Tất cả" thì Đơn chốt chỉ đơn New (người bán Sale), không cộng CSKH / người bán chưa hậu tố;
+// Số là số chia Sale, nên TL chốt = đơn New ÷ số chia Sale, giống bảng xếp hạng marketer chính. Nút Sale / CSKH giữ như cũ (đã đúng bộ phận).
+// Đã chốt là chốt: từ 24/11/2026 đơn chốt rồi huỷ đã nằm trong newOrders (newCancelled luôn 0), khớp cột Đơn New của bảng xếp hạng chính.
+export const newOnlyOf = <T extends { closed: number }>(m: T, shown: Seg): T => shown === 'all' && 'newOrders' in m ? { ...m, closed: Number((m as unknown as NewSplit).newOrders) + Number((m as unknown as { newCancelled?: number }).newCancelled ?? 0) } : m;
 type Tab = 'teams' | 'products' | 'time';
 type Row = { id: string; name: string; sub?: string; m: Metrics | Point; prevNet?: number; active: boolean; dim?: boolean; note?: string };
 
 const pctText = (n: number) => `${(n * 100).toFixed(1).replace('.', ',')}%`;
-const roasText = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${n.toFixed(2).replace('.', ',')}×`;
+export const roasText = (n: number | null | undefined) => n === null || n === undefined ? '—' : `${n.toFixed(2).replace('.', ',')}×`;
 const range = (a: string, b: string) => a === b ? dmy(a) : `${dmy(a)}–${dmy(b)}`;
 const productName = (p: string) => p || 'Chưa ghi sản phẩm';
 const bucketLabel = (key: string, b: Analytics['bucket']) => b === 'month' ? `${key.slice(5, 7)}/${key.slice(0, 4)}` : b === 'week' ? `Tuần ${dmy(key)}` : dmy(key);
@@ -142,7 +158,7 @@ function RankChart({ rows, onPick, motionOn, seg }: { rows: Row[]; onPick: (id: 
       <BarChart data={data} margin={{ top: 22, right: 4, left: 0, bottom: many ? 28 : 4 }} barGap={2} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} tick={{ fontSize: 11.5 }} angle={many ? -28 : 0} textAnchor={many ? 'end' : 'middle'} height={many ? 46 : 24} tickFormatter={(v: string) => v.length > 14 ? `${v.slice(0, 13)}…` : v} />
-        <YAxis tickLine={false} axisLine={false} width={36} tickFormatter={(v: number) => vi.format(Math.round(v))} />
+        <YAxis tickLine={false} axisLine={false} width={TOI_GIAN ? 44 : 36} tickFormatter={(v: number) => vi.format(Math.round(v))} />
         <ChartTooltip cursor={{ fill: 'var(--tint-2)' }} content={<Tip rows={data} revLabel={REV_LABEL[seg]} />} />
         <ChartLegend verticalAlign="top" content={<ChartLegendContent />} />
         <Bar dataKey="costM" fill="var(--color-costM)" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={motionOn} onClick={pick} />
@@ -320,9 +336,10 @@ function SplitStrip({ cur, prev, total }: { cur: Split; prev: Split; total: numb
   );
 }
 
-export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer, onTeam, onOpen, saleTeam = null }: {
+export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer, onTeam, onOpen, saleTeam = null, chiTach = false }: {
   start: string; end: string; posIds: string[]; marketerId: string | null; teamId: string | null; /** Team Sale đang chọn: lọc đơn, ẩn chi phí. */ saleTeam?: string | null; /** Không còn dùng (tab Marketer đã gộp vào bảng xếp hạng); giữ để chỗ gọi cũ không gãy. */ onDetail?: (id: string) => void;
   onMarketer: (id: string | null) => void; onTeam: (id: string | null) => void; onOpen: () => void;
+  /** Giao diện tối giản: chỉ phần Tách theo, số chính đã ở màn đầu. */ chiTach?: boolean;
 }) {
   const [product, setProduct] = useState<string | null>(null);
   const [orders, setOrders] = useState<{ row: Row; kind: OrderKind; team: boolean } | null>(null);
@@ -330,15 +347,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
   // Đang xem một người thì không bày số của mọi team (anh Vũ 29/12/2026).
   const tab: Tab = marketerId && tabPick === 'teams' ? 'time' : tabPick;
   const seg = useTeam();
-  const url = useMemo(() => {
-    const p = new URLSearchParams({ start, end, posIds: posIds.join(',') });
-    if (seg !== 'all') p.set('team', seg);
-    if (marketerId) p.set('marketerId', marketerId);
-    else if (teamId) p.set('teamId', teamId);
-    if (product !== null) p.set('product', product);
-    if (saleTeam) p.set('saleTeam', saleTeam);
-    return `/api/marketing/analytics?${p}`;
-  }, [start, end, posIds, seg, marketerId, teamId, product, saleTeam]);
+  const url = useMemo(() => analyticsUrl({ start, end, posIds, seg, marketerId, teamId, product, saleTeam }), [start, end, posIds, seg, marketerId, teamId, product, saleTeam]);
   const noCost = !!saleTeam;
   const detailScope = `${range(start, end)} · ${posIds.length >= POS.length ? 'mọi POS' : posIds.map(posName).join(', ')}`;
   const { data, loading, error, reload } = useApi<Analytics>(url, { keep: true });
@@ -356,10 +365,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
   const c = data.current, p = data.prev, f = data.filters;
   // Số lưu cũ chưa có team: coi như Tất cả (lib/mkt-analytics.ts trước 12/10/2026).
   const shown: Seg = data.team ?? 'all', split = data.split;
-  // Luật số MKT (Đầu não kiểm 19/11/2026): xem "Tất cả" thì Đơn chốt chỉ đơn New (người bán Sale), không cộng CSKH / người bán chưa hậu tố;
-  // Số là số chia Sale, nên TL chốt = đơn New ÷ số chia Sale, giống bảng xếp hạng marketer chính. Nút Sale / CSKH giữ như cũ (đã đúng bộ phận).
-  // Đã chốt là chốt: từ 24/11/2026 đơn chốt rồi huỷ đã nằm trong newOrders (newCancelled luôn 0), khớp cột Đơn New của bảng xếp hạng chính.
-  const newOnly = <T extends { closed: number }>(m: T): T => shown === 'all' && 'newOrders' in m ? { ...m, closed: Number((m as unknown as NewSplit).newOrders) + Number((m as unknown as { newCancelled?: number }).newCancelled ?? 0) } : m;
+  const newOnly = <T extends { closed: number }>(m: T) => newOnlyOf(m, shown);
   const revLabel = REV_LABEL[shown];
   const prevLabel = `kỳ trước ${range(data.previous.start, data.previous.end)}${data.previous.cutoff ? ` tới ${data.previous.cutoff}` : ''}${data.previous.costUntil < data.previous.end ? ` (hôm nay chưa có chi phí nên chi phí kỳ trước tính tới hết ${dmy(data.previous.costUntil)})` : ''}`;
   const was = (v: string) => `kỳ trước ${v}`;
@@ -385,6 +391,30 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
       <Icon size={13} />{text}<X size={13} />
     </button>;
   };
+
+  const kTach = (
+      <div className={`flex min-w-0 flex-col gap-3 ${chiTach ? '' : 'border-t border-line pt-4'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!chiTach && <h3 className="text-base font-semibold text-ink">Tách theo</h3>}
+          <SegmentedControl<Tab> size={chiTach ? 'sm' : undefined} ariaLabel="Tách số Marketing theo" value={tab} onChange={setTab} options={[
+            ...(marketerId ? [] : [{ value: 'teams', label: 'Team', icon: UsersRound } as const]),
+            { value: 'products', label: 'Sản phẩm', icon: Package }, { value: 'time', label: data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng', icon: CalendarDays },
+          ]} />
+          {chiTach && product !== null && chip(Package, productName(product), () => setProduct(null))}
+          {chiTach && tab === 'products' && <InfoTip text="Theo cột Sản phẩm của sheet chi phí, khớp với nhãn hoặc tên sản phẩm trên đơn. Đơn nhiều sản phẩm tính ở mỗi sản phẩm. Bấm tên để xem riêng." />}
+        </div>
+        {chiTach && product !== null && <HangSo ds={[...(noCost ? [] : [{ ten: 'Chi phí', so: shortMoney(c.cost) }]), { ten: 'Doanh thu', so: shortMoney(c.net) }, ...(noCost ? [] : [{ ten: 'ROAS', so: roasText(c.roas) }]), { ten: 'Đơn New', so: vi.format(newOnly(c).closed) }, { ten: 'Số về', so: vi.format(c.phones) }]} />}
+        {tab === 'products' && !chiTach && <p className="text-[11.5px] leading-snug text-ink-3">Sản phẩm theo cột Sản phẩm của sheet chi phí. Doanh thu, đơn, số lấy từ đơn Pancake có nhãn hoặc tên sản phẩm khớp (dòng nào khớp ghi ngay dưới tên). Một đơn có nhiều sản phẩm được tính ở mỗi sản phẩm.</p>}
+        {tab === 'teams' && !data.teams.some((t) => t.id !== '__unassigned') && <p className="text-[11.5px] text-ink-3">Chưa chia team Marketing. Chia ở nút <b>Quản lý team MKT</b> đầu trang.</p>}
+        {tab !== 'time' && onPick && <RankChart seg={shown} rows={[...tabRows].sort((a, b) => (b.m.net + b.m.cost) - (a.m.net + a.m.cost))} onPick={onPick} motionOn={motionOn} />}
+        <BreakdownTable scope={detailScope} rows={tabRows} first={tab === 'teams' ? 'Team' : tab === 'products' ? 'Sản phẩm' : data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng'}
+          rankBar={tab === 'teams'} sheet={null}
+          onPick={onPick} totalCost={totalCost} keepOrder={tab === 'time'} showSplit={shown === 'all'} noCost={noCost}
+          onOrders={product === null && tab === 'teams' ? (row, kind) => setOrders({ row, kind, team: true }) : undefined} />
+        <OrdersSheet pick={orders} start={start} end={end} posIds={posIds} team={false} onClose={() => setOrders(null)} />
+      </div>
+  );
+  if (chiTach) return kTach;
 
   return (
     <section className={`card flex flex-col gap-4 p-5 max-sm:gap-3 max-sm:rounded-xl max-sm:p-4 ${loading ? 'is-loading' : ''}`} aria-label="Số chính Marketing">
@@ -453,23 +483,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
         </div>
       )}
 
-      <div className="flex min-w-0 flex-col gap-3 border-t border-line pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-ink">Tách theo</h3>
-          <SegmentedControl<Tab> ariaLabel="Tách số Marketing theo" value={tab} onChange={setTab} options={[
-            ...(marketerId ? [] : [{ value: 'teams', label: 'Team', icon: UsersRound } as const]),
-            { value: 'products', label: 'Sản phẩm', icon: Package }, { value: 'time', label: data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng', icon: CalendarDays },
-          ]} />
-        </div>
-        {tab === 'products' && <p className="text-[11.5px] leading-snug text-ink-3">Sản phẩm theo cột Sản phẩm của sheet chi phí. Doanh thu, đơn, số lấy từ đơn Pancake có nhãn hoặc tên sản phẩm khớp (dòng nào khớp ghi ngay dưới tên). Một đơn có nhiều sản phẩm được tính ở mỗi sản phẩm.</p>}
-        {tab === 'teams' && !data.teams.some((t) => t.id !== '__unassigned') && <p className="text-[11.5px] text-ink-3">Chưa chia team Marketing. Chia ở nút <b>Quản lý team MKT</b> đầu trang.</p>}
-        {tab !== 'time' && onPick && <RankChart seg={shown} rows={[...tabRows].sort((a, b) => (b.m.net + b.m.cost) - (a.m.net + a.m.cost))} onPick={onPick} motionOn={motionOn} />}
-        <BreakdownTable scope={detailScope} rows={tabRows} first={tab === 'teams' ? 'Team' : tab === 'products' ? 'Sản phẩm' : data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng'}
-          rankBar={tab === 'teams'} sheet={null}
-          onPick={onPick} totalCost={totalCost} keepOrder={tab === 'time'} showSplit={shown === 'all'} noCost={noCost}
-          onOrders={product === null && tab === 'teams' ? (row, kind) => setOrders({ row, kind, team: true }) : undefined} />
-        <OrdersSheet pick={orders} start={start} end={end} posIds={posIds} team={false} onClose={() => setOrders(null)} />
-      </div>
+      {kTach}
     </section>
   );
 }

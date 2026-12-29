@@ -8,6 +8,7 @@ import { trendChartRows, trendTile } from '@/lib/reports/mkt-trend-rows';
 import type { Bucket, mktTrend } from '@/lib/reports/mkt-trend';
 import { daysBetween } from '@/lib/shared/report-time';
 import { Th, ChartCard, ErrorBox, SegmentedControl, TableWrap, money, pct, short, shortMoney, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
 import { useApi } from './use-api';
 import { useTeam } from './team-store';
 
@@ -51,7 +52,7 @@ export function MktTrendPanel({ start, end, posIds, marketerId, teamId }: { star
   const [open, setOpen] = useState<Key | null>(null);
   const word = bucket === 'day' ? 'ngày' : bucket === 'week' ? 'tuần' : 'tháng';
   const format = (value: number | null, fn: (n: number) => string) => value === null ? '—' : fn(value);
-  return <ChartCard icon={TrendingUp} title="Xu hướng MKT" subtitle="Theo kỳ, POS, team MKT và marketer đang chọn · đơn New do Sale chốt; chi phí theo phạm vi số chính">
+  return <ChartCard icon={TrendingUp} title="Xu hướng MKT" subtitle="Theo kỳ, POS, team MKT và marketer đang chọn · đơn New do Sale chốt; chi phí theo phạm vi số chính" info={TOI_GIAN ? 'Đường nhỏ: 14 đoạn đã đủ gần nhất. Phần trăm: đoạn đủ gần nhất so đoạn trước. Bấm ô để xem biểu đồ to. Số về tính một lần trong kỳ theo từng marketer; đoạn đang chạy nét đứt; chi phí từ sheet theo giờ.' : undefined}>
     <SegmentedControl value={bucket} onChange={(v) => setChoice({ period, bucket: v })} options={[{ value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }]} />
     {error && <ErrorBox error={error} onRetry={reload} />}
     {!data && !error && <output className="block p-4 text-ink-3">Đang tải xu hướng MKT…</output>}
@@ -66,14 +67,14 @@ export function MktTrendPanel({ start, end, posIds, marketerId, teamId }: { star
           <div className={`truncate text-[11px] tabular-nums ${good === null ? 'text-ink-3' : good ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{t.change === null ? '—' : `${t.change > 0 ? '+' : ''}${t.change.toFixed(0)}%`}</div>
         </button>;
       })}</div>
-      <p className="mt-1 text-[11px] text-ink-3">Tổng kỳ ở khối Số chính Marketing phía trên (ROAS, CP/số, % chi phí ở đó và trong bảng từng {word}) · số đậm: tổng kỳ của AOV New · đường nhỏ: 14 {word} đã đủ gần nhất · %: {word} đủ gần nhất so {word} trước đó (xanh tốt lên, đỏ xấu đi) · bấm ô xem biểu đồ to.</p>
+      {!TOI_GIAN && <p className="mt-1 text-[11px] text-ink-3">Tổng kỳ ở khối Số chính Marketing phía trên (ROAS, CP/số, % chi phí ở đó và trong bảng từng {word}) · số đậm: tổng kỳ của AOV New · đường nhỏ: 14 {word} đã đủ gần nhất · %: {word} đủ gần nhất so {word} trước đó (xanh tốt lên, đỏ xấu đi) · bấm ô xem biểu đồ to.</p>}
       {open && (() => { const [key, label, , fn] = columns.find(c => c[0] === open)!; return <div className="mt-3 rounded-xl border border-line p-3">
         <h3 className="text-sm font-semibold">{label}</h3>
         <ChartContainer config={{ [key]: { label, color: 'var(--primary)' } }} className="mt-2 h-56 w-full aspect-auto">
           <LineChart data={trendChartRows(data.rows, key)} margin={{ left: 0, right: 8 }}><CartesianGrid vertical={false} /><XAxis dataKey="key" minTickGap={28} tick={{ fontSize: 11 }} /><YAxis width={52} tick={{ fontSize: 11 }} tickFormatter={(n: number) => short(n)} /><ChartTooltip content={<ChartTooltipContent formatter={(v) => format(typeof v === 'number' ? v : null, fn)} />} /><Line name={label} dataKey="complete" stroke="var(--primary)" dot={false} isAnimationActive={false} /><Line name={`${label} · đang chạy`} dataKey="running" stroke="var(--primary)" strokeDasharray="5 4" dot={{ fill: "white", stroke: "var(--primary)", r: 3 }} isAnimationActive={false} /></LineChart>
         </ChartContainer>
       </div>; })()}
-      <p className="mt-2 text-[11px] text-ink-3">Số về tính một lần trong kỳ theo từng marketer; đoạn đang chạy nét đứt; chi phí từ sheet CPQC Daily theo giờ.</p>
+      {!TOI_GIAN && <p className="mt-2 text-[11px] text-ink-3">Số về tính một lần trong kỳ theo từng marketer; đoạn đang chạy nét đứt; chi phí từ sheet CPQC Daily theo giờ.</p>}
       {data.notes.length > 0 && <ul className="my-3 list-disc pl-5 text-sm">{data.notes.map(n => <li key={n}>{n}</li>)}</ul>}
       <details className="mt-3"><summary className="cursor-pointer text-sm text-ink-2">Bảng từng {word}</summary><TableWrap><table className="tbl"><thead><tr><Th>Đoạn bắt đầu</Th>{columns.map(([key, label, tip]) => <Th key={key} title={`Cách tính: ${tip}`} className="n">{label}</Th>)}</tr></thead>
         <tbody>{data.rows.map(r => <tr key={r.key}><td>{r.key}{r.partial && <span className="ml-1 text-xs text-ink-3">· đang chạy{r.cost === 0 ? " · chưa có chi phí" : ""}</span>}</td>{columns.map(([key, , tip, fn]) => <td className="n" key={key} title={`Cách tính: ${tip}`}>{r.partial && r.cost === 0 && (key === 'cost' || key === 'costPerLead' || key === 'roas' || key === 'costShare') ? 'chưa có chi phí' : format(r[key], fn)}</td>)}</tr>)}</tbody>

@@ -223,12 +223,13 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
   collapse?: { storageKey: string; summary?: ReactNode };
 }) {
   const tableRef = useTableCardLabels();
+  const phang = useContext(PhangCtx);
+  if (phang) collapse = undefined; // khối đã nằm riêng một tab thì mở sẵn
   const fold = useCollapsed(collapse?.storageKey);
   const shut = !!collapse && !fold.open;
   // Con vật chờ tải: chỉ gắn khi thẻ từng ở trạng thái tải (giữ lại sau đó để con vật làm nhịp kết khi số về).
   const [critter, setCritter] = useState(!!loading);
   if (loading && !critter) setCritter(true);
-  const phang = useContext(PhangCtx);
   const giai = TOI_GIAN ? [subtitle, info].filter(Boolean).join('. ') : info || (subtitle && subtitle.length > 90 ? subtitle : '');
   const heading = <>
     <span className="truncate" title={title}>{title}</span>

@@ -2,7 +2,7 @@
 
 // Nút nhỏ của trang trên thanh công cụ: chọn một trong vài mục, chọn kỳ so sánh, xuất file. Mở ra mới thấy danh sách nên thanh chỉ có chữ ngắn.
 import { useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Check, Download, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Check, Download, ListFilter, type LucideIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { InfoTip } from '../ui-kit';
 
@@ -33,4 +33,8 @@ export function NutSoSanh({ value, onChange, tu, den, onTu, onDen }: { value: st
 }
 export function NutXuat({ ds, disabled }: { ds: { ten: string; chay: () => void }[]; disabled?: boolean }) {
   return <Nut icon={Download} ten="Xuất file" chu="Xuất" disabled={disabled}>{(dong) => ds.map((r) => <button key={r.ten} type="button" className="tg-muc tron" onClick={() => { dong(); r.chay(); }}>{r.ten}</button>)}</Nut>;
+}
+/** Các ô lọc ít dùng của trang gom vào một nút; `so` là số ô đang lọc. */
+export function NutLocThem({ so, onXoa, children }: { so: number; onXoa: () => void; children: ReactNode }) {
+  return <Nut icon={ListFilter} ten="Lọc đơn" chu={so ? `Lọc đơn (${so})` : 'Lọc đơn'} bat={so > 0}>{(dong) => <div className="tg-loc-them">{children}{so > 0 && <button type="button" className="tg-muc tron" onClick={() => { onXoa(); dong(); }}>Xóa lọc</button>}</div>}</Nut>;
 }
