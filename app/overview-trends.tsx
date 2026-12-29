@@ -611,7 +611,7 @@ function DeptTile({ d, card, note, onOpen, onDetail }: { d: NoteDept; card: Card
   </div>;
 }
 
-function TrendOrderList({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
+export function TrendOrderList({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
   const [page, setPage] = useState(0);
   const { data, error } = useApi<{ rows: { id: string; code: string; posId: string; at: string; net: number }[]; more: boolean }>(`${url}&page=${page}`, { keep: false });
   return <section className="mt-3 rounded-xl border border-line p-3" aria-label="Đơn tính ra số xu hướng">

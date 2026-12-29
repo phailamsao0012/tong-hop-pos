@@ -59,3 +59,14 @@ export function SentTodayTile({ posIds }: { posIds: string[] }) {
     </section>
   );
 }
+
+/** Danh sách đơn đã chuyển đi hôm nay của một đơn vị vận chuyển (hoặc tất cả), cho màn đầu gọn. */
+export function DonHomNay({ posIds, hang }: { posIds: string[]; hang: 'all' | CarrierKey }) {
+  const { data } = useApi<{ orders: SentOrder[]; more: boolean }>(`/api/reports/chuyen-hom-nay?${new URLSearchParams({ posIds: posIds.join(',') })}&list=1${hang !== 'all' ? `&carrier=${encodeURIComponent(hang)}` : ''}`, { keep: false });
+  if (!data) return <SkeletonTable rows={4} />;
+  if (!data.orders.length) return <EmptyState text="Hôm nay chưa có đơn" />;
+  return <><TableWrap maxHeight="28rem" sticky><table className="tbl compact">
+    <thead><tr><Th>Giờ gửi</Th><Th>Mã đơn</Th><Th>Hãng</Th><Th>Trạng thái</Th><Th className="n">Giá trị</Th></tr></thead>
+    <tbody>{data.orders.map((o) => <tr key={o.id}><td className="num">{timeOnly(`${o.sentAt}Z`)}</td><td>{o.orderId}</td><td>{o.carrier}</td><td>{STATUS_NAMES[o.status] ?? 'Chưa rõ'}</td><td className="n">{money(o.net)}</td></tr>)}</tbody>
+  </table></TableWrap>{data.more && <p className="m-0 mt-1 text-[12px] text-ink-3">300 đơn mới nhất</p>}</>;
+}

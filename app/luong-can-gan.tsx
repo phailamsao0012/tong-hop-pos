@@ -5,6 +5,7 @@ import { BO_PHAN_CO_CHE, MA_CO_CHE, TEN_BO_PHAN, TEN_VAN_PHONG, VAN_PHONG, type 
 import type { SuaLuong } from '@/lib/luong/muc-luong';
 import type { DongHoaHong } from '@/lib/luong/hoa-hong-report';
 import { canGan } from '@/lib/luong/can-gan';
+import { TOI_GIAN } from './tg/co';
 import { vi } from './ui-kit';
 
 const O_CHON = 'h-11 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink lg:h-9';
@@ -17,8 +18,8 @@ export function CanGan({ rows, khoa, tenNhom, onSua }: {
   if (!list.length) return null;
   return (
     <section id="can-gan" className="card p-3 sm:p-4" aria-label="Người cần gán">
-      <b className="text-[14px] text-ink">Cần gán: {vi.format(list.length)} người có đơn trong tháng</b>
-      <p className="text-[12.5px] text-ink-2">Chưa rõ văn phòng thì đang tính lương cơ bản theo mức chung của nhóm. Xếp người vào team ở Cài đặt, mục Team &amp; tài khoản, thì web tự biết văn phòng.
+      <b className="text-[14px] text-ink">{TOI_GIAN ? 'Cần gán' : `Cần gán: ${vi.format(list.length)} người có đơn trong tháng`}</b>
+      <p hidden={TOI_GIAN} className="text-[12.5px] text-ink-2">Chưa rõ văn phòng thì đang tính lương cơ bản theo mức chung của nhóm. Xếp người vào team ở Cài đặt, mục Team &amp; tài khoản, thì web tự biết văn phòng.
         {chuaCoDon > 0 && ` Còn ${vi.format(chuaCoDon)} người chưa có đơn trong tháng cũng chưa rõ văn phòng.`}</p>
       <ul className="mt-2 divide-y divide-line">
         {list.map(({ r, thieuVanPhong, thieuNhom }) => {

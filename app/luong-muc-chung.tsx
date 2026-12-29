@@ -8,12 +8,13 @@ import { KPI_KHONG_XET, TEN_KPI, mocTuBac, type SuaLuong } from '@/lib/luong/muc
 import { POS } from '@/lib/shared/report-model';
 import type { BaoCaoHoaHong } from '@/lib/luong/hoa-hong-report';
 import { OSo, SuaKpi, SuaMoc } from './luong-o-sua';
+import { TOI_GIAN } from './tg/co';
 import { ChartCard, vi } from './ui-kit';
 
 type DatNoi = Extract<SuaLuong, { loai: 'van-phong' }>['dat'];
 /** Lương cơ bản và bảng theo KPI của một văn phòng, hoặc của mức chung. coBanRieng, kpiRieng: văn phòng đã đặt số riêng chưa (mức chung thì bỏ trống). */
 function MucNoi({ ten, nhom, phu, coBan, coBanRieng, kpi, kpiRieng, boPhan, khoa, onSua }: { ten: string; nhom: string; phu: string; coBan: number; coBanRieng?: boolean; kpi: KpiLuong; kpiRieng?: boolean; boPhan: BoPhanLuong; khoa: boolean; onSua: (d: DatNoi) => void }) {
-  const nguon = (rieng: boolean | undefined, bo: DatNoi) => rieng === undefined ? <span className="flex min-h-9 items-center text-[12.5px] text-ink-3">Văn phòng chưa đặt riêng thì lấy số này</span> : rieng && !khoa
+  const nguon = (rieng: boolean | undefined, bo: DatNoi) => rieng === undefined ? <span className="flex min-h-9 items-center text-[12.5px] text-ink-3">{TOI_GIAN ? 'Dùng khi văn phòng để trống' : 'Văn phòng chưa đặt riêng thì lấy số này'}</span> : rieng && !khoa
     ? <button type="button" className="flex min-h-9 items-center text-[12.5px] font-medium text-primary underline underline-offset-2" onClick={() => onSua(bo)}>Về mức chung</button>
     : <span className="flex min-h-9 items-center text-[12.5px] text-ink-3">{rieng ? 'Đang đặt riêng' : 'Đang theo mức chung'}</span>;
   return (
@@ -29,7 +30,7 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
   const [mo, setMo] = useState<MaCoChe | null>(null);
   return (
     <div className="space-y-4">
-      <ChartCard id="muc-chung-nhom" title="Mức chung của 8 nhóm" subtitle="Lương cơ bản đặt theo văn phòng Hà Nội, Thái Nguyên; hoa hồng và thử việc dùng chung. Người có dấu riêng giữ số riêng của họ.">
+      <ChartCard id="muc-chung-nhom" title={TOI_GIAN ? 'Mức theo nhóm' : 'Mức chung của 8 nhóm'} subtitle="Lương cơ bản đặt theo văn phòng Hà Nội, Thái Nguyên; hoa hồng và thử việc dùng chung. Người có dấu riêng giữ số riêng của họ.">
         <div className="divide-y divide-line">
           {MA_CO_CHE.map((ma) => {
             const c = data.coChe.find((x) => x.id === ma), bp = BO_PHAN_CO_CHE[ma], kpi = c?.kpiLuong ?? KPI_KHONG_XET, dangMo = mo === ma;
@@ -55,16 +56,16 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
                         onSua={(d) => nhom({ ...(typeof d.luongCoBan === 'number' ? { luongCoBan: d.luongCoBan } : {}), ...(d.kpi ? { kpi: d.kpi } : {}) })} />
                     </div>
                     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                      <div><b className="mb-1.5 block text-[13px] text-ink">Hoa hồng theo mốc doanh số (chung hai văn phòng)</b><SuaMoc moc={mocTuBac(c?.bac ?? [])} dat={null} khoa={khoa} onLuu={(moc) => nhom({ moc })} /></div>
+                      <div><b className="mb-1.5 block text-[13px] text-ink">{TOI_GIAN ? 'Mốc hoa hồng' : 'Hoa hồng theo mốc doanh số (chung hai văn phòng)'}</b><SuaMoc moc={mocTuBac(c?.bac ?? [])} dat={null} khoa={khoa} onLuu={(moc) => nhom({ moc })} /></div>
                       <div>
-                        <b className="mb-1.5 block text-[13px] text-ink">Thử việc (chung hai văn phòng)</b>
+                        <b className="mb-1.5 block text-[13px] text-ink">{TOI_GIAN ? 'Thử việc' : 'Thử việc (chung hai văn phòng)'}</b>
                         {c?.thuViec ? (
                           <div className="grid grid-cols-3 gap-2 text-[11.5px] font-semibold text-ink-3">
                             <div>Tháng 1 cần đạt<OSo nhan="Mốc thử việc tháng 1" value={c.thuViec[0]} khoa={khoa} onLuu={(x) => nhom({ thuViec: [x, c.thuViec![1]] })} /></div>
                             <div>Tháng 2 cần đạt<OSo nhan="Mốc thử việc tháng 2" value={c.thuViec[1]} khoa={khoa} onLuu={(x) => nhom({ thuViec: [c.thuViec![0], x] })} /></div>
                             <div>Đạt thì ăn<OSo nhan="Phần trăm thử việc" kieu="phan" value={c.phanTramThuViec} khoa={khoa} onLuu={(phanTramThuViec) => nhom({ phanTramThuViec })} /></div>
                           </div>
-                        ) : <p className="text-[12.5px] text-ink-3">Không có mức thử việc riêng, tính như chính thức. {!khoa && <button type="button" className="btn ml-1" onClick={() => nhom({ thuViec: [0, 0] })}>Đặt mức thử việc</button>}</p>}
+                        ) : <p className="text-[12.5px] text-ink-3">{TOI_GIAN ? 'Như chính thức. ' : 'Không có mức thử việc riêng, tính như chính thức. '}{!khoa && <button type="button" className="btn ml-1" onClick={() => nhom({ thuViec: [0, 0] })}>Đặt mức thử việc</button>}</p>}
                       </div>
                     </div>
                   </div>
@@ -74,7 +75,7 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
           })}
         </div>
       </ChartCard>
-      <ChartCard id="pos-theo-du-an" title="POS thuộc dự án nào" subtitle="Dùng để tự xếp nhóm: người bán nhiều nhất ở dự án nào thì vào nhóm của dự án đó.">
+      <ChartCard id="pos-theo-du-an" title={TOI_GIAN ? 'Cửa hàng theo dự án' : 'POS thuộc dự án nào'} subtitle="Dùng để tự xếp nhóm: người bán nhiều nhất ở dự án nào thì vào nhóm của dự án đó.">
         <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
           {POS.map((p) => (
             <label key={p.id} className="flex items-center justify-between gap-3 text-[13px] text-ink">{p.name}

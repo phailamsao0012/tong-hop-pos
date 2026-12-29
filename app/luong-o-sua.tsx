@@ -6,6 +6,7 @@ import { Plus, X } from 'lucide-react';
 import { KPI_XET, type BoPhanLuong, type KpiLuong, type KpiXet, type MocKpi } from '@/lib/luong/hoa-hong-rules';
 import { TEN_KPI, type Moc } from '@/lib/luong/muc-luong';
 import { docPhan, docTien } from '@/lib/luong/doc-so';
+import { TOI_GIAN } from './tg/co';
 import { toast } from './ui-kit';
 
 const so = (n: number, le = 0) => n.toLocaleString('vi-VN', { maximumFractionDigits: le });
@@ -64,7 +65,7 @@ export function SuaMoc({ moc, dat, khoa, onLuu }: { moc: Moc[]; /** Mốc đang 
       ))}
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {!khoa && <button type="button" className="btn" onClick={them}><Plus size={14} />Thêm mốc</button>}
-        {dat !== null && <span className="text-[12px] text-ink-3">Khung xanh là mốc đang đạt.</span>}
+        {!TOI_GIAN && dat !== null && <span className="text-[12px] text-ink-3">Khung xanh là mốc đang đạt.</span>}
       </div>
     </div>
   );
@@ -86,8 +87,8 @@ export function SuaKpi({ kpi, dat, boPhan, khoa, onLuu }: { kpi: KpiLuong; dat: 
   return (
     <div>
       {tat ? <div className="mb-2 rounded-xl border border-line bg-surface p-3">
-        <p className="text-[13px] text-ink-2"><b className="text-ink">Đang không xét KPI:</b> đạt hay không đạt vẫn nhận đủ 100% lương cơ bản.</p>
-        {!khoa && <fieldset className="mt-2 flex flex-wrap items-center gap-2"><legend className="mb-1.5 text-[13px] text-ink-2">Muốn trừ khi không đạt thì bấm bật một loại KPI:</legend>
+        <p className="text-[13px] text-ink-2">{TOI_GIAN ? 'Không xét KPI, luôn nhận đủ.' : <><b className="text-ink">Đang không xét KPI:</b> đạt hay không đạt vẫn nhận đủ 100% lương cơ bản.</>}</p>
+        {!khoa && <fieldset className="mt-2 flex flex-wrap items-center gap-2"><legend className={TOI_GIAN ? 'sr-only' : 'mb-1.5 text-[13px] text-ink-2'}>Muốn trừ khi không đạt thì bấm bật một loại KPI:</legend>
           {KPI_XET.filter((x) => x !== 'khong').map((x) => <button key={x} type="button" className="btn" onClick={() => chon(x)}>Xét KPI {TEN_KPI(x, boPhan)}</button>)}</fieldset>}
       </div> : <select aria-label="KPI dùng để xét lương cơ bản" disabled={khoa} value={kpi.xet} onChange={(e) => chon(e.target.value as KpiXet)}
         className="mb-1.5 h-11 w-full rounded-lg border border-line bg-surface px-2 text-[13.5px] text-ink lg:h-9 lg:text-[13px]">
@@ -105,7 +106,7 @@ export function SuaKpi({ kpi, dat, boPhan, khoa, onLuu }: { kpi: KpiLuong; dat: 
         ))}
       </div>
       {!tat && !khoa && <button type="button" className="btn mt-2" onClick={them}><Plus size={14} />Thêm mức</button>}
-      {!tat && moc.every((m) => m.nhan === 100) && <p className="mt-2 text-[12.5px] text-warn">Mọi mức đang là 100% nên ai cũng nhận đủ. Gõ số nhỏ hơn ở cột “Nhận lương cơ bản” để trừ khi không đạt.</p>}
+      {!tat && moc.every((m) => m.nhan === 100) && <p className="mt-2 text-[12.5px] text-warn">{TOI_GIAN ? 'Mọi mức 100%, ai cũng nhận đủ.' : 'Mọi mức đang là 100% nên ai cũng nhận đủ. Gõ số nhỏ hơn ở cột “Nhận lương cơ bản” để trừ khi không đạt.'}</p>}
     </div>
   );
 }

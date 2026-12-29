@@ -10,8 +10,10 @@ import type { ChoBaoCao, ChoDonHien } from '@/lib/reports/cho-xac-nhan-report';
 import { apiJson } from './api-fetch';
 import { ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
+import { HangSo } from './tg/manh';
 
-const phut = (v: number | null) => v === null ? '—' : v < 60 ? `${v} phút` : `${vi.format(Math.floor(v / 60))} giờ${v % 60 ? ` ${v % 60} phút` : ''}`;
+export const phut = (v: number | null) => v === null ? '—' : v < 60 ? `${v} phút` : `${vi.format(Math.floor(v / 60))} giờ${v % 60 ? ` ${v % 60} phút` : ''}`;
 const gio = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const hai = (v: number) => String(v).padStart(2, '0');
 /** Giờ VN dạng 14:49 28/12. */
@@ -22,9 +24,9 @@ const LY_DO: Record<string, string> = {
   quaCho17: 'đi qua Chờ xác nhận rồi Vận đơn mới bấm Đã xác nhận', nguoiKhac: 'Đã xác nhận không do Sale, CSKH bấm', mayTu: 'máy tự chuyển, không ai bấm', khongRo: 'không rõ người bấm Đã xác nhận', huy: 'hủy trước khi đóng hàng',
   nhayCoc: 'không đo được vì nhảy qua bước Đang đóng hàng', luiLai: 'bị đưa về bước trước', thieu: 'thiếu lịch sử trên Pancake',
 };
-type Loc = { ten: string; nhom: ChoNhom; qua?: boolean; chieu?: ChoChieu; ma?: string };
+export type Loc = { ten: string; nhom: ChoNhom; qua?: boolean; chieu?: ChoChieu; ma?: string };
 
-function DanhSach({ url, loc, nguong, onClose }: { url: string; loc: Loc; nguong: number; onClose: () => void }) {
+export function DanhSach({ url, loc, nguong, onClose }: { url: string; loc: Loc; nguong: number; onClose: () => void }) {
   const [offset, setOffset] = useState(0);
   const q = new URLSearchParams({ ds: loc.nhom, offset: String(offset), ...(loc.qua ? { qua: '1' } : {}), ...(loc.chieu ? { chieu: loc.chieu, ma: loc.ma ?? '' } : {}) });
   const { data, error, reload } = useApi<{ tong: number; dons: ChoDonHien[] }>(`${url}&${q}`, { keep: false });
@@ -70,6 +72,9 @@ function CaiDat({ hienTai, onXong, onBo }: { hienTai: ChoCaiDat; onXong: () => v
   );
 }
 
+/** Chữ ngắn của các nhóm không đo được, cho giao diện gọn. */
+const LY_DO_GON: Record<string, string> = { quaCho17: 'Qua Chờ xác nhận', nguoiKhac: 'Người khác bấm', mayTu: 'Máy tự chuyển', khongRo: 'Không rõ người', huy: 'Đã hủy', nhayCoc: 'Nhảy bước', luiLai: 'Lùi bước', thieu: 'Thiếu lịch sử' };
+
 export function ChoXacNhanCard({ url, period, owner }: { /** Đường báo cáo kèm kỳ, POS, team. */ url: string; period: string; owner: boolean }) {
   const { data, loading, error, reload } = useApi<ChoBaoCao>(url, { keep: true });
   const [chieu, setChieu] = useState<ChoChieu>('vd');
@@ -85,11 +90,24 @@ export function ChoXacNhanCard({ url, period, owner }: { /** Đường báo cáo
     { ten: 'Đơn đang chờ', so: vi.format(data.dangCho.don), ghi: `Lúc ${luc(data.luc)}, ${vi.format(data.dangCho.qua)} đơn đã quá ${c.nguong} phút`, xau: data.dangCho.qua > 0, loc: { ten: 'Đơn đang chờ Vận đơn xác nhận', nhom: 'dangCho' as const } },
   ] : [];
   return (
-    <ChartCard id="vd-cho-xac-nhan" icon={Clock} title="Thời gian chờ Vận đơn xác nhận" loading={loading && !data}
+    <ChartCard id="vd-cho-xac-nhan" icon={Clock} title={TOI_GIAN ? 'Thời gian chờ' : 'Thời gian chờ Vận đơn xác nhận'} loading={loading && !data}
       info="Web chỉ biết lúc đổi trạng thái trên Pancake, không biết lúc nhấc máy gọi. Bốn số lớn và bảng chỉ tính đơn bấm trong giờ làm của Vận đơn; đơn bấm ngoài giờ để riêng."
+      subtitle={TOI_GIAN ? `Từ lúc Sale, CSKH bấm “Đã xác nhận” tới lúc Vận đơn chuyển “Đang đóng hàng”. Đơn vào Chờ xác nhận hoặc Đã xác nhận ${period}, POS đang chọn` : undefined}
       action={owner && c ? <button type="button" className="btn" aria-expanded={sua} onClick={() => setSua(!sua)}><Settings2 size={14} />Ngưỡng, giờ làm</button> : undefined}>
       {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data || !c ? null : <>
         {sua && <CaiDat hienTai={c} onBo={() => setSua(false)} onXong={() => { setSua(false); reload(); }} />}
+        {TOI_GIAN ? <>
+          <HangSo ds={[
+            { ten: 'Thường chờ', so: phut(data.tong.giua), goi: `Một nửa số đơn chờ ít hơn số này. ${vi.format(data.tong.don)} đơn bấm trong giờ làm ${gio(c.tu)}–${gio(c.den)}.`, onClick: () => xem(the[0].loc) },
+            { ten: 'Trung bình', so: phut(data.tong.trungBinh), onClick: () => xem(the[1].loc) }, { ten: 'Lâu nhất', so: phut(data.tong.lauNhat), onClick: () => xem(the[1].loc) },
+            { ten: `Quá ${c.nguong} phút`, so: <span className={data.tong.qua ? 'text-bad' : ''}>{vi.format(data.tong.qua)}</span>, goi: `Trên ${vi.format(data.tong.don)} đơn.`, onClick: () => xem(the[2].loc) },
+            { ten: 'Đang chờ', so: vi.format(data.dangCho.don), goi: `Lúc ${luc(data.luc)}, ${vi.format(data.dangCho.qua)} đơn đã quá ${c.nguong} phút.`, onClick: () => xem(the[3].loc) },
+            { ten: 'Ngoài giờ', so: vi.format(data.ngoaiGio.don), goi: `Bấm Đã xác nhận ngoài giờ làm, để riêng. Thường chờ ${phut(data.ngoaiGio.giua)}.`, onClick: data.ngoaiGio.don ? () => xem({ ten: 'Đơn bấm Đã xác nhận ngoài giờ làm', nhom: 'ngoaiGio' }) : undefined },
+          ]} />
+          {(boRa.length > 0 || data.khongGio > 0) && <div className="tg-hang-nut mt-3"><span className="text-[12px] text-ink-3">Không tính</span>
+            {boRa.map((k) => <button key={k} type="button" className="tg-vien-nho" title={`Đơn ${LY_DO[k]}`} onClick={() => xem({ ten: `Đơn ${LY_DO[k]}`, nhom: k })}>{LY_DO_GON[k]} <b className="num">{vi.format(data.dem[k])}</b></button>)}
+            {data.khongGio > 0 && <span className="tg-vien-nho" title="Đơn tạo trong kỳ không có giờ xác nhận nào">Thiếu giờ <b className="num">{vi.format(data.khongGio)}</b></span>}</div>}
+        </> : <>
         <p className="mb-3 text-[12.5px] text-ink-2">Từ lúc Sale, CSKH bấm “Đã xác nhận” tới lúc Vận đơn chuyển “Đang đóng hàng”. Đơn vào Chờ xác nhận hoặc Đã xác nhận {period}, POS đang chọn.</p>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {the.map((t) => <button key={t.ten} type="button" onClick={() => xem(t.loc)} className="flex flex-col rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-primary">
@@ -99,7 +117,8 @@ export function ChoXacNhanCard({ url, period, owner }: { /** Đường báo cáo
           Giờ làm {gio(c.tu)}–{gio(c.den)}. {data.ngoaiGio.don ? <><button type="button" className="tap underline" onClick={() => xem({ ten: 'Đơn bấm Đã xác nhận ngoài giờ làm', nhom: 'ngoaiGio' })}>{vi.format(data.ngoaiGio.don)} đơn bấm ngoài giờ</button> để riêng, thường chờ {phut(data.ngoaiGio.giua)}.</> : 'Không có đơn bấm ngoài giờ.'}
         </p>
         {(boRa.length > 0 || data.khongGio > 0) && <p className="mt-1 text-[12.5px] text-ink-2">Không tính vào số trên: {boRa.map((k, i) => <span key={k}>{i ? '; ' : ''}<button type="button" className="tap underline" onClick={() => xem({ ten: `Đơn ${LY_DO[k]}`, nhom: k })}>{vi.format(data.dem[k])} đơn {LY_DO[k]}</button></span>)}{data.khongGio > 0 ? `${boRa.length ? '; ' : ''}${vi.format(data.khongGio)} đơn tạo trong kỳ không có giờ xác nhận nào` : ''}.</p>}
-        <div className="mb-2 mt-4 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-ink-2">Xem theo</span><SegmentedControl<ChoChieu> ariaLabel="Thời gian chờ xem theo" size="sm" value={chieu} onChange={setChieu} options={CHIEU} /></div>
+        </>}
+        <div className="mb-2 mt-4 flex flex-wrap items-center gap-2"><span hidden={TOI_GIAN} className="text-xs font-semibold text-ink-2">Xem theo</span><SegmentedControl<ChoChieu> ariaLabel="Thời gian chờ xem theo" size="sm" value={chieu} onChange={setChieu} options={CHIEU} /></div>
         {!data[chieu].length ? <EmptyState text="Chưa có đơn đủ hai mốc trong kỳ" /> : <TableWrap stickyFirst><table className="tbl compact">
           <thead><tr><Th>{CHIEU.find((x) => x.value === chieu)!.label}</Th><Th className="n">Số đơn</Th><Th className="n" hint="Trung vị: một nửa số đơn chờ ít hơn số này.">Thường chờ</Th><Th className="n">Trung bình</Th><Th className="n">Lâu nhất</Th><Th className="n">Quá {c.nguong} phút</Th></tr></thead>
           <tbody>{data[chieu].map((r) => {

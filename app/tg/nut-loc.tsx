@@ -36,5 +36,5 @@ export function NutXuat({ ds, disabled }: { ds: { ten: string; chay: () => void 
 }
 /** Các ô lọc ít dùng của trang gom vào một nút; `so` là số ô đang lọc. */
 export function NutLocThem({ so, onXoa, children }: { so: number; onXoa: () => void; children: ReactNode }) {
-  return <Nut icon={ListFilter} ten="Lọc đơn" chu={so ? `Lọc đơn (${so})` : 'Lọc đơn'} bat={so > 0}>{(dong) => <div className="tg-loc-them">{children}{so > 0 && <button type="button" className="tg-muc tron" onClick={() => { onXoa(); dong(); }}>Xóa lọc</button>}</div>}</Nut>;
+  return <Nut icon={ListFilter} ten="Lọc đơn" chu={so ? `Lọc đơn (${so})` : 'Lọc đơn'} bat={so > 0}>{(dong) => <div className="tg-loc-don">{children}{so > 0 && <button type="button" className="tg-muc tron" onClick={() => { onXoa(); dong(); }}>Xóa lọc</button>}</div>}</Nut>;
 }

@@ -596,7 +596,7 @@ export function Th({ children, full, hint, title, ...props }: React.ComponentPro
 }
 
 /** Gắn tên cột vào ô hiện có để CSS hiển thị dạng thẻ, giữ nguyên nút và dữ liệu. */
-function useTableCardLabels() {
+export function useTableCardLabels() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;

@@ -33,13 +33,13 @@ export function TheLon({ icon: Icon, ten, so, kem, d, i, id, onClick, children }
 }
 
 /** Ô số nhỏ: nhãn, chênh lệch, số, cột nhỏ (hoặc 40 chấm cho tỷ lệ). */
-export function ONho({ icon: Icon, ten, so, d, diem, xau, day, phanTram, phu, lop = '', goi, id, onClick }: {
-  icon: LucideIcon; ten: string; so: ReactNode; d?: number | null; diem?: boolean; xau?: boolean; day?: number[]; phanTram?: number | null; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void;
+export function ONho({ icon: Icon, ten, so, d, diem, xau, nhan, day, phanTram, phu, lop = '', goi, id, onClick }: {
+  icon: LucideIcon; ten: string; so: ReactNode; d?: number | null; /** Tỷ lệ ghi trên góc, thay cho chênh lệch. */ nhan?: { chu: string; xau?: boolean }; diem?: boolean; xau?: boolean; day?: number[]; phanTram?: number | null; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void;
 }) {
   const max = Math.max(1, ...(day ?? []));
   return (
     <Vo className="tg-the tg-nho" onClick={onClick} goi={goi} id={id}>
-      <span className="tg-dau"><i className="tg-ic"><Icon size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{ten}</span><Nhan d={d} diem={diem} xau={xau} /></span>
+      <span className="tg-dau"><i className="tg-ic"><Icon size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{ten}</span>{nhan ? <span className={`tg-nhan ${nhan.xau ? 'giam' : ''}`}>{nhan.chu}</span> : <Nhan d={d} diem={diem} xau={xau} />}</span>
       <span className="tg-duoi-o"><b className={`num ${lop}`}>{so}</b>
         {phu ? <small>{phu}</small>
           : phanTram !== undefined ? <span className="tg-cham" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} className={i < Math.round((phanTram ?? 0) / 2.5) ? 'on' : ''} />)}</span>

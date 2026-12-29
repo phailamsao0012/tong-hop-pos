@@ -12,18 +12,26 @@ import type { VdLine, VdReport } from '@/lib/reports/van-don';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { usePeriod } from './period-store';
 import { locPos, usePosIds } from './pos-store';
-import { ChoXacNhanCard } from './cho-xac-nhan-card';
+import { ChoXacNhanCard, DanhSach as DonCho } from './cho-xac-nhan-card';
 import { VanDonChiTietCard } from './van-don-chi-tiet-card';
 import { VanDonCarriersCard } from './van-don-carriers-card';
-import { SentTodayTile } from './chuyen-hom-nay-tile';
+import { DonHomNay, SentTodayTile } from './chuyen-hom-nay-tile';
 import { unitFor, useHrUnit, withUnit, useMktTeam } from './team-store';
 import { StaleChip } from './stale-chip';
 import { useApi } from './use-api';
-import { TrendNotes } from './overview-trends';
+import { TrendNotes, TrendOrderList, useTrendCards } from './overview-trends';
 import { takeNavHint } from './nav-focus';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegmentHintNote } from './segment-hint-note';
+import { useMo } from './quyen-xem';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, HangSo, TheTab } from './tg/manh';
+import { NutXuat } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
+import { ManVanDon, type MoVd } from './tg/van-don';
+import type { ChoBaoCao } from '@/lib/reports/cho-xac-nhan-report';
+import { vanDonLabel } from '@/lib/shared/van-don-label';
 
 type Count = { label: string; n: number };
 type Report = VdReport & { period: { start: string; end: string }; syncedAt: string | null;
@@ -72,14 +80,14 @@ function LineTable({ rows, cols, level, first }: { rows: VdLine[]; cols: Col[]; 
   const sorted = sort.apply(rows, (r, k) => cols.find((c) => c.key === k)?.get(r) ?? null);
   if (!rows.length) return <EmptyState text="Chưa có đơn trong kỳ" />;
   return (
-    <TableWrap maxHeight="32rem" sticky stickyFirst minWidth={level === 'person' ? 1080 : 900}>
+    <TableWrap maxHeight="32rem" sticky stickyFirst minWidth={TOI_GIAN ? 760 : level === 'person' ? 1080 : 900}>
       <table className="tbl sticky-first">
-        <thead><tr><Th>{first}</Th>{level === 'person' && <><Th>Team</Th><Th>Bộ phận</Th></>}{cols.map((c) => <SortTh key={c.key} k={c.key} label={<span title={c.title}>{c.label}</span>} sort={sort} />)}</tr></thead>
+        <thead><tr><Th>{first}</Th>{level === 'person' && <><Th>Team</Th>{!TOI_GIAN && <Th>Bộ phận</Th>}</>}{cols.map((c) => <SortTh key={c.key} k={c.key} label={<span title={c.title}>{c.label}</span>} sort={sort} />)}</tr></thead>
         <tbody>
           {sorted.map((r, i) => (
             <tr key={r.key}>
               <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{r.label}</td>
-              {level === 'person' && <><td className="mut text-xs" title={r.team}>{r.team?.split(' · ').pop() || '—'}</td><td className="mut text-xs">{r.dept ?? '—'}</td></>}
+              {level === 'person' && <><td className="mut text-xs" title={r.team}>{r.team?.split(' · ').pop() || '—'}</td>{!TOI_GIAN && <td className="mut text-xs">{r.dept ?? '—'}</td>}</>}
               {cols.map((c) => { const v = c.get(r); return <td key={c.key} className={`n ${c.tone?.(v) ?? ''}`}>{c.fmt(v)}</td>; })}
             </tr>
           ))}
@@ -149,6 +157,32 @@ function FailedList({ title, empty, items }: { title: string; empty: string; ite
         </ul>
       ) : <p className="text-sm text-ink-3">{empty}</p>}
     </div>
+  );
+}
+
+/** Chữ ngắn của tiêu đề cột ở giao diện gọn; nghĩa đầy đủ vẫn ở khung rê chuột. */
+const TEN_GON: Record<string, string> = { closed: 'Đơn vào', failed: 'Không được', failRate: '% không được', self: 'Tự xác nhận', sent: 'Chuyển đi', sentNet: 'Giá trị', returnRateNet: '% giá trị', handled: 'Đã gọi', confirmed: 'Xác nhận', confirmRate: '% được' };
+const NGHIA: Record<string, string> = { failed: 'Không xác nhận được', failRate: 'Không xác nhận được chia đơn vào', sent: 'Đơn chuyển đi', sentNet: 'Doanh số chuyển đi', confirmRate: 'Đã xác nhận chia đơn đã gọi' };
+const gonCot = (cols: Col[]): Col[] => cols.map((c) => ({ ...c, label: TEN_GON[c.key] ?? c.label, title: c.title ?? NGHIA[c.key], fmt: c.fmt === m ? (v) => v === null ? '—' : shortMoney(v) : c.fmt }));
+const SELLER_GON = gonCot(SELLER_COLS), CONFIRMER_GON = gonCot(CONFIRMER_COLS);
+
+/** Danh sách đơn của số vừa bấm ở màn đầu. */
+function DonDangXem({ mo, url, choUrl, period, posIds, onDong }: { mo: MoVd; url: string; choUrl: string; period: string; posIds: string[]; onDong: () => void }) {
+  const [offset, setOffset] = useState(0);
+  const buoc = useApi<{ orders: { id: string; orderId: string; status: number; net: number }[]; more: boolean }>(mo.loai === 'buoc' ? `${url}&card=${mo.ma}&offset=${offset}` : null, { keep: false });
+  const cho = useApi<ChoBaoCao>(mo.loai === 'cho' ? choUrl : null, { keep: true }).data;
+  const { params } = useTrendCards(['vandon'], undefined, undefined, true);
+  if (mo.loai === 'cho') return cho ? <DonCho key={JSON.stringify(mo.loc)} url={choUrl} loc={mo.loc} nguong={cho.caiDat.nguong} onClose={onDong} /> : <SkeletonTable rows={5} />;
+  if (mo.loai === 'nguoi') return <TrendOrderList url={`/api/reports/trend-cards?${params}&detail=vandon${mo.ma ? `&staff=${encodeURIComponent(mo.ma)}` : ''}`} title={mo.ten} onClose={onDong} />;
+  const ten = mo.loai === 'buoc' ? mo.ten : `Gửi hôm nay${mo.hang === 'all' ? '' : `, ${mo.hang}`}`, d = buoc.data;
+  return (
+    <section className="tg-the p-4" aria-label={ten}>
+      <header className="mb-2 flex items-center justify-between gap-2"><h2>{ten}<em className="num">{mo.loai === 'buoc' ? period : ''}</em></h2><Button size="sm" onClick={onDong}>Đóng</Button></header>
+      {mo.loai === 'homNay' ? <DonHomNay posIds={posIds} hang={mo.hang} /> : buoc.error ? <ErrorBox error={buoc.error} onRetry={buoc.reload} /> : !d ? <SkeletonTable rows={5} /> : !d.orders.length ? <EmptyState text="Không có đơn" /> : <>
+        <TableWrap maxHeight="28rem" sticky><table className="tbl compact"><thead><tr><Th>Mã đơn</Th><Th>Trạng thái</Th><Th className="n">Giá trị</Th></tr></thead><tbody>{d.orders.map((o) => <tr key={o.id}><td className="num">{o.orderId}</td><td>{STATUS_NAMES[o.status] ?? 'Chưa rõ'}</td><td className="n">{money(o.net)}</td></tr>)}</tbody></table></TableWrap>
+        {(offset > 0 || d.more) && <div className="mt-2 flex gap-2"><Button size="sm" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 100))}>Trước</Button><Button size="sm" disabled={!d.more} onClick={() => setOffset(offset + 100)}>Tiếp</Button></div>}
+      </>}
+    </section>
   );
 }
 
@@ -234,6 +268,8 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
   const confirmers = report ? level === 'person' ? report.confirmers : level === 'team' ? report.confirmerTeams : report.confirmerDepts : [];
   const first = level === 'person' ? 'Họ và tên' : level === 'team' ? 'Team' : 'Bộ phận';
   const maxReason = Math.max(1, ...(report?.reasons ?? []).map((r) => r.n));
+  const mo = useMo(), [xem, setXem] = useState<{ url: string; v: MoVd } | null>(null);
+  const coXu = TOI_GIAN && !mktLens && mo('/api/reports/trend-cards'), xu = useTrendCards(['vandon'], undefined, undefined, !coXu).data;
 
   async function exportExcel() {
     if (!report) return;
@@ -262,6 +298,55 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
       ]), 'Định nghĩa');
       saveXlsx(XLSX, wb, `van-don-${start}-${end}.xlsx`, { ten: 'Vận đơn', loc: locPos(posIds) });
     } catch { toast('Không xuất được file Excel.', { kind: 'error' }); }
+  }
+
+  const kLyDo = report && t && <>
+    {report.reasons.length ? <ul className="space-y-2.5">{report.reasons.map((r) => (
+      <li key={r.reason} title={r.byConfirmer.slice(0, 5).map((c) => `${c.label} ${vi.format(c.n)}`).join(', ')}>
+        <div className="flex items-baseline justify-between gap-3 text-[13px]"><span className="text-ink">{r.reason}</span><span className="num text-ink-3"><b className="text-ink">{vi.format(r.n)}</b> {pct(t.failed ? r.n / t.failed * 100 : null, 0)}</span></div>
+        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true"><i className="block h-full rounded-full bg-primary" style={{ width: `${r.n / maxReason * 100}%` }} /></span>
+      </li>))}</ul> : <EmptyState text="Không có đơn" />}
+  </>;
+  if (TOI_GIAN) {
+    const choUrl = url.replace('/van-don?', '/van-don/cho?'), dangXem = xem?.url === url ? xem.v : null;
+    const moDon = (v: MoVd) => { setXem({ url, v }); window.setTimeout(() => document.getElementById('vd-don')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); };
+    const chonCap = <div className="tg-hang-nut mb-3"><SegmentedControl<Level> size="sm" ariaLabel="Xem theo" value={level} onChange={setLevel} options={[{ value: 'person', label: 'Người' }, { value: 'team', label: 'Team' }, { value: 'dept', label: 'Bộ phận' }]} /></div>;
+    const chua = t && !bySent ? Math.max(0, t.closed - t.sent) : 0, chuaNet = t && !bySent ? Math.max(0, t.closedNet - t.sentNet) : 0, ghiChu = xu?.notes?.vandon;
+    return (
+      <div aria-busy={loading && !!report}>
+        <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title="Vận đơn" subtitle="Đơn chuyển đi, đã nhận, hoàn: theo ngày gửi hàng, trạng thái hiện tại. Đơn chốt, đã xác nhận: đơn vào Chờ xác nhận trong kỳ" actions={<NutXuat disabled={!report} ds={[{ ten: 'Excel', chay: () => void exportExcel() }]} />} />
+        <VaoKhe ten="cuoi"><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /></VaoKhe>
+        <SegmentHintNote />
+        {error && !report ? <ErrorBox error={error} onRetry={reload} /> : !report || !t ? <ChoTai /> : <>
+          <ManVanDon t={t} ds={{ person: report.sellers, team: report.sellerTeams, dept: report.sellerDepts }} cap={level} setCap={setLevel} period={period} end={end} bySent={bySent} uocTinh={report.sentEstimated ?? 0}
+            choUrl={choUrl} posIds={posIds} coXuHuong={coXu} mo={dangXem} onMo={moDon} />
+          {dangXem && <div id="vd-don" className="mt-4"><DonDangXem key={JSON.stringify(dangXem)} mo={dangXem} url={url} choUrl={choUrl} period={period} posIds={posIds} onDong={() => setXem(null)} /></div>}
+          <TheTab ids={{ 'vd-xac-nhan': 'xac-nhan', 'vd-chi-tiet': 'chi-tiet', 'theo-don-vi-van-chuyen': 'hang', 'vd-cho-xac-nhan': 'cho', 'vd-ly-do-khong-xac-nhan': 'khong', 'vd-return': 'hoan' }} tabs={[
+            { id: 'xac-nhan', ten: 'Người xác nhận', noi: <div id="vd-xac-nhan" className="tg-khit">{chonCap}<LineTable rows={confirmers} cols={CONFIRMER_GON} level={level} first={first} /></div> },
+            { id: 'len-don', ten: 'Người lên đơn', noi: <div className="tg-khit">{chonCap}<LineTable rows={sellers} cols={SELLER_GON} level={level} first={first} /></div> },
+            { id: 'chi-tiet', ten: 'Chi tiết', noi: <VanDonChiTietCard url={url.replace('/van-don?', '/van-don/chi-tiet?')} period={period} /> },
+            { id: 'hang', ten: 'Hãng gửi', noi: <VanDonCarriersCard start={start} end={end} posIds={posIds} /> },
+            { id: 'cho', ten: 'Thời gian chờ', noi: <ChoXacNhanCard url={choUrl} period={period} owner={owner} /> },
+            { id: 'khong', ten: 'Không xác nhận', noi: <div id="vd-ly-do-khong-xac-nhan">
+              <HangSo ds={[{ ten: 'Không xác nhận được', so: vi.format(t.failed), goi: report.definitions['Không xác nhận được'], onClick: () => moDon({ loai: 'buoc', ma: 'failed', ten: 'Không xác nhận được' }) },
+                { ten: 'Còn chờ xác nhận', so: vi.format(t.waiting), onClick: () => moDon({ loai: 'buoc', ma: 'waiting', ten: 'Còn chờ xác nhận' }) }]} />
+              <div className="mt-4 grid gap-x-8 gap-y-5 lg:grid-cols-3"><div><p className="mb-2 text-xs font-semibold text-ink-3">Lý do</p>{kLyDo}</div>
+                {!!t.failed && <><FailedList title="Thẻ" empty="Chưa có" items={report.failedTags ?? []} /><FailedList title="Ghi chú" empty="Chưa có" items={report.failedNotes ?? []} /></>}</div>
+            </div> },
+            { id: 'hoan', ten: 'Hoàn', noi: <div id="vd-return"><HangSo ds={[
+              { ten: 'Giá trị hoàn', so: shortMoney(t.returnedNet), goi: money(t.returnedNet), onClick: () => moDon({ loai: 'buoc', ma: 'returned', ten: 'Đơn hoàn' }) },
+              { ten: '% theo đơn', so: <span className={returnClass(t.returnRate)}>{pct(t.returnRate)}</span>, goi: 'Đơn hoàn chia đơn chuyển đi. Đơn mới gửi chưa kịp hoàn nên kỳ gần đây còn thấp.' },
+              { ten: '% theo giá trị', so: <span className={returnClass(t.returnRateNet)}>{pct(t.returnRateNet)}</span>, goi: 'Giá trị hoàn chia doanh số chuyển đi.' },
+              { ten: 'Đang giao', so: vi.format(Math.max(0, t.sent - t.delivered - t.returned)) },
+              ...(bySent ? [] : [{ ten: '% trên đơn vào', so: pct(share(t.returned, t.closed)), goi: `${vi.format(t.returned)} trên ${vi.format(t.closed)} đơn vào Chờ xác nhận.` }, { ten: '% trên giá trị vào', so: pct(share(t.returnedNet, t.closedNet)), goi: `${money(t.returnedNet)} trên ${money(t.closedNet)}.` },
+                { ten: 'Chưa chuyển, đã hủy', so: vi.format(chua), goi: money(chuaNet) }]),
+            ]} /></div> },
+            mo('/api/reports/advisor') && { id: 'du-doan', ten: 'Dự đoán', noi: <>{ghiChu && <p className="mb-3 text-[13px] text-ink-2">{vanDonLabel(ghiChu)}</p>}<AdvisorPanel dept="vandon" /></> },
+          ]} />
+          <Definitions className="mt-4" items={Object.entries(report.definitions).map(([term, def]) => `${term}: ${def}`)} />
+        </>}
+      </div>
+    );
   }
 
   return (

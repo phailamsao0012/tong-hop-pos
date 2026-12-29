@@ -13,6 +13,7 @@ import type { CtBaoCao, CtDon } from '@/lib/reports/van-don-chi-tiet-report';
 import { saveXlsx } from '@/app/save-xlsx';
 import { ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, money, pct, short, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
 
 type Kieu = 'don' | 'tien';
 type Nhom = 'don' | 'tien' | 'len';
@@ -73,7 +74,7 @@ function BangGon({ dong, tong, xem, onMo }: { dong: CtDong[]; tong: CtSo; xem: X
     <TableWrap className="hidden lg:block"><table className="tbl compact">
       <thead>
         <tr><Th rowSpan={2}>Người lên đơn</Th><th colSpan={4} className="border-l border-line text-center text-ink">Đơn chuyển đi</th><th colSpan={3} className="border-l border-line text-center text-ink">Từ lên đơn tới chuyển đi</th></tr>
-        <tr>{GON.map((c) => <Th key={c.cot} className={`n ${c.cot === 'chuyenDi' || c.cot === 'daLen' ? 'border-l border-line' : ''}`}><span className="block">{c.ten}</span><span className="block text-[11px] font-normal text-ink-3">{c.sep}</span></Th>)}</tr>
+        <tr>{GON.map((c) => <Th key={c.cot} className={`n ${c.cot === 'chuyenDi' || c.cot === 'daLen' ? 'border-l border-line' : ''}`}><span className="block" title={TOI_GIAN ? `Bảng của sếp: ${c.sep}` : undefined}>{c.ten}</span>{!TOI_GIAN && <span className="block text-[11px] font-normal text-ink-3">{c.sep}</span>}</Th>)}</tr>
       </thead>
       <tbody>{dong.map((d) => hang(d.ten, d, d))}{hang(`Tổng ${vi.format(dong.length)} người`, tong, null)}</tbody>
     </table></TableWrap>
@@ -87,7 +88,7 @@ function Bang({ dong, tong, cot, xem, onMo }: { dong: CtDong[]; tong: CtSo; cot:
     {xem !== 'du' ? <BangGon dong={dong} tong={tong} xem={xem} onMo={onMo} /> : <TableWrap className="hidden lg:block"><table className="tbl compact">
       <thead>
         <tr><Th rowSpan={2}>Người lên đơn</Th>{NHOM.map((n) => { const k = cot.filter((c) => c.nhom === n.ma).length; return k ? <th key={n.ma} colSpan={k} className="border-l border-line text-center text-ink">{n.ten}</th> : null; })}</tr>
-        <tr>{cot.map((c) => <Th key={c.nhom + c.cot + c.kieu} className={`n ${dauNhom(cot, c) ? 'border-l border-line' : ''}`}><span className="block">{c.ten}</span><span className="block text-[11px] font-normal text-ink-3">{c.sep}</span></Th>)}</tr>
+        <tr>{cot.map((c) => <Th key={c.nhom + c.cot + c.kieu} className={`n ${dauNhom(cot, c) ? 'border-l border-line' : ''}`}><span className="block" title={TOI_GIAN ? `Bảng của sếp: ${c.sep}` : undefined}>{c.ten}</span>{!TOI_GIAN && <span className="block text-[11px] font-normal text-ink-3">{c.sep}</span>}</Th>)}</tr>
       </thead>
       <tbody>{tatCa.map((d) => <tr key={d.ma ?? 'tong'} className={d.ma === null ? 'bg-surface-2 font-semibold' : ''}><td className="font-semibold"><TenNguoi d={d} /></td>
         {cot.map((c) => <td key={c.nhom + c.cot + c.kieu} className={`n ${dauNhom(cot, c) ? 'border-l border-line' : ''}`}><So s={d} c={c} onMo={() => onMo(c.cot, d.ma === null ? null : d)} /></td>)}</tr>)}</tbody>
@@ -159,7 +160,7 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
   const { data, loading, error, reload } = useApi<CtBaoCao>(url, { keep: true });
   const rong = useSyncExternalStore(nghe, () => window.matchMedia(RONG).matches, () => false), [chon, setChon] = useState<Xem | null>(null);
   const kieuXem: Xem = chon === 'du' && !rong ? 'gop' : chon ?? (rong ? 'du' : 'gop');
-  const [an, setAn] = useState<Nhom[]>([]), [gop, setGop] = useState(false), [che, setChe] = useState<Che>('pos'), [moNgoai, setMoNgoai] = useState(false), [mo, setMo] = useState<{ url: string; v: Mo } | null>(null);
+  const [an, setAn] = useState<Nhom[]>([]), [gop, setGop] = useState(TOI_GIAN), [che, setChe] = useState<Che>('pos'), [moNgoai, setMoNgoai] = useState(false), [mo, setMo] = useState<{ url: string; v: Mo } | null>(null);
   const cot = COT.filter((c) => !an.includes(c.nhom)), dangMo = mo?.url === url ? mo.v : null;
   const xem = (v: Mo) => { setMo({ url, v }); window.setTimeout(() => document.getElementById('vd-ct-don')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); };
   const tenCot = (c: CtCot) => c === 'daLenDaChuyen' ? 'Đơn đã lên và đã chuyển đi' : c === 'daLenTruHoan' ? 'Đơn đã lên và đã chuyển đi, trừ hoàn' : COT.find((x) => x.cot === c && x.kieu === 'don')!.ten;
@@ -173,32 +174,33 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
     </div>;
   };
   return (
-    <ChartCard id="vd-chi-tiet" icon={Table2} title="Chi tiết theo người" loading={loading && !data} info={GHI_CHU.join(' ')}
+    <ChartCard id="vd-chi-tiet" icon={Table2} title={TOI_GIAN ? 'Theo người' : 'Chi tiết theo người'} loading={loading && !data} info={GHI_CHU.join(' ')}
       action={data?.khoi.length ? <button type="button" className="btn" onClick={() => void xuat(data, period, che)}>Xuất Excel</button> : undefined}>
       {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data ? null : !data.khoi.length ? <EmptyState text="Chưa có đơn trong kỳ" /> : <>
-        <p className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ {chuNguong(RETURN_RATE_RED)}% tô đỏ. Bấm một số để xem danh sách đơn.</p>
+        <p hidden={TOI_GIAN} className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ {chuNguong(RETURN_RATE_RED)}% tô đỏ. Bấm một số để xem danh sách đơn.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <SegmentedControl className="max-lg:hidden" ariaLabel="Số hiện trong bảng" options={rong ? XEM : XEM.slice(0, 3)} value={kieuXem} onChange={setChon} />
           <span className={kieuXem === 'du' ? 'flex gap-2' : 'hidden'}>{NHOM.map((n) => { const hien = !an.includes(n.ma); return <button key={n.ma} type="button" className={`btn ${hien ? 'border-primary text-primary' : ''}`} aria-pressed={hien} disabled={hien && an.length === NHOM.length - 1} onClick={() => setAn(hien ? [...an, n.ma] : an.filter((x) => x !== n.ma))}>{hien ? 'Ẩn' : 'Hiện'}: {n.ten}</button>; })}</span>
-          <SegmentedControl ariaLabel="Xếp người theo" options={CHE} value={che} onChange={(v) => { setChe(v); setMo(null); }} />
-          {che === 'pos' && <button type="button" className="btn" aria-pressed={gop} onClick={() => { setGop(!gop); setMo(null); }}>{gop ? 'Tách từng POS' : 'Gộp các POS'}</button>}
+          {TOI_GIAN ? <SegmentedControl<'gop' | Che> ariaLabel="Xếp người theo" options={[{ value: 'gop', label: 'Gộp' }, { value: 'pos', label: 'Từng cửa hàng' }, { value: 'duAn', label: 'Dự án chính' }]} value={che === 'pos' && gop ? 'gop' : che} onChange={(v) => { setGop(v === 'gop'); setChe(v === 'gop' ? 'pos' : v); setMo(null); }} />
+            : <SegmentedControl ariaLabel="Xếp người theo" options={CHE} value={che} onChange={(v) => { setChe(v); setMo(null); }} />}
+          {!TOI_GIAN && che === 'pos' && <button type="button" className="btn" aria-pressed={gop} onClick={() => { setGop(!gop); setMo(null); }}>{gop ? 'Tách từng POS' : 'Gộp các POS'}</button>}
         </div>
-        <p className="mt-2 text-[12.5px] text-ink-2">{che === 'duAn'
+        <p hidden={TOI_GIAN} className="mt-2 text-[12.5px] text-ink-2">{che === 'duAn'
           ? <><b className="font-semibold text-ink">Đang cộng {data.posTinh.join(', ')}.</b> Mỗi người hiện một lần dưới dự án chính, cộng đơn ở các POS này, nên số một người có thể khác khi xem Theo POS.</>
           : 'Theo POS: đơn ở POS nào nằm ở POS đó, một người có thể hiện ở nhiều POS.'}</p>
         {data.khoi.map((k) => <section key={k.ma} className="mt-5" aria-label={`Bộ phận ${k.ten}`}>
-          <h3 className="text-[15px] font-semibold text-ink">Bộ phận {k.ten} <span className="num text-[12.5px] font-normal text-ink-3">{vi.format(k.tong.chuyenDi.don)} đơn chuyển đi, hoàn {pct(k.tong.tiLe.hoan.don)}, đã nhận {pct(k.tong.tiLe.daNhan.don)}</span></h3>
+          <h3 className="text-[15px] font-semibold text-ink">{!TOI_GIAN && 'Bộ phận '}{k.ten} <span hidden={TOI_GIAN}  className="num text-[12.5px] font-normal text-ink-3">{vi.format(k.tong.chuyenDi.don)} đơn chuyển đi, hoàn {pct(k.tong.tiLe.hoan.don)}, đã nhận {pct(k.tong.tiLe.daNhan.don)}</span></h3>
           {che === 'duAn' ? k.duAn.map((p) => bang(k, p.nguoi, p.tong, p, true)) : gop ? bang(k, k.nguoi, k.tong, null) : k.pos.map((p) => bang(k, p.nguoi, p.tong, p))}
         </section>)}
         {data.ngoai.nguoi.length > 0 && <section className="mt-5" aria-label="Người không có đuôi MKT, CSKH, SALE">
           <button type="button" className="tap flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-left" aria-expanded={moNgoai} onClick={() => { setMoNgoai(!moNgoai); setMo(null); }}>
             <b className="text-[14px] text-ink">Không có đuôi MKT, CSKH, SALE</b>
-            <span className="num text-[12.5px] text-ink-2">{vi.format(data.ngoai.chuyenDi)} đơn chuyển đi, {vi.format(data.ngoai.daLen)} đơn đã lên. Không cộng vào bộ phận nào.</span>
+            <span className="num text-[12.5px] text-ink-2">{vi.format(data.ngoai.chuyenDi)} đơn chuyển đi, {vi.format(data.ngoai.daLen)} đơn đã lên{TOI_GIAN ? '' : '. Không cộng vào bộ phận nào.'}</span>
             <ChevronDown size={16} className={`ml-auto text-ink-3 transition-transform ${moNgoai ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {moNgoai && bang({ ma: 'ngoai', ten: 'Không có đuôi' }, data.ngoai.nguoi, data.ngoai.tong, null)}
         </section>}
-        {data.guiUocTinh > 0 && <p className="mt-1 text-[12.5px] text-warn">{vi.format(data.guiUocTinh)} đơn trong các tháng của kỳ thiếu giờ gửi trên Pancake, ngày gửi là ước tính.</p>}
+        {data.guiUocTinh > 0 && <p className="mt-1 text-[12.5px] text-warn">{vi.format(data.guiUocTinh)} {TOI_GIAN ? 'đơn có ngày gửi ước tính' : 'đơn trong các tháng của kỳ thiếu giờ gửi trên Pancake, ngày gửi là ước tính.'}</p>}
       </>}
     </ChartCard>
   );
