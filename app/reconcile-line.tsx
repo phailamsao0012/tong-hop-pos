@@ -4,7 +4,9 @@
 // từ đơn gốc. Sổ đêm (06/12/2026): việc đếm lại chạy mỗi đêm (lib/reports/so-dem-doi-chieu.ts) thay vì mỗi lần mở trang; dòng này
 // hiện kết quả lần chạy gần nhất kèm giờ chạy. Lệch là hiện cảnh báo vàng thay vì im lặng.
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { money, posName, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe } from './tg/khe';
+import { Tooltip, money, posName, vi } from './ui-kit';
 
 export type NightCheck = {
   at: string; from: string; to: string; ok: boolean; days: number;
@@ -30,8 +32,13 @@ export function ranAt(iso: string) {
   return `${v.slice(11, 16)} ${dm(v.slice(0, 10))}`;
 }
 
-export function ReconcileLine({ check, className = '' }: { check: NightCheck | null | undefined; className?: string }) {
+export function ReconcileLine({ check, className = '', goc = false }: { check: NightCheck | null | undefined; className?: string; /** Câu đầy đủ (giao diện tối giản để trong khung rê chuột). */ goc?: boolean }) {
   if (check === undefined) return null;
+  // Giao diện tối giản: một viên nhỏ cạnh trạng thái đồng bộ, câu đầy đủ hiện khi rê chuột.
+  if (TOI_GIAN && !goc) {
+    const tot = !!check?.ok && check.khach?.ok !== false;
+    return <VaoKhe ten="cuoi"><Tooltip content={<ReconcileLine check={check} goc />}><span tabIndex={0} className={`tg-vien-nho ${!check ? '' : tot ? 'ok' : 'xau'}`}>{!check ? 'Chưa đối chiếu' : tot ? `Khớp ${ranAt(check.at).slice(0, 5)}` : `Lệch ${vi.format(check.lech.length + (check.khach?.lech.length ?? 0))} chỗ`}</span></Tooltip></VaoKhe>;
+  }
   const muted = `flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-3 ${className}`;
   if (!check) return <p className={muted} aria-live="polite"><span>Đối chiếu đêm với đơn gốc chưa chạy lần nào.</span></p>;
   const range = `${dm(check.from)}–${dm(check.to)}`;

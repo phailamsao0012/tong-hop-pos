@@ -7,7 +7,8 @@ import { addDays, todayVn } from '@/lib/shared/report-time';
 import type { forecastForDisplay } from '@/lib/kpi/forecast-run';
 import type { ReviewRecord } from '@/lib/kpi/forecast-review';
 import { useApi } from './use-api';
-import { Th, money, ProgressBar, shortMoney, TableWrap } from './ui-kit';
+import { useVo } from './tg/phang';
+import { ChuThich, Th, money, ProgressBar, shortMoney, TableWrap } from './ui-kit';
 /** Chỉ đoạn, danh sách và chữ đậm; HTML luôn là nút chữ React được escape. */
 export function markdownBlocks(text: string) {
   return text.split(/\r?\n/).filter(line => line.trim()).map(line => ({
@@ -112,10 +113,11 @@ const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.a
 export function ForecastCard({ onOpen }: { onOpen?: () => void }) {
   const api = useApi<ForecastData>('/api/ai/forecast', { refreshMs: 600000 });
   const d = api.data;
+  const vo = useVo();
   const [beforeSeven] = useState(() => new Date(Date.now() + 7 * 3600000).getUTCHours() < 7);
-  return <section id="du-bao-doanh-thu" className="card min-w-0 space-y-3 p-4">
+  return <section id="du-bao-doanh-thu" className={`${vo} min-w-0 space-y-3 p-4`}>
     <h2 className="font-semibold">{onOpen ? <button type="button" className="link tap" onClick={onOpen}>Dự báo doanh thu · xem Hôm qua</button> : 'Dự báo doanh thu'}</h2>
-    <p className="text-xs text-ink-3">Doanh thu đơn chốt · toàn công ty, mọi POS · MKT / CSKH / SALE · hôm nay và tuần thứ Hai–Chủ nhật</p>
+    <ChuThich className="text-xs text-ink-3">Doanh thu đơn chốt · toàn công ty, mọi POS · MKT / CSKH / SALE · hôm nay và tuần thứ Hai–Chủ nhật</ChuThich>
     {api.error && <p role="alert">{api.error} <button className="link" onClick={api.reload}>Thử lại</button></p>}
     {!d ? <p>{api.loading ? 'Đang tải dự báo…' : 'Chưa có dự báo'}</p> : <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -123,7 +125,7 @@ export function ForecastCard({ onOpen }: { onOpen?: () => void }) {
         <div><p className="text-sm text-ink-2">Cả tuần dự kiến</p><p className="num text-2xl">{amount(d.week)}</p><p className="text-sm">Đã đạt {amount(d.weekActual)} / dự kiến {amount(d.week)}</p>{d.week !== null && d.weekActual !== null && <ProgressBar value={d.weekActual} max={d.week} />}</div>
       </div>
       {d.points.length >= 2 ? <ChartContainer className="h-44 w-full" config={{ actual: { label: 'Đã có', color: 'var(--primary)' }, today: { label: 'Dự kiến cuối ngày', color: 'var(--ink-2)' } }}><LineChart data={d.points}><XAxis dataKey="t" minTickGap={30} /><YAxis width={45} tickFormatter={n => `${Number(n) / 1000000}tr`} /><ChartTooltip content={<ChartTooltipContent />} /><Line dataKey="actual" stroke="var(--primary)" dot={false} /><Line dataKey="today" stroke="var(--ink-2)" strokeDasharray="5 4" dot={false} /></LineChart></ChartContainer> : <p className="text-sm text-ink-3">Đường dự báo sẽ hiện từ mốc 30 phút thứ hai (07:30)</p>}
-      <p className="text-xs text-ink-3">{d.points.length ? `Tính lúc ${d.points[d.points.length - 1].t} · dự báo đầu ngày ${amount(d.morningTotal)}` : beforeSeven ? 'Dự báo bắt đầu từ 7:00' : 'Chưa có mốc dự báo hôm nay'}</p>
+      <ChuThich className="text-xs text-ink-3">{d.points.length ? `Tính lúc ${d.points[d.points.length - 1].t} · dự báo đầu ngày ${amount(d.morningTotal)}` : beforeSeven ? 'Dự báo bắt đầu từ 7:00' : 'Chưa có mốc dự báo hôm nay'}</ChuThich>
       {api.stale && <p className="text-xs text-warn">Số lưu lần trước · đang chờ cập nhật</p>}
     </>}
   </section>;
@@ -176,7 +178,7 @@ function Waterfall({ d }: { d: ReviewData }) {
         <span className={`num text-right tabular-nums ${s.kind === 'total' ? 'font-semibold' : ''}`}>{s.kind === 'total' ? shortMoney(s.to) : signedShort(n)}</span>
       </li>;
     })}</ul>
-    {min > 0 && <p className="text-[11px] text-ink-3">Trục bắt đầu từ {shortMoney(min)} để thấy rõ phần lệch · xanh là kéo lên, đỏ là kéo xuống</p>}
+    {min > 0 && <ChuThich className="text-[11px] text-ink-3">Trục bắt đầu từ {shortMoney(min)} để thấy rõ phần lệch · xanh là kéo lên, đỏ là kéo xuống</ChuThich>}
   </figure>;
 }
 
@@ -207,6 +209,7 @@ export function ForecastReview({ week, title = 'Hôm qua dự báo lệch bao nh
   const query: Record<string, string> = week ? { week } : { date };
   const api = useApi<ReviewRecord>(`/api/ai/forecast/review?${new URLSearchParams(query)}`, { refreshMs: 300000 });
   const staff = useApi<{ id: string; name: string }[]>('/api/employees');
+  const vo = useVo();
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const r = api.data, d = r?.data;
   async function regenerate() {
@@ -222,9 +225,9 @@ export function ForecastReview({ week, title = 'Hôm qua dự báo lệch bao nh
   const nameOf = (id: string) => staff.data?.find(s => s.id === id)?.name ?? 'Nhân viên không rõ';
   const ratio = d && d.forecast && d.delta !== null ? d.delta / d.forecast * 100 : null;
   const tone = d?.delta == null || d.delta === 0 ? 'text-ink' : d.delta < 0 ? 'text-bad' : 'text-good';
-  return <section id={week ? 'ai-last-week' : 'ai-yesterday'} className="card min-w-0 space-y-4 p-4">
+  return <section id={week ? 'ai-last-week' : 'ai-yesterday'} className={`${vo} min-w-0 space-y-4 p-4`}>
     <header className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0"><h2 className="font-semibold">{title}</h2><p className="text-xs text-ink-3">{week ? formatReviewWeek(week) : formatReviewDate(date)} · doanh thu đơn chốt · toàn công ty, mọi POS · MKT / CSKH / SALE</p></div>
+      <div className="min-w-0"><h2 className="font-semibold">{title}</h2><ChuThich className="text-xs text-ink-3">{week ? formatReviewWeek(week) : formatReviewDate(date)} · doanh thu đơn chốt · toàn công ty, mọi POS · MKT / CSKH / SALE</ChuThich></div>
       <button type="button" className="btn" disabled={busy || api.loading} onClick={() => void regenerate()}>{busy ? 'Đang phân tích…' : 'Phân tích lại'}</button>
     </header>
     {(error || api.error) && <p role="alert">{error || api.error}</p>}

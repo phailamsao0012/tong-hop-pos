@@ -1,0 +1,171 @@
+'use client';
+
+// Các mảnh dùng chung của trang bộ phận theo Bản A (plan 2026-12-29-giao-dien-toi-gian, bước 5): thẻ lớn, ô số, biểu đồ ngày,
+// danh sách thanh, danh sách số, thẻ có tab. Chỉ vẽ số trang đã tính sẵn. Mặt thẻ chỉ có số và nhãn ngắn (anh Vũ 29/12/2026:
+// "quá dài dòng và nhiều giải thích"); số là gì, phạm vi nào nằm trong dấu "i" hoặc khung rê chuột.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { InfoTip, Skeleton, Tooltip, delta as tinhDelta, dmy, short, shortMoney } from '../ui-kit';
+import { PhangCtx } from './phang';
+import { mocTruc, tuanCua } from './so-tong-quan';
+
+export function Nhan({ d, diem = false, xau = false }: { d: number | null | undefined; diem?: boolean; /** Tăng là xấu (hoàn, hủy). */ xau?: boolean }) {
+  if (d === null || d === undefined) return null;
+  const chu = d === Infinity ? 'mới' : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1).replace('.', ',')}${diem ? ' điểm' : '%'}`;
+  return <span className={`tg-nhan ${(d < 0) !== xau ? 'giam' : ''}`} title="So với kỳ trước">{chu}</span>;
+}
+
+/** Bấm được thì là nút, không thì khung thường; có lời giải thích thì hiện khi rê chuột hoặc bấm phím Tab tới. */
+function Vo({ className, onClick, goi, id, children }: { className: string; onClick?: () => void; goi?: ReactNode; id?: string; children: ReactNode }) {
+  const the = onClick ? <button type="button" id={id} className={className} onClick={onClick}>{children}</button> : <div id={id} className={className} tabIndex={goi ? 0 : undefined}>{children}</div>;
+  return goi ? <Tooltip content={goi} auto={false}>{the}</Tooltip> : the;
+}
+
+/** Thẻ lớn: một số chính của trang, `kem` là số đi kèm (mục tiêu, giá trị), `duoi` là hình bên dưới. */
+export function TheLon({ icon: Icon, ten, so, kem, d, i, id, onClick, children }: { icon: LucideIcon; ten: string; so: string; kem?: ReactNode; d?: number | null; i?: ReactNode; id?: string; onClick?: () => void; children?: ReactNode }) {
+  return (
+    <section id={id} className="tg-the tg-dt" aria-label={ten}>
+      <div className="tg-dau"><i className="tg-ic"><Icon size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{ten}{i && <InfoTip text={i} className="ml-1 inline-grid align-middle" />}</span><Nhan d={d} /></div>
+      <div className="tg-to">{onClick ? <button type="button" onClick={onClick}><b className="num">{so}</b></button> : <b className="num">{so}</b>}{kem && <span>{kem}</span>}</div>
+      {children}
+    </section>
+  );
+}
+
+/** Ô số nhỏ: nhãn, chênh lệch, số, cột nhỏ (hoặc 40 chấm cho tỷ lệ). */
+export function ONho({ icon: Icon, ten, so, d, diem, xau, day, phanTram, phu, lop = '', goi, id, onClick }: {
+  icon: LucideIcon; ten: string; so: ReactNode; d?: number | null; diem?: boolean; xau?: boolean; day?: number[]; phanTram?: number | null; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void;
+}) {
+  const max = Math.max(1, ...(day ?? []));
+  return (
+    <Vo className="tg-the tg-nho" onClick={onClick} goi={goi} id={id}>
+      <span className="tg-dau"><i className="tg-ic"><Icon size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{ten}</span><Nhan d={d} diem={diem} xau={xau} /></span>
+      <span className="tg-duoi-o"><b className={`num ${lop}`}>{so}</b>
+        {phu ? <small>{phu}</small>
+          : phanTram !== undefined ? <span className="tg-cham" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} className={i < Math.round((phanTram ?? 0) / 2.5) ? 'on' : ''} />)}</span>
+          : day && day.length > 1 && <span className="tg-cot-nho" aria-hidden="true">{day.map((v, i) => <i key={i} style={{ height: `${Math.max(4, v / max * 100)}%`, opacity: 0.45 + 0.55 * (i / (day.length - 1)) }} />)}</span>}
+      </span>
+    </Vo>
+  );
+}
+/** Khung chờ của hàng đầu: một thẻ lớn, bốn ô, một thẻ phải. */
+export function ChoTai() {
+  return <div className="tg-luoi" aria-busy="true"><div className="tg-hang1">{['tg-dt', '', '', '', '', 'tg-viec'].map((c, i) => <div key={i} className={`tg-the ${c}`}><Skeleton className="h-full w-full" /></div>)}</div>
+    <div className="tg-hang2">{[0, 1, 2].map((i) => <div key={i} className="tg-the"><Skeleton className="h-full w-full" /></div>)}</div></div>;
+}
+
+/** Đường cộng dồn trong kỳ. `muc` là vạch mục tiêu hoặc dự báo; `soNgay` là số ngày của trục (trọn tháng thì để chỗ cho ngày chưa tới). */
+export function CongDon({ day, soNgay, dau, cuoi, muc, dinhDang = short }: { day: number[]; soNgay: number; dau: string; cuoi: string; muc?: { chu: string; so: number } | null; dinhDang?: (n: number) => string }) {
+  const don: number[] = [];
+  for (const v of day) don.push((don[don.length - 1] ?? 0) + v);
+  const dinh = Math.max(muc?.so ?? 0, don[don.length - 1] ?? 0, 1), giua = Math.floor(don.length / 2);
+  return <>
+    <span className="tg-xu" aria-hidden="true">
+      {!!muc?.so && <span className="tg-xu-kpi" style={{ bottom: `${muc.so / dinh * 100}%` }}><em>{muc.chu} {dinhDang(muc.so)}</em></span>}
+      {don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / soNgay * 100}%`, height: `${v / dinh * 100}%` }}>
+        {i === giua && don.length > 8 && <em>{dinhDang(v)}</em>}</span>)}
+    </span>
+    <span className="tg-xu-truc" aria-hidden="true"><span>{dau}</span><b>{cuoi}</b></span>
+  </>;
+}
+
+/** Một thanh chia phần kèm số từng phần (Sale, CSKH, Khác...). */
+export function ChiaPhan({ ds }: { ds: { ten: string; so: string; ti: number; onClick?: () => void; goi?: ReactNode }[] }) {
+  return <>
+    <span className="tg-chia" aria-hidden="true">{ds.map((r) => <i key={r.ten} style={{ width: `${r.ti}%` }} />)}</span>
+    <div className="tg-chia-so">{ds.map((r) => <Vo key={r.ten} className="" onClick={r.onClick} goi={r.goi}><small><i aria-hidden="true" />{r.ten} {Math.round(r.ti)}%</small><b className="num">{r.so}</b></Vo>)}</div>
+  </>;
+}
+
+export type NgayV = { day: string; v: number };
+const d2 = (s: string) => s.slice(8, 10);
+/** Cột từng ngày hoặc từng tuần của một chuỗi số. `tk` là hàng số tóm tắt phía trên. */
+export function TheNgay({ ten = 'Theo ngày', i, day, tk, mucNgay = 0, donVi = 'tien', nhan = 'Doanh thu', id, onClick, canhTen }: {
+  ten?: string; i?: ReactNode; day: NgayV[]; tk?: { ten: string; so: ReactNode; goi?: string }[]; mucNgay?: number; donVi?: 'tien' | 'don'; nhan?: string; id?: string; onClick?: (ngay: string) => void; canhTen?: ReactNode;
+}) {
+  const [tuan, setTuan] = useState(false);
+  const cot = tuan ? tuanCua(day) : day.map((r) => ({ tu: r.day, den: r.day, ngay: 1, v: r.v }));
+  const cao = Math.max(0, ...cot.map((r) => r.v));
+  const moc = mocTruc(Math.max(cao, tuan ? mucNgay * 7 : mucNgay)), tran = moc[moc.length - 1] || 1;
+  const chu = (n: number) => donVi === 'don' ? n.toLocaleString('vi-VN') : tran >= 2e9 ? (Math.round(n / 1e8) / 10).toLocaleString('vi-VN') : Math.round(n / 1e6).toLocaleString('vi-VN');
+  const so = (n: number) => donVi === 'don' ? `${Math.round(n).toLocaleString('vi-VN')} đơn` : shortMoney(n);
+  const buoc = Math.max(1, Math.ceil(cot.length / 16));
+  return (
+    <section id={id} className="tg-the tg-ngay" aria-label={ten}>
+      <header><h2>{ten}{i && <InfoTip text={i} className="ml-1 inline-grid align-middle" />}</h2>{canhTen}
+        {day.length > 7 && <span className="tg-cong-tac"><button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span>}</header>
+      {tk && <dl className="tg-tk">{tk.map((r) => <div key={r.ten} title={r.goi}><dt>{r.ten}</dt><dd className="num">{r.so}</dd></div>)}</dl>}
+      {cot.length ? <div className="tg-bieu">
+        {moc.map((v, k) => <span key={v} className="tg-luoi-ngang" style={{ bottom: `${v / tran * 100}%` }}><em className="num">{chu(v)}{k === moc.length - 1 && k > 0 && donVi === 'tien' ? (tran >= 2e9 ? ' tỷ' : ' tr') : ''}</em></span>)}
+        {mucNgay > 0 && !tuan && <span className="tg-vach" style={{ bottom: `${mucNgay / tran * 100}%` }} />}
+        <div className={`tg-cot-lon ${tuan || cot.length < 8 ? 'tuan' : ''}`}>
+          {cot.map((r, k) => (
+            <Tooltip key={r.tu} content={<><b>{r.tu === r.den ? `Ngày ${dmy(r.tu)}` : `${dmy(r.tu)} đến ${dmy(r.den)}`}</b><span className="r"><span>{nhan}</span><span className="num">{so(r.v)}</span></span>{mucNgay > 0 && <span className="r"><span>KPI</span><span className="num">{so(mucNgay * r.ngay)}</span></span>}</>}>
+              <button type="button" tabIndex={-1} className={r.v === cao && cao > 0 ? 'cao' : ''} aria-label={`${dmy(r.tu)}: ${so(r.v)}`} onClick={() => onClick?.(r.tu)}>
+                <i style={{ height: `${Math.max(0, r.v) / tran * 100}%` }} />{tuan && mucNgay > 0 && <u style={{ bottom: `${mucNgay * r.ngay / tran * 100}%` }} />}
+                <small className={tuan || k % buoc === 0 ? '' : 'an'}>{r.tu === r.den ? d2(r.tu) : `${d2(r.tu)}–${d2(r.den)}`}</small>
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      </div> : <p className="tg-trong">Chưa có số.</p>}
+    </section>
+  );
+}
+
+export type DongXep = { key: string; ten: ReactNode; so: ReactNode; ti: number; phu?: ReactNode; goi?: ReactNode; onClick?: () => void; dam?: boolean };
+/** Danh sách có thanh: cửa hàng, nhóm sản phẩm, phễu. */
+export function DsThanh({ ds, dam = true }: { ds: DongXep[]; /** Dòng đầu tô đậm. */ dam?: boolean }) {
+  return <div className="tg-dst">{ds.map((r, i) => (
+    <Vo key={r.key} className="tg-dst-d" onClick={r.onClick} goi={r.goi}>
+      <span className="t">{r.ten}</span><b className="num">{r.so}</b>
+      <span className={`tg-thanh ${r.dam ?? (dam && i === 0) ? 'dam' : ''}`}><i style={{ width: `${Math.max(0, Math.min(100, r.ti))}%` }} /></span>{r.phu !== undefined && <small className="num">{r.phu}</small>}
+    </Vo>
+  ))}</div>;
+}
+export function The({ ten, i, phai, children, lop = '', id }: { ten: string; i?: ReactNode; phai?: ReactNode; children: ReactNode; lop?: string; id?: string }) {
+  return <section id={id} className={`tg-the tg-ds-the ${lop}`} aria-label={ten}><h2>{ten}{i && <InfoTip text={i} className="-ml-1" />}{phai && <span className="tg-phai">{phai}</span>}</h2>{children}</section>;
+}
+/** Danh sách số: nhãn trái, số phải, một dòng phụ ngắn. */
+export function DsSo({ ds }: { ds: { ten: string; so: ReactNode; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void }[] }) {
+  return <div className="tg-dss">{ds.map((r) => (
+    <Vo key={r.ten} id={r.id} className="" onClick={r.onClick} goi={r.goi}><span>{r.ten}</span><span className="p"><b className={`num ${r.lop ?? ''}`}>{r.so}</b>{r.phu && <small className="num">{r.phu}</small>}</span></Vo>
+  ))}</div>;
+}
+/** Hàng số tóm tắt trong một tab. */
+export function HangSo({ ds }: { ds: { ten: string; so: ReactNode; d?: number | null; phu?: ReactNode; goi?: ReactNode; onClick?: () => void; id?: string }[] }) {
+  return <div className="tg-hs">{ds.map((r) => <Vo key={r.ten} id={r.id} className="" onClick={r.onClick} goi={r.goi}><small>{r.ten}</small><span><b className="num">{r.so}</b><Nhan d={r.d} /></span>{r.phu && <small className="num">{r.phu}</small>}</Vo>)}</div>;
+}
+
+export type Tab = { id: string; ten: string; noi: ReactNode; so?: number };
+/**
+ * Mọi bảng còn lại của trang nằm trong một thẻ, mỗi bảng một tab. Tab chưa mở thì chưa dựng nên không gọi API; đã mở thì giữ nguyên.
+ * Ctrl K hoặc link trỏ vào khối nằm trong tab chưa mở: `ids` cho biết khối ở tab nào, cái neo rỗng nhận sự kiện 'thp-gap-open' rồi tự mở (nav-focus.ts).
+ */
+export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null | undefined)[]; ids?: Record<string, string>; cuoi?: ReactNode; id?: string }) {
+  const co = tabs.filter((t): t is Tab => !!t);
+  const [chon, setChon] = useState(co[0]?.id);
+  const [daMo, setDaMo] = useState<Record<string, boolean>>({});
+  const dang = co.some((t) => t.id === chon) ? chon : co[0]?.id;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const mo = (e: Event) => { const t = (e.target as HTMLElement).dataset.tab; if (t) { setDaMo((m) => ({ ...m, [t]: true })); setChon(t); } };
+    el.addEventListener('thp-gap-open', mo, true);
+    return () => el.removeEventListener('thp-gap-open', mo, true);
+  }, []);
+  if (!co.length) return null;
+  const coTab = (t: string) => co.some((x) => x.id === t);
+  return (
+    <section ref={ref} id={id} className="tg-the tg-tab">
+      <header><span className="tg-cong-tac" role="tablist">{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} aria-pressed={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>
+      <PhangCtx value={true}>
+        {co.map((t) => t.id === dang || daMo[t.id] ? <div key={t.id} role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{t.noi}</div> : null)}
+      </PhangCtx>
+      {/* Neo cho khối ở tab chưa dựng: mở xong thì khối thật thay chỗ neo. */}
+      {Object.entries(ids).map(([khoi, t]) => coTab(t) && t !== dang && !daMo[t] ? <span key={khoi} id={khoi} data-tab={t} data-gap-closed="" hidden /> : null)}
+    </section>
+  );
+}
+
+export { tinhDelta };

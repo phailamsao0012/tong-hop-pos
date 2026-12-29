@@ -22,6 +22,19 @@ export function theoTuan(t: ThangSo): { tu: number; den: number; ngay: number; n
   }
   return out;
 }
+/** Gom chuỗi ngày bất kỳ theo tuần thứ Hai tới Chủ nhật (tuần đầu, tuần cuối có thể thiếu ngày). */
+export function tuanCua(day: { day: string; v: number }[]): { tu: string; den: string; ngay: number; v: number }[] {
+  const out: { tu: string; den: string; ngay: number; v: number }[] = [];
+  let tuanCu = NaN;
+  for (const r of day) {
+    const so = Math.floor((Date.parse(`${r.day}T00:00:00Z`) / 86400000 + 3) / 7);
+    const c = out[out.length - 1];
+    if (!c || so !== tuanCu) out.push({ tu: r.day, den: r.day, ngay: 1, v: r.v });
+    else { c.den = r.day; c.ngay += 1; c.v += r.v; }
+    tuanCu = so;
+  }
+  return out;
+}
 /** Ngày cao nhất và số ngày đạt mức mục tiêu chia đều mỗi ngày. */
 export function tomTat(t: ThangSo, mucTieu: number) {
   const ngay = theoNgay(t);

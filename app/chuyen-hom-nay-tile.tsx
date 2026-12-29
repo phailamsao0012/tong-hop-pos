@@ -7,7 +7,9 @@ import { Send } from 'lucide-react';
 import type { SentOrder, SentToday } from '@/lib/reports/chuyen-hom-nay';
 import type { CarrierKey } from '@/lib/reports/van-don-carriers';
 import { STATUS_NAMES } from '@/lib/pancake/order-status';
-import { DeltaPill, EmptyState, SkeletonTable, TableWrap, Th, delta, money, timeOnly, vi } from './ui-kit';
+import { useVo } from './tg/phang';
+import { TOI_GIAN } from './tg/co';
+import { InfoTip, DeltaPill, EmptyState, SkeletonTable, TableWrap, Th, delta, money, timeOnly, vi } from './ui-kit';
 import { useApi } from './use-api';
 
 export function SentTodayTile({ posIds }: { posIds: string[] }) {
@@ -16,20 +18,22 @@ export function SentTodayTile({ posIds }: { posIds: string[] }) {
   const [open, setOpen] = useState<'all' | CarrierKey | null>(null);
   const list = useApi<{ orders: SentOrder[]; more: boolean }>(open ? `/api/reports/chuyen-hom-nay?${q}&list=1${open !== 'all' ? `&carrier=${encodeURIComponent(open)}` : ''}` : null, { keep: false });
   const pick = (k: 'all' | CarrierKey) => setOpen(open === k ? null : k);
+  const vo = useVo('rounded-xl border border-line bg-surface');
   if (denied) return null;
   return (
-    <section className="rounded-xl border border-line bg-surface p-4" aria-label="Đơn chuyển đi hôm nay">
+    <section className={`${vo} p-4`} aria-label="Đơn chuyển đi hôm nay">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" onClick={() => pick('all')} aria-pressed={open === 'all'} className="flex min-w-0 items-center gap-3 text-left tap">
           <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary"><Send className="size-4" aria-hidden /></span>
           <span className="min-w-0">
-            {!data ? <span className="block h-5 w-56 animate-pulse rounded bg-surface-2" /> : <>
+            {!data ? <span className="block h-5 w-56 animate-pulse rounded bg-surface-2" /> : TOI_GIAN ? <span className="block text-[13px] text-ink-2">Gửi hôm nay <b className="num text-lg text-ink">{vi.format(data.today)}</b> đơn</span> : <>
               <span className="block text-[15px] text-ink">Hôm nay đã chuyển đi <b className="num text-lg">{vi.format(data.today)}</b> đơn tới {data.until}</span>
               <span className="block text-[12.5px] text-ink-3">Hôm qua cùng giờ {vi.format(data.yesterday)} đơn · đếm theo giờ gửi lần đầu, không theo kỳ đang chọn</span>
             </>}
           </span>
         </button>
-        {data && (data.today || data.yesterday) ? <DeltaPill value={delta(data.today, data.yesterday)} label="so hôm qua cùng giờ" /> : null}
+        {data && (data.today || data.yesterday) ? <DeltaPill value={delta(data.today, data.yesterday)} label={TOI_GIAN ? 'hôm qua' : 'so hôm qua cùng giờ'} /> : null}
+        {TOI_GIAN && data && <InfoTip text={`Tới ${data.until}. Hôm qua cùng giờ ${vi.format(data.yesterday)} đơn. Đếm theo giờ gửi lần đầu, không theo kỳ đang chọn.`} />}
         {data && <div className="flex flex-wrap gap-1.5">
           {data.carriers.map((c) => (
             <button key={c.carrier} type="button" onClick={() => pick(c.carrier)} aria-pressed={open === c.carrier}

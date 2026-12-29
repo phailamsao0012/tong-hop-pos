@@ -37,9 +37,11 @@ import { TEAM_LABELS, useTeam } from './team-store';
 import { deptOf } from '@/lib/teams/team-sheet';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe } from './tg/khe';
+import { isTipRows } from './ui/tooltip';
+import { HangSo, TheTab } from './tg/manh';
 import { TongQuan, type NguoiTop, type ViecCanXem } from './tg/tong-quan';
 import { Th,
-  ChartCard, ContextLine, DeltaPill, Donut, ErrorBox, HoverReveal, KpiCard, PageHeader, STATUS_LABELS, STATUS_VARS, SkeletonKpis, StatusChip, TeamSwitch,
+  ChartCard, ContextLine, DeltaPill, Donut, ErrorBox, HoverReveal, InfoTip, KpiCard, PageHeader, STATUS_LABELS, STATUS_VARS, SkeletonKpis, StatusChip, TeamSwitch, TipContent,
   delta, dmy, dt, money, pct, posName, posVar, short, shortMoney, timeOnly, toast, useMotionOK, vi, type TipRows, type Tone,
 } from './ui-kit';
 
@@ -174,13 +176,6 @@ function TvCell({ title, className = '', children }: { title: ReactNode; classNa
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{children}</div>
     </section>
   );
-}
-
-/** Phần số liệu ít dùng của giao diện tối giản: gập sẵn; Ctrl K hoặc đường dẫn #khối trỏ vào một khối bên trong thì tự mở (nav-focus.ts). */
-function PhanThem({ mo, moRa, children }: { mo: boolean; moRa: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = ref.current; if (!el) return; el.addEventListener('thp-gap-open', moRa); return () => el.removeEventListener('thp-gap-open', moRa); });
-  return <div ref={ref} hidden={!mo} data-gap-closed={mo ? undefined : ''} className="tg-them space-y-4">{children}</div>;
 }
 
 export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = false }: { onNavigate: (view: string) => void; canForecast?: boolean; canRegenerateAi?: boolean }) {
@@ -333,7 +328,6 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const thuTu = { high: 0, medium: 1, info: 2 };
     return out.sort((x, y) => thuTu[x.muc] - thuTu[y.muc]);
   }, [syncBad, shift?.alerts, ex, monthGoal, lowEmp, ms.rateBase, g, report?.syncedAt]);
-  const [themSo, setThemSo] = useState(false);
   const summary = useMemo(() => {
     const out: string[] = [];
     if (ex) {
@@ -538,43 +532,32 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             questions: ['Tóm tắt tình hình kinh doanh trong 5 dòng.', 'Tháng này có đạt mục tiêu không? Cần bao nhiêu mỗi ngày, bộ phận / POS nào cần đẩy?', 'Điểm bất thường cần chú ý (hoàn, hủy, POS giảm, bộ phận giảm)?'],
           }) : null} />
   );
-  // Các khối dưới màn hình đầu: giao diện tối giản đặt sau nút "Thêm số liệu".
-  const khoiDuoi = (
-    <>
-      <MonthPace exec={exec} goal={monthGoal} onOpen={() => onNavigate('monthly')} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+  // Các khối dưới màn hình đầu: giao diện tối giản xếp vào thẻ có tab.
+  const kXuHuong = (
         <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} id="xu-huong-30-ngay" title="Xu hướng 30 ngày" subtitle="Doanh thu (triệu ₫) và đơn chốt theo ngày · rê chuột hoặc dùng phím ← → để xem từng ngày" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!trend, 'trend')}>
           <BlockNote error={errors.trend} hasData={!!trend} onRetry={reload} />
           {trend && trendChart('h-72')}
         </ChartCard>
+  );
+  const kTrangThai = (
         <ChartCard className="min-w-0 lg:col-span-5" icon={ClipboardList} id="trang-thai-don" title="Trạng thái đơn" subtitle="Đơn tạo trong kỳ · trạng thái lúc đồng bộ" info={defs.groups} more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {donut(160)}
         </ChartCard>
-      </div>
-
-      {/* Khung mới G2 bước 5 (anh Vũ ok 06/12/2026): các khối phụ gập sẵn thành một hàng tiêu đề có số tóm tắt, bấm mở; mở hết thì y như cũ. */}
-      <GapBlock id="ba-bo-phan" title="Ba bộ phận · từ đầu tháng" summary={exec.data ? exec.data.teams.map((t) => `${t.label} ${shortMoney(t.current.net)}`).join(' · ') : undefined}>
-        <TeamsCompare exec={exec} onOpen={(k) => onNavigate(k === 'sale' ? 'sale-overview' : k === 'cskh' ? 'cskh-overview' : 'marketing')} />
-      </GapBlock>
-      {(canForecast || canRegenerateAi) && <GapBlock id="du-bao" title="Dự báo doanh thu" summary={canRegenerateAi ? 'Dự báo cuối ngày, cả tuần và độ lệch hôm qua' : 'Dự báo cuối ngày và cả tuần'}>
-        {canForecast && <ForecastCard onOpen={canRegenerateAi ? () => { onNavigate('ai-ask'); focusAfterNav('ai-yesterday', { 'ai-tab': 'day' }); } : undefined} />}
-        {canRegenerateAi && <ForecastReview onNavigate={onNavigate} />}
-      </GapBlock>}
-      <GapBlock id="doi-chieu" title="Đối chiếu Pancake" summary="Đơn chốt web so với cách Pancake tính">
-        <PancakeReference id="doi-chieu-pancake" posIds={posIds} start={start} end={end} title="Đơn chốt theo Pancake" />
-      </GapBlock>
-      <GapBlock id="xep-hang" title="Xếp hạng POS, vận hành đơn, cảnh báo" summary={[posRows[0] ? `Dẫn đầu ${posName(posRows[0].id)} ${shortMoney(posRows[0].row!.closedNet)}` : '', `${alerts.length} cảnh báo trong ca`].filter(Boolean).join(' · ')}>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+  );
+  const kPos = (
         <ChartCard className="min-w-0 lg:col-span-7" icon={BarChart3} id="xep-hang-pos" title="Xếp hạng POS" subtitle="Doanh thu đơn chốt · rê chuột xem chốt, tỷ trọng, AOV, kỳ trước" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('overview') }} loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {cur && posBars(false)}
         </ChartCard>
+  );
+  const kVanHanh = (
         <ChartCard className="min-w-0 lg:col-span-5" icon={Truck} id="van-hanh-don-tom-tat" title="Vận hành đơn" subtitle="Chốt → xuất đi → đã nhận" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('pipeline') }} loading={firstLoad(!!pipeline, 'pipeline')}>
           <BlockNote error={errors.pipeline} hasData={!!pipeline} onRetry={reload} />
           {funnelBlock(false)}
         </ChartCard>
+  );
+  const kCanhBao = (
         <ChartCard className="min-w-0 lg:col-span-12" icon={AlertTriangle} id="canh-bao-dong-bo" title={`Cảnh báo & đồng bộ${alerts.length ? ` (${alerts.length})` : ''}`} subtitle={`Ca hiện tại · kết nối ${POS.length} POS`} more={{ label: 'Xem ca', onClick: () => onNavigate('shift') }} loading={firstLoad(!!shift || sync.length > 0, 'shift')}>
           <BlockNote error={errors.shift} hasData={!!shift} onRetry={reload} />
           {shift && (alerts.length
@@ -585,12 +568,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
           {syncList}
           <p className="mt-2 text-[11px] text-ink-3">Đồng bộ gần nhất <span className="num text-ink">{dt(report?.syncedAt, true)}</span></p>
         </ChartCard>
-      </div>
-
-      </GapBlock>
-
-      <GapBlock id="nhan-vien-khach" title="Nhân viên, mua lại, khách hàng" summary={[topEmp[0] ? `Sale chốt tốt nhất ${topEmp[0].name}` : '', g ? `${vi.format(g.total)} khách` : ''].filter(Boolean).join(' · ') || undefined}>
-      <div ref={lowRef} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+  );
+  const kNhanVien = (
         <ChartCard icon={Users} id="nhan-vien-dieu-hanh" title="Nhân viên" subtitle="Sale đo tỷ lệ chốt (từ 10 đơn chia) · CSKH đo AOV (từ 10 đơn chốt)" info={defs.rate} more={{ label: 'So sánh nhân viên', onClick: () => onNavigate('compare') }} className="min-w-0 lg:col-span-7" loading={firstLoad(!!cur, 'overview')}>
           <BlockNote error={errors.overview} hasData={!!cur} onRetry={reload} />
           {cur && (
@@ -606,6 +585,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             </div>
           )}
         </ChartCard>
+  );
+  const kMuaLai = (
         <ChartCard className="min-w-0 lg:col-span-5" icon={Repeat} title="Mua lại & data" subtitle="Trong kỳ" action={<><Link view="repurchase" label="Mua lại" onNavigate={onNavigate} /><Link view="batches" label="Data" onNavigate={onNavigate} /></>} loading={firstLoad(!!repurchase || !!batches, 'repurchase')}>
           <BlockNote error={errors.repurchase ?? errors.batches} hasData={!!repurchase || !!batches} onRetry={reload} />
           <div className="grid grid-cols-2 gap-2">
@@ -614,9 +595,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             ))}
           </div>
         </ChartCard>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+  );
+  const kKhach = (
         <ChartCard className="min-w-0 lg:col-span-7" icon={Users} title="Khách hàng" subtitle="Toàn bộ lịch sử · bấm một ô để mở trang tương ứng" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('customers') }} loading={firstLoad(!!customers, 'customers')}>
           <BlockNote error={errors.customers} hasData={!!customers} onRetry={reload} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -625,6 +605,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             ))}
           </div>
         </ChartCard>
+  );
+  const kLauMua = (
         <ChartCard className="min-w-0 lg:col-span-5" icon={UserX} title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất tới hôm nay · rê chuột xem tiền đã mua" more={{ label: 'Xem chi tiết', onClick: () => onNavigate('dormant') }} loading={firstLoad(!!customers, 'customers')}>
           <BlockNote error={errors.customers} hasData={!!customers} onRetry={reload} />
           {g && (() => {
@@ -651,6 +633,49 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             );
           })()}
         </ChartCard>
+  );
+  const kDuBao = <>
+        {canForecast && <ForecastCard onOpen={canRegenerateAi ? () => { onNavigate('ai-ask'); focusAfterNav('ai-yesterday', { 'ai-tab': 'day' }); } : undefined} />}
+        {canRegenerateAi && <ForecastReview onNavigate={onNavigate} />}
+  </>;
+  const kPancake = <PancakeReference id="doi-chieu-pancake" posIds={posIds} start={start} end={end} title="Đơn chốt theo Pancake" />;
+  const khoiDuoi = (
+    <>
+      <MonthPace exec={exec} goal={monthGoal} onOpen={() => onNavigate('monthly')} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {kXuHuong}
+        {kTrangThai}
+      </div>
+
+      {/* Khung mới G2 bước 5 (anh Vũ ok 06/12/2026): các khối phụ gập sẵn thành một hàng tiêu đề có số tóm tắt, bấm mở; mở hết thì y như cũ. */}
+      <GapBlock id="ba-bo-phan" title="Ba bộ phận · từ đầu tháng" summary={exec.data ? exec.data.teams.map((t) => `${t.label} ${shortMoney(t.current.net)}`).join(' · ') : undefined}>
+        <TeamsCompare exec={exec} onOpen={(k) => onNavigate(k === 'sale' ? 'sale-overview' : k === 'cskh' ? 'cskh-overview' : 'marketing')} />
+      </GapBlock>
+      {(canForecast || canRegenerateAi) && <GapBlock id="du-bao" title="Dự báo doanh thu" summary={canRegenerateAi ? 'Dự báo cuối ngày, cả tuần và độ lệch hôm qua' : 'Dự báo cuối ngày và cả tuần'}>
+        {kDuBao}
+      </GapBlock>}
+      <GapBlock id="doi-chieu" title="Đối chiếu Pancake" summary="Đơn chốt web so với cách Pancake tính">
+        {kPancake}
+      </GapBlock>
+      <GapBlock id="xep-hang" title="Xếp hạng POS, vận hành đơn, cảnh báo" summary={[posRows[0] ? `Dẫn đầu ${posName(posRows[0].id)} ${shortMoney(posRows[0].row!.closedNet)}` : '', `${alerts.length} cảnh báo trong ca`].filter(Boolean).join(' · ')}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {kPos}
+        {kVanHanh}
+        {kCanhBao}
+      </div>
+
+      </GapBlock>
+
+      <GapBlock id="nhan-vien-khach" title="Nhân viên, mua lại, khách hàng" summary={[topEmp[0] ? `Sale chốt tốt nhất ${topEmp[0].name}` : '', g ? `${vi.format(g.total)} khách` : ''].filter(Boolean).join(' · ') || undefined}>
+      <div ref={lowRef} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {kNhanVien}
+        {kMuaLai}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {kKhach}
+        {kLauMua}
       </div>
       </GapBlock>
     </>
@@ -675,36 +700,41 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const v = pipeline?.total;
     const boPhan = ex ? [
       ...ex.teams.map((t) => ({
-        key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt`, so: short(t.current.net),
+        key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt`, so: short(t.current.net), goi: `Từ đầu tháng. Cùng kỳ tháng trước ${shortMoney(t.previous.net)}, ${vi.format(t.previous.orders)} đơn chốt.`,
         duoi: so(t.current.net, t.previous.net), ti: t.current.net / lonNhat * 100, dam: t.current.net === lonNhat, view: t.key === 'sale' ? 'sale-overview' : t.key === 'cskh' ? 'cskh-overview' : 'marketing',
       })),
-      ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn đã xuất đi', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
+      ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn chuyển đi', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
     ] : null;
     return (
       <div aria-busy={loading && !!report}>
         <h1 className="sr-only">Điều hành</h1>
-        <VaoKhe ten="cau">{ex ? `Tháng ${Number(ex.month.slice(5))}, ${ex.daysInMonth > ex.day ? `còn ${ex.daysInMonth - ex.day} ngày` : 'ngày cuối'}. ` : ''}{viecTg.length ? `${viecTg.length} việc cần xem` : ''}</VaoKhe>
+        <VaoKhe ten="cau">{periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
         <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
-        <VaoKhe ten="cuoi"><button type="button" className="tg-tai" aria-expanded={themSo} onClick={() => setThemSo(!themSo)}>{themSo ? 'Ẩn bớt số liệu' : 'Thêm số liệu'}</button></VaoKhe>
         {topError}
         <TongQuan tai={loading} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
-          ghiChuThang={team === 'all' ? undefined : ' (mọi bộ phận)'}
-          doanhThu={cur ? { nhan: `Doanh thu đơn chốt, ${caThang ? `tháng ${thang}` : start === end ? `ngày ${dmy(start)}` : `${dmy(start)} đến ${dmy(end)}`}`, value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview' } : null}
+          ghiChuThang={team === 'all' ? undefined : ', mọi bộ phận'}
+          doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview' } : null}
           tao={the('orders', trendRows.map((r) => r.orders))} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14))} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
           tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], goi: defs.rate } : null}
-          viec={viecTg} ngayHomNay={`${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][new Date(`${today}T00:00:00Z`).getUTCDay()]} ${dmy(today)}`}
+          viec={viecTg}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
-          topKy={caThang ? 'tháng này' : 'kỳ này'}
           top={{
-            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn trung bình cao nhất: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0) } : null },
-            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Tỷ lệ chốt cao nhất: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)) } : null },
+            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0) } : null },
+            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)) } : null },
           }} />
-        <PhanThem mo={themSo} moRa={() => setThemSo(true)}>
-          {cur && <div className="grid grid-cols-2 gap-4 lg:grid-cols-12">{kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => kpiCard(k, 'lg:col-span-6'))}<ReconcileLine className="col-span-full" check={report?.nightCheck} /></div>}
-          <Attention items={attention} summary={summary} onNavigate={onNavigate} ai={allPos ? aiApi.data?.summary ?? null : null} onRegenerate={canRegenerateAi && allPos ? () => void regenerateAi() : undefined}
-            aiAsk={aiAsk ? { ...aiAsk, onPick: (s) => void regenerateAi(s), onCancel: () => setAiAsk(null) } : null} aiNote={allPos ? undefined : 'Tóm tắt AI là số toàn công ty, chỉ có khi chọn đủ mọi cửa hàng.'} />
-          {khoiDuoi}
-        </PhanThem>
+        <ReconcileLine check={report?.nightCheck} />
+        <TheTab ids={{ 'tien-do-thang': 'du-bao', 'du-bao-doanh-thu': 'du-bao', 'doi-chieu-pancake': 'pancake', 'xu-huong-30-ngay': 'xu-huong', 'trang-thai-don': 'xu-huong', 'xep-hang-pos': 'cua-hang', 'van-hanh-don-tom-tat': 'van-hanh', 'canh-bao-dong-bo': 'van-hanh', 'nhan-vien-dieu-hanh': 'nhan-vien' }}
+          tabs={[
+            { id: 'xu-huong', ten: 'Xu hướng', noi: <div className="tg-2"><div>{kXuHuong}</div><div>{kTrangThai}</div></div> },
+            { id: 'cua-hang', ten: 'Cửa hàng', noi: kPos },
+            { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
+            { id: 'khach', ten: 'Khách', noi: <div ref={lowRef} className="tg-3"><div>{kKhach}</div><div>{kMuaLai}</div><div>{kLauMua}</div></div> },
+            { id: 'van-hanh', ten: 'Vận hành', noi: <><HangSo ds={kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => ({ ten: k.key === 'aov' ? 'Đơn trung bình' : 'Chốt nóng hôm nay', so: k.value, d: k.key === 'aov' ? k.delta : undefined, goi: k.tip && isTipRows(k.tip) ? <><TipContent {...k.tip} /><span className="tg-ghi-chu">{k.note}</span></> : k.note, onClick: () => onNavigate(k.view) }))} /><div className="tg-2"><div>{kVanHanh}</div><div>{kCanhBao}</div></div></> },
+            (canForecast || canRegenerateAi || !!monthGoal) && { id: 'du-bao', ten: 'Dự báo', noi: <><MonthPace exec={exec} goal={monthGoal} chiHinh onOpen={() => onNavigate('monthly')} />{kDuBao}</> },
+            { id: 'pancake', ten: 'Pancake', noi: kPancake },
+            allPos && (!!aiApi.data?.summary || canRegenerateAi) && { id: 'tom-tat', ten: 'AI', noi: <Attention items={[]} summary={[]} onNavigate={onNavigate} ai={aiApi.data?.summary ?? null} onRegenerate={canRegenerateAi ? () => void regenerateAi() : undefined}
+              aiAsk={aiAsk ? { ...aiAsk, onPick: (x) => void regenerateAi(x), onCancel: () => setAiAsk(null) } : null} /> },
+          ]} />
       </div>
     );
   }

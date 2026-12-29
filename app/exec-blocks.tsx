@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowRight, ChevronRight, Sparkles, Target, UsersRound }
 import { AiBot } from './ai-bot';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { TOI_GIAN } from './tg/co';
 import { useApi } from './use-api';
 import { todayVn } from '@/lib/shared/report-time';
 import { ChartCard, DeltaPill, ErrorBox, SkeletonTable, ThinkingLine, delta, money, pct, shortMoney, useMotionOK } from './ui-kit';
@@ -35,7 +36,7 @@ export function useExec(posIds: string[], month?: string) {
 }
 
 /** Tiến độ tháng: cộng dồn thực tế, đường mục tiêu (0 → mục tiêu), nét đứt dự báo tới cuối tháng. */
-export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useExec>; goal: number; onOpen?: () => void }) {
+export function MonthPace({ exec, goal, onOpen, chiHinh = false }: { exec: ReturnType<typeof useExec>; goal: number; onOpen?: () => void; /** Số đã có ở trên trang: chỉ vẽ biểu đồ. */ chiHinh?: boolean }) {
   const motionOn = useMotionOK();
   const d = exec.data;
   const calc = useMemo(() => {
@@ -63,7 +64,7 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
       subtitle={d ? `Tháng ${Number(d.month.slice(5, 7))}/${d.month.slice(0, 4)} · ngày ${d.day}/${d.daysInMonth} · đơn chốt theo ngày tạo đơn` : undefined}
       info={d?.definitions.pace} more={onOpen ? { label: 'Báo cáo tháng', onClick: onOpen } : undefined}>
       {exec.error && !d ? <ErrorBox error={exec.error} onRetry={exec.reload} /> : !d || !calc ? <><ThinkingLine /><SkeletonTable rows={4} cols={3} /></> : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
+        <div className={chiHinh ? '' : 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]'}>
           <ChartContainer className="h-64 w-full aspect-auto" config={{ actual: { label: 'Thực tế (triệu ₫)', color: 'var(--series-1)' }, forecast: { label: 'Dự báo', color: 'var(--series-1)' }, target: { label: 'Mục tiêu', color: 'var(--ink-3)' } }}>
             <ComposedChart data={calc.rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
@@ -87,14 +88,14 @@ export function MonthPace({ exec, goal, onOpen }: { exec: ReturnType<typeof useE
               <Line type="linear" dataKey="forecast" stroke="var(--color-forecast)" strokeDasharray="4 4" strokeWidth={2} strokeOpacity={0.55} dot={false} isAnimationActive={false} connectNulls={false} />
             </ComposedChart>
           </ChartContainer>
-          <dl className="m-0 grid grid-cols-2 gap-3 text-[12.5px] lg:grid-cols-1">
+          {!chiHinh && <dl className="m-0 grid grid-cols-2 gap-3 text-[12.5px] lg:grid-cols-1">
             <div><dt className="text-ink-3">Đã đạt</dt><dd className="m-0"><b className="num text-lg text-ink">{shortMoney(calc.done)}</b>{goal > 0 && <span className="ml-1 text-ink-2">{pct(calc.done / goal * 100, 0)} mục tiêu</span>}</dd>
               {goal > 0 && <dd className="m-0 text-ink-3">Còn {shortMoney(Math.max(0, goal - calc.done))} tới mục tiêu tháng</dd>}</div>
             {/* Dự báo cuối tháng chỉ ghi ở "Cần xử lý" (đợt S, 06/12/2026); ở đây còn nét đứt trên biểu đồ. */}
             <div><dt className="text-ink-3">{calc.need !== null ? `Cần mỗi ngày (${calc.left} ngày còn lại)` : 'Trung bình mỗi ngày'}</dt><dd className="m-0"><b className="num text-ink">{shortMoney(calc.need ?? calc.perDay)}</b>{calc.need !== null && <span className="ml-1 text-ink-3">đang {shortMoney(calc.perDay)}/ngày</span>}</dd></div>
             <div><dt className="text-ink-3">So cùng kỳ tháng trước</dt><dd className="m-0 flex items-center gap-1.5"><span className="num text-ink">{shortMoney(d.prevTotal.net)}</span><DeltaPill value={delta(d.total.net, d.prevTotal.net)} /></dd></div>
             {!goal && <p className="col-span-full m-0 text-[11.5px] text-ink-3">Chưa đặt mục tiêu tháng cho các POS này (Cấu hình → Mục tiêu tháng) nên chưa vẽ đường mục tiêu.</p>}
-          </dl>
+          </dl>}
         </div>
       )}
     </ChartCard>
@@ -139,7 +140,7 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate, aiNote
   const [all, setAll] = useState(false);
   const shown = all ? sorted : sorted.slice(0, 8);
   return (
-    <ChartCard id="can-xu-ly" icon={AlertTriangle} title={`Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle="Xếp theo mức độ · bấm để mở trang liên quan">
+    <ChartCard id="can-xu-ly" icon={AlertTriangle} title={TOI_GIAN ? 'AI tóm tắt' : `Cần xử lý${sorted.length ? ` · ${sorted.length}` : ''}`} subtitle={TOI_GIAN ? 'AI viết từ số tổng hợp hôm qua và từ đầu tháng. Tự tạo từ 6h mỗi sáng. Nên đối chiếu số trước khi quyết định' : 'Xếp theo mức độ · bấm để mở trang liên quan'}>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="grid gap-3 self-start">
         {ai?.status === 'done' && ai.text && (
@@ -147,7 +148,7 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate, aiNote
             <p className="m-0 mb-1 flex items-center gap-1.5 font-semibold text-primary"><AiBot size={20} mood="happy" />AI tóm tắt sáng {ai.date.slice(8, 10)}/{ai.date.slice(5, 7)}
               {onRegenerate && <button type="button" className="ml-auto text-[11px] font-medium text-ink-3 hover:text-primary" onClick={onRegenerate}>Tạo lại</button>}</p>
             <div className="whitespace-pre-line">{ai.text}</div>
-            <p className="m-0 mt-1.5 text-[10.5px] text-ink-4">AI viết từ số tổng hợp hôm qua và từ đầu tháng. Nên đối chiếu số trước khi quyết định.</p>
+            <p className="tg-an m-0 mt-1.5 text-[10.5px] text-ink-4">AI viết từ số tổng hợp hôm qua và từ đầu tháng. Nên đối chiếu số trước khi quyết định.</p>
           </div>
         )}
         {ai && ai.status !== 'done' && onRegenerate && (
@@ -162,12 +163,12 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate, aiNote
         )}
         {/* Không có tóm tắt cho phạm vi này (vd chọn thiếu POS): ghi rõ lý do thay vì để trống. */}
         {aiNote && <p className="m-0 flex items-center gap-2 text-[12px] text-ink-3"><AiBot size={20} />{aiNote}</p>}
-        {!ai && !aiNote && onRegenerate && <p className="m-0 flex items-center gap-2 text-[12px] text-ink-3"><AiBot size={20} />Chưa có tóm tắt AI (tự tạo từ 6h mỗi sáng, ngoài giờ cao điểm).<button type="button" className="font-medium text-primary hover:underline" onClick={onRegenerate}>Tạo ngay</button></p>}
+        {!ai && !aiNote && onRegenerate && <p className="m-0 flex items-center gap-2 text-[12px] text-ink-3"><AiBot size={20} />{TOI_GIAN ? 'Chưa có.' : 'Chưa có tóm tắt AI (tự tạo từ 6h mỗi sáng, ngoài giờ cao điểm).'}<button type="button" className="font-medium text-primary hover:underline" onClick={onRegenerate}>Tạo ngay</button></p>}
         {summary.length > 0 && (
           <div className="self-start rounded-xl bg-[linear-gradient(135deg,var(--sb),var(--sb-accent))] p-3 text-[12.5px] leading-relaxed text-white">
             <p className="m-0 mb-1 flex items-center gap-1.5 font-semibold text-[var(--lime)]"><Sparkles size={13} />Tóm tắt tự động</p>
             <ul className="m-0 list-disc space-y-0.5 pl-4">{summary.map((s) => <li key={s}>{s}</li>)}</ul>
-            <p className="m-0 mt-1.5 text-[10.5px] opacity-70">Tính theo quy tắc từ số liệu trên trang, chưa dùng AI.</p>
+            <p className="tg-an m-0 mt-1.5 text-[10.5px] opacity-70">Tính theo quy tắc từ số liệu trên trang, chưa dùng AI.</p>
           </div>
         )}
         </div>
@@ -185,7 +186,7 @@ export function Attention({ items, summary, onNavigate, ai, onRegenerate, aiNote
             ))}
             {sorted.length > 8 && <li><button type="button" onClick={() => setAll(!all)} className="tap px-2 py-1 text-[12px] font-medium text-primary hover:underline">{all ? 'Thu gọn' : `Xem thêm ${sorted.length - 8} việc`}</button></li>}
           </ul>
-        ) : <p className="m-0 text-[12.5px] text-ink-3">Không có việc gì cần xử lý ngay.</p>}
+        ) : TOI_GIAN ? null : <p className="m-0 text-[12.5px] text-ink-3">Không có việc gì cần xử lý ngay.</p>}
       </div>
     </ChartCard>
   );

@@ -7,7 +7,9 @@ import { useApi, useLazySeen } from './use-api';
 import { staffGap, bucketBars, reasonBars, type AdvisorReport } from '@/lib/bot/advisor';
 import { todayVn, addDays } from '@/lib/shared/report-time';
 import type { ReactNode } from 'react';
-import { short, shortMoney } from './ui-kit';
+import { ChuThich, InfoTip, short, shortMoney } from './ui-kit';
+import { useVo } from './tg/phang';
+import { TOI_GIAN } from './tg/co';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { DisplayInsight } from '@/lib/ai/ai-insight';
@@ -32,6 +34,7 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
   // Phân tích sâu là của toàn công ty: chỉ khi chọn đủ mọi POS (quy tắc POS mục E, anh Vũ 12/11/2026).
   const allPos = posIds.length === POS.length;
   const deep = useApi<{ insight: DisplayInsight | null }>(allPos ? '/api/ai/insights' : null, { defer: !seen });
+  const vo = useVo('rounded-2xl border border-line bg-surface');
   const number = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   const percent = (n: number) => `${(n * 100).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   const why = (title: string) => data?.items.filter(i => i.title === title).map(i => i.why).join(' ') ?? '';
@@ -42,16 +45,18 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
   const tile = (title: string, status: ReactNode, content: ReactNode, note: string, explanation: ReactNode, thin = false) => thin ? <details className="order-last min-w-0 rounded-xl border border-line px-3 py-2 sm:col-span-2 xl:col-span-3">
     <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-sm"><span className="font-medium text-ink-2">{label(title)}</span>{status}</summary>
     <div className="mt-3 space-y-3">{content}<p className="text-xs text-ink-3">{label(note)}</p><div className="space-y-1 text-xs text-ink-3">{explanation}</div></div>
-  </details> : <div className="min-w-0 rounded-xl border border-line p-3 space-y-3">
+  </details> : TOI_GIAN ? <div className="tg-oc">
+    <h3>{label(title)}<InfoTip text={<><p>{label(note)}</p>{explanation}</>} /></h3>{status}{content}
+  </div> : <div className="min-w-0 rounded-xl border border-line p-3 space-y-3">
     <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-sm font-semibold">{label(title)}</h3>{status}</div>
     {content}<p className="text-xs text-ink-3">{label(note)}</p>
     <details className="text-xs text-ink-3"><summary className="cursor-pointer text-primary">Cách tính</summary><div className="mt-2 space-y-1">{explanation}</div></details>
   </div>;
-  return <section ref={ref} id="du-doan-khuyen-nghi" className="rounded-2xl border border-line bg-surface p-4 space-y-3">
+  return <section ref={ref} id="du-doan-khuyen-nghi" className={`${vo} p-4 space-y-3`}>
     {/* Tiêu đề và kỳ chung một dòng (anh Vũ 21/10/2026). */}
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
       <h2 className="font-semibold text-ink">Dự đoán & khuyến nghị</h2>
-      {data && <p className="text-xs text-ink-3">{advisorDemNote(data.builtAt, data.day)}{data.chung ? ' · số của cả bộ phận, không riêng team của bạn' : ''}</p>}
+      {data && <ChuThich className="text-xs text-ink-3">{advisorDemNote(data.builtAt, data.day)}{data.chung ? ' · số của cả bộ phận, không riêng team của bạn' : ''}</ChuThich>}
     </div>
     {res.data?.status === 'scope' && <p className="text-sm text-ink-3">Phân tích chỉ có khi xem tất cả POS hoặc một POS.</p>}
     {res.data?.status === 'missing' && <p className="text-sm text-ink-3">Sẽ có sau lần tính đêm nay.</p>}
@@ -84,11 +89,11 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
       {data.reasons && tile('Lý do không mua', chip(data.reasons.coverage === null || data.reasons.coverage < .3 ? 'Ít ghi chú, chỉ tham khảo' : `${percent(data.reasons.coverage)} có ghi chú phân loại được`, data.reasons.coverage === null || data.reasons.coverage < .3),
         <div className="space-y-2">{reasonBars(data.reasons.groups).map(g => <div key={g.reason} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 text-xs"><span className="break-words">{label(g.reason)}</span><div className="h-2 rounded bg-surface-3"><div className={`h-full rounded ${g.reason === 'Khác' ? 'bg-ink-3' : 'bg-primary'}`} style={{ width: `${g.share * 100}%` }} /></div><span className="num">{number(g.count)} đơn</span></div>)}</div>, `${number(data.reasons.total)} đơn hủy/hoàn/không xác nhận`, <>{data.reasons.classified}/{data.reasons.total} đơn. {label(data.reasonScope)}</>, data.reasons.coverage === null || data.reasons.coverage < .3)}
     </div>}
-    {!allPos && <p className="text-xs text-ink-3">Phân tích sâu là số toàn công ty, chỉ hiện khi chọn đủ {POS.length} POS.</p>}
+    {!allPos && <ChuThich className="text-xs text-ink-3">Phân tích sâu là số toàn công ty, chỉ hiện khi chọn đủ {POS.length} POS.</ChuThich>}
           {allPos && !deep.error && deep.data && <div className="space-y-2 text-sm">
       {!deep.data.insight ? <p className="text-xs text-ink-3">Phân tích sâu: hôm nay chưa có</p> : <>
         <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">Phân tích sâu sáng nay</h3>{chip('Chỉ chủ hệ thống')}</div>
-        <p className="text-xs text-ink-3">{label(deep.data.insight.summary)}</p>
+        <ChuThich className="text-xs text-ink-3">{label(deep.data.insight.summary)}</ChuThich>
         {deep.data.insight.items.filter(i => !dept || i.dept === dept || i.dept === 'company').map((i, index) => i.confidence === 'thấp' ? <details key={index} className="rounded-xl border border-line px-3 py-2 text-xs text-ink-3">
           <summary className="flex cursor-pointer flex-wrap items-center gap-2"><span className="font-medium text-ink-2">{label(i.title)}</span>{chip('tin cậy thấp')}</summary>
           <div className="mt-2 space-y-1"><p className="text-sm text-ink">{label(i.action)}</p><p>{label(i.detail)}</p>{!i.verified && <p>Chưa kiểm được số</p>}{i.evidence.map((e, n) => <p key={n}>{label(e.text || 'Số trong gói hôm nay')}</p>)}</div>

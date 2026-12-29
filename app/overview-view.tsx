@@ -16,7 +16,7 @@ import { RATE_BASES, closeRateBase, closeRateOf, closeRateTop, rateLevel, rateTe
 import { useMetricSettings } from './metric-settings';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { ArrowRight, BarChart3, CalendarDays, CheckCircle2, ClipboardList, Eye, FileCheck2, PackageCheck, RotateCcw, ShoppingCart } from 'lucide-react';
+import { ArrowRight, BarChart3, CalendarDays, CheckCircle2, ClipboardList, Eye, FileCheck2, Package, PackageCheck, RotateCcw, ShoppingCart, Split } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,11 @@ import { useBarOwns } from './dang-xem-bar';
 import { PosVien } from './pos-vien';
 import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck } from './slide-export';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe } from './tg/khe';
+import { TheTab } from './tg/manh';
+import { NutChon, NutSoSanh, NutXuat } from './tg/nut-loc';
+import { TabBoPhan, TabVanDon, TheoPos, useSoBoPhan } from './tg/theo-pos';
 import { LazyBlock } from './lazy-block';
 import { StaleChip } from './stale-chip';
 import { ReconcileLine, type NightCheck } from './reconcile-line';
@@ -192,7 +197,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
   const ms = useMetricSettings();
   const today = todayVn();
   const team = useTeam();
-  const unit = unitFor(useHrUnit(), team);
+  const hrUnit = useHrUnit(), unit = unitFor(hrUnit, team);
   const mktLens = useMktTeam();
   const { orderOrigin, marketerId } = useOrderOrigin(team);
   const [productSegment, setProductSegment] = useState<ProductSegment>('all');
@@ -235,6 +240,12 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
   }, [start, end, posIds, groupBy, compare, cstart, cend, team, unit, productSegment, orderOrigin, marketerId]);
   const { data: report, at, stale, loading, error, reload: refetch } = useApi<OverviewReport>(url, { refreshMs: 10 * 60000, keep: false });
   const trends = useTrends(start, end, posIds, productSegment);
+  // Số từng bộ phận: cùng đường với OverviewSections (hoặc LensSections khi xem theo team Marketing); giao diện cũ để hai khối đó tự gọi.
+  const secParams = useMemo(() => {
+    const q = new URLSearchParams({ team, start, end, posIds: posIds.join(','), productSegment });
+    return mktLens ? new URLSearchParams(withUnit(`/?${new URLSearchParams({ start, end, posIds: posIds.join(','), productSegment, team })}`, hrUnit).split('?')[1]) : q;
+  }, [team, start, end, posIds, productSegment, mktLens, hrUnit]);
+  const sec = useSoBoPhan(TOI_GIAN ? `/api/reports/sections?${secParams}` : null);
   useEffect(() => { setDepartmentTouched(false); setDepartment('all'); }, [team]);
   // Bộ phận mặc định = Sale (khi người dùng chưa tự chọn), tính lại mỗi khi có số mới.
   useEffect(() => {
@@ -434,6 +445,191 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
 
   const rateColor = (rate: number | null) => `var(--${rateLevel(rate)})`;
   const revealOnPhone = 'max-sm:opacity-100 max-sm:transform-none';
+  // Từng khối dựng một chỗ, hai giao diện (cũ và tối giản) cùng dùng.
+  const kNhomDon = report && cur && team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle={SEGMENT_RULE_TEXT}>
+            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
+              <div className="flex justify-between gap-3"><strong className="flex items-center gap-1.5"><SegBadge seg={r.key} />{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
+              <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>
+              <p className="mt-2 text-xs text-ink-3">{vi.format(r.orders)} đơn tạo mới · Doanh thu cả đơn {money(r.closedNet)}</p>
+            </button>)}</div>
+          </ChartCard>;
+  const kNguonCskh = report && cur && team === 'cskh' && report.origins && <ChartCard title="Đơn CSKH theo nguồn" subtitle="Tổng theo kỳ và POS đang chọn, trước lọc nguồn. Bấm nguồn hoặc marketer để lọc toàn bộ báo cáo.">
+            <div className="grid gap-3 sm:grid-cols-2">{(['self', 'mkt'] as const).map(source => {
+              const rows = report.origins!.filter(r => source === 'self' ? !r.marketerId : !!r.marketerId);
+              const n = rows.reduce((a, r) => a + r.closedOrders, 0), created = rows.reduce((a, r) => a + r.orders, 0), net = rows.reduce((a, r) => a + r.closedNet, 0);
+              return <KpiCard key={source} icon={source === 'self' ? CheckCircle2 : BarChart3} tone={source === 'self' ? 'green' : 'blue'} label={ORDER_ORIGINS[source]} value={`${vi.format(n)} đơn chốt`} note={`${created} đơn tạo · tỷ lệ ${pct(created ? n / created * 100 : null)} · ${money(net)}`} active={orderOrigin === source} onClick={() => setOrderOrigin(source)} />;
+            })}</div>
+            <TableWrap><table className="tbl mt-3"><thead><tr><Th>Nguồn / Marketer</Th><Th className="n">Đơn tạo</Th><Th className="n">Đơn chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Doanh thu</Th></tr></thead><tbody>{report.origins.map(r => <tr key={r.marketerId || 'self'}><td><button className="text-primary underline" onClick={() => setOrderOrigin(r.marketerId ? 'mkt' : 'self', r.marketerId)}>{r.marketerName}</button></td><td className="n">{vi.format(r.orders)}</td><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td><td className="n">{money(r.closedNet)}</td></tr>)}</tbody></table></TableWrap>
+          </ChartCard>;
+  const kXuHuong = report && cur && <TrendPanel data={mktLens ? null : trends.data} error={trends.error} onRetry={trends.reload}
+              legacySubtitle={`Đơn tạo và đơn chốt trong kỳ ${groupBy === 'day' ? 'theo ngày' : groupBy === 'week' ? 'theo tuần' : 'theo tháng'}${report.compare ? ' · nét đứt: kỳ trước' : ''}`} legacy={
+              <ChartContainer className="h-72 w-full aspect-auto" config={chartConfig}>
+                <LineChart data={series}>
+                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+                  <XAxis dataKey="bucket" tickLine={false} axisLine={false} tickFormatter={(v: string) => groupBy === 'month' ? v : dmy(v)} />
+                  <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => vi.format(v)} />
+                  <ChartTooltip cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }} content={<ChartTooltipContent labelFormatter={(v) => groupBy === 'month' ? String(v) : dmy(String(v))} formatter={(value, name) => (
+                    <span className="flex w-full justify-between gap-4"><span>{chartConfig[String(name)]?.label ?? name}</span><strong className="num">{vi.format(Number(value))}</strong></span>
+                  )} />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {report.compare && <Line type="monotone" dataKey="compareOrders" stroke="var(--color-compareOrders)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 3.5, stroke: 'var(--surface)', strokeWidth: 2 }} connectNulls isAnimationActive={motionOn} />}
+                  {report.compare && <Line type="monotone" dataKey="compareClosed" stroke="var(--color-compareClosed)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 3.5, stroke: 'var(--surface)', strokeWidth: 2 }} connectNulls isAnimationActive={motionOn} />}
+                  <Line type="monotone" dataKey="orders" stroke="var(--color-orders)" strokeWidth={2} strokeLinecap="round" dot={false} activeDot={{ r: 4.5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={motionOn} />
+                  <Line type="monotone" dataKey="closedOrders" stroke="var(--color-closedOrders)" strokeWidth={2.5} strokeLinecap="round" dot={false} activeDot={{ r: 4.5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={motionOn} />
+                </LineChart>
+              </ChartContainer>} />;
+  const kTrangThai = report && cur && <StatusPanel groups={cur.groups} created={cur.orders} cohort={mktLens ? null : trends.data?.cohort ?? null}
+              onOpenDay={onNavigate ? (day, group) => { focusAfterNav('raw-list', { 'raw.day': day, ...(group ? { 'raw.group': group } : {}) }); onNavigate('raw-orders'); } : undefined} legacy={
+              <Donut centerValue={vi.format(cur.orders)} centerRaw={cur.orders} centerLabel="đơn hàng" size={170}
+                slices={(Object.keys(STATUS_LABELS) as (keyof Metrics['groups'])[]).map((k) => ({ key: k, label: STATUS_LABELS[k], value: cur.groups[k].orders, color: STATUS_VARS[k] }))} />} />;
+  const kTungPos = report && cur && <ChartCard icon={BarChart3} title={`${METRIC_LABEL[metric]} theo ${groupBy === 'day' ? 'ngày' : groupBy === 'week' ? 'tuần' : 'tháng'} · từng POS`}
+            subtitle={posView === 'split' ? `Mỗi POS một ô, thang riêng · % so với ${report.compare ? 'kỳ so sánh' : 'kỳ trước'}` : 'Chung một thang · rê vào tên POS để làm nổi đường đó'}
+            action={<div className="flex flex-wrap items-center gap-2">
+              <SegmentedControl<'split' | 'merge'> size="sm" ariaLabel="Kiểu biểu đồ POS" value={posView} onChange={setPosView} options={[{ value: 'split', label: 'Từng POS' }, { value: 'merge', label: 'Gộp' }]} />
+              <SegmentedControl<MetricKey> size="sm" ariaLabel="Chỉ số biểu đồ" value={metric} onChange={setMetric} options={(Object.keys(METRIC_LABEL) as MetricKey[]).map((value) => ({ value, label: METRIC_LABEL[value] }))} />
+            </div>}>
+            {posView === 'split'
+              ? <PosMultiples rows={series} posIds={posIds} isMoney={isMoney} groupBy={groupBy}
+                  now={Object.fromEntries(report.current.byPos.map((r) => [r.posId, metricOf(r, metric)]))}
+                  before={report.compare ? Object.fromEntries(report.compare.byPos.map((r) => [r.posId, metricOf(r, metric)])) : null} />
+              : <PosCombined rows={series} posIds={posIds} isMoney={isMoney} groupBy={groupBy} config={chartConfig} animate={motionOn} />}
+          </ChartCard>;
+  const kNhanVien = report && cur && <ChartCard icon={CheckCircle2} title="Nhân viên" subtitle={team === 'cskh' ? 'CSKH: tỷ lệ chốt = trong số đơn tạo mới, bao nhiêu đơn đã chốt' : 'Tỷ lệ chốt = trong số đơn chia, bao nhiêu đơn đã chốt (không vượt 100%)'} info={team === 'cskh' ? 'CSKH: đơn tạo mới theo ngày tạo; đơn chốt theo giờ chốt; tỷ lệ = đơn tạo mới trong kỳ đã chốt ÷ đơn tạo mới (không vượt 100%). Bộ lọc tự ups / từ MKT / từng marketer áp dụng cho cả tử số và mẫu số.' : 'Đơn chia = đơn được giao cho nhân viên trong kỳ; Đơn chốt = đơn của nhân viên chốt trong kỳ (theo giờ chốt); Tỷ lệ = trong số đơn chia trong kỳ, bao nhiêu đơn nay đã chốt (không vượt 100%); cột Đơn chốt vẫn theo giờ chốt như Pancake nên có cả đơn chia từ trước.'}
+            action={<div className="flex flex-wrap items-center gap-2">
+              <Select value={department} items={{ all: 'Tất cả bộ phận', ...Object.fromEntries(report.departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => { setDepartmentTouched(true); setDepartment(String(v)); }}>
+                <SelectTrigger className="min-w-40" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả bộ phận</SelectItem>
+                  {report.departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                  <SelectItem value="__none">Chưa có bộ phận</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={empSortKey} items={EMP_SORT_LABELS} onValueChange={(v) => { setEmpSort(v as EmpSort); setEmpDesc(true); }}>
+                <SelectTrigger className="min-w-32" aria-label="Sắp xếp nhân viên theo"><span className="text-ink-3">Xếp:&nbsp;</span><SelectValue /></SelectTrigger>
+                <SelectContent>{(Object.keys(EMP_SORT_LABELS) as EmpSort[]).filter((k) => team !== 'cskh' || k !== 'assignedOrders').map((k) => <SelectItem key={k} value={k}>{EMP_SORT_LABELS[k]}</SelectItem>)}</SelectContent>
+              </Select>
+              <Button size="sm" variant="ghost" onClick={() => setEmpDesc((d) => !d)} title="Đảo chiều sắp xếp" aria-label={`Đang xếp ${empDesc ? 'cao → thấp' : 'thấp → cao'}, bấm để đảo chiều`}>{empDesc ? 'Cao → thấp' : 'Thấp → cao'}</Button>
+            </div>}>
+            <TableWrap minWidth={700} maxHeight="32rem" stickyFirst>
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <Th>Nhân viên{splitPos ? ' · POS' : ''}</Th>
+                    {team === 'cskh' && <><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
+                    {team !== 'cskh' && <><SortTh k="assignedOrders" label="Đơn chia" sort={empSortState} /><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
+                    <SortTh k="closedNet" label="Doanh thu" sort={empSortState} /><SortTh k="averageOrder" label="AOV" sort={empSortState} /><SortTh k="closedQuantity" label="SL bán" sort={empSortState} /><SortTh k="delivered" label="DT đã nhận" sort={empSortState} /><SortTh k="returned" label="Hoàn / Hủy" sort={empSortState} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {employees.map((r, i) => {
+                    const p = prevEmp(r);
+                    const rate = closeRateOf(r, ms.rateBase);
+                    return (
+                      <tr key={`${r.posId}:${r.sellerId || 'none'}`}>
+                        {/* Gộp POS và bộ phận xuống dòng dưới tên để bảng vừa màn hình, không kéo ngang (anh Vũ 07/11/2026). */}
+                        <td className="max-w-60 whitespace-normal font-medium"><span className="flex items-start gap-2"><span className="num mt-0.5 w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="min-w-0"><ProfileLink id={r.sellerId} name={r.name} /><span className="block text-[11px] font-normal text-ink-3" title={r.department ?? ''}>{splitPos && <><PosBadge posId={r.posId} size={12} className="mr-1 align-[-2px]" />{posName(r.posId)} · </>}{deptShort(r.department)}</span></span></span></td>
+                        {team === 'cskh' && <><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td></>}
+                        {team !== 'cskh' && <><td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
+                        <td className="n">{vi.format(r.closedOrders)}</td>
+                        <td className="n">{r.assignedHidden ? '—' : <><span className="inline-flex items-center gap-1.5"><ProgressBar value={rate ?? 0} max={100} width={36} size="sm" color={rateColor(rate)} />{pct(rate, 1)}</span></>}</td></>}
+                        <td className="n whitespace-nowrap">{money(r.closedNet)}<span className="mt-0.5 block"><DeltaPill value={delta(r.closedNet, p?.closedNet)} /></span></td>
+                        <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
+                        <td className="n">{vi.format(r.closedQuantity)}</td>
+                        <td className="n">{short(r.receivedNet ?? r.groups.delivered.net)}<span className="block text-[11px] text-ink-3">{pct(r.receivedShare ?? null, 0)} · {vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn</span></td>
+                        <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td className="bg-surface-2">Tổng</td>
+                    {team === 'cskh' && <><td className="n">{vi.format(empTotal.closedOrders)}</td><td className="n">{pct(empTotal.rateOrders ? empTotal.createdClosed / empTotal.rateOrders * 100 : null)}</td></>}
+                    {team !== 'cskh' && <><td className="n">{vi.format(empTotal.assignedOrders)}</td>
+                    <td className="n">{vi.format(empTotal.closedOrders)}</td>
+                    <td className="n">{empTotal.rateAssigned ? pct(empTotal.assignedClosed / empTotal.rateAssigned * 100, 1) : '—'}</td></>}
+                    <td className="n">{money(empTotal.closedNet)}</td>
+                    <td className="n">{empTotal.closedOrders ? money(empTotal.closedNet / empTotal.closedOrders) : '—'}</td>
+                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td className="n">{short(empTotal.receivedNet)}<span className="block text-[11px] text-ink-3">{pct(empTotal.closedNet ? empTotal.receivedNet / empTotal.closedNet * 100 : null, 0)}</span></td><td />
+                  </tr>
+                </tfoot>
+              </table>
+            </TableWrap>
+          </ChartCard>;
+  const kSanPham = report && cur && <ChartCard icon={ShoppingCart} title="Sản phẩm bán chạy" subtitle={mergePos ? 'Trên đơn chốt · gộp cùng tên ở mọi POS' : 'Trên đơn chốt · tách theo POS'} info="Thành tiền = giá bán × số lượng − giảm giá dòng, tính trên đơn chốt."
+            action={<Button size="sm" variant="outline" onClick={() => setMergePos(!mergePos)} aria-pressed={mergePos}>{mergePos ? 'Tách theo POS' : 'Gộp POS'}</Button>}>
+            <TableWrap minWidth={760} maxHeight="24rem" stickyFirst>
+              <table className="tbl">
+                <thead><tr><Th>Sản phẩm</Th><Th>POS</Th><Th className="n">Đơn</Th><Th className="n">SL bán thực</Th><Th className="n">Thành tiền</Th><Th>Tỷ trọng</Th><Th className="n">Giao TC</Th><Th className="n">SL hoàn</Th></tr></thead>
+                <tbody>
+                  {(mergePos ? (() => {
+                    const m = new Map<string, typeof report.current.byProduct[number] & { posCount: number }>();
+                    for (const r of report.current.byProduct) {
+                      const key = r.name.trim().toLowerCase();
+                      const cur = m.get(key);
+                      if (!cur) m.set(key, { ...r, posCount: 1 });
+                      else m.set(key, { ...cur, orders: cur.orders + r.orders, quantity: cur.quantity + r.quantity, total: cur.total + r.total, closedQuantity: cur.closedQuantity + r.closedQuantity, closedTotal: cur.closedTotal + r.closedTotal, deliveredQuantity: cur.deliveredQuantity + r.deliveredQuantity, deliveredTotal: cur.deliveredTotal + r.deliveredTotal, returnedQuantity: cur.returnedQuantity + r.returnedQuantity, posCount: cur.posCount + 1 });
+                    }
+                    return [...m.values()].sort((a, b) => b.closedTotal - a.closedTotal);
+                  })() : report.current.byProduct.map((r) => ({ ...r, posCount: 1 }))).map((r, i, arr) => {
+                    const max = arr[0]?.closedTotal || 1;
+                    return (
+                      <tr key={`${r.posId}:${r.productId}`}>
+                        <td className="font-medium"><span className="flex items-start gap-2"><span className="num mt-px inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="line-clamp-2 max-w-[26rem] max-sm:max-w-[9rem]" title={r.name}>{r.name}</span></span></td>
+                        <td className="mut text-xs">{mergePos && r.posCount > 1 ? `${r.posCount} POS` : posName(r.posId)}</td>
+                        <td className="n">{vi.format(r.orders)}</td>
+                        <td className="n">{vi.format(r.closedQuantity)}</td>
+                        <td className="n">{money(r.closedTotal)}</td>
+                        <td><ProgressBar value={r.closedTotal} max={max} width={96} size="sm" color={mergePos && r.posCount > 1 ? 'var(--primary)' : posVar(r.posId)} /></td>
+                        <td className="n">{vi.format(r.deliveredQuantity)} <span className="text-[11px] text-ink-3">· {short(r.deliveredTotal)}</span></td>
+                        <td className="n">{vi.format(r.returnedQuantity)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableWrap>
+          </ChartCard>;
+
+  if (TOI_GIAN) {
+    const nhomDon = (['all', ...segmentsFor(posIds)] as ProductSegment[]).map((value) => ({ value, label: value === 'all' ? 'Mọi nhóm đơn' : PRODUCT_SEGMENTS[value], goi: value === 'all' ? undefined : SEGMENT_CONTENTS[value] }));
+    return (
+      <div aria-busy={loading && !!report}>
+        <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title="Tổng quan POS" subtitle={`Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn${cmpShown ? `, so với ${compareText(cmpShown)}` : ''}. Số liệu Pancake${report?.syncedAt ? `, đồng bộ ${timeOnly(report.syncedAt)} ${dt(report.syncedAt)}` : ''}`}
+          actions={<>
+            {nhomDon.length > 2 && <NutChon icon={Package} ten="Nhóm đơn" value={productSegment} options={nhomDon} macDinh="all" onChange={setProductSegment} />}
+            {team === 'cskh' && <NutChon icon={Split} ten="Nguồn đơn CSKH" value={marketerId ? `mkt:${marketerId}` : orderOrigin} macDinh="all" i="Theo cột Marketer trên đơn Pancake: trống là tự ups, có người phụ trách là từ Marketing."
+              options={[...Object.entries(ORDER_ORIGINS).map(([value, label]) => ({ value, label })), ...(report?.origins ?? []).filter((r) => r.marketerId).map((r) => ({ value: `mkt:${r.marketerId}`, label: r.marketerName }))]}
+              onChange={(v) => v.startsWith('mkt:') ? setOrderOrigin('mkt', v.slice(4)) : setOrderOrigin(v as typeof orderOrigin)} />}
+            <NutSoSanh value={compare} onChange={setCompare} tu={cstart} den={cend} onTu={setCstart} onDen={setCend} />
+            <NutXuat disabled={!report} ds={[{ ten: 'Excel', chay: () => void exportExcel() }, { ten: 'Slide', chay: () => void exportSlides() }]} />
+          </>} />
+        <VaoKhe ten="cuoi">
+          <StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />
+          {report?.pos.some((p) => posIds.includes(p.id) && !p.backfillDone) && <span className="tg-vien-nho vang" title="Lịch sử cũ đang được lấy dần; số các tháng trước có thể chưa đủ.">Đang lấy lịch sử</span>}
+        </VaoKhe>
+        {error && !report ? <ErrorBox error={error} onRetry={reload} /> : <TheoPos report={report} sec={sec.data} start={start} end={end} posIds={posIds} onPos={setPosIds} mktLens={!!mktLens} productSegment={productSegment}
+          rateBase={ms.rateBase} targets={targets} targetMonth={targetMonth} onNavigate={onNavigate} cmpLabel={cmpLabel} />}
+        <ReconcileLine check={report?.nightCheck} />
+        <TheTab ids={{ 'pancake-ref': 'pancake', 'du-doan-khuyen-nghi': 'du-doan', 'san-pham-ban-chay': 'san-pham' }}
+          cuoi={<span className="ml-auto flex items-center gap-2"><UncountedStaff start={start} end={end} posIds={posIds} onOpen={onNavigate ? () => onNavigate('uncounted') : undefined} />
+            <SegmentedControl<'day' | 'week' | 'month'> size="sm" ariaLabel="Nhóm theo" value={groupBy} onChange={setGroupBy} options={[{ value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }]} /></span>}
+          tabs={[
+            { id: 'bo-phan', ten: 'Bộ phận', noi: sec.error && !sec.data ? <ErrorBox error={sec.error} onRetry={sec.reload} /> : <TabBoPhan sec={sec.data} posIds={posIds} mktLens={!!mktLens} team={team} packedParams={secParams} productSegment={productSegment} onNavigate={onNavigate} /> },
+            !!kNhomDon && { id: 'nhom-don', ten: 'Nhóm đơn', noi: kNhomDon },
+            !!kNguonCskh && { id: 'nguon', ten: 'Nguồn đơn', noi: kNguonCskh },
+            { id: 'xu-huong', ten: 'Xu hướng', noi: <>{!mktLens && <TrendNotes canRewrite={canRewriteAi} onOpen={onNavigate ? (d) => onNavigate(DEPT_VIEW[d]) : undefined} />}<div className={statusStyle === 'days' || statusStyle === 'stream' ? 'grid gap-6' : 'tg-2'}><div>{kXuHuong}</div><div>{kTrangThai}</div></div></> },
+            { id: 'theo-ngay', ten: 'Từng cửa hàng', noi: kTungPos },
+            { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
+            { id: 'san-pham', ten: 'Sản phẩm', noi: <div id="san-pham-ban-chay">{kSanPham}</div> },
+            { id: 'van-don', ten: 'Vận đơn', noi: <><SentTodayTile posIds={posIds} /><TabVanDon sec={sec.data} productSegment={productSegment} onNavigate={onNavigate} /></> },
+            { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel /> },
+            { id: 'pancake', ten: 'Pancake', noi: <div id="pancake-ref"><PancakeReference posIds={posIds} start={start} end={end} /></div> },
+          ]} />
+        {report && <Definitions className="mt-4" items={report.definitions} />}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -475,21 +671,8 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
           <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
-          {team === 'sale' && !!report.productSegments?.length && <ChartCard title="Chốt Sale theo nhóm đơn" subtitle={SEGMENT_RULE_TEXT}>
-            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">{report.productSegments.map(r => <button key={r.key} className={`rounded-xl border p-4 text-left transition-colors hover:bg-tint ${productSegment === r.key ? 'border-primary bg-tint' : 'border-line'}`} onClick={() => setProductSegment(r.key as ProductSegment)}>
-              <div className="flex justify-between gap-3"><strong className="flex items-center gap-1.5"><SegBadge seg={r.key} />{PRODUCT_SEGMENTS[r.key as ProductSegment]}</strong><span className="text-xs text-ink-3">Xem nhóm →</span></div>
-              <div className="mt-3 flex items-baseline gap-3"><strong className="num text-3xl">{vi.format(r.closedOrders)}</strong><span className="text-ink-3">đơn chốt</span><strong className="num ml-auto text-xl text-primary">{pct(closeRateOf(r, ms.rateBase))}</strong></div>
-              <p className="mt-2 text-xs text-ink-3">{vi.format(r.orders)} đơn tạo mới · Doanh thu cả đơn {money(r.closedNet)}</p>
-            </button>)}</div>
-          </ChartCard>}
-          {team === 'cskh' && report.origins && <ChartCard title="Đơn CSKH theo nguồn" subtitle="Tổng theo kỳ và POS đang chọn, trước lọc nguồn. Bấm nguồn hoặc marketer để lọc toàn bộ báo cáo.">
-            <div className="grid gap-3 sm:grid-cols-2">{(['self', 'mkt'] as const).map(source => {
-              const rows = report.origins!.filter(r => source === 'self' ? !r.marketerId : !!r.marketerId);
-              const n = rows.reduce((a, r) => a + r.closedOrders, 0), created = rows.reduce((a, r) => a + r.orders, 0), net = rows.reduce((a, r) => a + r.closedNet, 0);
-              return <KpiCard key={source} icon={source === 'self' ? CheckCircle2 : BarChart3} tone={source === 'self' ? 'green' : 'blue'} label={ORDER_ORIGINS[source]} value={`${vi.format(n)} đơn chốt`} note={`${created} đơn tạo · tỷ lệ ${pct(created ? n / created * 100 : null)} · ${money(net)}`} active={orderOrigin === source} onClick={() => setOrderOrigin(source)} />;
-            })}</div>
-            <TableWrap><table className="tbl mt-3"><thead><tr><Th>Nguồn / Marketer</Th><Th className="n">Đơn tạo</Th><Th className="n">Đơn chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Doanh thu</Th></tr></thead><tbody>{report.origins.map(r => <tr key={r.marketerId || 'self'}><td><button className="text-primary underline" onClick={() => setOrderOrigin(r.marketerId ? 'mkt' : 'self', r.marketerId)}>{r.marketerName}</button></td><td className="n">{vi.format(r.orders)}</td><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td><td className="n">{money(r.closedNet)}</td></tr>)}</tbody></table></TableWrap>
-          </ChartCard>}
+          {kNhomDon}
+          {kNguonCskh}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-[repeat(auto-fit,minmax(228px,1fr))]">
             {(Object.keys(STATUS_LABELS) as (keyof Metrics['groups'])[]).map((k) => (
               <MiniStat key={k} icon={groupIcon[k]} tone={groupTone[k]} label={STATUS_LABELS[k]} value={`${vi.format(cur.groups[k].orders)} đơn`}
@@ -499,41 +682,11 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           </div>
 
           <div className={`grid grid-cols-1 gap-4 ${statusStyle === 'days' || statusStyle === 'stream' ? '' : 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}`}>
-            <TrendPanel data={mktLens ? null : trends.data} error={trends.error} onRetry={trends.reload}
-              legacySubtitle={`Đơn tạo và đơn chốt trong kỳ ${groupBy === 'day' ? 'theo ngày' : groupBy === 'week' ? 'theo tuần' : 'theo tháng'}${report.compare ? ' · nét đứt: kỳ trước' : ''}`} legacy={
-              <ChartContainer className="h-72 w-full aspect-auto" config={chartConfig}>
-                <LineChart data={series}>
-                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                  <XAxis dataKey="bucket" tickLine={false} axisLine={false} tickFormatter={(v: string) => groupBy === 'month' ? v : dmy(v)} />
-                  <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => vi.format(v)} />
-                  <ChartTooltip cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }} content={<ChartTooltipContent labelFormatter={(v) => groupBy === 'month' ? String(v) : dmy(String(v))} formatter={(value, name) => (
-                    <span className="flex w-full justify-between gap-4"><span>{chartConfig[String(name)]?.label ?? name}</span><strong className="num">{vi.format(Number(value))}</strong></span>
-                  )} />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  {report.compare && <Line type="monotone" dataKey="compareOrders" stroke="var(--color-compareOrders)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 3.5, stroke: 'var(--surface)', strokeWidth: 2 }} connectNulls isAnimationActive={motionOn} />}
-                  {report.compare && <Line type="monotone" dataKey="compareClosed" stroke="var(--color-compareClosed)" strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 3.5, stroke: 'var(--surface)', strokeWidth: 2 }} connectNulls isAnimationActive={motionOn} />}
-                  <Line type="monotone" dataKey="orders" stroke="var(--color-orders)" strokeWidth={2} strokeLinecap="round" dot={false} activeDot={{ r: 4.5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={motionOn} />
-                  <Line type="monotone" dataKey="closedOrders" stroke="var(--color-closedOrders)" strokeWidth={2.5} strokeLinecap="round" dot={false} activeDot={{ r: 4.5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={motionOn} />
-                </LineChart>
-              </ChartContainer>} />
-            <StatusPanel groups={cur.groups} created={cur.orders} cohort={mktLens ? null : trends.data?.cohort ?? null}
-              onOpenDay={onNavigate ? (day, group) => { focusAfterNav('raw-list', { 'raw.day': day, ...(group ? { 'raw.group': group } : {}) }); onNavigate('raw-orders'); } : undefined} legacy={
-              <Donut centerValue={vi.format(cur.orders)} centerRaw={cur.orders} centerLabel="đơn hàng" size={170}
-                slices={(Object.keys(STATUS_LABELS) as (keyof Metrics['groups'])[]).map((k) => ({ key: k, label: STATUS_LABELS[k], value: cur.groups[k].orders, color: STATUS_VARS[k] }))} />} />
+            {kXuHuong}
+            {kTrangThai}
           </div>
 
-          <ChartCard icon={BarChart3} title={`${METRIC_LABEL[metric]} theo ${groupBy === 'day' ? 'ngày' : groupBy === 'week' ? 'tuần' : 'tháng'} · từng POS`}
-            subtitle={posView === 'split' ? `Mỗi POS một ô, thang riêng · % so với ${report.compare ? 'kỳ so sánh' : 'kỳ trước'}` : 'Chung một thang · rê vào tên POS để làm nổi đường đó'}
-            action={<div className="flex flex-wrap items-center gap-2">
-              <SegmentedControl<'split' | 'merge'> size="sm" ariaLabel="Kiểu biểu đồ POS" value={posView} onChange={setPosView} options={[{ value: 'split', label: 'Từng POS' }, { value: 'merge', label: 'Gộp' }]} />
-              <SegmentedControl<MetricKey> size="sm" ariaLabel="Chỉ số biểu đồ" value={metric} onChange={setMetric} options={(Object.keys(METRIC_LABEL) as MetricKey[]).map((value) => ({ value, label: METRIC_LABEL[value] }))} />
-            </div>}>
-            {posView === 'split'
-              ? <PosMultiples rows={series} posIds={posIds} isMoney={isMoney} groupBy={groupBy}
-                  now={Object.fromEntries(report.current.byPos.map((r) => [r.posId, metricOf(r, metric)]))}
-                  before={report.compare ? Object.fromEntries(report.compare.byPos.map((r) => [r.posId, metricOf(r, metric)])) : null} />
-              : <PosCombined rows={series} posIds={posIds} isMoney={isMoney} groupBy={groupBy} config={chartConfig} animate={motionOn} />}
-          </ChartCard>
+          {kTungPos}
 
           <ChartCard icon={PackageCheck} title="Hiệu suất theo POS" subtitle="Trong kỳ, so với kỳ trước"
             action={
@@ -599,103 +752,9 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
             </TableWrap>
           </ChartCard>
 
-          <ChartCard icon={CheckCircle2} title="Nhân viên" subtitle={team === 'cskh' ? 'CSKH: tỷ lệ chốt = trong số đơn tạo mới, bao nhiêu đơn đã chốt' : 'Tỷ lệ chốt = trong số đơn chia, bao nhiêu đơn đã chốt (không vượt 100%)'} info={team === 'cskh' ? 'CSKH: đơn tạo mới theo ngày tạo; đơn chốt theo giờ chốt; tỷ lệ = đơn tạo mới trong kỳ đã chốt ÷ đơn tạo mới (không vượt 100%). Bộ lọc tự ups / từ MKT / từng marketer áp dụng cho cả tử số và mẫu số.' : 'Đơn chia = đơn được giao cho nhân viên trong kỳ; Đơn chốt = đơn của nhân viên chốt trong kỳ (theo giờ chốt); Tỷ lệ = trong số đơn chia trong kỳ, bao nhiêu đơn nay đã chốt (không vượt 100%); cột Đơn chốt vẫn theo giờ chốt như Pancake nên có cả đơn chia từ trước.'}
-            action={<div className="flex flex-wrap items-center gap-2">
-              <Select value={department} items={{ all: 'Tất cả bộ phận', ...Object.fromEntries(report.departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => { setDepartmentTouched(true); setDepartment(String(v)); }}>
-                <SelectTrigger className="min-w-40" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tất cả bộ phận</SelectItem>
-                  {report.departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-                  <SelectItem value="__none">Chưa có bộ phận</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={empSortKey} items={EMP_SORT_LABELS} onValueChange={(v) => { setEmpSort(v as EmpSort); setEmpDesc(true); }}>
-                <SelectTrigger className="min-w-32" aria-label="Sắp xếp nhân viên theo"><span className="text-ink-3">Xếp:&nbsp;</span><SelectValue /></SelectTrigger>
-                <SelectContent>{(Object.keys(EMP_SORT_LABELS) as EmpSort[]).filter((k) => team !== 'cskh' || k !== 'assignedOrders').map((k) => <SelectItem key={k} value={k}>{EMP_SORT_LABELS[k]}</SelectItem>)}</SelectContent>
-              </Select>
-              <Button size="sm" variant="ghost" onClick={() => setEmpDesc((d) => !d)} title="Đảo chiều sắp xếp" aria-label={`Đang xếp ${empDesc ? 'cao → thấp' : 'thấp → cao'}, bấm để đảo chiều`}>{empDesc ? 'Cao → thấp' : 'Thấp → cao'}</Button>
-            </div>}>
-            <TableWrap minWidth={700} maxHeight="32rem" stickyFirst>
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <Th>Nhân viên{splitPos ? ' · POS' : ''}</Th>
-                    {team === 'cskh' && <><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
-                    {team !== 'cskh' && <><SortTh k="assignedOrders" label="Đơn chia" sort={empSortState} /><SortTh k="closedOrders" label="Đơn chốt" sort={empSortState} /><SortTh k="closeRate" label="Tỷ lệ chốt" sort={empSortState} /></>}
-                    <SortTh k="closedNet" label="Doanh thu" sort={empSortState} /><SortTh k="averageOrder" label="AOV" sort={empSortState} /><SortTh k="closedQuantity" label="SL bán" sort={empSortState} /><SortTh k="delivered" label="DT đã nhận" sort={empSortState} /><SortTh k="returned" label="Hoàn / Hủy" sort={empSortState} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.map((r, i) => {
-                    const p = prevEmp(r);
-                    const rate = closeRateOf(r, ms.rateBase);
-                    return (
-                      <tr key={`${r.posId}:${r.sellerId || 'none'}`}>
-                        {/* Gộp POS và bộ phận xuống dòng dưới tên để bảng vừa màn hình, không kéo ngang (anh Vũ 07/11/2026). */}
-                        <td className="max-w-60 whitespace-normal font-medium"><span className="flex items-start gap-2"><span className="num mt-0.5 w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="min-w-0"><ProfileLink id={r.sellerId} name={r.name} /><span className="block text-[11px] font-normal text-ink-3" title={r.department ?? ''}>{splitPos && <><PosBadge posId={r.posId} size={12} className="mr-1 align-[-2px]" />{posName(r.posId)} · </>}{deptShort(r.department)}</span></span></span></td>
-                        {team === 'cskh' && <><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td></>}
-                        {team !== 'cskh' && <><td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
-                        <td className="n">{vi.format(r.closedOrders)}</td>
-                        <td className="n">{r.assignedHidden ? '—' : <><span className="inline-flex items-center gap-1.5"><ProgressBar value={rate ?? 0} max={100} width={36} size="sm" color={rateColor(rate)} />{pct(rate, 1)}</span></>}</td></>}
-                        <td className="n whitespace-nowrap">{money(r.closedNet)}<span className="mt-0.5 block"><DeltaPill value={delta(r.closedNet, p?.closedNet)} /></span></td>
-                        <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
-                        <td className="n">{vi.format(r.closedQuantity)}</td>
-                        <td className="n">{short(r.receivedNet ?? r.groups.delivered.net)}<span className="block text-[11px] text-ink-3">{pct(r.receivedShare ?? null, 0)} · {vi.format(r.receivedOrders ?? r.groups.delivered.orders)} đơn</span></td>
-                        <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td className="bg-surface-2">Tổng</td>
-                    {team === 'cskh' && <><td className="n">{vi.format(empTotal.closedOrders)}</td><td className="n">{pct(empTotal.rateOrders ? empTotal.createdClosed / empTotal.rateOrders * 100 : null)}</td></>}
-                    {team !== 'cskh' && <><td className="n">{vi.format(empTotal.assignedOrders)}</td>
-                    <td className="n">{vi.format(empTotal.closedOrders)}</td>
-                    <td className="n">{empTotal.rateAssigned ? pct(empTotal.assignedClosed / empTotal.rateAssigned * 100, 1) : '—'}</td></>}
-                    <td className="n">{money(empTotal.closedNet)}</td>
-                    <td className="n">{empTotal.closedOrders ? money(empTotal.closedNet / empTotal.closedOrders) : '—'}</td>
-                    <td className="n">{vi.format(empTotal.closedQuantity)}</td><td className="n">{short(empTotal.receivedNet)}<span className="block text-[11px] text-ink-3">{pct(empTotal.closedNet ? empTotal.receivedNet / empTotal.closedNet * 100 : null, 0)}</span></td><td />
-                  </tr>
-                </tfoot>
-              </table>
-            </TableWrap>
-          </ChartCard>
+          {kNhanVien}
 
-          <ChartCard icon={ShoppingCart} title="Sản phẩm bán chạy" subtitle={mergePos ? 'Trên đơn chốt · gộp cùng tên ở mọi POS' : 'Trên đơn chốt · tách theo POS'} info="Thành tiền = giá bán × số lượng − giảm giá dòng, tính trên đơn chốt."
-            action={<Button size="sm" variant="outline" onClick={() => setMergePos(!mergePos)} aria-pressed={mergePos}>{mergePos ? 'Tách theo POS' : 'Gộp POS'}</Button>}>
-            <TableWrap minWidth={760} maxHeight="24rem" stickyFirst>
-              <table className="tbl">
-                <thead><tr><Th>Sản phẩm</Th><Th>POS</Th><Th className="n">Đơn</Th><Th className="n">SL bán thực</Th><Th className="n">Thành tiền</Th><Th>Tỷ trọng</Th><Th className="n">Giao TC</Th><Th className="n">SL hoàn</Th></tr></thead>
-                <tbody>
-                  {(mergePos ? (() => {
-                    const m = new Map<string, typeof report.current.byProduct[number] & { posCount: number }>();
-                    for (const r of report.current.byProduct) {
-                      const key = r.name.trim().toLowerCase();
-                      const cur = m.get(key);
-                      if (!cur) m.set(key, { ...r, posCount: 1 });
-                      else m.set(key, { ...cur, orders: cur.orders + r.orders, quantity: cur.quantity + r.quantity, total: cur.total + r.total, closedQuantity: cur.closedQuantity + r.closedQuantity, closedTotal: cur.closedTotal + r.closedTotal, deliveredQuantity: cur.deliveredQuantity + r.deliveredQuantity, deliveredTotal: cur.deliveredTotal + r.deliveredTotal, returnedQuantity: cur.returnedQuantity + r.returnedQuantity, posCount: cur.posCount + 1 });
-                    }
-                    return [...m.values()].sort((a, b) => b.closedTotal - a.closedTotal);
-                  })() : report.current.byProduct.map((r) => ({ ...r, posCount: 1 }))).map((r, i, arr) => {
-                    const max = arr[0]?.closedTotal || 1;
-                    return (
-                      <tr key={`${r.posId}:${r.productId}`}>
-                        <td className="font-medium"><span className="flex items-start gap-2"><span className="num mt-px inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span><span className="line-clamp-2 max-w-[26rem] max-sm:max-w-[9rem]" title={r.name}>{r.name}</span></span></td>
-                        <td className="mut text-xs">{mergePos && r.posCount > 1 ? `${r.posCount} POS` : posName(r.posId)}</td>
-                        <td className="n">{vi.format(r.orders)}</td>
-                        <td className="n">{vi.format(r.closedQuantity)}</td>
-                        <td className="n">{money(r.closedTotal)}</td>
-                        <td><ProgressBar value={r.closedTotal} max={max} width={96} size="sm" color={mergePos && r.posCount > 1 ? 'var(--primary)' : posVar(r.posId)} /></td>
-                        <td className="n">{vi.format(r.deliveredQuantity)} <span className="text-[11px] text-ink-3">· {short(r.deliveredTotal)}</span></td>
-                        <td className="n">{vi.format(r.returnedQuantity)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableWrap>
-          </ChartCard>
+          {kSanPham}
           <Definitions items={report.definitions} />
         </>
       )}

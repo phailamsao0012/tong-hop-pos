@@ -5,6 +5,7 @@
 import { ArrowRight, UserX } from 'lucide-react';
 import { useApi } from './use-api';
 import { money, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
 
 type Data = { sellers: { id: string; orders: number; net: number }[]; marketers: { id: string }[] };
 
@@ -15,6 +16,10 @@ export function UncountedStaff({ start, end, posIds, onOpen }: { start: string; 
   const people = new Set([...data.sellers, ...data.marketers].map((p) => p.id)).size;
   if (!people) return null;
   const orders = data.sellers.reduce((a, p) => a + p.orders, 0), net = data.sellers.reduce((a, p) => a + p.net, 0);
+  if (TOI_GIAN) {
+    const goi = `${vi.format(people)} người không tính doanh số vì tên trên Pancake không có hậu tố MKT, CSKH, SALE.${orders > 0 ? ` Người bán: ${vi.format(orders)} đơn chốt, ${money(net)}.` : ''}`;
+    return onOpen ? <button type="button" className="tg-vien-nho" title={goi} onClick={onOpen}>{vi.format(people)} người chưa tính</button> : <span className="tg-vien-nho" title={goi}>{vi.format(people)} người chưa tính</span>;
+  }
   const body = <>
     <UserX size={14} aria-hidden="true" className="shrink-0 text-ink-3" />
     <span className="font-semibold text-ink">Không tính doanh số: {vi.format(people)} người</span>

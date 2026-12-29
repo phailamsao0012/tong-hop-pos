@@ -16,7 +16,9 @@ import { useApi, useLazySeen } from './use-api';
 import { useLocParam } from './loc-store';
 import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
-import { Th, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, vi } from './ui-kit';
+import { useVo } from './tg/phang';
+import { TOI_GIAN } from './tg/co';
+import { Th, ChuThich, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, vi } from './ui-kit';
 
 export type TrendsData = TrendReport & { definitions: Record<string, string> };
 type Metric = 'net' | 'n';
@@ -231,6 +233,7 @@ const METRICS = ['net', 'n'] as const;
 
 /** Thẻ Xu hướng: chọn kiểu ở đầu thẻ; `legacy` là biểu đồ cũ theo kỳ (kiểu "Theo kỳ"). */
 export function TrendPanel({ data, error, onRetry, legacy, legacySubtitle }: { data: TrendsData | null; error: string | null; onRetry: () => void; legacy: ReactNode; legacySubtitle: string }) {
+  const vo = useVo();
   const [style, setStyle] = usePref<TrendStyle>('thp_trend_style', 'tiles', TREND_STYLES);
   const [dim, setDim] = usePref<TrendDim>('thp_trend_dim', 'dept', DIMS);
   const [metric, setMetric] = usePref<Metric>('thp_trend_metric', 'net', METRICS);
@@ -243,11 +246,11 @@ export function TrendPanel({ data, error, onRetry, legacy, legacySubtitle }: { d
     : style === 'big' ? 'Cột từng ngày, đường đậm là trung bình 7 ngày, nét đứt là cùng kỳ tháng trước'
     : 'Tuần gần nhất so với trung bình 4 tuần trước. Bấm một ô để xem biểu đồ to';
   return (
-    <section className="card flex min-w-0 flex-col gap-3 p-4" aria-label="Xu hướng">
+    <section className={`${vo} flex min-w-0 flex-col gap-3 p-4`} aria-label="Xu hướng">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-ink">Xu hướng {style !== 'period' && <span className="text-[12px] font-normal text-ink-3">· 10 tuần</span>}</h2>
-          <p className="text-[12px] text-ink-3">{subtitle}</p>
+          <ChuThich className="text-[12px] text-ink-3">{subtitle}</ChuThich>
         </div>
         <SegmentedControl<TrendStyle> size="sm" ariaLabel="Kiểu xu hướng" value={style} onChange={setStyle}
           options={[{ value: 'tiles', label: 'Ô nhỏ' }, { value: 'big', label: 'Biểu đồ to' }, { value: 'heat', label: 'Bảng màu' }, { value: 'period', label: 'Theo kỳ' }]} />
@@ -261,7 +264,7 @@ export function TrendPanel({ data, error, onRetry, legacy, legacySubtitle }: { d
           <SegmentedControl<Metric> size="sm" ariaLabel="Chỉ số" value={metric} onChange={setMetric}
             options={[{ value: 'net', label: 'Doanh thu' }, { value: 'n', label: dim === 'product' && style !== 'big' ? 'Số lượng' : 'Số đơn' }]} />
         </div>
-        {vdNote && <p className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12px] text-ink-2">Số của Vận đơn là đơn chuyển đi và doanh số chuyển đi, tính riêng, không cộng vào tổng tiền của công ty.</p>}
+        {vdNote && <ChuThich className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12px] text-ink-2">Số của Vận đơn là đơn chuyển đi và doanh số chuyển đi, tính riêng, không cộng vào tổng tiền của công ty.</ChuThich>}
         {style === 'big' && <BigTrendChart data={data} series={selected.dim === 'dept' ? selected : data.depts[0]} metric={metric} />}
         {style === 'heat' && (list.length ? <HeatTable data={data} list={list} metric={metric} dim={dim} /> : <EmptyState text="Chưa có số trong 10 tuần." />)}
         {style === 'tiles' && <>
@@ -481,13 +484,14 @@ export const useStatusStyle = () => usePref<StatusStyle>('thp_status_style', 'fu
 
 /** Thẻ Trạng thái đơn: số theo kỳ (groups, created) cho phễu / thanh; `cohort` 14 ngày từ xu hướng; `legacy` là biểu đồ tròn cũ. */
 export function StatusPanel({ groups, created, cohort, legacy, onOpenDay }: { groups: Groups; created: number; cohort: TrendReport['cohort'] | null; legacy: ReactNode; onOpenDay?: (day: string, group?: GroupKey) => void }) {
+  const vo = useVo();
   const [style, setStyle] = useStatusStyle();
   const subtitle = style === 'stream' ? `Đơn tạo 14 ngày gần nhất xếp lớp theo trạng thái hiện tại${onOpenDay ? '. Bấm vào lớp để xem danh sách đơn' : ''}` : style === 'days' ? `Đơn tạo 14 ngày gần nhất, chia theo trạng thái hiện tại. Ngày cũ còn nhiều đơn chưa xong là có đơn kẹt${onOpenDay ? '. Bấm một đoạn để xem danh sách đơn' : ''}`
     : style === 'funnel' ? 'Đơn tạo trong kỳ đi qua từng bước, mỗi bước rơi bao nhiêu' : 'Đơn tạo trong kỳ';
   return (
-    <section className="card flex min-w-0 flex-col gap-3 self-start p-4" aria-label="Trạng thái đơn">
+    <section className={`${vo} flex min-w-0 flex-col gap-3 self-start p-4`} aria-label="Trạng thái đơn">
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0"><h2 className="text-base font-semibold text-ink">Trạng thái đơn</h2><p className="text-[12px] text-ink-3">{subtitle}</p></div>
+        <div className="min-w-0"><h2 className="text-base font-semibold text-ink">Trạng thái đơn</h2><ChuThich className="text-[12px] text-ink-3">{subtitle}</ChuThich></div>
         <SegmentedControl<StatusStyle> size="sm" ariaLabel="Kiểu trạng thái đơn" value={style} onChange={setStyle}
           options={[{ value: 'funnel', label: 'Phễu' }, { value: 'days', label: 'Theo ngày' }, { value: 'stream', label: 'Dòng' }, { value: 'bar', label: 'Một thanh' }, { value: 'donut', label: 'Tròn' }]} />
       </header>
@@ -640,12 +644,13 @@ export function TrendNotes({ depts = NOTE_DEPTS, className = '', onOpen, team: t
   const [ref, seen] = useLazySeen();
   const { params, team, unit, data, error } = useTrendCards(depts, teamOverride, mktTeam, !seen);
   const loc = useLocParam();
+  const vo = useVo();
   if (error) return <ErrorBox error={error} />;
   if (!data) return <div ref={ref}><Skeleton className={`h-44 w-full ${className}`} /></div>;
   const shown = depts.filter((d) => data.cards[d]);
   if (!shown.length) return <div ref={ref} />;
-  return <section ref={ref} className={`card p-3 ${className}`} aria-label="Xu hướng từng bộ phận">
-    <header className="mb-2 text-[12px] text-ink-3">Theo kỳ: {data.period.label} · POS đang chọn · {team === 'all' ? 'Sale + CSKH' : team === 'sale' ? 'Sale' : 'CSKH'}{unit ? ` · ${unit.name}` : ''}{loc && <span className="text-warn"> · khối này chưa theo bộ lọc bao gồm / loại trừ</span>}</header>
+  return <section ref={ref} className={`${vo} p-3 ${className}`} aria-label="Xu hướng từng bộ phận">
+    <header hidden={TOI_GIAN && !loc} className="mb-2 text-[12px] text-ink-3">Theo kỳ: {data.period.label} · POS đang chọn · {team === 'all' ? 'Sale + CSKH' : team === 'sale' ? 'Sale' : 'CSKH'}{unit ? ` · ${unit.name}` : ''}{loc && <span className="text-warn"> · khối này chưa theo bộ lọc bao gồm / loại trừ</span>}</header>
     <div className={`grid auto-rows-fr gap-2 ${shown.length === 1 ? '' : shown.length === 2 ? 'sm:grid-cols-2' : shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
       {shown.map((d) => <DeptTile key={d} d={d} card={data.cards[d]!} note={data.notes?.[d]} onOpen={onOpen ? () => onOpen(d) : undefined} onDetail={(staff) => setDetail({ dept: d, staff })} />)}
     </div>

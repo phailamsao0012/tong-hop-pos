@@ -4,7 +4,8 @@
 // không đổi theo "Cách tính" hay bộ lọc trạng thái. % so với kỳ liền trước cùng số ngày.
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, CircleCheck, Store } from 'lucide-react';
-import { ChartCard, DeltaPill, ErrorBox, InfoTip, SegmentedControl, Tooltip, delta, dmy, money, posName, posVar, shortMoney, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
+import { ChartCard, ChuThich, DeltaPill, ErrorBox, InfoTip, SegmentedControl, Tooltip, delta, dmy, money, posName, posVar, shortMoney, vi } from './ui-kit';
 import { PosBadge } from './pos-badge';
 import { useApi } from './use-api';
 import { addPart, emptyRefPart, type RefBlock, type RefPart, type RefPos } from '@/lib/pancake/pancake-ref-types';
@@ -29,6 +30,8 @@ const METRICS: { key: string; label: string; tip: string; value: (b: RefBlock) =
   { key: 'quantity', label: 'SL sản phẩm', tip: 'Tổng số lượng sản phẩm trong đơn chốt.', value: (b) => b.quantity, fmt: (v) => v === null ? '—' : vi.format(v) },
   { key: 'per', label: 'SP trung bình', tip: 'SL sản phẩm ÷ số đơn chốt.', value: perOrder, fmt: (v) => v === null ? '—' : v.toFixed(2).replace('.', ',') },
 ];
+
+const TEN_GON: Record<string, string> = { aov: 'Đơn trung bình', quantity: 'Sản phẩm', per: 'Sản phẩm mỗi đơn' };
 
 export function PancakeReference({ posIds, start, end, className = '', title = 'Số tham chiếu Pancake', note, id }: {
   posIds: string[]; start: string; end: string; className?: string; title?: string; note?: string; /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string;
@@ -83,7 +86,7 @@ export function PancakeReference({ posIds, start, end, className = '', title = '
             const v = m.value(b), pv = m.value(pb);
             return (
               <div key={m.key} className="min-w-0">
-                <p className="flex items-center gap-1 truncate text-[11.5px] text-ink-3">{m.label}<InfoTip text={m.tip} /></p>
+                <p className="flex items-center gap-1 truncate text-[11.5px] text-ink-3" title={TOI_GIAN ? m.tip : undefined}>{TOI_GIAN ? TEN_GON[m.key] ?? m.label : m.label}{!TOI_GIAN && <InfoTip text={m.tip} />}</p>
                 <p className="num truncate text-[17px] text-ink" title={m.fmt(v)}>{m.fmt(v)}</p>
                 {v !== null && pv !== null && (v || pv) ? <DeltaPill variant="plain" value={delta(v, pv)} /> : <span className="text-[11.5px] text-ink-4">—</span>}
               </div>
@@ -110,7 +113,7 @@ export function PancakeReference({ posIds, start, end, className = '', title = '
           })}
         </div>
       )}
-      {mismatch && <p className="mt-2 text-[11.5px] text-ink-3">Web đang tính {vi.format(web.total.orders)} đơn chốt cho cùng kỳ — lệch với Pancake do đơn chưa đồng bộ kịp hoặc khác cách xếp ngày.</p>}
+      {mismatch && <ChuThich className="mt-2 text-[11.5px] text-ink-3">Web đang tính {vi.format(web.total.orders)} đơn chốt cho cùng kỳ — lệch với Pancake do đơn chưa đồng bộ kịp hoặc khác cách xếp ngày.</ChuThich>}
     </ChartCard>
   );
 }

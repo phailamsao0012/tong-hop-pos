@@ -6,6 +6,7 @@
 import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe, useKhe } from './tg/khe';
+import { PhangCtx } from './tg/phang';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
@@ -116,7 +117,9 @@ export function KpiCard({ icon: Icon, tone = 'green', label, value, delta: d, de
   /** Lớp màu cho con số (vd 'text-bad' theo lib/shared/close-rate.ts). */ valueClass?: string;
 }) {
   const rows = tip ?? tooltip;
-  const content = rows === undefined || rows === null || rows === false ? null : isTipRows(rows) ? <TipContent {...rows} title={rows.title ?? label} /> : rows;
+  const goc = rows === undefined || rows === null || rows === false ? null : isTipRows(rows) ? <TipContent {...rows} title={rows.title ?? label} /> : rows;
+  // Giao diện tối giản: ghi chú dưới số chuyển vào khung rê chuột, mặt ô chỉ còn nhãn, số và chênh lệch.
+  const content = TOI_GIAN && note ? <>{goc ?? <b>{label}</b>}<span className="tg-ghi-chu">{note}</span></> : goc;
   const hook = useTip(content, { delay: 120, side: 'bottom', auto: false });
   const Tag = onClick ? 'button' : 'div';
   // Cỡ chữ của số co theo bề rộng thẻ (container query, trừ 40px padding): tối đa 36px, sàn 12px; luôn cắt bằng "…" + title để không tràn viền.
@@ -185,6 +188,11 @@ export function InfoTip({ text, label = 'Cách tính', side = 'bottom', classNam
   );
 }
 
+/** Câu giải thích dưới bảng, dưới biểu đồ. Giao diện tối giản: thu vào dấu "i", rê chuột hoặc chạm mới hiện (anh Vũ 29/12/2026). */
+export function ChuThich({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return TOI_GIAN ? <span className="tg-chu-thich"><InfoTip text={children} label="Giải thích" /></span> : <p className={className}>{children}</p>;
+}
+
 function MoreLink({ label = 'Xem thêm', onClick, href }: { label?: string; onClick?: () => void; href?: string }) {
   const cls = 'group/more inline-flex items-center gap-0.5 whitespace-nowrap rounded-[5px] tap px-1 py-0.5 text-[11.5px] text-ink-3 transition-colors duration-150 hover:bg-tint-2 hover:text-primary';
   const arrow = <ArrowRight size={12} className="transition-transform duration-150 group-hover/more:-translate-y-px group-hover/more:translate-x-px" />;
@@ -220,12 +228,14 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
   // Con vật chờ tải: chỉ gắn khi thẻ từng ở trạng thái tải (giữ lại sau đó để con vật làm nhịp kết khi số về).
   const [critter, setCritter] = useState(!!loading);
   if (loading && !critter) setCritter(true);
+  const phang = useContext(PhangCtx);
+  const giai = TOI_GIAN ? [subtitle, info].filter(Boolean).join('. ') : info || (subtitle && subtitle.length > 90 ? subtitle : '');
   const heading = <>
     <span className="truncate" title={title}>{title}</span>
-    {(info || (subtitle && subtitle.length > 90)) && !collapse && <InfoTip text={info ?? subtitle} />}
+    {giai && !collapse && <InfoTip text={giai} />}
   </>;
   return (
-    <section id={id} className={`card flex flex-col ${shut ? 'gap-0 py-3' : 'gap-3 py-5'} px-5 max-sm:px-4 ${shut ? '' : 'max-sm:py-4'} ${lift ? 'lift' : ''} ${loading ? 'is-loading is-thinking' : ''} ${className}`}>
+    <section id={id} className={`${phang ? 'tg-phang' : 'card'} flex flex-col ${shut ? 'gap-0 py-3' : 'gap-3 py-5'} px-5 max-sm:px-4 ${shut ? '' : 'max-sm:py-4'} ${lift ? 'lift' : ''} ${loading ? 'is-loading is-thinking' : ''} ${className}`}>
       {critter && !shut && <CritterSlot kind="card" active={!!loading} />}
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-[min(100%,14rem)] flex-1 items-start gap-2">
@@ -243,7 +253,7 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
                 {/* Tiêu đề và dòng phụ (kỳ, phạm vi) chung một dòng; lời giải thích dài chỉ nằm trong dấu (i) (anh Vũ 21/10/2026). */}
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                   <h3 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-[1.35] tracking-[-.01em] text-ink">{heading}</h3>
-                  {subtitle && subtitle.length <= 90 && <p className="line-clamp-1 min-w-0 max-w-[70ch] text-[11.5px] leading-snug text-ink-3" title={subtitle}><Segments text={subtitle} /></p>}
+                  {!TOI_GIAN && subtitle && subtitle.length <= 90 && <p className="line-clamp-1 min-w-0 max-w-[70ch] text-[11.5px] leading-snug text-ink-3" title={subtitle}><Segments text={subtitle} /></p>}
                 </div>
               </>}
         </div>
@@ -262,7 +272,7 @@ export function PageHeader({ eyebrow, title, subtitle, badge, actions, className
   const kheNut = useKhe('hanh-dong');
   if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;
   // Giao diện tối giản: tên trang đã ở thanh trên, nên kỳ lên cạnh tên trang, nút của trang vào thanh công cụ một dòng.
-  if (TOI_GIAN && shown && kheNut) return <><h1 className="sr-only">{title}</h1><VaoKhe ten="cau"><span title={subtitle}>{eyebrow}</span></VaoKhe><VaoKhe ten="hanh-dong">{badge}{actions}</VaoKhe></>;
+  if (TOI_GIAN && shown && kheNut) return <><h1 className="sr-only">{title}</h1><VaoKhe ten="cau">{eyebrow?.split(' · ')[0]}{(subtitle || eyebrow?.includes(' · ')) && <InfoTip text={[eyebrow, subtitle].filter(Boolean).join('. ')} className="ml-1 inline-grid align-middle" />}</VaoKhe><VaoKhe ten="hanh-dong">{badge}{actions}</VaoKhe></>;
   // Gọn một dòng (anh Vũ 21/10/2026: khối tiêu đề + chữ giải thích "chiếm quá nhiều diện tích"): kỳ đứng cạnh tiêu đề, lời giải thích chỉ hiện khi rê/chạm vào tiêu đề.
   return (
     <div className={`mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${className}`}>
@@ -492,9 +502,12 @@ function shortHeader(node: ReactNode, short: string): ReactNode {
   }
   return node;
 }
-function columnHeader(label: ReactNode, full?: string, hint?: string, title?: string) {
-  const text = headerText(label);
-  const entry = colLabel(full ?? text);
+/** Giao diện tối giản: tên cột không viết tắt khó đoán (anh Vũ 29/12/2026). */
+const COT_GON: Record<string, string> = { AOV: 'Đơn TB', GTTB: 'Đơn TB', 'SL bán': 'Số lượng', 'SL bán thực': 'Số lượng', 'SL thực': 'Số lượng', 'DT đã nhận': 'Đã nhận', 'Giao TC': 'Đã giao', 'SL hoàn': 'Hàng hoàn' };
+function columnHeader(nhan: ReactNode, full?: string, hint?: string, title?: string) {
+  const text = headerText(nhan), gon = TOI_GIAN ? COT_GON[text] : undefined;
+  const label = gon ? shortHeader(nhan, gon) : nhan;
+  const goc = colLabel(full ?? text), entry = gon ? { ...goc, short: gon } : goc;
   // Quy tắc của plan: hai âm tiết trở xuống giữ nguyên, dù từ điển có chữ tắt.
   const abbreviate = entry.full.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length >= 3 && entry.short !== entry.full;
   const name = full ?? entry.full;

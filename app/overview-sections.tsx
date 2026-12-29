@@ -30,7 +30,7 @@ type Tone = 'green' | 'teal' | 'blue' | 'orange';
 const TONE_CLS: Record<Tone, string> = { green: 'bg-t-green-bg text-t-green', teal: 'bg-t-teal-bg text-t-teal', blue: 'bg-t-blue-bg text-t-blue', orange: 'bg-t-orange-bg text-t-orange' };
 
 /** Chung ngưỡng tỷ lệ hoàn với trang Vận đơn. */
-const returnColor = (rate: number | null) => ({ red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)', none: 'inherit' })[returnTone(rate)];
+export const returnColor = (rate: number | null) => ({ red: 'var(--bad)', amber: 'var(--warn)', green: 'var(--good)', none: 'inherit' })[returnTone(rate)];
 const moneyOrDash = (v: number | null) => v === null ? '—' : money(v);
 /** Dòng nhỏ "đã nhận X · Y% doanh thu" (DT đã nhận, 27/11/2026); số lưu cũ chưa có thì bỏ. */
 const receivedNote = (m: { receivedNet?: number; receivedShare?: number | null }) => m.receivedNet === undefined ? null
@@ -39,7 +39,7 @@ const receivedNote = (m: { receivedNet?: number; receivedShare?: number | null }
 type Target = { view: string; label: string; id?: string; hint?: Record<string, string> };
 const SALE = 'Tổng quan Sale', CSKH = 'Tổng quan CSKH', MKT = 'Tổng quan Marketing', VD = 'Vận đơn';
 const VD_DEPT = { 'van-don.level': 'dept' };
-const TARGETS = {
+export const TARGETS = {
   'sale.revenue': { view: 'sale-overview', label: SALE, id: 'sale-revenue' }, 'sale.closed': { view: 'sale-overview', label: SALE, id: 'sale-closed' },
   'sale.rate': { view: 'sale-overview', label: SALE, id: 'sale-rate' }, 'sale.aov': { view: 'sale-overview', label: SALE, id: 'sale-aov' },
   'cskh.revenue': { view: 'cskh-overview', label: CSKH, id: 'cskh-revenue' }, 'cskh.aov': { view: 'cskh-overview', label: CSKH, id: 'cskh-aov' },
@@ -48,7 +48,7 @@ const TARGETS = {
   'mkt.orders': { view: 'marketing', label: MKT, id: 'mkt-orders' }, 'mkt.leads': { view: 'mkt-roas', label: 'Chi phí & ROAS' }, 'mkt.cost': { view: 'mkt-roas', label: 'Chi phí & ROAS' },
   'vd.sent': { view: 'van-don', label: VD, id: 'vd-sellers', hint: VD_DEPT }, 'vd.return': { view: 'van-don', label: VD, id: 'vd-return', hint: VD_DEPT },
 } satisfies Record<string, Target>;
-type TargetKey = keyof typeof TARGETS;
+export type TargetKey = keyof typeof TARGETS;
 type OnDrill = (k: TargetKey) => void;
 const hintOf = (k: TargetKey) => `Bấm để mở trang ${TARGETS[k].label}, nơi tính ra số này`;
 const CLICK_CLS = 'cursor-pointer text-left transition-colors hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-[var(--primary)]';
@@ -103,6 +103,15 @@ function Board({ tone, icon: Icon, title, caption, info, heroLabel, hero, heroNo
   );
 }
 
+/** Bấm một số của bộ phận: mở trang tính ra số đó, giữ nhóm đơn đang lọc. */
+export const moSo = (productSegment: ProductSegment, onNavigate?: (view: string) => void) => onNavigate ? (k: TargetKey) => {
+  const t: Target = TARGETS[k];
+  const seg = segmentDrillHint(productSegment);
+  if (seg) setNavHint(seg);
+  if (t.id) focusAfterNav(t.id, t.hint);
+  onNavigate(t.view);
+} : undefined;
+
 /** 4 bảng ở đầu trang Tổng quan POS, tự lấy dữ liệu theo kỳ, POS và nhóm đơn đang chọn. */
 export function OverviewSections({ start, end, posIds, productSegment, onNavigate, part }: {
   start: string; end: string; posIds: string[]; productSegment: ProductSegment; /** Mở trang chi tiết của bộ phận (nút cuối ngăn kéo). */ onNavigate?: (view: string) => void;
@@ -116,13 +125,7 @@ export function OverviewSections({ start, end, posIds, productSegment, onNavigat
   if (error && !data) return part === 'split' ? null : <ErrorBox error={error} onRetry={reload} />;
   if (!data) return part === 'split' ? null : <SkeletonKpis count={4} className="lg:grid-cols-2" />;
   // Kỳ và POS là bộ lọc chung nên trang đích mở đúng kỳ, đúng POS đang xem; nhóm đơn đang lọc đi kèm qua gợi ý (lib/shared/drill-hint.ts).
-  const open = onNavigate ? (k: TargetKey) => {
-    const t: Target = TARGETS[k];
-    const seg = segmentDrillHint(productSegment);
-    if (seg) setNavHint(seg);
-    if (t.id) focusAfterNav(t.id, t.hint);
-    onNavigate(t.view);
-  } : undefined;
+  const open = moSo(productSegment, onNavigate);
   return (
     <div className="space-y-3">
       {part !== 'grid' && <RevenueSplit data={data} start={start} end={end} posIds={posIds} productSegment={productSegment} onDrill={open} />}
@@ -131,8 +134,8 @@ export function OverviewSections({ start, end, posIds, productSegment, onNavigat
   );
 }
 
-type RefResp = { current: RefPos[]; previous: RefPos[] };
-const refRevenue = (rows: RefPos[] | undefined) => rows?.length ? rows.reduce((acc, p) => addPart(acc, p.pancake ?? p.web), emptyRefPart()).total.revenue : null;
+export type RefResp = { current: RefPos[]; previous: RefPos[] };
+export const refRevenue = (rows: RefPos[] | undefined) => rows?.length ? rows.reduce((acc, p) => addPart(acc, p.pancake ?? p.web), emptyRefPart()).total.revenue : null;
 
 /**
  * Doanh thu tách 3 bộ phận (anh Vũ 10/10/2026): "doanh thu là tính ở sale và cskh… mkt là đưa số về, đơn chốt", "phải tách doanh thu của 3 cái ra",
