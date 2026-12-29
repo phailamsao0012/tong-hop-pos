@@ -23,8 +23,8 @@ export function PosVien({ posIds, onChange, info, wrap = false, label = 'POS:' }
   const tatCa = visible.every((p) => posIds.includes(p.id));
   return (
     // Tên đủ giống hệt Pancake trên mọi viên (anh Vũ 07/12/2026 "cho tên giống hệt nhé"): bỏ tên ngắn; chật thì xuống dòng, không cuộn ngang.
-    <div className="poschips flex w-full min-w-0 flex-col gap-1">
-      <div className={`posrow flex min-w-0 flex-wrap items-center ${TOI_GIAN && tatCa ? 'tg-du' : ''}`}>
+    <div className={`poschips flex w-full min-w-0 flex-col gap-1${TOI_GIAN && tatCa ? ' tg-du' : ''}`}>
+      <div className="posrow flex min-w-0 flex-wrap items-center">
         <span className="shrink-0 text-[12.5px] font-semibold text-ink-2">{label}</span>
         {visible.map((p) => {
           const on = posIds.includes(p.id);

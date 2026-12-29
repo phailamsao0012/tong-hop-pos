@@ -90,7 +90,7 @@
 .tg .tg-cua .poschip :is(.pdot, .ck) { display: none; }
 .tg .tg-cua .posrow .tg-tat-ca { order: -1; }
 .tg .tg-cua .poschip:hover { color: var(--ink); }
-.tg .tg-cua .posrow:not(.tg-du) .poschip:not(.is-off), .tg .tg-cua .posrow.tg-du .tg-tat-ca { background: var(--c-card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,35,48,.09); }
+.tg .tg-cua .poschips:not(.tg-du) .poschip:not(.is-off), .tg .tg-cua .poschips.tg-du .tg-tat-ca { background: var(--c-card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,35,48,.09); }
 .tg .tg-cua .poschip.is-off { color: var(--ink-3); }
 :where(.tg) .tg-cua-cuoi { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: var(--tg-nhan); color: var(--ink-3); white-space: nowrap; flex: none; }
 :where(.tg) .tg-tai { display: inline-flex; align-items: center; gap: 5px; height: 28px; color: var(--ink-3); font-size: var(--tg-nhan); }

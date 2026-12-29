@@ -34,7 +34,7 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
   // Phân tích sâu là của toàn công ty: chỉ khi chọn đủ mọi POS (quy tắc POS mục E, anh Vũ 12/11/2026).
   const allPos = posIds.length === POS.length;
   const deep = useApi<{ insight: DisplayInsight | null }>(allPos ? '/api/ai/insights' : null, { defer: !seen });
-  const vo = useVo('rounded-2xl border border-line bg-surface');
+  const vo = useVo('rounded-2xl border border-line bg-surface p-4');
   const number = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
   const percent = (n: number) => `${(n * 100).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
   const why = (title: string) => data?.items.filter(i => i.title === title).map(i => i.why).join(' ') ?? '';
@@ -52,7 +52,7 @@ export function AdvisorPanel({ dept }: { dept?: TrendDept }) {
     {content}<p className="text-xs text-ink-3">{label(note)}</p>
     <details className="text-xs text-ink-3"><summary className="cursor-pointer text-primary">Cách tính</summary><div className="mt-2 space-y-1">{explanation}</div></details>
   </div>;
-  return <section ref={ref} id="du-doan-khuyen-nghi" className={`${vo} p-4 space-y-3`}>
+  return <section ref={ref} id="du-doan-khuyen-nghi" className={`${vo} ${TOI_GIAN ? 'p-4 ' : ''}space-y-3`}>
     {/* Tiêu đề và kỳ chung một dòng (anh Vũ 21/10/2026). */}
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
       <h2 className="font-semibold text-ink">Dự đoán & khuyến nghị</h2>
