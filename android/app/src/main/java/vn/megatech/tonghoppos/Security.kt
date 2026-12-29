@@ -66,8 +66,11 @@ object Approvals {
     var busy by mutableStateOf(false)
     var result by mutableStateOf<DuyetKetQua?>(null)
     var nhac by mutableStateOf<String?>(null)
+    /** Vân tay / khuôn mặt bị huỷ hoặc lỗi: hiện ô mật khẩu MEGATECH để xác nhận (như iPhone ApprovalSheet). */
+    var fallback by mutableStateOf(false)
+    var password by mutableStateOf("")
     private var stateId: String? = null
-    fun stateFor(id: String) { if (stateId != id) { stateId = id; pick = null; busy = false; result = null; nhac = null } }
+    fun stateFor(id: String) { if (stateId != id) { stateId = id; pick = null; busy = false; result = null; nhac = null; fallback = false; password = "" } }
     /** Bản debug: id nhận qua intent, mở khi đã đăng nhập. */
     var pendingOpen by mutableStateOf<String?>(null)
     private val seen = mutableSetOf<String>()
@@ -160,7 +163,7 @@ object Approvals {
                 Approvals.nhac = null
                 // Luôn xác thực, dùng mật khẩu MEGATECH nếu máy không có khóa màn hình.
                 AppLock.authenticate(act, "Cho máy tính đăng nhập", "Xác thực để duyệt đăng nhập MEGATECH") { ok ->
-                    if (!ok) { Approvals.nhac = DuyetDangNhap.CHUA_XAC_THUC; return@authenticate }
+                    if (!ok) { Approvals.nhac = DuyetMatKhau.NHAC; Approvals.fallback = true; return@authenticate }
                     act.lifecycleScope.launch { Approvals.busy = true; Approvals.result = Approvals.decide(id, so, true); Approvals.busy = false }
                 }
             }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -170,6 +173,32 @@ object Approvals {
             Box(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(C.card).border(1.5.dp, C.bad.copy(alpha = .5f), RoundedCornerShape(14.dp))
                 .clickable(enabled = !Approvals.busy) { act.lifecycleScope.launch { Approvals.busy = true; Approvals.result = Approvals.decide(id, null, false); Approvals.busy = false } }, contentAlignment = Alignment.Center) {
                 T("Không phải tôi · chặn", 14.sp, FontWeight.Bold, C.bad)
+            }
+            if (Approvals.fallback) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                var hien by remember(id) { mutableStateOf(false) }
+                OutlinedTextField(Approvals.password, { Approvals.password = it }, Modifier.weight(1f), singleLine = true, enabled = !Approvals.busy,
+                    placeholder = { T("Mật khẩu MEGATECH", 14.sp, color = C.gray) },
+                    visualTransformation = if (hien) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                    trailingIcon = { IconButton({ hien = !hien }) { Icon(if (hien) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (hien) "Ẩn mật khẩu" else "Hiện mật khẩu") } },
+                    shape = RoundedCornerShape(14.dp))
+                val duoc = DuyetMatKhau.duoc(Approvals.pick, Approvals.password, Approvals.busy, het)
+                Box(Modifier.height(50.dp).clip(RoundedCornerShape(14.dp)).background(if (duoc) C.brand else C.brand.copy(alpha = .4f)).clickable(enabled = duoc) {
+                    val so = Approvals.pick ?: return@clickable
+                    val pw = Approvals.password
+                    Approvals.nhac = null
+                    act.lifecycleScope.launch {
+                        Approvals.busy = true
+                        try {
+                            Api.reauth(pw)
+                            Approvals.password = ""
+                            Approvals.result = Approvals.decide(id, so, true)
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (e: ApiError) { if (e.code == 401 && runCatching { Api.get("/api/auth/me") }.isFailure) Approvals.close() else Approvals.nhac = e.message ?: "Mật khẩu không đúng." }
+                        catch (e: Exception) { Approvals.nhac = loadErrorText(e) ?: "Không kết nối được máy chủ." }
+                        finally { Approvals.busy = false }
+                    }
+                }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { T("Xác nhận", 13.sp, FontWeight.Bold, Color.White) }
             }
             Approvals.nhac?.let { T(it, 12.sp, color = C.bad, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center) }
         }
