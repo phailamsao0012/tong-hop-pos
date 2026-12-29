@@ -3456,8 +3456,32 @@ enum DemoMode {
                 "series": [
                     ["month": w.ym, "headcount": 15, "joined": 1, "left": 0]
                 ],
-                "joined": [],
+                // 29/12: danh sách khớp số trên thẻ (1 người vào trong kỳ, đang thử việc), để ô Tuyển mới mở ra đúng 1 dòng.
+                "joined": [["employee_id": "hr-demo-12", "name": "Nhân sự Mẫu 12", "day": w.today, "department": "Khối Marketing", "office": "Trụ sở TP.HCM"]],
                 "left": []
+            ], 200)
+
+        case "/api/sat/hr/people":
+            // Số ảo: 15 người đang làm, khớp Tổng quan (chi nhánh 10 + 5, khối 4/4/4/3, 1 người thử việc vào trong kỳ).
+            let khoi = ["d-sale", "d-sale", "d-sale", "d-sale", "d-cskh", "d-cskh", "d-cskh", "d-cskh", "d-mkt", "d-mkt", "d-mkt", "d-mkt", "d-vd", "d-vd", "d-vd"]
+            let tenKhoi = ["d-sale": "Nhân viên Sale", "d-cskh": "Nhân viên CSKH", "d-mkt": "Nhân viên Marketing", "d-vd": "Nhân viên Vận đơn"]
+            let nguoi: [[String: Any]] = khoi.enumerated().map { i, d in
+                let so = i + 1
+                let moi = so == 12
+                return [
+                    "id": String(format: "hr-demo-%02d", so), "code": "NV\(200 + so)", "full_name": String(format: "Nhân sự Mẫu %02d", so),
+                    "office_id": [1, 2, 6, 7, 11].contains(so) ? "ct" : "hcm",
+                    "status": moi ? "thu_viec" : "chinh_thuc", "status_label": moi ? "Thử việc" : "Chính thức",
+                    "joined_on": moi ? w.today : "2025-03-01", "department_id": d, "role_label": tenKhoi[d] ?? "", "placed": true
+                ]
+            }
+            return ([
+                "offices": [["id": "hcm", "name": "Trụ sở TP.HCM"], ["id": "ct", "name": "Chi nhánh Cần Thơ"]],
+                "departments": [
+                    ["id": "d-sale", "name": "Khối Sale", "kind": "board"], ["id": "d-cskh", "name": "Khối CSKH", "kind": "board"],
+                    ["id": "d-mkt", "name": "Khối Marketing", "kind": "board"], ["id": "d-vd", "name": "Khối Vận đơn & Kho", "kind": "board"]
+                ],
+                "people": nguoi
             ], 200)
 
         case "/api/app/khach-goi":
