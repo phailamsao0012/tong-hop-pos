@@ -37,4 +37,23 @@ Không migration, không gọi Pancake, không ghi dữ liệu thật. Đọc D1
 "Số CSKH" của nhân viên CSKH là gì: số khách được chia cho bạn đó chăm trong ngày, hay số đơn bạn đó chốt? Web đang ẩn số chia của CSKH, nên đợt 3 mới có đơn chốt và doanh thu.
 
 ## 8. Kết quả
-Chưa có.
+Đợt 1 (Sale) và đợt 2 (Marketing) đã lên web thật 14h16 ngày 29/12/2026: bản e750ed08, quay lại f89bbe7f. Không migration, không đổi số đang hiện, không đổi quyền xem.
+
+Khác với plan ban đầu:
+- Sale có thêm cột "Đơn lên". Đầu file ghi rõ tỉ lệ chốt = đơn chốt ÷ đơn lên.
+- Marketing có đủ cột của sheet "Hiệu suất marketer", thêm "Số về (chia Sale)" và "Chi phí QC". Chạy được cả khi trang đang xem một người hoặc một team.
+- Tổng từng người nằm ở trang riêng trong file, không xen vào các dòng ngày.
+- File "Xuất Excel" cũ của hai trang này có dòng đầu ghi kỳ, POS, người đang lọc, giờ xuất; cột rộng theo chữ, tiêu đề đứng yên. Các file Excel khác trên web được nới độ rộng cột.
+
+Đã kiểm trên số ảo:
+- Cả bộ 1.994/1.994 bài đạt.
+- Cộng các ngày bằng đúng cả kỳ với đơn, tiền và chi phí. Số điện thoại không cộng được, đầu file có ghi.
+- Kỳ 29 ngày xuất mất khoảng nửa giây.
+- Hình: https://claude.ai/artifact/PqTkLUz1aKQtMJX19uDnKo
+
+Chưa kiểm:
+- Bấm xuất trên số thật và thời gian chạy trên số thật.
+- Mở file bằng Microsoft Excel (mới mở bằng LibreOffice).
+- Trang Marketing bằng tài khoản leader.
+
+Đợt 3 (CSKH) chưa làm. CSKH không cần tỉ lệ chốt, chỉ cần số được chia, đơn chốt và doanh thu. Cách đếm "số được chia" chờ anh chọn.
