@@ -235,26 +235,31 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         try { Api.marketingRank(a, b, pos, team) } catch (e: Exception) { if (hidden(e)) null else throw e }
     }
     val scope = ScopeText.text(period, pos, "all", grantedPos())
+    var mktInfo by remember { mutableStateOf(false) }
     TabPage(refreshing = (sec.loading || rank.loading) && rank.data != null, onRefresh = { sec.reload(); rank.reload() }, header = { BigHeader("Marketing", "Đơn có Marketer · chốt = đã xác nhận") { HideMoneyAction() } }) {
+        // 29/12: chép theo iPhone bản 32 (MarketingView.hero): thẻ xanh trên cùng, số lớn DT New (thiếu thì Doanh thu MKT),
+        // dòng phụ Doanh thu MKT cả khách cũ, viên tỷ lệ chốt, chân thẻ Chi phí quảng cáo / Đơn lên / Giá trị TB; rồi thanh kỳ, bộ lọc.
+        val m = sec.data?.get("mkt")?.takeIf { !it.isNull }
+        val mktDef = sec.data?.get("definitions")?.get("MKT")?.sn
+        if (m != null) {
+            val an = HideMoney.on
+            fun tien(v: Double?) = v?.let { if (an) "•••" else Fmt.shortMoney(it) } ?: "—"
+            val k = SoMkt.chon(null, m)
+            val phu = (if (k.laNew) "Doanh thu MKT ${tien(m["net"].d)}, cả khách cũ · " else "") +
+                "${Fmt.int(m["orders"].d)} đơn đã xác nhận · " + TheXanhChu.phamVi(period, pos, "all", grantedPos())
+            TheXanhChinh(k.nhan, phu, k.so ?: m["net"].d, { Fmt.shortMoney(it) },
+                vien = TheXanhChu.vienChot(m["rate"].dn), vienGhiChu = "${Fmt.int(m["closedNow"].d)} ÷ ${Fmt.int(m["created"].d)} đơn lên",
+                stats = listOf(
+                    ChiSoChan("Chi phí quảng cáo", tien(m["cost"].dn)),
+                    ChiSoChan("Đơn lên", Fmt.int(m["created"].d)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) },
+                    ChiSoChan("Giá trị TB", tien(m["aov"].dn)),
+                ),
+                onInfo = if (mktDef != null) ({ mktInfo = true }) else null)
+            GhiChuNho(listOfNotNull(if (k.laNew) "DT New = doanh thu MKT từ khách mới" else null, "Đơn lên = đơn MKT tạo trong kỳ", "Giá trị TB = doanh thu ÷ đơn XN",
+                if (m["cost"].isNull) "chi phí quảng cáo chưa có số liệu" else if (pos.isNotEmpty()) "chi phí quảng cáo là của mọi POS" else null).joinToString(" · "))
+        } else if (sec.loading) TheXanhCho()
         ScopeBar()
         product?.let { p -> MktSpDangXem(p) { product = null } }
-        val m = sec.data?.get("mkt")
-        if (m != null && !m.isNull) {
-            HeroCard("Doanh thu MKT", HideMoney.money(m["net"].d), scope, sec.data?.get("definitions")?.get("MKT")?.sn) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("DT New (khách mới)", m["newNet"].dn?.let { HideMoney.money(it) } ?: "—", modifier = Modifier.weight(1f))
-                    NumCell("Đơn đã xác nhận", Fmt.int(m["orders"].d), modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Đơn lên", Fmt.int(m["created"].d), "đơn MKT tạo trong kỳ", modifier = Modifier.weight(1f)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) }
-                    NumCell("Tỷ lệ chốt", Fmt.pct(m["rate"].dn), "${Fmt.int(m["closedNow"].d)} ÷ ${Fmt.int(m["created"].d)} đơn lên", modifier = Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumCell("Chi phí quảng cáo", m["cost"].dn?.let { HideMoney.money(it) } ?: "—", if (m["cost"].isNull) "chưa có số liệu" else if (pos.isNotEmpty()) "chi phí của mọi POS" else null, modifier = Modifier.weight(1f))
-                    NumCell("Giá trị TB đơn", m["aov"].dn?.let { HideMoney.money(it) } ?: "—", "doanh thu ÷ đơn XN", modifier = Modifier.weight(1f))
-                }
-            }
-        } else if (sec.loading) Skeleton(180.dp)
         // Đơn MKT do CSKH chốt (MktCskh.swift): theo team khi đang xem riêng một team; 403/404/405 thì ẩn.
         MktCskhBlock(a, b, pos, team)
         MktSpBlock(a, b, pos, product) { product = it }
@@ -262,19 +267,20 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         val r = rank.data
         ErrorLine(rank.error.takeIf { r == null })
         if (r != null) {
+            // 29/12: chép theo iPhone bản 32 (MarketingRank): tên mục, thanh chọn, danh sách trong thẻ trắng.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                T(if (byTeam) "Xếp hạng team Marketing" else "Xếp hạng marketer", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
+                Box(Modifier.weight(1f)) { TenMuc(if (byTeam) "Xếp hạng team Marketing" else "Xếp hạng marketer") }
                 SelectMenu(sort.title, MktSort.entries.map { it to it.title }, Icons.Filled.SwapVert, Modifier.widthIn(max = 200.dp)) { sort = it }
             }
-            T("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope · chạm tên marketer xem đơn", 11.sp, color = C.inkSoft)
-            if (product != null) T(MktSpChu.GHI_CHU_XEP_HANG, 11.sp, color = C.inkSoft)
-            Segmented(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
+            GhiChuNho("Chỉ số theo mốc: Đơn chốt (đang hiệu lực) · phễu theo đơn tạo trong kỳ · $scope · chạm tên marketer xem đơn")
+            if (product != null) GhiChuNho(MktSpChu.GHI_CHU_XEP_HANG)
+            ThanhChon(byTeam, listOf(false to "Theo nhân viên", true to "Theo team")) { byTeam = it }
             if (team != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 T("Đang xem riêng một team.", 12.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); OutlineButton("Xem mọi team") { team = null }
             }
             val rows = MktSort.sort((if (byTeam) r["byTeam"] else r["byMarketer"]).list, sort)
-            if (rows.isEmpty()) Panel { T(if (byTeam) "Không có team hoặc đơn Marketing trong phạm vi đang chọn." else "Không có đơn gắn Marketer trong phạm vi đang chọn.", 13.sp, color = C.inkSoft) }
-            else Panel(0.dp) {
+            if (rows.isEmpty()) TheTrangKhoi { T(if (byTeam) "Không có team hoặc đơn Marketing trong phạm vi đang chọn." else "Không có đơn gắn Marketer trong phạm vi đang chọn.", 13.sp, color = P.muted) }
+            else TheTrang(padding = PaddingValues(0.dp)) {
                 rows.forEachIndexed { i, row ->
                     val teamId = row["marketingTeamId"].str
                     val marketerId = row["marketerId"].str
@@ -282,17 +288,17 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     Row(Modifier.fillMaxWidth().then(if (byTeam && teamId != null) Modifier.clickable { team = teamId; byTeam = false }
                         else if (!byTeam && !marketerId.isNullOrEmpty()) Modifier.clickable {
                             nav.push(Screen.Orders(OrderQuery(a, b, if (pos.isEmpty()) emptyList() else listOf(pos), "closed", basis = "created", title = "Đơn MKT · ${MktSort.name(row)}", marketerId = marketerId, mktOnly = true)))
-                        } else Modifier).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        } else Modifier).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Medal(i + 1); Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            T(MktSort.name(row), 13.sp, FontWeight.SemiBold, maxLines = 1)
+                            T(MktSort.name(row), 15.sp, FontWeight.SemiBold, P.ink, maxLines = 1)
                             T(listOfNotNull(if (byTeam) "${Fmt.int(row["marketerCount"].d)} người" else row["marketingTeamName"].str,
-                                "${Fmt.int(row["createdOrders"].d)} đơn tạo", "XN ${Fmt.pct(row["confirmationRate"].dn)}").joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
+                                "${Fmt.int(row["createdOrders"].d)} đơn tạo", "XN ${Fmt.pct(row["confirmationRate"].dn)}").joinToString(" · "), 12.5.sp, color = P.muted, maxLines = 1)
                         }
-                        T(sort.display(row, HideMoney.on), 13.sp, FontWeight.Bold)
-                        if (!byTeam && !marketerId.isNullOrEmpty()) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
+                        T(sort.display(row, HideMoney.on), 15.sp, FontWeight.Bold, P.ink)
+                        if (!byTeam && !marketerId.isNullOrEmpty()) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = P.muted)
                     }
-                    if (i < rows.lastIndex) Divider0(40.dp)
+                    if (i < rows.lastIndex) Box(Modifier.padding(start = 50.dp).fillMaxWidth().height(1.dp).background(P.vien))
                 }
             }
             r["summary"].takeIf { it.isObject }?.let { sum ->
@@ -301,9 +307,10 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     NumCell("Tổng ${sort.title.lowercase()}", sort.display(sum, HideMoney.on), modifier = Modifier.weight(1f))
                 }
             }
-            T("Xếp hạng không lọc theo sản phẩm của sheet chi phí.", 11.sp, color = C.inkSoft)
+            GhiChuNho("Xếp hạng không lọc theo sản phẩm của sheet chi phí.")
         } else if (rank.loading) Skeleton(200.dp)
     }
+    if (mktInfo) sec.data?.get("definitions")?.get("MKT")?.sn?.let { InfoSheet("Doanh thu MKT", it) { mktInfo = false } }
 }
 
 // ---------- Vận đơn ----------
