@@ -331,46 +331,42 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     val scope = ScopeText.text(period, pos, "all", grantedPos())
     var info by remember { mutableStateOf(false) }
     TabPage(refreshing = d.loading && d.data != null, onRefresh = { d.reload() }, header = { BigHeader("Vận đơn", "Tính riêng, không cộng vào tổng công ty") { HideMoneyAction() } }) {
+        // 29/12: chép theo iPhone bản 32 (VanDonTabView.theXanh): thẻ xanh Đơn chuyển đi trên cùng, rồi thanh kỳ, POS.
+        val v = d.data
+        val sent = v?.let { VdBasis.sent(it["sentBasis"].str) } ?: false
+        val t = v?.let { VdLine.from(it["total"]) }
+        val moDon = { nav.push(Screen.Orders(DrillDown.vanDon(period, pos))) }
+        if (v != null && t != null) {
+            val an = HideMoney.on
+            TheXanhChinh("Đơn chuyển đi", TheXanhChu.phamVi(period, pos, "all", grantedPos()) + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng",
+                t.sent, { TheXanhChu.don(it) }, money = false,
+                vien = TheXanhChu.vienHoan(t.returnRate), vienYeu = Nguong.hoanDo(t.returnRate), vienGhiChu = if (t.returnRate != null) "tỷ lệ hoàn theo số đơn" else null,
+                stats = listOf(
+                    ChiSoChan("Doanh số chuyển đi", if (an) "•••" else Fmt.shortMoney(t.sentNet)),
+                    ChiSoChan("Đã giao nhận", Fmt.int(t.delivered)),
+                    ChiSoChan("Không XN được", Fmt.int(t.failed)),
+                ),
+                onInfo = { info = true }, onSo = moDon) {
+                T("Đơn vào Chờ xác nhận ${Fmt.int(t.closed)} · ${Fmt.int(t.waiting)} còn chờ" +
+                    (if (t.sent > 0) " · đã giao nhận ${Fmt.pct(t.delivered / t.sent * 100)} đơn chuyển đi" else "") +
+                    (t.failRate?.let { " · không XN được ${Fmt.pct(it)} đơn vào chờ XN" } ?: ""), 13.sp, color = Color.White.copy(alpha = .86f), maxLines = 3)
+            }
+            if (VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)) GhiChuNho(VdBasis.SHORT_NOTE)
+            GhiChuNho("Chạm số đơn để xem danh sách đơn vào Chờ xác nhận trong kỳ.")
+        } else if (d.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(applied != null, "Tất cả")
         ErrorLine(d.error.takeIf { d.data == null })
-        val v = d.data
-        if (v == null) {
-            if (d.loading) { Skeleton(180.dp); Skeleton(140.dp) }
-            else if (d.error == null) Panel { T("Tài khoản này chưa được xem Vận đơn.", 13.sp, color = C.inkSoft) }
+        if (v == null || t == null) {
+            if (d.loading) Skeleton(140.dp)
+            else if (d.error == null) TheTrangKhoi { T("Tài khoản này chưa được xem Vận đơn.", 13.sp, color = P.muted) }
             return@TabPage
-        }
-        val sent = VdBasis.sent(v["sentBasis"].str)
-        val short = VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)
-        val t = VdLine.from(v["total"])
-        Card18(onClick = { nav.push(Screen.Orders(DrillDown.vanDon(period, pos))) }) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    T("Đơn chuyển đi", 15.sp, FontWeight.SemiBold)
-                    T(scope + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng", 11.sp, color = C.inkSoft)
-                }
-                CornerSquare(Icons.Outlined.Info) { info = true }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Rolling("${Fmt.int(t.sent)} đơn", 30.sp); Spacer(Modifier.weight(1f))
-                if (t.returnRate != null) Row(verticalAlignment = Alignment.CenterVertically) { T("Hoàn ", 12.sp, color = C.inkSoft); RateChip(t.returnRate, "refund") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumCell("Doanh số chuyển đi", HideMoney.money(t.sentNet), modifier = Modifier.weight(1f))
-                NumCell("Đã giao nhận", Fmt.int(t.delivered), if (t.sent > 0) "${Fmt.pct(t.delivered / t.sent * 100)} đơn chuyển đi" else null, modifier = Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumCell("Đơn vào Chờ xác nhận", Fmt.int(t.closed), "${Fmt.int(t.waiting)} còn chờ", modifier = Modifier.weight(1f))
-                NumCell("Không xác nhận được", Fmt.int(t.failed), t.failRate?.let { Fmt.pct(it) + " đơn vào chờ XN" }, modifier = Modifier.weight(1f))
-            }
-            if (short) T(VdBasis.SHORT_NOTE, 11.sp, color = C.inkSoft)
-            T("Chạm để xem danh sách đơn vào Chờ xác nhận trong kỳ.", 11.sp, color = C.inkSoft)
         }
         // Đối soát hoàn theo bộ phận người lên đơn (mỗi dòng riêng, không cộng Sale với CSKH).
         val depts = v["sellerDepts"].list.map { VdLine.from(it) }.filter { it.label == "Sale" || it.label == "CSKH" || it.sent > 0 }
-        if (depts.isNotEmpty()) Panel {
-            T("Đối soát hoàn theo bộ phận người lên đơn", 15.sp, FontWeight.Bold)
-            T(if (sent) "Đơn gửi & tỷ lệ hoàn theo ngày gửi hàng" else "Theo ngày vào Chờ xác nhận", 11.sp, color = C.inkSoft)
+        if (depts.isNotEmpty()) TheTrangKhoi {
+            T("Đối soát hoàn theo bộ phận người lên đơn", 16.sp, FontWeight.Bold, P.ink)
+            T(if (sent) "Đơn gửi & tỷ lệ hoàn theo ngày gửi hàng" else "Theo ngày vào Chờ xác nhận", 12.sp, color = P.muted)
             VdTable(depts)
         }
         // Theo từng hãng vận chuyển (S3) và Vận đơn theo người (anh duyệt 28/12): máy chủ chưa có thì tự ẩn.
@@ -378,9 +374,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         VanDonNguoiBlock(a, b, pos)
         // Người gọi xác nhận đơn (từng người).
         val conf = v["confirmers"].list.map { VdLine.from(it) }
-        if (conf.isNotEmpty()) Panel {
-            T("Người gọi xác nhận đơn", 15.sp, FontWeight.Bold)
-            T("Đơn vào Chờ xác nhận theo người gọi xác nhận · $scope", 11.sp, color = C.inkSoft)
+        if (conf.isNotEmpty()) TheTrangKhoi {
+            T("Người gọi xác nhận đơn", 16.sp, FontWeight.Bold, P.ink)
+            T("Đơn vào Chờ xác nhận theo người gọi xác nhận · $scope", 12.sp, color = P.muted)
             conf.sortedByDescending { it.closed }.forEachIndexed { i, c ->
                 Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -393,11 +389,11 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             }
         }
         val reasons = v["reasons"].list
-        if (reasons.isNotEmpty()) Panel {
-            T("Lý do chưa xác nhận được", 15.sp, FontWeight.Bold)
+        if (reasons.isNotEmpty()) TheTrangKhoi {
+            T("Lý do chưa xác nhận được", 16.sp, FontWeight.Bold, P.ink)
             reasons.forEach { r -> Row { T(r["reason"].s, 13.sp, modifier = Modifier.weight(1f)); T(Fmt.int(r["n"].d) + " đơn", 13.sp, FontWeight.SemiBold) } }
         }
-        v["syncedAt"].sn?.let { T("Số Pancake · đồng bộ ${Fmt.dateTime(it)}", 11.sp, color = C.inkSoft) }
+        v["syncedAt"].sn?.let { GhiChuNho("Số Pancake · đồng bộ ${Fmt.dateTime(it)}") }
         if (info) InfoSheet("Cách tính Vận đơn", vanDonDefinitionText(sent)) { info = false }
     }
 }
