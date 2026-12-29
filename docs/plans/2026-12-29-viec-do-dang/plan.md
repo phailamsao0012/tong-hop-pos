@@ -40,7 +40,7 @@ Cộng lại đủ giải thích 70 giây khi có câu ghi hoặc đồng bộ d
 - Nên làm: A trước, đọc số đo ở lượt đổi bản sau, rồi mới chọn B, C hoặc D.
 
 ## 8. Kết quả
-Code xong 29/12/2026, bản 44cd2821, chưa lên web thật. Quay lại ef8cd133.
+Code xong 29/12/2026, bản 44cd2821, lên web thật 19h25 cùng ngày (anh bấm thẻ). Quay lại ef8cd133.
 - Cả bộ kiểm 2.007/2.007 bài đạt.
 - Web số ảo, mở Marketing lần đầu sau khi khởi động lại: báo cáo chính từ 837 ms còn 7 đến 21 ms, thử 4 lần khởi động ở các giây khác nhau đều dùng được bản tính sẵn.
 - Lúc thử phát hiện bản tính sẵn có khi nằm dưới khoá không ai dùng, vì nguồn team chưa được đọc khi chưa ai gọi API. Đã sửa, có bài kiểm.
@@ -49,3 +49,10 @@ Code xong 29/12/2026, bản 44cd2821, chưa lên web thật. Quay lại ef8cd133
 - Hình: https://claude.ai/artifact/BKaRy61mLDDfmS1cRhYnUs
 
 Chưa kiểm: thời gian trên số thật; giờ từng chặng khi đổi bản trên PC (có số từ nhật ký lượt mở của bản này, và lượt dừng ở lần đổi bản sau).
+
+### Số PC đo ở lượt đổi 19h25
+- Ngắt 18 giây (19:25:35 đến 19:25:53), lượt trước khoảng 70 giây. Tệp `-wal` trước khi đổi 18 MB.
+- Mở dữ liệu 0,4 giây, kiểm bảng 0,4, nạp mã web 0,9. Các chặng này đều nhanh, nên 42 giây ở lượt 15h53 không lặp lại; nguyên nhân lần đó vẫn chưa rõ.
+- Bản cũ còn mở thêm một vòng đồng bộ trong lúc dừng rồi bị cắt. Cách dừng chỉ tắt nhịp cron, chưa tắt hẹn giờ đồng bộ. Không mất đơn: mốc đọc chỉ lưu sau khi đơn đã ghi, vòng sau đọc tiếp từ mốc cũ.
+- Đã sửa trên nhánh, có bài kiểm, chờ gói sau: hẹn giờ đồng bộ tắt ngay khi bắt đầu dừng.
+- Chưa cần C (mở sẵn bản chờ). B và D để sau, xem thêm số đo của lượt đổi kế tiếp.
