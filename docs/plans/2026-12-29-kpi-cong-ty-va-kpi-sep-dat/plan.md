@@ -45,4 +45,9 @@ KPI của mỗi người tách thành hai loại: KPI mặc định của công 
 2. KPI công ty chia theo bộ phận và dự án là đủ, hay cần thêm theo cấp (ví dụ người mới, người lâu năm)? Trong bảng hiện nay, cùng một bộ phận đang có nhiều mức khác nhau.
 
 ## 8. Kết quả
-(chưa làm)
+- Đã lên web thật 10h17 ngày 29/12/2026 (bản ff6c8f62, anh Vũ bấm thẻ 09h57). Quay lại: 05559eec, không có migration.
+- Cả bộ kiểm 1.983/1.984 đạt; bài trượt là tinh-chung-ky, trượt cả trên bản cũ 05559eec khi máy bận.
+- So trước sau trên số ảo, lúc KPI công ty còn trống: KPI, lương và số báo cáo không đổi. Lúc lên web thật, bảng KPI và cài đặt lương y nguyên.
+- Chỉ chủ hệ thống được đặt KPI. Mọi chỗ cần KPI của một người đọc qua `listTargets` (`lib/kpi/targets.ts`), không đọc thẳng bảng `targets`.
+- Câu 2 ở mục 7 (thêm theo cấp) anh chưa trả lời; thêm sau không phải đổi dữ liệu đã lưu.
+- Chưa làm: nhãn "KPI công ty / KPI sếp đặt" trên app. Chưa thử gửi báo cáo, cảnh báo thật.

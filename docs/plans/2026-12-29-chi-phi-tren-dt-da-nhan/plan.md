@@ -33,4 +33,9 @@ Việc nhỏ, không migration, không gọi thêm Pancake, không tăng đọc 
 Không có.
 
 ## 8. Kết quả
-(chưa làm)
+- Đã lên web thật 10h17 ngày 29/12/2026 (bản ff6c8f62, anh Vũ bấm thẻ 09h57). Quay lại: 05559eec, không có migration.
+- Cả bộ kiểm 1.983/1.984 đạt; bài trượt là tinh-chung-ky, trượt cả trên bản cũ 05559eec khi máy bận.
+- Khác plan: cột cũ không có ngưỡng đỏ trong mã, nên cột mới cũng không tô đỏ.
+- Mẫu số được tính thêm từ các đơn đang đọc, không thêm câu truy vấn; chỉ gồm người có chi phí.
+- Trên số ảo, bấm vào số ra danh sách đơn cộng đúng bằng mẫu số. Chưa so với số thật.
+- Màn rộng 1920, kiểu xem "Tất cả": bảng vốn phải kéo ngang, nay dài thêm khoảng 120 điểm ảnh. Màn 2K không phải kéo.
