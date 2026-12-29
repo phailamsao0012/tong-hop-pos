@@ -304,8 +304,9 @@ object VoucherAccess {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBox(icon, tint, 36.dp); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            T(title, 14.sp, FontWeight.Bold, if (danger) C.bad else C.ink)
-            if (sub != null) T(sub, 12.sp, color = C.inkSoft, maxLines = 2)
+            // 29/12: chép theo iPhone bản 32 (MoreSettingsRowLabel): tên 14,5 đậm, dòng phụ 12 chữ mờ.
+            T(title, 14.5.sp, FontWeight.Bold, if (danger) C.bad else P.ink)
+            if (sub != null) T(sub, 12.sp, color = P.muted, maxLines = 2)
         }
         if (badge > 0) { Box(Modifier.clip(CircleShape).background(C.bad).padding(horizontal = 6.dp, vertical = 1.dp)) { T("$badge", 11.sp, FontWeight.Bold, Color.White) }; Spacer(Modifier.width(6.dp)) }
         Icon(if (external) Icons.Filled.OpenInNew else Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
@@ -317,9 +318,13 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
 
 @Composable private fun MoreGroup(title: String, rows: List<MoreEntry>) {
     if (rows.isEmpty()) return
-    T(title, 13.sp, FontWeight.Bold, C.inkSoft)
-    Panel(0.dp) { rows.forEachIndexed { i, r -> MoreRow(r.icon, r.tint, r.title, r.sub, r.danger, badge = r.badge, onClick = r.onClick); if (i < rows.lastIndex) Divider0(62.dp) } }
+    // 29/12: chép theo iPhone bản 32 (groupedSection): tên nhóm 13,5 đậm chữ mờ, các dòng trong thẻ trắng bản 23.
+    T(title, 13.5.sp, FontWeight.Bold, P.muted, modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp))
+    TheTrang(padding = PaddingValues(0.dp)) { rows.forEachIndexed { i, r -> MoreRow(r.icon, r.tint, r.title, r.sub, r.danger, badge = r.badge, onClick = r.onClick); if (i < rows.lastIndex) MoreVach() } }
 }
+
+/** Vạch ngăn giữa các dòng của mục Khác (lề trái 62 như iPhone). */
+@Composable private fun MoreVach() { Box(Modifier.padding(start = 62.dp).fillMaxWidth().height(1.dp).background(P.vien)) }
 
 /** Tab Khác như iPhone MoreHome: thẻ tài khoản, báo cáo & tra cứu, hệ thống & cài đặt, phiên đăng nhập, liên kết. */
 @Composable fun MoreTab() {
@@ -329,23 +334,26 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
     val hr = modules.data?.firstOrNull { it["id"].s == "hr" }
     TabPage(header = { BigHeader("Khác", "Báo cáo chuyên sâu và hệ thống") }) {
         if (me != null) {
-            val parts = me.displayName.split(" · ")
+            // 29/12: chép theo iPhone bản 32 (profileHero): thẻ xanh duy nhất của màn Khác, chữ trắng, ảnh chữ cái nền trắng 18%.
             val chuc = me.title?.takeIf { it.isNotEmpty() } ?: when (me.role) { "owner" -> "Chủ hệ thống"; "director" -> "Giám đốc"; "lead" -> "Trưởng nhóm"; else -> "Nhân viên" }
-            Row(Modifier.fillMaxWidth().heightIn(min = 92.dp).clip(RoundedCornerShape(22.dp)).background(C.brandDeep).clickable { nav.push(Screen.Profile) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
-                    T(parts.first().split(" ").filter { it.isNotBlank() }.takeLast(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "?" }, 19.sp, FontWeight.Bold, Color.White)
+            val (ten, dong) = HoSoThe.tach(me.displayName, chuc)
+            TheXanh(onClick = { nav.push(Screen.Profile) }) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
+                        T(HoSoThe.chuCai(ten), 19.sp, FontWeight.Bold, Color.White)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) { T(ten, 18.sp, FontWeight.Bold, Color.White, 1); if (Demo.role != null) { Spacer(Modifier.width(8.dp)); Tag("Số ảo", Tone.Orange) } }
+                        if (dong.isNotEmpty()) T(dong, 14.sp, color = Color.White.copy(alpha = .86f), maxLines = 2)
+                        T("Trang cá nhân, hồ sơ công việc, bảo mật", 13.sp, FontWeight.Medium, Color.White.copy(alpha = .86f), 1)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = Color.White.copy(alpha = .86f))
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { T(parts.first(), 18.sp, FontWeight.Bold, Color.White, 1); if (Demo.role != null) { Spacer(Modifier.width(8.dp)); Tag("Số ảo", Tone.Orange) } }
-                    T((parts.drop(1) + chuc).joinToString(" · "), 14.sp, color = Color.White.copy(alpha = .86f), maxLines = 2)
-                    T("Trang cá nhân, hồ sơ công việc, bảo mật", 13.sp, FontWeight.Medium, Color.White.copy(alpha = .86f), 1)
-                }
-                Icon(Icons.Filled.ChevronRight, null, tint = Color.White.copy(alpha = .86f))
             }
         }
         AppUpdateBanner()
-        if (me?.mucGioiHan == null) Panel(0.dp) { ScanQrRow(ctx as FragmentActivity) }
+        if (me?.mucGioiHan == null) TheTrang(padding = PaddingValues(0.dp)) { ScanQrRow(ctx as FragmentActivity) }
         MoreGroup("Kho Báo cáo & Tra cứu chuyên sâu", buildList {
             if (Auth.canView("monthly")) add(MoreEntry(Icons.Filled.CalendarMonth, C.good, "Báo cáo chốt cuối tháng", "Tổng hợp doanh thu, đơn chốt và tỷ lệ hoàn theo từng tháng") { nav.push(Screen.Page("monthly")) })
             if (Auth.canView("custom")) add(MoreEntry(Icons.Filled.Tune, C.blue, "Báo cáo tuỳ chỉnh", "Phân tích và đối chiếu số liệu theo khoảng ngày bất kỳ") { nav.push(Screen.Page("custom")) })
@@ -363,7 +371,7 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
             if (Auth.canView("metrics")) add(MoreEntry(Icons.Filled.Calculate, C.warn, "Quy tắc cách tính số liệu", "Thiết lập công thức tỷ lệ chốt, mốc tính hoàn và đơn thành công") { nav.push(Screen.Page("metrics")) })
             if (Auth.canView("security")) add(MoreEntry(Icons.Filled.Shield, C.blue, "Bảo mật & Xác thực 2 lớp", "Đổi mật khẩu, mã 2FA, passkey và quản lý thiết bị đăng nhập") { nav.push(Screen.Page("security")) })
             if (Auth.canView("audit")) add(MoreEntry(Icons.Filled.Assignment, C.purple, "Nhật ký hoạt động hệ thống", "Tra cứu lịch sử đăng nhập, thao tác và xuất file của nhân sự") { nav.push(Screen.Page("audit")) })
-            add(MoreEntry(Icons.Filled.PhoneAndroid, C.brand, "Cài đặt trên máy này", "Ẩn số tiền, khoá vân tay / khuôn mặt, nhớ đăng nhập") { nav.push(Screen.Page("app-settings")) })
+            add(MoreEntry(Icons.Filled.PhoneAndroid, C.brand, "Cài đặt hiển thị trên máy này", "Ẩn số tiền, khoá vân tay / khuôn mặt, nhớ đăng nhập") { nav.push(Screen.Page("app-settings")) })
         })
         MoreGroup("Phiên đăng nhập & Tài khoản", listOf(
             MoreEntry(Icons.AutoMirrored.Filled.Logout, C.bad, "Đăng xuất", "Kết thúc phiên làm việc hiện tại trên thiết bị này", danger = true) { scope.launch { Auth.signOut() } },
@@ -371,8 +379,8 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
         ))
         // Bản debug: đổi vai trò số ảo để xem giao diện từng vai trò.
         if (BuildConfig.DEBUG && Demo.role != null) {
-            T("Bản thử · số ảo", 13.sp, FontWeight.Bold, C.inkSoft)
-            Panel(0.dp) {
+            T("Bản thử · số ảo", 13.5.sp, FontWeight.Bold, P.muted, modifier = Modifier.padding(horizontal = 4.dp))
+            TheTrang(padding = PaddingValues(0.dp)) {
                 DemoData.ROLES.forEach { r ->
                     Row(Modifier.fillMaxWidth().clickable { Demo.set(r); AppPos.reset(); scope.launch { Auth.restore() } }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         T(DemoData.roleTitle(r), 14.sp, if (Demo.role == r) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
@@ -381,9 +389,9 @@ class MoreEntry(val icon: ImageVector, val tint: Color, val title: String, val s
                 }
             }
         }
-        Panel(0.dp) {
+        TheTrang(padding = PaddingValues(0.dp)) {
             MoreRow(Icons.Filled.PrivacyTip, C.brand, "Chính sách bảo mật & Quyền riêng tư", "Xem cam kết bảo vệ dữ liệu trên web MEGATECH", external = true) { openUrl(ctx, Api.base + "/privacy") }
-            Divider0(62.dp)
+            MoreVach()
             MoreRow(Icons.Filled.Description, C.inkSoft, "Giấy phép", "Thành phần bên thứ ba trong app") { nav.push(Screen.Page("giay-phep")) }
         }
         T("Phiên bản ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) · MEGATECH POS Operations", 10.sp, color = C.inkSoft, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
