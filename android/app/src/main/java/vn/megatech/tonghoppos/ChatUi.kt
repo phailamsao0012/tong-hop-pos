@@ -422,6 +422,9 @@ private val Theirs get() = C.card
                     StickerView(rich); T(ChatTime.hm(m.atMs), 10.sp, color = C.gray)
                 }
                 rich is ChatRich.Poll -> Box(bubbleMod) { PollCard(rich, ChatTime.hm(m.atMs)) }
+                rich is ChatRich.NhacHen -> Box(bubbleMod) { NhacHenCard(rich, ChatTime.hm(m.atMs)) }
+                rich is ChatRich.DanhThiep -> Box(bubbleMod) { DanhThiepCard(rich, ChatTime.hm(m.atMs)) }
+                rich is ChatRich.BaoCaoPos -> Box(bubbleMod) { BaoCaoPosCard(rich, ChatTime.hm(m.atMs)) }
                 else -> Column(bubbleMod.background(if (mine) Mine else Theirs).border(1.dp, if (mine) Color.Transparent else C.line, shape).padding(if (m.file?.kind == FileKind.Image && m.text.isEmpty()) 3.dp else 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     m.replyTo?.let { rid -> list.firstOrNull { it.id == rid }?.let { q -> QuoteBox(q, room) { onReplyTap(rid) } } }
@@ -884,6 +887,8 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
     var attach by remember { mutableStateOf(false) }
     var drawer by remember { mutableStateOf(false) }
     var poll by remember { mutableStateOf(false) }
+    var nhacHen by remember { mutableStateOf(false) }
+    var danhThiep by remember { mutableStateOf(false) }
     val keyboardC = LocalSoftwareKeyboardController.current
     suspend fun read(uri: Uri, image: Boolean): ChatStore.Outgoing? = withContext(Dispatchers.IO) {
         runCatching {
@@ -932,20 +937,16 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Box {
-                IconButton({ attach = true }) { Icon(Icons.Filled.AddCircleOutline, "Đính kèm", tint = ZaloBlue) }
-                DropdownMenu(attach, { attach = false }) {
-                    DropdownMenuItem({ T("Ảnh", 14.sp) }, { attach = false; AppLock.expectExternal(); pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, leadingIcon = { Icon(Icons.Filled.Image, null) })
-                    DropdownMenuItem({ T("Tệp", 14.sp) }, { attach = false; AppLock.expectExternal(); pickFile.launch(arrayOf("*/*")) }, leadingIcon = { Icon(Icons.Filled.AttachFile, null) })
-                    if (room.kind == ChatKind.Group) DropdownMenuItem({ T("Bình chọn", 14.sp) }, { attach = false; poll = true }, leadingIcon = { Icon(Icons.Filled.Poll, null) })
-                }
+            // 29/12: chép theo iPhone bản 32 (toolsGridDrawer): nút "+" mở lưới tiện ích dưới ô nhập thay menu nhỏ.
+            IconButton({ attach = !attach; if (attach) { drawer = false; keyboardC?.hide() } }) {
+                Icon(if (attach) Icons.Filled.Close else Icons.Filled.AddCircleOutline, if (attach) "Đóng tiện ích" else "Tiện ích", tint = ZaloBlue)
             }
             OutlinedTextField(text, { text = it; ChatStore.drafts[room.id] = it; if (it.isNotEmpty()) ChatStore.typing(room.id) },
                 Modifier.weight(1f).heightIn(min = 44.dp, max = 140.dp), placeholder = { T("Tin nhắn", 15.sp, color = C.gray) },
                 shape = RoundedCornerShape(22.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, color = C.ink),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.line, unfocusedBorderColor = C.line, focusedContainerColor = C.cell, unfocusedContainerColor = C.cell))
-            IconButton({ drawer = !drawer; if (drawer) keyboardC?.hide() }) {
+            IconButton({ drawer = !drawer; if (drawer) { attach = false; keyboardC?.hide() } }) {
                 Icon(if (drawer) Icons.Filled.Keyboard else Icons.Filled.EmojiEmotions, "Nhãn dán và biểu tượng cảm xúc", tint = if (drawer) C.brand else C.inkSoft)
             }
             val can = text.isNotBlank()
@@ -953,11 +954,18 @@ private fun lechColor(l: String): Color = when { l.trim().startsWith("+") -> C.g
             if (can) IconButton({ send(text.trim(), null); text = "" }) { Icon(Icons.AutoMirrored.Filled.Send, "Gửi", tint = ZaloBlue) }
             else IconButton(onMic) { Icon(Icons.Filled.Mic, "Ghi âm tin thoại", tint = ZaloBlue) }
         }
+        if (attach) ChatToolsTray(
+            onImage = { attach = false; AppLock.expectExternal(); pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onFile = { attach = false; AppLock.expectExternal(); pickFile.launch(arrayOf("*/*")) },
+            onPoll = { poll = true }, onReminder = { nhacHen = true }, onContact = { danhThiep = true },
+            send = { raw -> attach = false; send(raw, null) })
         if (drawer) StickerDrawer(onSticker = { raw -> send(raw, null) },
             onEmoji = { e -> text += e; ChatStore.drafts[room.id] = text },
             onBack = { if (text.isNotEmpty()) { text = text.dropLastGrapheme(); ChatStore.drafts[room.id] = text } })
     }
-    if (poll) PollCreateSheet({ poll = false }) { raw -> send(raw, null) }
+    if (poll) PollCreateSheet({ poll = false }) { raw -> attach = false; send(raw, null) }
+    if (nhacHen) NhacHenSheet({ nhacHen = false }) { raw -> attach = false; send(raw, null) }
+    if (danhThiep) DanhThiepSheet({ danhThiep = false }) { p -> attach = false; send(ChatRich.danhThiep(p), null) }
 }
 
 
