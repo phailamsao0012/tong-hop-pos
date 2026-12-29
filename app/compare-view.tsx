@@ -24,6 +24,8 @@ import { daysInMonth, fetchTargets, type TargetItem } from './targets-panel';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import { useTeam } from './team-store';
 import { useApi, useUrlLoc } from './use-api';
+import { useOrderStatus } from './status-store';
+import { parseStatus } from '@/lib/pancake/order-status';
 import { NutXuatTheoNgay } from './xuat-theo-ngay';
 import { dongDau, trangSale, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
 import { StaleChip } from './stale-chip';
@@ -77,6 +79,7 @@ export function CompareView() {
   // Số lần trước hiện ngay (useApi đọc bản lưu trong trình duyệt); đổi kỳ / POS / nhóm thì tải lại, request cũ bị hủy nên số kỳ trước không đè lên kỳ mới.
   const url = useMemo(() => `/api/reports/overview?${new URLSearchParams({ start, end, posIds: posIds.join(','), groupBy: 'day', compare: 'previous', team, orderOrigin, marketerId })}`, [start, end, posIds, team, orderOrigin, marketerId]);
   const { data: report, at, stale, loading, error, reload } = useApi<Report>(url, { keep: false });
+  const trangThai = parseStatus(useOrderStatus()).label;
   const urlNgay = useUrlLoc(`${url}&theoNgay=1`);
   // "Tải lại": báo toast khi lượt tải thủ công thành công.
   const manualRef = useRef(false);
@@ -223,7 +226,7 @@ export function CompareView() {
     await downloadDeck(deck, `slide-so-sanh-nhan-vien_${start}_${end}`);
   };
 
-  const locFile = [`POS: ${posIds.length ? posIds.map(posName).join(', ') : 'tất cả'}`, `bộ phận: ${department === 'all' ? 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `${active.length} dòng đang hiện trên bảng`].join(' · ');
+  const locFile = [`POS: ${posIds.length ? posIds.map(posName).join(', ') : 'tất cả'}`, `bộ phận: ${department === 'all' ? 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `đơn chốt = ${trangThai.toLowerCase()}`, `${active.length} dòng đang hiện trên bảng`].join(' · ');
   const exportExcel = async () => {
     const XLSX = await import('xlsx');
     luuTrang(XLSX, [{ ten: 'So sánh nhân viên', cotYen: 1, dau: dongDau('So sánh nhân viên', start, end, locFile), rows: [

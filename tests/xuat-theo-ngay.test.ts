@@ -27,7 +27,7 @@ async function world() {
 void test('Sale: cộng các ngày của từng người từng POS bằng đúng dòng cả kỳ, với từng kiểu lọc', { timeout: 240_000 }, async () => {
   const { get } = await world();
   const pos = (await get<{ current: { byEmployeePos: Dong[] } }>('tongQuan', `${KY}&team=sale`)).current.byEmployeePos[0].posId;
-  for (const loc of ['', '&team=sale', '&team=cskh', `&team=sale&posIds=${pos}`, '&team=sale&orderStatus=delivered', '&team=sale&productSegment=combo']) {
+  for (const loc of ['', '&team=sale', '&team=cskh', `&team=sale&posIds=${pos}`, '&team=sale&status=delivered', '&team=sale&productSegment=skgk']) {
     const ky = (await get<{ current: { byEmployeePos: Dong[] } }>('tongQuan', KY + loc)).current.byEmployeePos;
     const { rows } = await get<{ rows: NhanVienNgay[] }>('tongQuan', `${KY}${loc}&theoNgay=1`);
     assert.ok(rows.every((r) => DAYS.includes(r.ngay)));

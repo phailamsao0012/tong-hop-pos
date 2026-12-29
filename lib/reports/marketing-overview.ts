@@ -230,7 +230,7 @@ export async function marketingOverviewRaw(user: { role: Role }, p: URLSearchPar
   const phoneOut = (v: string | null) => (v && user.role !== 'owner' && user.role !== 'director' ? maskPhone(v) : v);
   const sc = await mktScope(p, posIds, start, end, checkedLens, src);
   if (!sc) return null;
-  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, cskhSellers, saleSellers, mscope } = sc;
+  const { basis, stage, marketerId, sellerId, careId, productKey, source, marketingTeamId, team, startUtc, endUtc, ph, marketer, marketingTeams, teamByMember, marketingTeam, teamGroup, namesSql, timeCol, scoped, period, selectedWhere, selectedBinds, cohortWhere, cohortBinds, mscope } = sc;
   const sums = sumsSql(sc);
 
   const optionScope = `o.pos_id IN (${ph}) AND ${marketer} IS NOT NULL${marketingTeam.sql}${teamFilter('o.seller_id', team)} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`;
