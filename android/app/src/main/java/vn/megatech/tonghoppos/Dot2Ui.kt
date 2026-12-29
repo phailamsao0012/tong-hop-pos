@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -55,13 +56,14 @@ import kotlinx.coroutines.launch
     var all by remember(start, end, pos, khoi) { mutableStateOf(false) }
     if (hidden) return
     val b = d.data
-    Panel {
-        T("Vận đơn theo người", 15.sp, FontWeight.Bold)
-        T(VdctChu.MO_TA, 11.sp, color = C.inkSoft)
-        T("Người lên đơn · ${ScopeText.text(posScope().period, pos)}", 11.sp, color = C.inkSoft)
+    // 29/12: chép theo iPhone bản 32 (VanDonChiTietKhoi): thẻ trắng, tên 16 đậm.
+    TheTrangKhoi {
+        T("Vận đơn theo người", 16.sp, FontWeight.Bold, P.ink)
+        T(VdctChu.MO_TA, 12.sp, color = P.muted)
+        T("Người lên đơn · ${ScopeText.text(posScope().period, pos)}", 12.sp, color = P.muted)
         if (b == null) {
             if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
-            return@Panel
+            return@TheTrangKhoi
         }
         if (b.khoi.isEmpty()) T(VdctChu.TRONG, 13.sp, color = C.inkSoft)
         else {
@@ -147,7 +149,34 @@ import kotlinx.coroutines.launch
 
 // ---------- Theo hãng vận chuyển (S3) ----------
 
-/** Thẻ từng hãng vận chuyển của kỳ đang xem (Tháng này lấy bảng tháng như iPhone). Chạm thẻ mở đơn chuyển đi của hãng đó. */
+/** Một ô số bấm được của bảng theo hãng: chữ căn phải, mở đúng danh sách đơn. */
+@Composable private fun HangO(text: String, width: androidx.compose.ui.unit.Dp, red: Boolean = false, bold: Boolean = false, onClick: () -> Unit) {
+    Box(Modifier.width(width).heightIn(min = 42.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }, contentAlignment = Alignment.CenterEnd) {
+        T(text, 13.5.sp, if (red || bold) FontWeight.Bold else FontWeight.Normal, if (red) C.bad else P.ink, 1, align = TextAlign.End)
+    }
+}
+
+/** Tiêu đề cột của bảng theo hãng (chữ 11,5 mờ, vạch dưới). */
+@Composable private fun HangDauCot(cols: List<Pair<String, androidx.compose.ui.unit.Dp>>) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        T("Hãng", 11.5.sp, FontWeight.SemiBold, P.muted, 1, Modifier.weight(1f))
+        cols.forEach { (t, w) -> T(t, 11.5.sp, FontWeight.SemiBold, P.muted, 1, Modifier.width(w), align = TextAlign.End) }
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(P.vien))
+}
+
+/** Dòng kẻ xanh mờ (mtGreenRow): dòng lẻ nền nhạt, vạch mảnh dưới trừ dòng cuối. */
+@Composable private fun HangDong(i: Int, last: Boolean, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().background(if (i % 2 == 1) P.brand.copy(alpha = .06f) else Color.Transparent).padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(P.vien))
+}
+
+/**
+ * Phần theo hãng của tab Vận đơn (VanDonTabView.swift): bảng "Theo hãng vận chuyển" của kỳ (khi không phải Tháng này),
+ * bảng "Theo hãng · từ 01/MM" (chuyển đi, đã nhận, hoàn, hủy; mỗi số mở đúng đơn chuyển đi của hãng, basis=sent, dem=chuyen-di),
+ * rồi thẻ từng hãng (chạm thẻ mở trang riêng của hãng). Giữ kỳ và POS đang chọn.
+ */
 @Composable fun CarrierCards(period: Period, pos: String) {
     val nav = LocalNav.current
     val (a, b) = period.range
@@ -156,38 +185,95 @@ import kotlinx.coroutines.launch
     }
     val bundle = d.data ?: run { if (d.error != null) ErrorLine(d.error) else if (d.loading) Skeleton(120.dp); return }
     val month = period == Period.Month
+    val ms = bundle["monthStart"].str ?: a
+    val today = bundle["today"].str ?: b
+    val an = HideMoney.on
+    fun mo(s: String, e: String, group: String, carrier: String, title: String) = nav.push(Screen.Orders(HangBang.don(s, e, pos, group, carrier, title)))
+
+    // Bảng theo kỳ (Hôm nay, Hôm qua, 7 ngày…): đơn chuyển đi, doanh số chuyển đi, phần đơn.
+    if (!month) {
+        val rows = HangBang.dong(bundle["periodCarriers"])
+        val tong = CarrierChu.total(bundle["periodCarriers"])
+        TheTrang(padding = PaddingValues(0.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("Theo hãng vận chuyển · ${period.title}", 15.sp, FontWeight.Bold, P.ink, 2, Modifier.weight(1f))
+                T(period.label, 12.sp, color = P.muted, maxLines = 1)
+            }
+            HangDauCot(listOf("Đơn chuyển đi" to 78.dp, "Doanh số" to 80.dp, "Phần đơn" to 56.dp))
+            if (rows.isEmpty()) T("Không có đơn chuyển đi trong ${period.title.lowercase()}.", 13.sp, color = P.muted, modifier = Modifier.padding(14.dp))
+            rows.forEachIndexed { i, r ->
+                val ten = CarrierChu.fullName(r.carrier)
+                HangDong(i, i == rows.lastIndex) {
+                    Row(Modifier.weight(1f).heightIn(min = 42.dp).clickable { mo(a, b, "shipped", r.carrier, HangBang.tieuDe("shipped", r.carrier)) }, verticalAlignment = Alignment.CenterVertically) {
+                        T(ten, 13.5.sp, FontWeight.Medium, P.ink, 2)
+                    }
+                    HangO(Fmt.int(r.orders), 78.dp) { mo(a, b, "shipped", r.carrier, HangBang.tieuDe("shipped", r.carrier)) }
+                    HangO(if (an) "•••" else Fmt.short(r.net), 80.dp) { mo(a, b, "shipped", r.carrier, "Doanh số chuyển đi · $ten") }
+                    HangO(Fmt.pct0(HangBang.phanDon(r, tong)), 56.dp) { mo(a, b, "shipped", r.carrier, HangBang.tieuDe("shipped", r.carrier)) }
+                }
+            }
+        }
+    }
+
+    // Bảng tháng: Hãng | Chuyển đi | Đã nhận | Hoàn | Hủy, từ ngày 01 tới hôm nay.
+    val mRows = HangBang.dong(bundle["monthCarriers"])
+    TheTrang(padding = PaddingValues(0.dp)) {
+        T("Theo hãng · từ ${HangBang.tuNgay(ms)}", 15.sp, FontWeight.Bold, P.ink, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 10.dp))
+        HangDauCot(listOf("Chuyển đi" to 64.dp, "Đã nhận" to 56.dp, "Hoàn" to 44.dp, "Hủy" to 40.dp))
+        if (mRows.isEmpty()) T("Chưa có đơn xuất đi theo hãng trong tháng.", 13.sp, color = P.muted, modifier = Modifier.padding(14.dp))
+        mRows.forEachIndexed { i, r ->
+            val ret = CarrierChu.returnPct(r)
+            HangDong(i, i == mRows.lastIndex) {
+                Row(Modifier.weight(1f).heightIn(min = 42.dp).clickable { nav.push(Screen.Carrier(CarrierQuery(r.carrier, ms, today, pos))) }, verticalAlignment = Alignment.CenterVertically) {
+                    T(CarrierChu.fullName(r.carrier), 13.sp, FontWeight.Medium, P.ink, 2)
+                }
+                HangO(Fmt.int(r.orders), 64.dp) { mo(ms, today, "shipped", r.carrier, HangBang.tieuDe("shipped", r.carrier)) }
+                HangO(Fmt.int(r.delivered), 56.dp) { mo(ms, today, "delivered", r.carrier, HangBang.tieuDe("delivered", r.carrier)) }
+                HangO(Fmt.int(r.returned), 44.dp, red = Nguong.hoanDo(ret)) { mo(ms, today, "returned", r.carrier, HangBang.tieuDe("returned", r.carrier)) }
+                HangO(Fmt.int(r.cancelled), 40.dp) { mo(ms, today, "cancelled", r.carrier, HangBang.tieuDe("cancelled", r.carrier)) }
+            }
+        }
+    }
+    GhiChuNho("Đơn chuyển đi là đơn giao cho hãng vận chuyển lần đầu trong tháng, tính theo ngày chuyển đi. Đây là số riêng của Vận đơn, không cộng vào doanh thu. Bấm vào số nào thì ra danh sách đơn của số đó.")
+
+    // Thẻ từng hãng (S3b): Tháng này lấy bảng tháng, kỳ khác lấy bảng theo kỳ.
     val src = CarrierChu.source(bundle, month)
     val cards = CarrierChu.cards(src)
     if (cards.isEmpty()) return
     val total = CarrierChu.total(src).coerceAtLeast(1.0)
-    val start = if (month) bundle["monthStart"].str ?: a else a
-    val end = if (month) bundle["today"].str ?: b else b
-    Row(verticalAlignment = Alignment.Bottom) {
-        T("Theo từng đơn vị vận chuyển (${period.title})", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
-        T("Chạm thẻ xem đơn", 11.sp, color = C.inkSoft)
+    val start = if (month) ms else a
+    val end = if (month) today else b
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+        T("Theo từng đơn vị vận chuyển (${period.title})", 15.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f))
+        T("Chạm thẻ mở trang riêng", 12.sp, color = P.muted)
     }
-    T("Đơn chuyển đi theo ngày gửi hàng · ${Fmt.dayRange(start, end)} · ${if (pos.isEmpty()) "Tất cả POS" else "POS " + Pos.name(pos)}", 11.sp, color = C.inkSoft)
     cards.forEach { r ->
         val ret = CarrierChu.returnPct(r)
         val name = CarrierChu.fullName(r.carrier)
-        // Chạm thẻ: trang riêng của hãng (như iPhone), giữ kỳ và POS.
-        Card18(onClick = { nav.push(Screen.Carrier(CarrierQuery(r.carrier, start, end, pos))) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                T(name, 14.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); Hint("${Fmt.pct(r.orders / total * 100)} tổng đơn")
-                Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = C.inkSoft)
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) { T("Đơn chuyển đi", 11.sp, color = C.inkSoft); T(Fmt.int(r.orders), 20.sp, FontWeight.Bold) }
-                Column(horizontalAlignment = Alignment.End) { T("Doanh số chuyển đi", 11.sp, color = C.inkSoft); T(HideMoney.money(r.net), 16.sp, FontWeight.Bold) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(Triple("Đang giao", r.shipping, false), Triple("Đã nhận", r.delivered, false), Triple("Hoàn (${Fmt.pct(ret)})", r.returned, Nguong.hoanDo(ret)), Triple("Huỷ", r.cancelled, false)).forEach { (l, v, red) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (red) C.badSoft else C.cell).padding(horizontal = 8.dp, vertical = 6.dp)) {
-                        T(l, 10.sp, color = if (red) C.bad else C.inkSoft, maxLines = 1); T(Fmt.int(v), 13.sp, FontWeight.Bold, if (red) C.bad else C.ink, 1)
+        run {
+            TheTrang(Modifier.clickable { nav.push(Screen.Carrier(CarrierQuery(r.carrier, start, end, pos))) }, padding = PaddingValues(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        T(name, 15.sp, FontWeight.Bold, P.ink, 1, Modifier.weight(1f))
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(P.vien).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                            T("${Fmt.pct(r.orders / total * 100)} tổng đơn", 11.5.sp, FontWeight.SemiBold, P.muted, 1)
+                        }
+                        Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = P.muted)
                     }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Column(Modifier.weight(1f)) { T("Đơn chuyển đi", 12.sp, color = P.muted); T(Fmt.int(r.orders), 20.sp, FontWeight.ExtraBold, P.ink) }
+                        Column(horizontalAlignment = Alignment.End) { T("Doanh số chuyển đi", 12.sp, color = P.muted); T(if (an) "•••" else Fmt.shortMoney(r.net), 17.sp, FontWeight.Bold, P.ink) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(Triple("Đang giao", r.shipping, false), Triple("Đã nhận", r.delivered, false), Triple("Hoàn (${Fmt.pct(ret)})", r.returned, Nguong.hoanDo(ret)), Triple("Huỷ", r.cancelled, false)).forEach { (l, v, red) ->
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (red) C.badSoft else P.vien).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                                T(l, 10.5.sp, FontWeight.Medium, if (red) C.bad else P.muted, 1); T(Fmt.int(v), 13.5.sp, FontWeight.Bold, if (red) C.bad else P.ink, 1)
+                            }
+                        }
+                    }
+                    if (r.carrier == "Khác") Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.vien).padding(horizontal = 10.dp, vertical = 7.dp)) { T(CarrierChu.otherNote(bundle), 11.5.sp, FontWeight.Medium, P.muted) }
                 }
             }
-            if (r.carrier == "Khác") Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.cell).padding(horizontal = 10.dp, vertical = 7.dp)) { T(CarrierChu.otherNote(bundle), 11.sp, color = C.inkSoft) }
         }
     }
 }
@@ -211,15 +297,16 @@ private class MkDong(val id: String, val ten: String, val phu: String, val tiLe:
     var info by remember { mutableStateOf(false) }
     if (hidden) return
     fun mo(title: String, cell: String, r: String, sp: String? = null) = nav.push(Screen.MktOrders(MktCskhChu.donPath(start, end, pos, cell, r, sp), title))
-    Panel {
+    // 29/12: chép theo iPhone bản 32 (MktCskhKhoi): thẻ trắng, tên 16 đậm, nút (i) giải thích.
+    TheTrangKhoi {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            T("Đơn MKT do CSKH chốt", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f)); CornerSquare(Icons.Outlined.Info) { info = true }
+            T("Đơn MKT do CSKH chốt", 16.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f)); CornerSquare(Icons.Outlined.Info) { info = true }
         }
         val b = d.data
         val dong = b?.let { MktCskhChu.dong(it, row) }
         if (b == null || dong == null) {
             if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
-            return@Panel
+            return@TheTrangKhoi
         }
         T(MktCskhChu.phamVi(start, end, pos), 11.sp, color = C.inkSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
