@@ -24,9 +24,9 @@ export function saveXlsx(XLSX: XlsxLib, wb: WorkBook, fileName: string) {
     }).catch(() => {});
   } catch { /* nhật ký không được làm hỏng việc tải file */ }
   for (const n of wb.SheetNames) rongTuDong(XLSX.utils, wb.Sheets[n]);
-  const cfb = (XLSX as unknown as { default?: { CFB?: Parameters<typeof giuYenTieuDe>[0] } }).default?.CFB;
+  const cfb = (XLSX as unknown as { CFB?: Parameters<typeof giuYenTieuDe>[0] }).CFB; // bản cho trình duyệt (xlsx.mjs) có CFB, kiểu khai báo thì thiếu
   if (!coDongYen(wb) || !cfb) { XLSX.writeFile(wb, fileName); return; }
-  const bytes = giuYenTieuDe(cfb, XLSX.utils.encode_cell, wb, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  const bytes = giuYenTieuDe(cfb, (c) => XLSX.utils.encode_cell(c), wb, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
   a.href = url; a.download = fileName;

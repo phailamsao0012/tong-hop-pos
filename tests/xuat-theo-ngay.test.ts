@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as XLSX from 'xlsx';
+// @ts-expect-error Trình duyệt dùng đúng tệp này (có CFB), gói không kèm khai báo kiểu cho nó; node lấy tệp khác nên phải chỉ rõ.
+import * as BanWeb from '../node_modules/xlsx/xlsx.mjs';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { addDays } from '../lib/shared/report-time';
 import { coDongYen, dungTrang, giuYenTieuDe, oNgay, rongTuDong } from '../lib/shared/trang-excel';
@@ -103,8 +105,8 @@ void test('Dựng file: ngày là ô ngày, tỉ lệ một chữ số lẻ, ti�
   const wb = XLSX.utils.book_new();
   for (const t of [...mkt, ...sale.slice(1, 2)]) XLSX.utils.book_append_sheet(wb, dungTrang(XLSX.utils, t), t.ten === 'Tổng từng người' && wb.SheetNames.includes(t.ten) ? 'Sale' : t.ten);
   assert.ok(coDongYen(wb));
-  const cfb = (XLSX as unknown as { default: { CFB: Parameters<typeof giuYenTieuDe>[0] } }).default.CFB;
-  const file = giuYenTieuDe(cfb, XLSX.utils.encode_cell, wb, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+  const cfb = (BanWeb as unknown as { CFB: Parameters<typeof giuYenTieuDe>[0] }).CFB;
+  const file = giuYenTieuDe(cfb, (c) => XLSX.utils.encode_cell(c), wb, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
   const lai = XLSX.read(file, { type: 'array', cellNF: true, cellStyles: true, cellDates: false }), ws = lai.Sheets['Theo ngày'];
   assert.equal(ws.A5.v, 46308); assert.equal(ws.A5.w, '13/10/2026');
   const dau = mkt[0].rows[0] as string[], o = (ten: string) => ws[XLSX.utils.encode_cell({ r: 4, c: dau.indexOf(ten) })];
