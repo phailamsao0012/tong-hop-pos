@@ -52,7 +52,7 @@ function suaPhanTram(r: DongHoaHong, n: number): SuaLuong {
   if (r.phanTramRieng !== null || r.mocDat === null || r.bac === null) return { loai: 'nguoi', id: r.id, dat: { phanTram: n } };
   return { loai: 'nguoi', id: r.id, dat: { moc: r.moc.map((m, i) => (i === r.mocDat ? { ...m, phanTram: n } : m)) } };
 }
-const COT = 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.15fr)_minmax(0,1.05fr)_5.25rem_minmax(0,1fr)_minmax(0,.85fr)_minmax(0,1.15fr)_4.75rem]';
+const COT = 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1.15fr)_minmax(0,1.05fr)_5.25rem_minmax(0,1fr)_minmax(0,.85fr)_minmax(0,1.15fr)_6rem]';
 
 export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng chính mình (không phải xem hộ). */ duocSua: boolean }) {
   const [thang, setThang] = useState(() => todayVn().slice(0, 7));
@@ -173,13 +173,13 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
                       <span className={`block text-[12px] ${r.coChe ? 'text-ink-3' : 'text-warn'}`}>{tenNhom(r.coChe)}{r.giaiDoan !== 'chinh-thuc' && <span className="text-t-orange"> · {TEN_GIAI_DOAN[r.giaiDoan].toLowerCase()}</span>}</span></div>
                     <So nhan="Tổng lương" className="text-right text-[17px] font-bold text-ink lg:hidden">{dong(r.tongLuong)}</So>
                     <O nhan="Lương cơ bản"><OSo id={`cb-${r.id}`} nhan={`Lương cơ bản của ${r.ten}`} value={r.coBan.du} rieng={r.rieng?.luongCoBan !== undefined} khoa={!duocSua} onLuu={(luongCoBan) => sua({ loai: 'nguoi', id: r.id, dat: { luongCoBan } })} />
-                      <span className="block text-right text-[11.5px] leading-4 text-ink-3">{r.coBan.thieuKpi ? <span className="text-warn">chưa có KPI, nhận đủ</span> : r.coBan.nhan === 100 ? (r.coBan.dat !== null ? 'nhận đủ' : '') : <>nhận {pt(r.coBan.nhan)}: <b className="num text-ink-2">{dong(r.coBan.tien)}</b></>}</span></O>
+                      <span className="block text-right text-[11.5px] leading-4 text-ink-3">{r.coBan.thieuKpi ? <span className="text-warn">chưa đặt KPI, vẫn nhận đủ</span> : r.coBan.nhan === 100 ? (r.coBan.dat !== null ? `nhận đủ, đạt ${pt(r.coBan.dat)} KPI` : '') : <>nhận <b className="num text-[12.5px] text-ink">{dong(r.coBan.tien)}</b><span className="block">{pt(r.coBan.nhan)}{r.coBan.dat !== null && ` vì đạt ${pt(r.coBan.dat)} KPI`}</span></>}</span></O>
                     <So nhan="Doanh số giao thành công" title={`${vi.format(r.donDaNhan)} đơn đã nhận`}>{dong(r.doanhSo)}</So>
                     <O nhan="% đang ăn"><OSo id={`pt-${r.id}`} nhan={`Phần trăm hoa hồng của ${r.ten}`} kieu="phan" value={r.phanTram} rieng={r.phanTramRieng !== null || !!r.rieng?.moc} khoa={!duocSua || !r.coChe} title={r.coChe ? undefined : 'Chọn nhóm trước'} onLuu={(n) => sua(suaPhanTram(r, n))} /></O>
                     <So nhan="Hoa hồng">{dong(r.hoaHong)}</So>
                     <So nhan="Thưởng">{dong(r.thuong)}</So>
                     <So nhan="Tổng lương" className="hidden text-[15px] font-bold text-ink lg:block">{dong(r.tongLuong)}</So>
-                    <button type="button" className="btn col-span-2 min-h-11 justify-center lg:col-span-1 lg:min-h-9" aria-expanded={dangMo} onClick={() => setMo(dangMo ? null : r.id)}>{dangMo ? 'Đóng' : r.coChe ? 'Mốc' : 'Chọn'}</button>
+                    <button type="button" className="btn col-span-2 min-h-11 justify-center lg:col-span-1 lg:min-h-9" aria-expanded={dangMo} onClick={() => setMo(dangMo ? null : r.id)}>{dangMo ? 'Đóng' : r.coChe ? 'Cách tính' : 'Chọn'}</button>
                   </div>
                   {dangMo && <ChiTiet r={r} data={data} khoa={!duocSua} tenNhom={tenNhom} onSua={sua} />}
                 </Fragment>
@@ -225,9 +225,10 @@ function GiaiThich({ r, data }: { r: DongHoaHong; data: BaoCaoHoaHong }) {
   const c = r.coBan, m = r.mocDat === null ? null : r.moc[r.mocDat], ke = c.ke && c.ke.nhan > c.nhan ? c.ke : null;
   return (
     <div className="space-y-1 text-[14px] leading-relaxed text-ink-2 [&_b]:font-semibold [&_b]:text-ink">
-      <p>{c.xet === 'khong' || !c.du ? <>Lương cơ bản <b>{dong(c.du)}</b>{c.du ? ', không xét KPI nên nhận đủ' : ''}.</>
-        : c.thieuKpi || !c.so ? <>Chưa đặt KPI {TEN_KPI(c.xet, r.boPhan)} tháng này nên tạm nhận đủ <b>{dong(c.du)}</b> lương cơ bản.</>
-        : <>KPI {TEN_KPI(c.xet, r.boPhan)} đạt <b>{pt(c.dat ?? 0)}</b> ({soKpi(c.xet, c.so.thucTe)} trên {soKpi(c.xet, c.so.denNay)}{data.tamTinh && c.xet !== 'ti-le' ? ' phải có đến hôm nay' : ''}) nên nhận {pt(c.nhan)} lương cơ bản: <b>{dong(c.du)} × {pt(c.nhan)} = {dong(c.tien)}</b>.{ke && ` Đạt ${pt(ke.tu)} thì nhận ${pt(ke.nhan)}.`}</>}</p>
+      <p>Lương cơ bản <b>{dong(c.du)}</b>. {!c.du ? <>Chưa nhập nên chưa có gì để tính. {c.xet === 'khong' ? 'Cũng đang không xét KPI.' : `Đang xét KPI ${TEN_KPI(c.xet, r.boPhan)}.`}</>
+        : c.xet === 'khong' ? <>Đang không xét KPI nên nhận đủ 100%: <b>{dong(c.tien)}</b>. Muốn trừ khi không đạt thì bấm nút “Xét KPI” ở bảng “Lương cơ bản theo KPI” ngay dưới.</>
+        : c.thieuKpi || !c.so ? <>Đang xét KPI {TEN_KPI(c.xet, r.boPhan)} nhưng tháng này chưa đặt KPI cho người này nên vẫn nhận đủ 100%: <b>{dong(c.tien)}</b>.</>
+        : <>Đang xét KPI {TEN_KPI(c.xet, r.boPhan)}, đạt <b>{pt(c.dat ?? 0)}</b> ({soKpi(c.xet, c.so.thucTe)} trên {soKpi(c.xet, c.so.denNay)}{data.tamTinh && c.xet !== 'ti-le' ? ' phải có đến hôm nay' : ''}) nên nhận {pt(c.nhan)}: <b>{dong(c.du)} × {pt(c.nhan)} = {dong(c.tien)}</b>.{ke && ` Đạt ${pt(ke.tu)} thì nhận ${pt(ke.nhan)}.`}</>}</p>
       <p>{!r.coChe ? 'Chưa có nhóm nên chưa tính hoa hồng. Chọn nhóm bên dưới là tính ngay.'
         : !r.coCaiDat ? 'Nhóm này chưa có mốc hoa hồng nên hoa hồng bằng 0.'
         : <>Doanh số giao thành công <b>{dong(r.doanhSo)}</b>, {r.phanTramRieng !== null ? 'theo một mức riêng cho mọi doanh số' : r.theoThuViec ? 'theo mức thử việc' : r.bac === null ? 'chưa đạt mốc thử việc' : <>đạt mốc từ {short(m?.tu ?? 0)}</>}: <b>{dong(r.doanhSo)} × {pt(r.phanTram)} = {dong(r.hoaHong)}</b> hoa hồng, cộng <b>{dong(r.thuong)}</b> thưởng.{r.phanTramRieng === null && r.conThieuDeLenBac !== null && ` Thiếu ${dong(r.conThieuDeLenBac)} ₫ để lên mốc trên.`}</>}</p>
