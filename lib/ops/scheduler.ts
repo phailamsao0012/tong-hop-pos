@@ -31,7 +31,8 @@ export const SYNC_INTERVAL_MS = 5 * 60000;
 export const BACKFILL_INTERVAL_MS = 60000;
 const RECRUIT_FLUSH_MS = 2 * 60000;
 // Cron chỉ gọi khi lượt trước đã quá lâu (bộ hẹn giờ DO là nguồn chạy chính; tránh hai lượt đồng bộ chồng nhau).
-const KICK_STALE_MS = 4 * 60000;
+// Phải dài hơn SYNC_INTERVAL_MS: để 4 phút thì lượt nào xong nhanh là cron chen thêm một lượt giữa hai lần hẹn, thành hai lượt mỗi 5 phút (29/12/2026).
+export const KICK_STALE_MS = SYNC_INTERVAL_MS + 2 * 60000;
 // Lượt canh gác có giới hạn thời gian riêng (QA 11/10 điểm 8): D1 hay Telegram treo không giữ chân lượt alarm.
 const WATCH_BUDGET_MS = 10000;
 // 50 triệu dòng ghi/tháng cho cả tài khoản (web thật + demo + demo2); bản thật giữ ≤ 1,2 triệu/ngày.
