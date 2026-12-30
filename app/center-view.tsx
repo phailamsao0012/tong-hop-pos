@@ -38,7 +38,7 @@ import { deptOf } from '@/lib/teams/team-sheet';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe } from './tg/khe';
 import { isTipRows } from './ui/tooltip';
-import { HangSo, TheTab, XepHang } from './tg/manh';
+import { HangSo, TheTab, XepHang, tenGon } from './tg/manh';
 import { MOC_CHOT, MOC_SO, mucChot, mucSo, thapXa } from './tg/so-tong-quan';
 import { SaleThap } from './tg/sale-thap';
 import { VanDonChiTietCard } from './van-don-chi-tiet-card';
@@ -341,7 +341,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     }
     for (const e of lowEmp) {
       const r = closeRateOf(e, ms.rateBase);
-      if (r !== null && r < RATE_THRESHOLDS.warn) out.push({ muc: thapXa(r, RATE_THRESHOLDS.warn) ? 'high' : 'medium', so: pct(r), ten: e.name, phu: 'Tỷ lệ chốt thấp, Sale', view: 'compare', ...(moTach ? { nguoi: e.sellerId } : {}) });
+      if (r !== null && r < RATE_THRESHOLDS.warn) out.push({ muc: thapXa(r, RATE_THRESHOLDS.warn) ? 'high' : 'medium', so: pct(r), ten: TOI_GIAN ? tenGon(e.name) : e.name, phu: 'Tỷ lệ chốt thấp, Sale', view: 'compare', ...(moTach ? { nguoi: e.sellerId } : {}) });
     }
     if (g && g['61-90'] + g['90+'] > 0) out.push({ muc: 'info', so: vi.format(g['61-90'] + g['90+']), ten: 'Khách quá 60 ngày', phu: 'Đã mua, chưa mua lại', view: 'dormant' });
     const thuTu = { high: 0, medium: 1, info: 2 };
@@ -727,7 +727,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn chuyển đi', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
     ] : null;
     const cot = (ten: string, nhom: { ten: string; ds: { id: string; name: string; so: string; phu: string; xau?: 'do' | 'cam' }[]; thap?: boolean }[], view: string) => <section key={ten} className="tg-nv-cot"><h3><button type="button" onClick={() => onNavigate(view)}>{ten}</button></h3>
-      {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten" /><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
+      {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten"><span title={e.name}>{tenGon(e.name)}</span></ProfileLink><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
     const nvSale = (e: Employee) => { const v = closeRateOf(e, ms.rateBase); return { id: e.sellerId, name: e.name, so: pct(v), phu: `${vi.format(closeRateTop(e, ms.rateBase))}/${vi.format(closeRateBase(e, ms.rateBase))}`, xau: v === null || v >= mocChot ? undefined : thapXa(v, mocChot) ? 'do' as const : 'cam' as const }; };
     const nvCskh = (e: Employee) => ({ id: e.sellerId, name: e.name, so: short(e.averageOrder ?? 0), phu: `${vi.format(e.closedOrders)} đơn` });
     const nvMkt = (m: (typeof mktXep)[number]) => ({ id: m.marketerId, name: m.marketerName, so: short(m.newNet), phu: `${vi.format(m.createdNewPhones)} số, ${vi.format(m.newConfirmed)} chốt` });

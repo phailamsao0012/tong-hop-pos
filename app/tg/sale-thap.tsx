@@ -30,7 +30,7 @@ export function SaleThap({ nguoi, q, moc, ky, onClose, onNavigate }: { nguoi: { 
       <SheetContent initialFocus={dau} className="overflow-y-auto sm:max-w-[440px]">
         <SheetHeader><SheetTitle ref={dau} tabIndex={-1} className="outline-none">{nguoi?.name}</SheetTitle><SheetDescription>Tỷ lệ chốt, {ky}<InfoTip className="ml-1 inline-grid align-middle" text={`Đơn tạo trong kỳ giao cho người này: đơn đã chốt chia số nhận. Ca theo giờ tạo đơn. Mốc ${moc}% lấy ở trang Cảnh báo. Dòng dưới ${IT} số không tô màu.`} /></SheetDescription></SheetHeader>
         {error ? <ErrorBox error={error} onRetry={reload} /> : !data ? <SkeletonTable rows={8} /> : <div className="tg-tach-v">
-          <dl><div className={data.rate < moc ? 'do' : ''}><dt>Tỷ lệ chốt</dt><dd className="num">{pct(data.rate)}</dd></div><div><dt>Mốc</dt><dd className="num">{moc}%</dd></div><div><dt>Số nhận</dt><dd className="num">{vi.format(data.base)}</dd></div><div><dt>Đơn chốt</dt><dd className="num">{vi.format(data.closed)}</dd></div></dl>
+          <dl><div className={data.rate >= moc ? '' : thapXa(data.rate, moc) ? 'do' : 'cam'}><dt>Tỷ lệ chốt</dt><dd className="num">{pct(data.rate)}</dd></div><div><dt>Mốc</dt><dd className="num">{moc}%</dd></div><div><dt>Số nhận</dt><dd className="num">{vi.format(data.base)}</dd></div><div><dt>Đơn chốt</dt><dd className="num">{vi.format(data.closed)}</dd></div></dl>
           <Khoi ten="Theo ca" ds={data.ca} moc={moc} />
           <Khoi ten="Theo team Marketing" ds={data.nguon} moc={moc} />
           <Khoi ten="Theo cửa hàng" ds={data.pos.map((r) => ({ ...r, ten: tenPos.get(r.posId) ?? r.posId }))} moc={moc} />
