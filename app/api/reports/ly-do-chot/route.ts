@@ -2,8 +2,9 @@ import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import type { LyDo } from '@/lib/reports/ly-do-chot';
 import { NHOM, lyDoOrders, lyDoReport } from '@/lib/reports/ly-do-report';
+import { heavyQuery } from '@/lib/shared/heavy-query';
 import { POS } from '@/lib/shared/report-model';
-import { DATE_RE } from '@/lib/shared/report-time';
+import { DATE_RE, daysBetween } from '@/lib/shared/report-time';
 import { resolveBranchUnit } from '@/lib/shared/scope-filter';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 
@@ -22,11 +23,13 @@ export async function GET(request: Request) {
   const { teams } = await mktTeams(env.DB);
   const o = { posIds: requested.length ? requested : [...valid], start, end, unit: scope.unit, teams };
   const list = p.get('list');
+  // Kỳ dài đi luồng đọc nặng như các báo cáo nặng khác, không chiếm luồng của trang thường.
+  const nang = <T>(chay: () => Promise<T>) => (daysBetween(start, end) > 62 ? heavyQuery(chay) : chay());
   if (list) {
     const nhom = p.get('nhom') ?? '';
     if (nhom && !NHOM.includes(nhom as LyDo)) return Response.json({ error: 'Nhóm lý do không hợp lệ.' }, { status: 400 });
-    const r = await lyDoOrders(env.DB, { ...o, max: list === 'all' ? 20_000 : 500, loc: { nhom: (nhom as LyDo) || undefined, sellerId: p.get('sellerId') || undefined, mktTeam: p.get('mktTeam') || undefined } });
+    const r = await nang(() => lyDoOrders(env.DB, { ...o, max: list === 'all' ? 20_000 : 500, loc: { nhom: (nhom as LyDo) || undefined, sellerId: p.get('sellerId') || undefined, mktTeam: p.get('mktTeam') || undefined } }));
     return Response.json(r, { headers: { 'Cache-Control': 'private, no-store' } });
   }
-  return Response.json(await lyDoReport(env.DB, o), { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json(await nang(() => lyDoReport(env.DB, o)), { headers: { 'Cache-Control': 'private, no-store' } });
 }

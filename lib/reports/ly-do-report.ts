@@ -1,10 +1,11 @@
 // Báo cáo "Lý do không chốt" của Sale (anh Vũ duyệt 30/12/2026, plan 2026-12-30-ly-do-sale-khong-chot). Chỉ đọc, không ghi gì.
 // Đơn tính: đơn giao cho Sale, tạo trong kỳ, còn Mới (0) hoặc đã Hủy (6) khi chưa từng chốt. Đơn đã xoá (7) và đơn chốt rồi mới hủy không tính.
 // Mỗi đơn đếm đúng một lần theo lý do chính nên tổng các nhóm luôn bằng số đơn.
-import { NHOM_LY_DO, xepLyDo, type KetQuaLyDo, type LyDo } from '@/lib/reports/ly-do-chot';
+import { NHOM_LY_DO, xepLyDo, type LyDo } from '@/lib/reports/ly-do-chot';
 import { NO_TEAM, NO_TEAM_NAME, marketerTeams, sellerNames, type MktTeamRef } from '@/lib/reports/sale-nguon';
 import { addDays, comparePeriod, vnDayStartUtc } from '@/lib/shared/report-time';
 import { compareWindow } from '@/lib/shared/report-time';
+import { singleFlight } from '@/lib/shared/heavy-query';
 import { teamFilter, type HrUnit } from '@/lib/teams/team';
 
 export const KHONG_MARKETER = '__trong';
@@ -15,13 +16,30 @@ export type LyDoReport = { /** Đơn đã giao cho Sale tạo trong kỳ, trừ 
 export type DonLyDo = { id: string; posId: string; seller: string; marketer: string; at: string; status: number; note: string; chinh: LyDo; phu: LyDo[] };
 export type LocDon = { nhom?: LyDo; sellerId?: string; mktTeam?: string };
 
-/** Nhớ kết quả xếp theo nguyên văn ghi chú: mở lại hoặc đổi bộ lọc khỏi xếp lại. */
-const nho = new Map<string, KetQuaLyDo>();
-function xep(note: string | null): KetQuaLyDo {
+type Xep = { chinh: LyDo; phu: LyDo[] };
+/** Nhớ kết quả xếp theo nguyên văn ghi chú: kỳ trước, đổi bộ lọc hay mở lại khỏi xếp lại. Quá NHO_TOI_DA thì bỏ mục cũ nhất. */
+export const NHO_TOI_DA = 150_000;
+const nho = new Map<string, Xep>();
+function xep(note: string | null): Xep {
   const k = note ?? '';
   let v = nho.get(k);
-  if (!v) { v = xepLyDo(k); if (nho.size > 60_000) nho.clear(); nho.set(k, v); }
+  if (!v) {
+    const { chinh, phu } = xepLyDo(k);
+    v = { chinh, phu };
+    if (nho.size >= NHO_TOI_DA) nho.delete(nho.keys().next().value!);
+    nho.set(k, v);
+  }
   return v;
+}
+
+/** Web chạy một luồng: xếp vài chục nghìn ghi chú một mạch thì mọi trang khác đứng theo. Cứ LO_MS thì nhường luồng một nhịp. */
+const LO_MS = 20;
+export async function xepTheoLo<T extends { note: string | null }>(rows: T[], nhan: (r: T, k: Xep) => void) {
+  let tu = performance.now();
+  for (const r of rows) {
+    nhan(r, xep(r.note));
+    if (performance.now() - tu >= LO_MS) { await new Promise((ok) => setTimeout(ok, 0)); tu = performance.now(); }
+  }
 }
 
 export const cauLyDo = (pos: number, unit: HrUnit | null, cot: string) => `SELECT ${cot} FROM raw_pos_orders
@@ -36,7 +54,16 @@ async function docDon(db: D1Database, posIds: string[], tuUtc: string, denUtc: s
   return (await db.prepare(cauLyDo(posIds.length, unit, cot)).bind(...posIds, tuUtc, denUtc).all<Dong>()).results;
 }
 
-export async function lyDoReport(db: D1Database, o: { posIds: string[]; start: string; end: string; unit?: HrUnit | null; teams: MktTeamRef[] }): Promise<LyDoReport> {
+type HoiLyDo = { posIds: string[]; start: string; end: string; unit?: HrUnit | null; teams: MktTeamRef[] };
+const dangTinh = new WeakMap<D1Database, ReturnType<typeof singleFlight<LyDoReport>>>();
+/** Cùng bộ lọc đang tính thì chờ chung. Khoá có cả câu SQL vì phạm vi xem của tài khoản nằm trong câu: khác phạm vi thì không dùng chung. */
+export function lyDoReport(db: D1Database, o: HoiLyDo): Promise<LyDoReport> {
+  let f = dangTinh.get(db);
+  if (!f) dangTinh.set(db, f = singleFlight<LyDoReport>());
+  return f.run(JSON.stringify([o.posIds, o.start, o.end, cauLyDo(o.posIds.length, o.unit ?? null, 'id'), o.teams]), () => tinhLyDo(db, o));
+}
+
+async function tinhLyDo(db: D1Database, o: HoiLyDo): Promise<LyDoReport> {
   const cw = compareWindow(o.end, comparePeriod(o.start, o.end, 'previous')), unit = o.unit ?? null;
   const [nay, truoc, chia] = await Promise.all([
     docDon(db, o.posIds, vnDayStartUtc(o.start), vnDayStartUtc(addDays(o.end, 1)), unit),
@@ -50,12 +77,12 @@ export async function lyDoReport(db: D1Database, o: { posIds: string[]; start: s
     const d = m.get(id) ?? { id, name, total: 0, n: NHOM.map(() => 0) };
     d.total++; d.n[i]++; m.set(id, d);
   };
-  for (const r of nay) {
-    const i = stt.get(xep(r.note).chinh)!, mk = nguonCua(r.marketer_id, teamOf);
+  await xepTheoLo(nay, (r, k) => {
+    const i = stt.get(k.chinh)!, mk = nguonCua(r.marketer_id, teamOf);
     n[i]++;
     them(gom.sale, r.seller_id, '', i); them(gom.mkt, mk.id, mk.name, i); them(gom.pos, r.pos_id, '', i);
-  }
-  for (const r of truoc) prev[stt.get(xep(r.note).chinh)!]++;
+  });
+  await xepTheoLo(truoc, (_, k) => { prev[stt.get(k.chinh)!]++; });
   const ten = await sellerNames(db, [...gom.sale.keys()]);
   const ds = (m: Map<string, DongLyDo>) => [...m.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'vi'));
   for (const d of gom.sale.values()) d.name = ten.get(d.id) ?? 'Chưa rõ tên';
@@ -73,14 +100,20 @@ const nguonCua = (marketer: string | null, teamOf: ReturnType<typeof marketerTea
 /** Danh sách đơn của một ô, mới nhất trước, có ghi chú gốc và lý do phụ. `tong` là số đơn thật của ô, bằng số vừa bấm. */
 export async function lyDoOrders(db: D1Database, o: { posIds: string[]; start: string; end: string; unit?: HrUnit | null; teams: MktTeamRef[]; loc?: LocDon; max?: number }) {
   const teamOf = marketerTeams(o.teams), loc = o.loc ?? {};
-  const rows = (await docDon(db, o.posIds, vnDayStartUtc(o.start), vnDayStartUtc(addDays(o.end, 1)), o.unit ?? null, 'id,pos_id,source_order_id,seller_id,marketer_id,note,created_at,status_code') as (Dong & { source_order_id: string | null })[])
-    .filter((r) => (!loc.sellerId || r.seller_id === loc.sellerId) && (!loc.mktTeam || nguonCua(r.marketer_id, teamOf).id === loc.mktTeam) && (!loc.nhom || xep(r.note).chinh === loc.nhom))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  let rows = (await docDon(db, o.posIds, vnDayStartUtc(o.start), vnDayStartUtc(addDays(o.end, 1)), o.unit ?? null, 'id,pos_id,source_order_id,seller_id,marketer_id,note,created_at,status_code') as (Dong & { source_order_id: string | null })[])
+    .filter((r) => (!loc.sellerId || r.seller_id === loc.sellerId) && (!loc.mktTeam || nguonCua(r.marketer_id, teamOf).id === loc.mktTeam));
+  if (loc.nhom) {
+    const giu: typeof rows = [];
+    await xepTheoLo(rows, (r, k) => { if (k.chinh === loc.nhom) giu.push(r); });
+    rows = giu;
+  }
+  rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
   const lay = rows.slice(0, o.max ?? 500);
   const ten = await sellerNames(db, [...new Set(lay.flatMap((r) => [r.seller_id, String(r.marketer_id ?? '').trim()]).filter(Boolean))]);
-  const orders: DonLyDo[] = lay.map((r) => {
-    const k = xep(r.note), m = String(r.marketer_id ?? '').trim();
-    return { id: r.source_order_id ?? r.id, posId: r.pos_id, seller: ten.get(r.seller_id) ?? 'Chưa rõ tên', marketer: m ? ten.get(m) ?? 'Chưa rõ tên' : '', at: r.created_at, status: r.status_code, note: r.note ?? '', chinh: k.chinh, phu: k.phu };
+  const orders: DonLyDo[] = [];
+  await xepTheoLo(lay, (r, k) => {
+    const m = String(r.marketer_id ?? '').trim();
+    orders.push({ id: r.source_order_id ?? r.id, posId: r.pos_id, seller: ten.get(r.seller_id) ?? 'Chưa rõ tên', marketer: m ? ten.get(m) ?? 'Chưa rõ tên' : '', at: r.created_at, status: r.status_code, note: r.note ?? '', chinh: k.chinh, phu: k.phu });
   });
   return { tong: rows.length, orders };
 }

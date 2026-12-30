@@ -4,7 +4,8 @@ import test from 'node:test';
 import { GET } from '../app/api/reports/ly-do-chot/route';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { withSegLens } from '../lib/shared/seg-lens';
-import { KHONG_MARKETER, NHOM, lyDoOrders, lyDoReport } from '../lib/reports/ly-do-report';
+import { KHONG_MARKETER, NHOM, NHO_TOI_DA, lyDoOrders, lyDoReport, xepTheoLo } from '../lib/reports/ly-do-report';
+import { xepLyDo } from '../lib/reports/ly-do-chot';
 import { LECH_DANG_KE, lechTyTrong } from '../lib/reports/ly-do-lech';
 import { NO_TEAM } from '../lib/reports/sale-nguon';
 import { POS } from '../lib/shared/report-model';
@@ -112,4 +113,47 @@ void test('quyền: Leader Sale chỉ thấy team mình, tài khoản một POS 
     assert.equal(await goi(co({}), '&list=1&nhom=bay'), 400);
     assert.equal(await goi(co({}), '&posIds=khong-co'), 400);
   } finally { logout(); f.raw.close(); }
+});
+
+// Bộ mẫu lớn, mỗi ghi chú một khác để không lấy lại từ chỗ nhớ.
+const CAU = ['khách chê đắt', 'khach che dat', 'knm lần 2', 'chê đắt, để hỏi vợ đã', 'nuôi ít, lấy 1 gói', 'đã mua chỗ khác', 'hẹn chiều mai gọi lại', 'trùng số', 'tham khảo thôi', 'gà ho hen', 'xn knm\nkhông có tiền', '350k thì mua', ''];
+const boLon = (n: number, dau: string) => Array.from({ length: n }, (_, i) => ({ id: i, note: i % 50 ? `${CAU[i % CAU.length]} ${dau}${i}` : null }));
+
+void test('xếp theo lô ra đúng kết quả của từng ghi chú, đủ và đúng thứ tự, cả khi lấy từ chỗ nhớ', async () => {
+  const ds = boLon(3000, 'm'), mong = ds.map((r) => { const k = xepLyDo(r.note); return [r.id, k.chinh, k.phu]; });
+  for (let lan = 0; lan < 2; lan++) {
+    const ra: unknown[] = [];
+    await xepTheoLo(ds, (r, k) => ra.push([r.id, k.chinh, k.phu]));
+    assert.deepEqual(ra, mong);
+  }
+  assert.ok(NHO_TOI_DA <= 200_000);
+});
+
+void test('đang xếp nhiều ghi chú vẫn nhường luồng cho việc khác', async () => {
+  let xong = false, nhip = 0;
+  const dem = (async () => { while (!xong) { await new Promise((ok) => setTimeout(ok, 0)); nhip++; } })();
+  const tu = performance.now();
+  await xepTheoLo(boLon(20_000, 'n'), () => {});
+  const ms = performance.now() - tu;
+  xong = true; await dem;
+  // Mỗi lô 20 ms; để dư rộng cho máy chậm, chỉ bắt trường hợp chạy một mạch.
+  assert.ok(nhip >= ms / 200, `${nhip} nhịp trong ${Math.round(ms)} ms`);
+});
+
+void test('cùng bộ lọc mở cùng lúc chỉ đọc đơn một lượt; khác phạm vi xem thì tính riêng', async () => {
+  const f = nen(MAU);
+  let cau = 0;
+  const db = new Proxy(f.db, { get: (t, k) => k === 'prepare' ? (sql: string) => { if (sql.includes('marketer_id,note')) cau++; return t.prepare(sql); } : Reflect.get(t, k) });
+  try {
+    const [a, b] = await Promise.all([lyDoReport(db, KY), lyDoReport(db, KY)]);
+    assert.equal(cau, 1); assert.deepEqual(a, b); assert.equal(a.total, 5);
+    const url = new URL(`https://x/api/reports/ly-do-chot?start=2026-12-10&end=2026-12-10`);
+    const leader = scopeApi({ role: 'lead', views: ['ly-do-chot'], posIds: null, team: 'all', teamScope: { ids: [T], dept: 'sale' } }, 'GET', url);
+    assert.equal(leader.blocked, undefined);
+    cau = 0;
+    const [het, team] = await Promise.all([lyDoReport(db, KY), withSegLens((leader as { url: URL }).url, () => lyDoReport(db, KY))]);
+    assert.deepEqual([cau, het.total, team.total], [2, 5, 3]);
+    await lyDoReport(db, KY);
+    assert.equal(cau, 3, 'tính xong thì lượt sau đọc lại số mới');
+  } finally { f.raw.close(); }
 });
