@@ -11,6 +11,10 @@
 /* Trạng thái đơn: một tông xanh đậm dần theo chặng, chỉ Hoàn và Hủy đỏ (30/12/2026). */
 .tg:not(.dark) { --st-new: #c9d3cb; --st-confirmed: #7dbe34; --st-shipping: #5aa37a; --st-delivered: #186932; --st-returned: #e79a95; --st-cancelled: #d24b4b; }
 .tg.dark { --st-new: #5f7267; --st-confirmed: #a9d95f; --st-shipping: #5fb98a; --st-delivered: #2f8f5b; --st-returned: #c98682; --st-cancelled: #e06060; }
+/* Biểu đồ Xu hướng một tông xanh lá. */
+.tg:not(.dark) .tg-xh { --t-blue: #5aa37a; --t-blue-bg: #eef5e8; }
+.tg.dark .tg-xh { --t-blue: #5fb98a; --t-blue-bg: #1f3326; }
+.tg:not(.dark) .tg-xh-dam { --t-blue: #186932; }
 /* Không ô nào nền cam, viền cam: chỗ cần chú ý chỉ đổi màu chữ (anh Vũ 30/12/2026) */
 .tg { --warn-bg: var(--tg-nen); --t-orange-bg: var(--tg-nen); }
 .tg [class*='bg-warn/'] { background-color: var(--tg-nen); }

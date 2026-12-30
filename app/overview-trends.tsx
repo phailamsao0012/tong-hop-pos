@@ -106,7 +106,7 @@ export function BigTrendChart({ data, series, metric, height = 260 }: { data: Tr
   const at = hover?.i ?? lastIdx;
   const label = metric === 'net' ? netLabel(series) : unitLabel(series);
   return (
-    <div ref={box} className="relative w-full" onPointerLeave={() => setHover(null)}>
+    <div ref={box} className="tg-xh relative w-full" onPointerLeave={() => setHover(null)}>
       <div className="mb-1 flex flex-wrap items-end gap-x-4 gap-y-1" aria-live="polite">
         <div>
           <div className="text-[11px] font-medium text-ink-3">{label} · {dmy(data.days[from + at])}{partial && at === N - 1 ? ' (chưa hết ngày)' : ''}</div>
@@ -201,7 +201,7 @@ function HeatTable({ data, list, metric, dim }: { data: TrendReport; list: Trend
   const step = (v: number) => Math.min(5, Math.floor((v - mn) / (mx - mn || 1) * 6));
   const weekStart = (w: number) => data.days[data.fullIndex - (TREND_WEEKS - 1 - w) * 7 - 6];
   return (
-    <div>
+    <div className="tg-xh tg-xh-dam">
       <TableWrap><table className="w-full min-w-[640px] border-separate border-spacing-0.5 text-[12px]">
         <thead><tr><Th className="px-1 text-left font-medium text-ink-3">{TREND_DIMS[dim]}</Th>{Array.from({ length: TREND_WEEKS }, (_, w) => <Th key={w} className="px-1 text-center font-medium text-ink-3">{dmy(weekStart(w))}</Th>)}</tr></thead>
         <tbody>

@@ -79,8 +79,14 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
   const dc = coDiaChi ? dieuKienDiaChi(diaChi) : null;
   if (dc) { where.push(dc.sql); binds.push(...dc.binds); }
   const whereSql = `WHERE ${where.join(' AND ')}${tf}`;
+  // Bảng theo nhân viên theo đúng bộ lọc địa chỉ (30/12/2026), để cộng lại khớp số khách đang xem.
+  const dcNv = dc ? ` AND ${dc.sql}` : '', bindsNv = dc?.binds ?? [];
   await ensureCareIndex(env.DB);
 
+  // Doanh thu nối cùng câu đếm (30/12/2026): mỗi khách tối đa một dòng ở mỗi bảng tổng hợp nên không nhân dòng; đỡ quét lại khách khi lọc địa chỉ.
+  // Doanh thu tự chốt: chỉ đơn chốt mà chính người đang cầm khách đứng tên bán, không tính đơn người khác bán cho khách đó (customer_seller_stats).
+  const ownJoin = `LEFT JOIN customer_seller_stats s ON s.id=c.pos_id||':'||c.phone||':'||c.assigned_user_id`;
+  const ownCols = 'COALESCE(SUM(s.closed_orders),0) AS own_o, COALESCE(SUM(s.closed_net),0) AS own_n';
   // Danh sách: chọn mã khách của trang trước (chỉ đọc chỉ mục khi sắp theo lần note), rồi mới đọc đủ cột của đúng các khách đó.
   // Cùng điều kiện, cùng thứ tự, cùng trang như câu cũ.
   const [list, summary, staff, names, shops] = await env.DB.batch([
@@ -88,11 +94,12 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
         CASE WHEN c.last_note_at IS NULL THEN NULL ELSE CAST(julianday('now') - julianday(c.last_note_at) AS INTEGER) END AS days_since_note
       FROM pos_customers c WHERE c.id IN (SELECT c.id FROM pos_customers c ${whereSql} ORDER BY ${CARE_SORTS[sort]}, c.id LIMIT ? OFFSET ?)
       ORDER BY ${CARE_SORTS[sort]}, c.id`).bind(...binds, size, (page - 1) * size),
-    env.DB.prepare(`SELECT COUNT(*) AS total, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.succeed_order_count>0) AS buyers, SUM(c.purchased_amount) AS purchased
-      FROM pos_customers c ${whereSql}`).bind(cutoff(20), ...binds),
-    // Theo nhân viên được phân công (không phụ thuộc bộ lọc nhân viên/tìm kiếm/N ngày, chỉ theo POS + nhóm).
-    env.DB.prepare(`SELECT c.assigned_user_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today
-      FROM pos_customers c WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1 ORDER BY n DESC`).bind(cutoff(7), cutoff(20), cutoff(1), ...posIds),
+    env.DB.prepare(`SELECT COUNT(*) AS total, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.succeed_order_count>0) AS buyers, SUM(c.purchased_amount) AS purchased,
+        COALESCE(SUM(cs.closed_orders),0) AS closed_o, COALESCE(SUM(cs.closed_net),0) AS closed_n, ${ownCols}
+      FROM pos_customers c LEFT JOIN customer_stats cs ON cs.id=c.pos_id||':'||c.phone ${ownJoin} ${whereSql}`).bind(cutoff(20), ...binds),
+    // Theo nhân viên được phân công (không phụ thuộc bộ lọc nhân viên/tìm kiếm/N ngày, chỉ theo POS + nhóm + địa chỉ).
+    env.DB.prepare(`SELECT c.assigned_user_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today, ${ownCols}
+      FROM pos_customers c ${ownJoin} WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${dcNv}${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1 ORDER BY n DESC`).bind(cutoff(7), cutoff(20), cutoff(1), ...posIds, ...bindsNv),
     env.DB.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id"),
     env.DB.prepare('SELECT id, shop_id, customer_cursor FROM pos_shops'),
   ]);
@@ -121,28 +128,19 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       for (const n of r.results) { const k = `${n.pos_id}:${n.customer_id}`; notesByCustomer.set(k, [...(notesByCustomer.get(k) ?? []), n]); }
     }
   }
-  const sum = summary.results[0] as { total: number; never_noted: number; over20: number; buyers: number; purchased: number };
+  const sum = summary.results[0] as { total: number; never_noted: number; over20: number; buyers: number; purchased: number; closed_o: number; closed_n: number; own_o: number; own_n: number };
   // Doanh thu đơn chốt (sau giảm giá) của khách trong bộ lọc — như Pancake "Tổng quan" lọc "Phân công cho NV".
   // Đọc từ customer_stats (mỗi khách một dòng, khoá pos:phone) — nối thẳng vào raw_pos_orders mất ~25 s với 72k khách CSKH.
   const total = Number(sum?.total ?? 0);
-  // Doanh thu tự chốt: chỉ đơn chốt mà chính người đang cầm khách đứng tên bán, không tính đơn người khác bán cho khách đó (customer_seller_stats).
-  const ownJoin = `JOIN customer_seller_stats s ON s.id=c.pos_id||':'||c.phone||':'||c.assigned_user_id`;
-  const [closedRow, ownRow, ownStaff] = await Promise.all([
-    total > 0 ? env.DB.prepare(`SELECT COALESCE(SUM(cs.closed_orders),0) AS o, COALESCE(SUM(cs.closed_net),0) AS n FROM pos_customers c JOIN customer_stats cs ON cs.id=c.pos_id||':'||c.phone ${whereSql} AND c.phone IS NOT NULL`).bind(...binds).first<{ o: number; n: number }>() : null,
-    total > 0 ? env.DB.prepare(`SELECT COALESCE(SUM(s.closed_orders),0) AS o, COALESCE(SUM(s.closed_net),0) AS n FROM pos_customers c ${ownJoin} ${whereSql} AND c.phone IS NOT NULL`).bind(...binds).first<{ o: number; n: number }>() : null,
-    env.DB.prepare(`SELECT c.assigned_user_id AS id, COALESCE(SUM(s.closed_orders),0) AS o, COALESCE(SUM(s.closed_net),0) AS n FROM pos_customers c ${ownJoin}
-      WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL AND c.phone IS NOT NULL${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1`).bind(...posIds).all<{ id: string; o: number; n: number }>(),
-  ]);
-  const ownByStaff = new Map(ownStaff.results.map((r) => [r.id, r]));
-  const closed = { orders: Number(closedRow?.o ?? 0), net: Number(closedRow?.n ?? 0) };
   return {
     page, size, total: Number(sum?.total ?? 0), minDays, sort, basket, backfill, coDiaChi,
+    nguoiChon: assigned !== 'all' && assigned !== '__none' ? { id: assigned, name: nameMap.get(assigned)?.name ?? 'Nhân viên' } : null,
     xa: (xaRows?.results ?? []).map((x) => ({ ten: x.xa, n: Number(x.n) })).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')),
-    summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: closed.orders, closedNet: closed.net, ownOrders: Number(ownRow?.o ?? 0), ownNet: Number(ownRow?.n ?? 0) },
-    staff: (staff.results as { assigned_user_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number }[]).map((s) => ({
+    summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: Number(sum?.closed_o ?? 0), closedNet: Number(sum?.closed_n ?? 0), ownOrders: Number(sum?.own_o ?? 0), ownNet: Number(sum?.own_n ?? 0) },
+    staff: (staff.results as { assigned_user_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number; own_o: number; own_n: number }[]).map((s) => ({
       id: s.assigned_user_id, name: nameMap.get(s.assigned_user_id)?.name ?? s.assigned_user_id, department: nameMap.get(s.assigned_user_id)?.department ?? null,
       assigned: Number(s.n), neverNoted: Number(s.never_noted), over7: Number(s.over7), over20: Number(s.over20), notedToday: Number(s.noted_today),
-      ownOrders: Number(ownByStaff.get(s.assigned_user_id)?.o ?? 0), ownNet: Number(ownByStaff.get(s.assigned_user_id)?.n ?? 0),
+      ownOrders: Number(s.own_o), ownNet: Number(s.own_n),
     })),
     rows: rows.map((r) => ({
       id: r.id, posId: r.pos_id, posName: POS.find((x) => x.id === r.pos_id)?.name ?? r.pos_id, shopId: shopMap.get(r.pos_id) ?? null, customerId: r.customer_id, name: r.name, phone: r.phone,

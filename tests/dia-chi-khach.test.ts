@@ -5,7 +5,7 @@ import { careReport, parseCareParams, type CareOpts } from '../lib/reports/care-
 import { docDiaChi, docLocDiaChi, ghiDiaChi, taoBangDiaChi } from '../lib/khach/dia-chi';
 import { dienMotLo } from '../lib/khach/dien-dia-chi';
 import { POS } from '../lib/shared/report-model';
-import { doiTinh, khongDau, TINH } from '../lib/khach/tinh';
+import { diaChiChiTiet, doiTinh, khongDau, TINH } from '../lib/khach/tinh';
 import { orderStatements } from '../lib/pancake/sync';
 
 // Lọc khách theo địa chỉ (plan 2026-12-30, phần B). Mọi khách, số điện thoại, địa chỉ trong tệp này là số ảo.
@@ -91,6 +91,15 @@ void test('lọc khách theo địa chỉ: đơn mới nhất thắng, gộp b�
   // Danh sách xã chỉ gồm khách của người đang chọn.
   assert.deepEqual((await careReport(opts('tinh=Tuyên Quang'))).xa, [{ ten: 'Xã Hai', n: 1 }, { ten: 'Xã Một', n: 1 }]);
   assert.deepEqual((await careReport(opts(`tinh=Tuyên Quang&assigned=${nv[0]}`))).xa, [{ ten: 'Xã Một', n: 1 }]);
+  // Bảng theo nhân viên đếm trong phần đang lọc; bỏ lọc thì như cũ; không phụ thuộc người đang chọn.
+  const nvBang = async (q: string) => (await careReport(opts(q))).staff.map((s) => [s.id, s.assigned, s.neverNoted]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const du = await nvBang('');
+  assert.equal(du.reduce((t, s) => t + Number(s[1]), 0), 6);
+  assert.deepEqual(await nvBang('tinh=Tuyên Quang'), [[nv[0], 1, 1], [nv[1], 1, 1]].sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+  assert.deepEqual((await nvBang('mien=trung')).map((s) => s.slice(0, 2)), [[nv[0], 1]]);
+  assert.deepEqual(await nvBang(`tinh=Tuyên Quang&assigned=${nv[0]}`), await nvBang('tinh=Tuyên Quang'));
+  assert.equal((await careReport(opts(`mien=nam&assigned=${nv[0]}`))).nguoiChon?.id, nv[0]);
+  assert.deepEqual([diaChiChiTiet('Thôn 5, Xã An Phú, Hà Nội, Việt Nam', 'Xã An Phú', 'Hà Nội'), diaChiChiTiet('Xã An Phú, Hà Nội', 'Xã An Phú', 'Hà Nội'), diaChiChiTiet('số 1, Huyện Cũ', null, 'Hà Nội')], ['Thôn 5', null, 'số 1, Huyện Cũ']);
   const k0 = (await careReport(opts('q=ảo 0'))).rows[0];
   assert.deepEqual([k0.tinh, k0.xa, k0.diaChi], ['Tuyên Quang', 'Xã Một', 'Thôn Đông, Xã Một']);
 

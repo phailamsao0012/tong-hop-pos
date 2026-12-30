@@ -584,7 +584,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                         <td className="n">{vi.format(r.orders)}</td>
                         <td className="n">{vi.format(r.closedQuantity)}</td>
                         <td className="n">{money(r.closedTotal)}</td>
-                        <td><ProgressBar value={r.closedTotal} max={max} width={96} size="sm" color={mergePos && r.posCount > 1 ? 'var(--primary)' : posVar(r.posId)} /></td>
+                        <td><ProgressBar value={r.closedTotal} max={max} width={96} size="sm" color={TOI_GIAN || mergePos && r.posCount > 1 ? 'var(--primary)' : posVar(r.posId)} /></td>
                         <td className="n">{vi.format(r.deliveredQuantity)} <span className="text-[11px] text-ink-3">· {short(r.deliveredTotal)}</span></td>
                         <td className="n">{vi.format(r.returnedQuantity)}</td>
                       </tr>
@@ -730,7 +730,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
                       <td className="n">{row.closedCustomers === null ? '—' : vi.format(row.closedCustomers)}</td>
                       <td className="n">{vi.format(row.groups.delivered.orders)} <span className="text-[11px] text-ink-3">· {short(row.groups.delivered.net)}</span></td>
                       <td className="n">{vi.format(row.groups.returned.orders)} / {vi.format(row.groups.cancelled.orders)}</td>
-                      <td><Sparkline data={sparkOf(id)} color={posVar(id)} width={72} height={22} reveal className={revealOnPhone} /></td>
+                      <td><Sparkline data={sparkOf(id)} color={TOI_GIAN ? 'var(--primary)' : posVar(id)} width={72} height={22} reveal className={revealOnPhone} /></td>
                       {targetMonth && <td><GoalCell value={row.closedNet} goal={targets[`pos:${id}`]?.revenue ?? 0} sub={`mục tiêu ${shortMoney(targets[`pos:${id}`]?.revenue ?? 0)}`} /></td>}
                       <td className="n"><DeltaPill value={delta(row.closedNet, p?.closedNet)} /></td>
                     </tr>

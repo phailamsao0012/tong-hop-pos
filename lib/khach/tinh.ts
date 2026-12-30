@@ -32,3 +32,11 @@ export function doiTinh(ten: string | null | undefined): { ten: string | null; m
   if (!goc) return { ten: null, mien: null };
   return TRA.get(khoa(goc)) ?? { ten: goc, mien: null };
 }
+
+/** Phần chi tiết (thôn, số nhà, huyện cũ) của địa chỉ đầy đủ: bỏ đuôi trùng với tên xã, tỉnh đã hiện ở dòng trên. */
+export function diaChiChiTiet(diaChi: string | null, xa: string | null, tinh: string | null) {
+  if (!diaChi) return null;
+  const phan = diaChi.split(',').map((x) => x.trim()).filter(Boolean), bo = new Set(['viet nam', khongDau(xa ?? ''), khongDau(tinh ?? '')]);
+  while (phan.length && bo.has(khongDau(phan.at(-1)!))) phan.pop();
+  return phan.join(', ') || null;
+}

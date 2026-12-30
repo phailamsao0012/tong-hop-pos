@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { POS } from '@/lib/shared/report-model';
 import { PosChips } from './overview-view';
 import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
-import { MIEN_TEN, TINH } from '@/lib/khach/tinh';
+import { diaChiChiTiet, MIEN_TEN, TINH } from '@/lib/khach/tinh';
 import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
@@ -31,7 +31,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 type Note = { id: string; author: string; message: string; createdAt: string };
 type Row = { tinh: string | null; xa: string | null; diaChi: string | null; id: string; posId: string; posName: string; shopId: string | null; customerId: string; name: string; phone: string | null; assignedId: string | null; assignedName: string | null; level: string | null; orderCount: number; succeedOrders: number; purchased: number; lastOrderAt: string | null; insertedAt: string | null; tags: string[]; noteCount: number; lastNoteAt: string | null; daysSinceNote: number | null; notes: Note[] };
 type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
-type Report = { coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
+type Report = { nguoiChon: { id: string; name: string } | null; coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
 type Employee = { id: string; name: string; department: string | null; posIds?: string[] };
 type FullNote = Note & { orderId: string | null; source: string };
 const PAGE_SIZE = 50;
@@ -138,7 +138,7 @@ export function CareView() {
         ['Tên khách hàng', 'SĐT', 'Tỉnh', 'Xã', 'Địa chỉ', 'POS', 'Phân công cho', 'Lần note cuối', 'Số ngày chưa note', 'Số ghi chú', 'Ghi chú mới nhất', 'Ghi chú trước đó', 'Ghi chú trước nữa', 'Thẻ khách hàng', 'Đã nhận (đơn)', 'Số tiền đã chi', 'Lần mua cuối', 'Tổng đơn', 'Tạo hồ sơ'],
         ...body.rows.map((r) => [r.name, r.phone ?? '', r.tinh ?? '', r.xa ?? '', r.diaChi ?? '', r.posName, r.assignedName ?? '', r.lastNoteAt ? dt(r.lastNoteAt, true) : 'Chưa note', r.daysSinceNote ?? 'Chưa note', r.noteCount, noteCell(r.notes[0]), noteCell(r.notes[1]), noteCell(r.notes[2]), r.tags.join(', '), r.succeedOrders, r.purchased, r.lastOrderAt ? dt(r.lastOrderAt, true) : '', r.orderCount, r.insertedAt ? dt(r.insertedAt) : '']),
       ]), 'Khách hàng');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...(locDiaChi ? [[`Địa chỉ: ${locDiaChi}`]] : []), ['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
       saveXlsx(XLSX, wb, `khach-theo-nv_${staffName.replace(/\s+/g, '-')}${minDays === -1 ? '_chua-note' : minDays ? `_${minDays}ngay` : ''}.xlsx`, { ten: 'Khách theo nhân viên', loc: locPos(posIds) });
     } catch (e) { setExportError(e instanceof Error ? e.message : 'Không xuất được Excel.'); }
     finally { setExporting(false); }
@@ -153,12 +153,14 @@ export function CareView() {
     mark: () => '',
   };
   const oneStaff = assigned !== 'all' && assigned !== '__none';
-  const assignedLabel = assigned === 'all' ? 'Tất cả nhân viên' : assigned === '__none' ? 'Chưa phân công' : employees.find((e) => e.id === assigned)?.name ?? report?.staff.find((s) => s.id === assigned)?.name ?? 'Nhân viên';
+  const assignedLabel = assigned === 'all' ? 'Tất cả nhân viên' : assigned === '__none' ? 'Chưa phân công' : employees.find((e) => e.id === assigned)?.name ?? (report?.nguoiChon?.id === assigned ? report.nguoiChon.name : 'Nhân viên');
   const posEmployees = useStaffInPos(employees);
   const staffOptions = useMemo(() => {
     const map = new Map<string, string>();
     for (const e of posEmployees) map.set(e.id, e.name);
     for (const s of report?.staff ?? []) if (!map.has(s.id)) map.set(s.id, s.name);
+    // Bảng nhân viên co theo bộ lọc địa chỉ: người đang chọn vẫn phải còn tên trong ô chọn.
+    if (report?.nguoiChon && !map.has(report.nguoiChon.id)) map.set(report.nguoiChon.id, report.nguoiChon.name);
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
   }, [posEmployees, report]);
   const searching = loading && q.trim() !== '' && q.trim() === query;
@@ -245,7 +247,7 @@ export function CareView() {
               tooltip={tip('Doanh thu tự chốt', [['Tự chốt', money(report.summary.ownNet ?? 0)], ['Số đơn', vi.format(report.summary.ownOrders ?? 0)], ['Doanh thu đơn chốt (ai bán cũng tính)', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)]], 'Chỉ đơn chốt (sau giảm giá) mà chính nhân viên đang cầm khách đứng tên bán trên Pancake. Không tính đơn người khác bán cho cùng khách, kể cả người cầm trước đã nghỉ hoặc chuyển data.')} />
           </div>
           {staffRows.length > 0 && (
-            <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
+            <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người${locDiaChi ? ` · ${locDiaChi}` : ''}`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
               <TableWrap maxHeight="18rem" minWidth={720}>
                 <table className="tbl">
                   <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><Th className="text-left">Tình trạng note</Th><SortTh k="need" label="Cần note" sort={staffSort} /><Th className="n">Chưa note lần nào</Th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label="DT tự chốt" sort={staffSort} /></tr></thead>
@@ -312,7 +314,7 @@ export function CareView() {
                               {r.tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{r.tags.slice(0, 3).map((t) => <span key={t} className="rounded-[4px] border border-line-2 bg-surface-2 px-1.5 py-0.5 text-[11px] uppercase text-ink-2" title={t}>{t.length > 22 ? `${t.slice(0, 22)}…` : t}</span>)}{r.tags.length > 3 && <span className="num text-[11px] text-ink-3">+{r.tags.length - 3}</span>}</div>}
                             </td>
                             {report.coDiaChi && <td className="whitespace-normal text-xs" title={r.diaChi ?? undefined}>
-                              {r.tinh || r.xa || r.diaChi ? <><div className="text-ink">{r.tinh ?? 'Chưa rõ tỉnh'}</div><div className="line-clamp-2 text-ink-3">{r.xa ?? r.diaChi}</div></> : <span className="text-ink-4">—</span>}
+                              {r.tinh || r.xa || r.diaChi ? <><div className="text-ink">{[r.xa, r.tinh].filter(Boolean).join(', ') || 'Chưa rõ tỉnh'}</div><div className="line-clamp-2 text-ink-3">{diaChiChiTiet(r.diaChi, r.xa, r.tinh)}</div></> : <span className="text-ink-4">—</span>}
                             </td>}
                             {!oneStaff && <td className="whitespace-normal text-xs">{r.assignedName ?? <span className="text-ink-3">Chưa phân công</span>}</td>}
                             <td className="n whitespace-normal">

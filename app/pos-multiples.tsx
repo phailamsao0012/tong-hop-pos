@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { FloatTip, niceMax, useWidth } from './overview-trends';
+import { TOI_GIAN } from './tg/co';
 import { PosBadge } from './pos-badge';
 import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
@@ -32,7 +33,7 @@ function PosMini({ posId, rows, isMoney, groupBy, total, before, shared, onShare
   const d = tv.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const gx = useGlide(hover ? x(hover.i) : null);
   const fmt = (v: number) => isMoney ? shortMoney(v) : vi.format(v);
-  const color = posVar(posId);
+  const color = TOI_GIAN ? 'var(--primary)' : posVar(posId);
   return (
     <div className="min-w-0 rounded-xl border border-line px-3 pb-2 pt-2.5">
       <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink"><PosBadge posId={posId} size={16} /><span className="truncate">{posName(posId)}</span></p>
