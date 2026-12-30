@@ -13,7 +13,7 @@ import { TEN_MUC, mocTruc, tuanCua, type Muc } from './so-tong-quan';
 export function Nhan({ d, diem = false, xau = false }: { d: number | null | undefined; diem?: boolean; /** Tăng là xấu (hoàn, hủy). */ xau?: boolean }) {
   if (d === null || d === undefined) return null;
   const chu = d === Infinity ? 'mới' : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1).replace('.', ',')}${diem ? ' điểm' : '%'}`;
-  return <span className={`tg-nhan ${(d < 0) !== xau ? 'giam' : ''}`} title="So với kỳ trước">{chu}</span>;
+  return <span className={`tg-nhan ${d === Infinity ? 'moi' : (d < 0) !== xau ? 'giam' : ''}`} title="So với kỳ trước">{chu}</span>;
 }
 
 /** Bấm được thì là nút, không thì khung thường; có lời giải thích thì hiện khi rê chuột hoặc bấm phím Tab tới. */

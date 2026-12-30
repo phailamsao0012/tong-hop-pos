@@ -115,7 +115,8 @@
 :where(.tg) .tg-ic { width: 30px; height: 30px; border-radius: 9px; background: var(--tg-nen); display: grid; place-items: center; color: var(--ink-2); flex: none; }
 :where(.tg) .tg-nhan { flex: none; display: inline-block; font-size: 11.5px; line-height: 20px; padding: 0 8px; border-radius: 99px; background: #e4f5ea; color: var(--tg-xanh); font-weight: 500; font-variant-numeric: tabular-nums; }
 :where(.tg) .tg-nhan.giam { background: var(--bad-bg); color: var(--bad); }
-.tg.dark .tg-nhan:not(.giam) { background: var(--good-bg); color: var(--good); }
+:where(.tg) .tg-nhan.moi { background: var(--tg-nen); color: var(--ink-3); }
+.tg.dark .tg-nhan:not(.giam, .moi) { background: var(--good-bg); color: var(--good); }
 :where(.tg) .tg-dt { display: flex; flex-direction: column; padding: 18px 18px 14px 20px; }
 :where(.tg) .tg-to { display: flex; align-items: baseline; gap: 8px; margin-top: 15px; color: var(--ink-3); font-size: 14px; }
 :where(.tg) .tg-to b { font-size: 44px; line-height: 48px; letter-spacing: -.045em; color: var(--ink); }
@@ -519,9 +520,11 @@
 /* Chữ đánh giá trong ô số */
 :where(.tg) .tg-muc-dg { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 auto 38px; font-size: var(--tg-nhan); font-weight: 600; line-height: 16px; }
 :where(.tg) .tg-muc-dg::before { content: ''; width: 7px; height: 7px; border-radius: 9px; background: currentColor; }
+:where(.tg) .tg-phu .tg-muc-dg { margin: 0 0 0 12px; }
 :where(.tg) .tg-muc-dg.tot { color: var(--good); }
 :where(.tg) .tg-muc-dg.on { color: var(--ink-2); }
 :where(.tg) .tg-muc-dg.xem { color: var(--bad); }
+:where(.tg) .tg-muc-dg.xem.nhe { color: var(--warn); }
 
 /* Cảnh báo: đỏ khi xa mốc, cam khi thấp nhẹ */
 .tg .tg-dong.gap, .tg .tg-dong.gap:not(:disabled):hover { background: var(--bad-bg); color: var(--ink); box-shadow: inset 3px 0 0 var(--bad); }

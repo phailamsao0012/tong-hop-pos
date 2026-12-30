@@ -56,6 +56,7 @@ export function mocTruc(max: number): number[] {
   return [0, 1, 2, 3, 4].map((i) => i * buoc);
 }
 
+/* Mọi mốc đánh giá của giao diện tối giản nằm ở đây. */
 export type Muc = 'tot' | 'on' | 'xem';
 export const TEN_MUC: Record<Muc, string> = { tot: 'Tốt', on: 'Ổn', xem: 'Cần xem' };
 /** Mốc chữ Tốt / Ổn / Cần xem (anh Vũ 30/12/2026: "đánh giá khách quan về thông số"). Số đếm so cùng kỳ trước, tính bằng %. */
@@ -66,5 +67,9 @@ export const MOC_CHOT = 10;
 export const mucSo = (d: number | null): Muc | null => d === null || !Number.isFinite(d) ? null : d >= MOC_SO.tot ? 'tot' : d <= MOC_SO.xem ? 'xem' : 'on';
 /** Tỷ lệ chốt: dưới mốc là cần xem, hơn mốc từ 10 điểm là tốt. */
 export const mucChot = (ti: number | null, moc: number): Muc | null => ti === null ? null : ti < moc ? 'xem' : ti >= moc + MOC_CHOT ? 'tot' : 'on';
+/** Doanh thu tháng: dự báo cuối tháng đạt từ 100% KPI là tốt, dưới là cần xem, cùng phép với dòng "Dự báo cuối tháng" ở Cần xem. */
+export const mucDuBao = (net: number, ngay: number, soNgay: number, kpi: number): Muc | null => !(kpi > 0) || !ngay ? null : net / ngay * soNgay >= kpi ? 'tot' : 'xem';
+/** Khung Sale chốt thấp: dòng ít số hơn mức này không tô màu, vì vài đơn đã làm tỷ lệ nhảy mạnh. */
+export const IT_SO = 20;
 /** Thấp hơn mốc từ 10 điểm là đỏ, thấp nhẹ là cam. */
 export const thapXa = (ti: number, moc: number) => ti <= moc - MOC_CHOT;

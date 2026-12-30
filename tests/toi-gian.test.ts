@@ -6,7 +6,7 @@ import { TOI_GIAN } from '../app/tg/co';
 import { dongCot, type NhomCot } from '../app/tg/muc-cot';
 import { duNgay } from '../app/tg/bo-phan';
 import { PAGE_BLOCKS } from '../lib/shared/khoi-trang';
-import { congDon, mocTruc, mucChot, mucSo, thapXa, theoNgay, theoTuan, tomTat, tuanCua, type ThangSo } from '../app/tg/so-tong-quan';
+import { congDon, mocTruc, mucChot, mucDuBao, mucSo, thapXa, theoNgay, theoTuan, tomTat, tuanCua, type ThangSo } from '../app/tg/so-tong-quan';
 
 // 01/12/2026 là thứ Ba; số ảo.
 const thang: ThangSo = { month: '2026-12', day: 9, daysInMonth: 31, total: { orders: 6, net: 600 },
@@ -94,5 +94,6 @@ void test('chữ Tốt, Ổn, Cần xem: số đếm so kỳ trước, tỷ lệ
   assert.deepEqual([mucSo(null), mucSo(Infinity), mucChot(null, 40)], [null, null, null]);
   assert.deepEqual([39.9, 40, 49.9, 50].map((v) => mucChot(v, 40)), ['xem', 'on', 'on', 'tot']);
   assert.equal(mucChot(44, 45), 'xem', 'đổi mốc ở trang Cảnh báo thì chữ đổi theo');
+  assert.deepEqual([mucDuBao(50, 15, 30, 100), mucDuBao(49, 15, 30, 100), mucDuBao(50, 15, 30, 0), mucDuBao(0, 0, 30, 100)], ['tot', 'xem', null, null]);
   assert.deepEqual([30, 30.1, 38].map((v) => thapXa(v, 40)), [true, false, false]);
 });

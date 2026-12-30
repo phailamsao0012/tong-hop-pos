@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { BadgeDollarSign, Check, ChevronRight, Package, Percent, ShoppingBag, type LucideIcon } from 'lucide-react';
 import { Skeleton, Tooltip, delta, pct, short, shortMoney, vi } from '../ui-kit';
 import { Nhan, ONho as OSo, XepHang } from './manh';
-import { congDon, mocTruc, theoNgay, theoTuan, tomTat, type Muc, type ThangSo } from './so-tong-quan';
+import { congDon, mocTruc, theoNgay, theoTuan, tomTat, TEN_MUC, type Muc, type ThangSo } from './so-tong-quan';
 
 export type ViecCanXem = { muc: 'high' | 'medium' | 'info'; so: string; ten: string; phu: string; view?: string; /** Sale chốt thấp: bấm mở khung chi tiết của người này. */ nguoi?: string };
 export type NguoiTop = { id: string; name: string; net: number };
@@ -16,7 +16,7 @@ export type BpTop = 'cskh' | 'sale' | 'mkt';
 export type TongQuanProps = {
   /** Bấm một Sale chốt thấp. */ onNguoi: (id: string) => void; bpTop: BpTop; setBpTop: (b: BpTop) => void;
   tai: boolean;
-  doanhThu: { nhan: string; value: string; delta: number | null; view: string } | null;
+  doanhThu: { nhan: string; value: string; delta: number | null; view: string; muc?: Muc | null; /** Dưới KPI chưa tới 10%: cam như dòng dự báo ở Cần xem. */ nhe?: boolean; goi?: string } | null;
   /** Số tháng của khối "Tiến độ tháng" và mục tiêu tháng; null = chưa tải. */ thang: (ThangSo & { prevNet: number }) | null;
   mucTieu: number; caThang: boolean; ghiChuThang?: string;
   tao: ONho | null; chot: ONho | null; tiLe: ONho | null; giao: ONho | null;
@@ -59,7 +59,7 @@ export function TongQuan(p: TongQuanProps) {
           {p.doanhThu ? <>
             <span className="tg-dau"><i className="tg-ic"><BadgeDollarSign size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{p.doanhThu.nhan}</span><Nhan d={p.doanhThu.delta} /></span>
             <span className="tg-to"><b className="num">{p.doanhThu.value}</b>{p.caThang && mucTieu > 0 && <span>trên {short(mucTieu)}</span>}</span>
-            {t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}</span>}
+            {t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc} ${p.doanhThu.nhe ? 'nhe' : ''}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
           </> : <Skeleton className="h-24 w-full" />}
           {t && tt && <span className="tg-xu" aria-hidden="true">
             {mucTieu > 0 && <span className="tg-xu-kpi" style={{ bottom: `${mucTieu / dinh * 100}%` }}><em>KPI {short(mucTieu)}</em></span>}

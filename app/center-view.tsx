@@ -39,7 +39,7 @@ import { TOI_GIAN } from './tg/co';
 import { VaoKhe } from './tg/khe';
 import { isTipRows } from './ui/tooltip';
 import { HangSo, TheTab, XepHang, tenGon } from './tg/manh';
-import { MOC_CHOT, MOC_SO, mucChot, mucSo, thapXa } from './tg/so-tong-quan';
+import { MOC_CHOT, MOC_SO, mucChot, mucDuBao, mucSo, thapXa } from './tg/so-tong-quan';
 import { SaleThap } from './tg/sale-thap';
 import { VanDonChiTietCard } from './van-don-chi-tiet-card';
 import { useMo } from './quyen-xem';
@@ -729,7 +729,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const cot = (ten: string, nhom: { ten: string; ds: { id: string; name: string; so: string; phu: string; xau?: 'do' | 'cam' }[]; thap?: boolean }[], view: string) => <section key={ten} className="tg-nv-cot"><h3><button type="button" onClick={() => onNavigate(view)}>{ten}</button></h3>
       {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten"><span title={e.name}>{tenGon(e.name)}</span></ProfileLink><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
     const nvSale = (e: Employee) => { const v = closeRateOf(e, ms.rateBase); return { id: e.sellerId, name: e.name, so: pct(v), phu: `${vi.format(closeRateTop(e, ms.rateBase))}/${vi.format(closeRateBase(e, ms.rateBase))}`, xau: v === null || v >= mocChot ? undefined : thapXa(v, mocChot) ? 'do' as const : 'cam' as const }; };
-    const nvCskh = (e: Employee) => ({ id: e.sellerId, name: e.name, so: short(e.averageOrder ?? 0), phu: `${vi.format(e.closedOrders)} đơn` });
+    const tr2 = (n: number) => n >= 1e6 && n < 1e9 ? `${(n / 1e6).toFixed(2).replace('.', ',')} tr` : short(n); // đơn trung bình sát nhau, một số lẻ thì trùng
+    const nvCskh = (e: Employee) => ({ id: e.sellerId, name: e.name, so: tr2(e.averageOrder ?? 0), phu: `${vi.format(e.closedOrders)} đơn` });
     const nvMkt = (m: (typeof mktXep)[number]) => ({ id: m.marketerId, name: m.marketerName, so: short(m.newNet), phu: `${vi.format(m.createdNewPhones)} số, ${vi.format(m.newConfirmed)} chốt` });
     const mktChot = mktXep.filter((m) => m.createdNewPhones >= 10).map((m) => ({ m, v: Math.min(100, m.newConfirmed / m.createdNewPhones * 100) })).sort((a, b) => a.v - b.v).slice(0, 5);
     const kNvTg = <div className="tg-3" id="nhan-vien-dieu-hanh">
@@ -747,13 +748,14 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         {topError}
         <TongQuan tai={loading} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
           ghiChuThang={team === 'all' ? undefined : ', mọi bộ phận'}
-          doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview' } : null}
+          doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview',
+            ...(caThang && team === 'all' && ex ? { muc: mucDuBao(ex.total.net, ex.day, ex.daysInMonth, monthGoal), nhe: ex.total.net / ex.day * ex.daysInMonth >= monthGoal * 0.9, goi: 'Tốt: dự báo cuối tháng đạt từ 100% KPI. Dưới 100% là Cần xem.' } : {}) } : null}
           tao={the('orders', trendRows.map((r) => r.orders), true)} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14), true)} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
           tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], muc: mucChot(tlSale, mocChot), goi: `${defs.rate} ${tlSale === null ? '' : `Chấm theo riêng Sale: ${pct(tlSale)}. Mốc ${mocChot}% ở trang Cảnh báo; Tốt từ ${mocChot + MOC_CHOT}%, dưới ${mocChot}% là Cần xem.`}` } : null}
           viec={viecTg} onNguoi={setSaleXem} bpTop={bpTop} setBpTop={setBpTop}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
           top={{
-            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${tenGon(topAov[0].name)}`, value: short(topAov[0].averageOrder ?? 0), view: 'compare' } : null },
+            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${tenGon(topAov[0].name)}`, value: tr2(topAov[0].averageOrder ?? 0), view: 'compare' } : null },
             sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${tenGon(topEmp[0].name)}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)), view: 'compare' } : null },
             ...(coMkt ? { mkt: { tai: !mktApi.data && !mktApi.error, nguoi: mktXep.filter((m) => m.newNet > 0).slice(0, 6).map((m) => ({ id: m.marketerId, name: m.marketerName, net: m.newNet })), cuoi: { nhan: 'Doanh thu Sale chốt', value: 'Xếp hạng', view: 'marketing' } } } : {}),
           }} />
