@@ -3,6 +3,7 @@
 // Trang Voucher giấy tặng quà (anh Vũ duyệt 24/12/2026, plan docs/plans/2026-12-24-voucher-giay). Ba phần: Quản lý (còn bao nhiêu tờ, việc cần xem,
 // khách nên gọi), Phát cho khách (lúc gói hàng), Đổi quà (cách ghi đơn, kiểm mã). Ô nhập mã ở đầu trang kiểm mã gõ tay, nút bên cạnh mở camera (app/quet-ma.tsx).
 // Mọi số tính ở máy chủ theo quyền người xem (lib/voucher/so-lieu.ts); trang chỉ hiện và gửi nút bấm.
+import { TOI_GIAN } from './tg/co';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { CalendarClock, ChevronDown, Copy, ExternalLink, Pencil, RotateCw, ScanLine, Undo2 } from 'lucide-react';
@@ -316,7 +317,7 @@ function QuanLy({ t, gui, tai }: { t: TrangVoucher; gui: Gui; tai: (r: KetQuaDin
       </section>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {O.map((o) => (
-          <button key={o.nhan} type="button" onClick={o.bam} className={`grid min-w-0 content-start gap-0.5 p-3.5 text-left transition-transform duration-[var(--dur)] motion-safe:hover:-translate-y-px ${KHOI} ${o.xau ? 'o-xau !border-bad/45 !bg-bad-bg !shadow-none' : ''}`}>
+          <button key={o.nhan} type="button" onClick={o.bam} className={`grid min-w-0 content-start gap-0.5 p-3.5 text-left transition-transform duration-[var(--dur)] motion-safe:hover:-translate-y-px ${KHOI} ${o.xau && !TOI_GIAN ? '!border-bad/45 !bg-bad-bg !shadow-none' : ''}`}>
             <span className="text-[13px] leading-snug text-ink-3">{o.nhan}</span><span className={`num text-[26px] !font-extrabold leading-tight ${o.xau ? 'text-bad' : 'text-ink'}`}>{o.so}</span><span className="text-[13px] leading-snug text-ink-3">{o.phu}</span>
           </button>
         ))}

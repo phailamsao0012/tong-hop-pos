@@ -11,7 +11,6 @@
 /* Không ô nào nền cam, viền cam: chỗ cần chú ý chỉ đổi màu chữ (anh Vũ 30/12/2026) */
 .tg { --warn-bg: var(--tg-nen); --t-orange-bg: var(--tg-nen); }
 .tg [class*='bg-warn/'] { background-color: var(--tg-nen); }
-.tg .o-xau { background: var(--surface) !important; border-color: var(--card-line, var(--line)) !important; }
 .tg .vach-trai { padding-left: 16px; }
 .tg .vach-trai::before { inset: 19px auto auto 0; width: 7px; height: 7px; } /* chấm nhỏ thay vạch màu */
 .tg [class*='border-warn/'] { border-color: var(--line); }
