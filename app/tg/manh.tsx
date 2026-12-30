@@ -157,8 +157,8 @@ export function The({ ten, i, phai, children, lop = '', id }: { ten: string; i?:
 }
 /** Danh sách số: nhãn trái, số phải, một dòng phụ ngắn. */
 export function DsSo({ ds }: { ds: { ten: string; so: ReactNode; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void }[] }) {
-  return <div className="tg-dss">{ds.map((r) => (
-    <Vo key={r.ten} ben id={r.id} className="" onClick={r.onClick} goi={r.goi}><span>{r.ten}</span><span className="p"><b className={`num ${r.lop ?? ''}`}>{r.so}</b>{r.phu && <small className="num">{r.phu}</small>}</span></Vo>
+  return <div className="tg-dss">{ds.map((r, i) => (
+    <Vo key={`${r.ten}-${i}`} ben id={r.id} className="" onClick={r.onClick} goi={r.goi}><span>{r.ten}</span><span className="p"><b className={`num ${r.lop ?? ''}`}>{r.so}</b>{r.phu && <small className="num">{r.phu}</small>}</span></Vo>
   ))}</div>;
 }
 /** Hàng số tóm tắt trong một tab. */

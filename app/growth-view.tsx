@@ -80,9 +80,9 @@ export function GrowthView({ navDept }: { navDept?: string }) {
             <ONho icon={TrendingUp} ten="So 30 ngày trước" so={signed(r?.pct ?? null)} lop={pctTone(r?.pct ?? null)} goi="30 ngày gần nhất so với 30 ngày liền trước đó." />
             <ONho icon={LineIcon} ten="30 ngày đầu" so={fmt(r?.first30 ?? null)} phu="từ ngày vào" goi="Chỉ có số khi ngày vào nằm trong 1 năm gần nhất." />
             <ONho icon={CalendarDays} ten="Đã làm" so={t === null ? '—' : vi.format(t)} phu="ngày" goi={`Vào ${dmy(me.joined)}${me.source ? `, theo ${JOIN_SOURCE_LABELS[me.source]}` : ''}.`} />
-            <ONho icon={Users} ten="Người trong bảng" so={vi.format(sums.length)} phu={GROWTH_DEPT_LABELS[dept]} />
+            <ONho icon={Users} ten="Ngày có số" so={vi.format(ba0.filter((n) => n > 0).length)} phu="trong 30 ngày" />
             <The lop="tg-viec" ten="Tăng nhanh nhất" i="So 30 ngày gần nhất với 30 ngày liền trước, chỉ người đang làm.">
-              {hang.length ? <DsSo ds={hang.map((x) => ({ ten: tenGon(x.name), so: signed(x.pct), phu: fmt(x.last30), onClick: () => choose(x.id) }))} /> : <p className="tg-trong">Chưa đủ số.</p>}
+              {hang.length ? <DsSo ds={hang.map((x) => ({ ten: tenGon(x.name), so: signed(x.pct), goi: `${unitLabel} 30 ngày gần nhất: ${fmt(x.last30)}`, onClick: () => choose(x.id) }))} /> : <p className="tg-trong">Chưa đủ số.</p>}
             </The>
           </div></div>
           <TheTab tabs={[
@@ -158,7 +158,7 @@ function PersonLine({ me, data, onSaved }: { me: GrowthPerson; data: GrowthData;
       {!editing ? (
         <>
           <span className="text-ink-2">Vào {dmy(me.joined)}{me.source && <span className="text-ink-3"> · {JOIN_SOURCE_LABELS[me.source]}</span>}</span>
-          {tenure !== null && <span className="text-ink-2">· đã làm <b className="num text-ink">{vi.format(tenure)}</b> ngày</span>}
+          {!TOI_GIAN && tenure !== null && <span className="text-ink-2">· đã làm <b className="num text-ink">{vi.format(tenure)}</b> ngày</span>}
           <button type="button" className="link tap inline-flex items-center gap-1 text-[12.5px]" onClick={() => { setValue(me.joined ?? ''); setEditing(true); }}><Pencil size={12} aria-hidden="true" />Sửa ngày vào</button>
         </>
       ) : (

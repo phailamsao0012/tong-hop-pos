@@ -22,6 +22,8 @@ import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, 
 
 type Row = SaleQuality['staff'][number];
 const days = (d: number | null) => d === null ? '—' : d < 1 ? 'dưới 1 ngày' : `${vi.format(Math.round(d))} ngày`;
+/** Bảng ở giao diện tối giản chỉ hiện thẻ nhiều nhất, đủ danh sách khi rê chuột. */
+const TheDau = ({ t }: { t: { tag: string; count: number }[] }) => TOI_GIAN ? <span title={tagText(t)}>{t[0] ? `${t[0].tag} ${vi.format(t[0].count)}` : '—'}{t.length > 1 && <span className="text-ink-3"> +{t.length - 1}</span>}</span> : <>{tagText(t)}</>;
 const tagText = (t: { tag: string; count: number }[]) => t.map((x) => `${x.tag} ${vi.format(x.count)}`).join(' · ') || '—';
 
 export function SaleQualityView() {
@@ -63,7 +65,7 @@ export function SaleQualityView() {
           <ChartCard icon={Timer} title="Từng Sale" subtitle={`Bấm một dòng để xem từng khách · "Cần xem" = tỷ lệ mua lại (đủ ${r.matureDays} ngày) dưới một nửa mặt bằng hoặc hoàn cao bất thường`}>
             {!staff.length ? <EmptyState text="Chưa có khách Sale chốt trong kỳ này." /> : (
               <TableWrap minWidth={1180} maxHeight="36rem" stickyFirst>
-                <table className="tbl">
+                <table className={`tbl ${TOI_GIAN ? 'tg-hep' : ''}`}>
                   <thead><tr>
                     <Th className="text-left">Sale</Th>
                     <SortTh k="customers" label="Khách" sort={sort} />
@@ -90,8 +92,8 @@ export function SaleQualityView() {
                         <td className="n">{shortMoney(s.cskhNetPerCustomer)}</td>
                         <td className="n">{s.ordersPerRepeater === null ? '—' : s.ordersPerRepeater.toFixed(1).replace('.', ',')}</td>
                         <td className="n">{days(s.avgDaysToRepeat)}</td>
-                        <td className="max-w-[16rem] text-left text-[12px] text-ink-2">{tagText(s.saleTags)}</td>
-                        <td className="max-w-[16rem] text-left text-[12px] text-ink-2">{tagText(s.repeatTags)}</td>
+                        <td className="max-w-[16rem] text-left text-[12px] text-ink-2"><TheDau t={s.saleTags} /></td>
+                        <td className="max-w-[16rem] text-left text-[12px] text-ink-2"><TheDau t={s.repeatTags} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -102,7 +104,7 @@ export function SaleQualityView() {
                     <td className="n">{pct(t.repeatRateMature)}<span className="block text-[11px] font-normal text-ink-3">{vi.format(t.repeatMature)}/{vi.format(t.mature)}</span></td>
                     <td className="n">{vi.format(t.cskhOrders)}</td><td className="n">{shortMoney(t.cskhNet)}</td><td className="n">{shortMoney(t.cskhNetPerCustomer)}</td>
                     <td className="n">{t.ordersPerRepeater === null ? '—' : t.ordersPerRepeater.toFixed(1).replace('.', ',')}</td><td className="n">{days(t.avgDaysToRepeat)}</td>
-                    <td className="text-left text-[12px] font-normal">{tagText(t.saleTags)}</td><td className="text-left text-[12px] font-normal">{tagText(t.repeatTags)}</td>
+                    <td className="text-left text-[12px] font-normal"><TheDau t={t.saleTags} /></td><td className="text-left text-[12px] font-normal"><TheDau t={t.repeatTags} /></td>
                   </tr></tfoot>
                 </table>
               </TableWrap>
@@ -136,13 +138,13 @@ export function SaleQualityView() {
     const nguoi = r?.staff.map((x) => ({ id: x.staffId, name: x.name })) ?? [];
     return (
       <div className="tg-kpi">
-        <PageHeader eyebrow={label} title="Chất lượng khách của Sale" subtitle="Khách Sale chốt có quay lại mua qua CSKH không" actions={nutAi} />
+        <PageHeader eyebrow={label} title="Chất lượng khách" subtitle="Khách Sale chốt có quay lại mua qua CSKH không" actions={nutAi} />
         <PosChips posIds={posIds} onChange={(v) => { setPosIds(v); setPick(null); }} />
         {error && !r && <ErrorBox error={error} onRetry={reload} />}
         {!r || !t ? !error && <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
             <TheLon icon={UserCheck} ten="Khách Sale chốt" so={vi.format(t.customers)} kem={`${vi.format(t.saleOrders)} đơn`} i={r.definitions.cohort}>
-              <DsThanh ds={([['du', `Đủ ${r.matureDays} ngày`, t.mature], ['lai', 'Mua lại CSKH', t.repeat], ['sale', 'Quay lại Sale', t.saleAgain]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: t.customers ? n / t.customers * 100 : 0, dam: true, phu: pct(t.customers ? n / t.customers * 100 : null, 0) }))} />
+              <div className="tg-mot mt-auto"><DsThanh ds={([['du', `Đủ ${r.matureDays} ngày`, t.mature], ['lai', 'Mua lại CSKH', t.repeat], ['sale', 'Quay lại Sale', t.saleAgain]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: t.customers ? n / t.customers * 100 : 0, dam: true, phu: pct(t.customers ? n / t.customers * 100 : null, 0) }))} /></div>
             </TheLon>
             <ONho icon={Repeat} ten="Mua lại qua CSKH" so={pct(t.repeatRateMature)} phanTram={t.repeatRateMature} goi={`${vi.format(t.repeatMature)}/${vi.format(t.mature)} khách đủ ${r.matureDays} ngày. ${r.definitions.repeat ?? ''}`} />
             <ONho icon={HeartHandshake} ten="Doanh thu CSKH" so={shortMoney(t.cskhNet)} phu={`${vi.format(t.cskhOrders)} đơn`} goi={`Từ khách Sale chốt. ${shortMoney(t.cskhNetPerCustomer)} một khách, ${t.ordersPerRepeater === null ? '—' : t.ordersPerRepeater.toFixed(1).replace('.', ',')} đơn một khách mua lại.`} />

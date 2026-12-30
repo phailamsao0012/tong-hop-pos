@@ -70,7 +70,7 @@ export function PipelineView() {
   const [basis, setBasis] = useState<'confirmed' | 'created'>('confirmed');
   const [department, setDepartment] = useState('all');
   const [sortKey, setSortKey] = useState('closed');
-  const [colGroup, setColGroup] = useState<'all' | ColGroup>('all');
+  const [colGroup, setColGroup] = useState<'all' | ColGroup>(TOI_GIAN ? 'orders' : 'all');
   // Số lần trước hiện ngay (useApi đọc bản lưu trong trình duyệt); đổi kỳ / POS / cách tính thì tải lại, request cũ bị hủy.
   const url = useMemo(() => `/api/reports/pipeline?${new URLSearchParams({ start, end, posIds: posIds.join(','), basis, team, orderOrigin, marketerId })}`, [start, end, posIds, basis, team, orderOrigin, marketerId]);
   const { data: report, at, stale, loading, error, reload } = useApi<Report>(url, { keep: false });
@@ -151,7 +151,7 @@ export function PipelineView() {
             </ChartCard>
   );
   const bangNguoi = report && T && (
-          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}`}
+          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}${TOI_GIAN ? ` ${report.definitions.basis} Tỷ lệ hoàn trên 10% màu đỏ, thành công từ 85% màu xanh.` : ''}`}
             action={
               <div className="flex flex-wrap items-center gap-2">
                 <SegmentedControl ariaLabel="Nhóm cột hiển thị" size="sm" value={colGroup} onChange={setColGroup} options={GROUP_OPTIONS} />
@@ -172,7 +172,7 @@ export function PipelineView() {
                   <tbody>
                     {rows.map((e, i) => (
                       <tr key={e.sellerId || 'none'}>
-                        <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{e.name}<div className="pl-[26px] text-[11px] font-normal text-ink-3">{e.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={14} className="mr-0.5" />{posName(id)}</span>)}</div></td>
+                        <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{e.name}<div className="pl-[26px] text-[11px] font-normal text-ink-3">{TOI_GIAN && e.posIds.length > 1 ? <span title={e.posIds.map(posName).join(', ')}>{e.posIds.length} cửa hàng</span> : e.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={14} className="mr-0.5" />{posName(id)}</span>)}</div></td>
                         {mixedDept && <td className="mut text-xs">{e.department ?? '—'}</td>}
                         {shownCols.map((c) => {
                           const v = c.get(e.buckets);
@@ -190,14 +190,14 @@ export function PipelineView() {
                 </table>
               </TableWrap>
             ) : <EmptyState text="Không có nhân viên có đơn trong kỳ với bộ lọc này." />}
-            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">{report.definitions.basis} <StatusChip tone="red">Đỏ: tỷ lệ hoàn trên 10%</StatusChip> <StatusChip tone="green">Xanh: thành công từ 85%</StatusChip></p>
+            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-3" hidden={TOI_GIAN}>{report.definitions.basis} <StatusChip tone="red">Đỏ: tỷ lệ hoàn trên 10%</StatusChip> <StatusChip tone="green">Xanh: thành công từ 85%</StatusChip></p>
           </ChartCard>
   );
   if (TOI_GIAN) {
     const chua = [['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['packing', 'Đang đóng hàng'], ['waiting', 'Chờ chuyển hàng'], ['other', 'Chờ hàng, in']] as const;
     return (
       <div className="tg-kpi">
-        <PageHeader eyebrow={period} title="Vận hành đơn theo nhân viên" subtitle="Chốt, xuất kho, gửi hàng, đã nhận, hoàn, hủy" badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
+        <PageHeader eyebrow={period} title="Vận hành đơn" subtitle="Chốt, xuất kho, gửi hàng, đã nhận, hoàn, hủy" badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
         <VaoKhe ten="hanh-dong">
           <NutChon icon={Clock} ten="Tính theo" value={basis} macDinh="confirmed" options={BASIS_OPTIONS} onChange={setBasis} />
           {report && <NutChon icon={Layers} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...report.departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={setDepartment} />}
@@ -209,7 +209,7 @@ export function PipelineView() {
         {!report || !T ? !error && <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi" aria-busy={busy}><div className="tg-hang1">
             <TheLon icon={CheckCircle2} ten={basis === 'confirmed' ? 'Đơn chốt' : 'Đơn đã chốt'} so={vi.format(T.closed.orders)} kem={shortMoney(T.closed.net)} i={`${report.definitions.flow ?? ''} Doanh số trước giảm giá ${shortMoney(T.closed.gross)}.${basis === 'created' && T.unconfirmed.orders ? ` Còn ${vi.format(T.unconfirmed.orders)} đơn chưa chốt.` : ''}`}>
-              <DsThanh ds={([['xuat', 'Đã xuất đi', T.shipped.orders], ['nhan', 'Đã nhận', T.delivered.orders]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: rate(n, T.closed.orders) ?? 0, dam: true, phu: pct(rate(n, T.closed.orders), 0), goi: `${pct(rate(n, T.closed.orders))} đơn chốt` }))} />
+              <div className="tg-mot mt-auto"><DsThanh ds={([['xuat', 'Đã xuất đi', T.shipped.orders], ['nhan', 'Đã nhận', T.delivered.orders]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: rate(n, T.closed.orders) ?? 0, dam: true, phu: pct(rate(n, T.closed.orders), 0), goi: `${pct(rate(n, T.closed.orders))} đơn chốt` }))} /></div>
             </TheLon>
             <ONho icon={PackageCheck} ten="Thành công" so={pct(rate(T.delivered.orders, T.shipped.orders))} phu={`${vi.format(T.delivered.orders)} đơn nhận`} goi="Đơn đã nhận chia đơn đã xuất đi." />
             <ONho icon={Truck} ten="Đang giao" so={vi.format(T.shipping.orders)} phu={shortMoney(T.shipping.net)} goi={`${pct(rate(T.shipping.orders, T.shipped.orders))} đơn đã xuất. Shipper đã lấy, chưa giao xong.`} />

@@ -343,7 +343,7 @@ function ProfilesView({ initialQ }: { initialQ: string }) {
       {error && <ErrorBox error={error} onRetry={() => void load()} />}
       {loading && !data && <ChartCard icon={Users} title="Danh sách khách" subtitle="Đang tải…"><SkeletonTable rows={8} cols={8} /></ChartCard>}
       {data && (
-        <ChartCard icon={Users} title={title} subtitle={`${data.definitions.success} Bấm tiêu đề cột để sắp xếp.`} bodyClassName="transition-opacity duration-[var(--dur)]"
+        <ChartCard icon={Users} title={title} subtitle={`${data.definitions.success} Bấm tiêu đề cột để sắp xếp.${TOI_GIAN ? ' Ưu tiên: Nguy cơ cao là trên 90 ngày và đã mua từ 1 triệu; Cần chú ý là trên 60 ngày hoặc đã mua từ 2 triệu.' : ''}`} bodyClassName="transition-opacity duration-[var(--dur)]"
           action={<div className="flex items-center gap-2"><Pager page={page} hasMore={data.hasMore} disabled={loading} onPage={setPage} /></div>}>
           {data.period && (
             <p className="mb-3 text-[13px] text-ink-2">Trong kỳ: <span className="num text-ink">{vi.format(data.period.orders)}</span> đơn thành công · <span className="num text-ink">{money(data.period.net)}</span> · <span className="num">{vi.format(data.total)}</span> khách</p>
@@ -444,7 +444,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
           action={<div className="flex items-center gap-2">{!viewAll && <Pager page={page} hasMore={data.hasMore} disabled={loading} onPage={setPage} />}<Button size="sm" variant={viewAll ? 'default' : 'outline'} aria-pressed={viewAll} onClick={() => { setViewAll(!viewAll); setPage(1); }} title="Tải một lượt tới 5.000 khách theo bộ lọc hiện tại">{viewAll ? 'Theo trang' : 'Xem toàn bộ'}</Button></div>}>
           {data.customers.length ? (
             <TableWrap minWidth={1040} stickyFirst>
-              <table className="tbl">
+              <table className={`tbl ${TOI_GIAN ? 'tg-hep' : ''}`}>
                 <thead><tr>
                   <Th className="w-8">#</Th>
                   <SortTh k="name" label="Tên khách hàng" sort={listSort} align="left" />
@@ -469,7 +469,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
                         <td className="n">{money(c.successNet)}</td>
                         <td className="n">{vi.format(c.successOrders)}</td>
                         <td className="max-w-56 truncate text-xs" title={c.products.map((x) => `${x.name} ×${x.quantity}`).join(', ')}>{c.products[0]?.name ?? '—'}</td>
-                        <td className="text-xs">{c.sellerName}</td>
+                        <td className="text-xs">{TOI_GIAN ? tenGon(c.sellerName) : c.sellerName}</td>
                         <td><StatusChip tone={p.tone}>{p.tone === 'red' && <AlertTriangle size={11} aria-hidden="true" />}{p.label}</StatusChip></td>
                       </tr>
                     );
@@ -478,7 +478,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
               </table>
             </TableWrap>
           ) : <EmptyState text={query ? `Không có khách nào khớp "${query}".` : 'Không có khách phù hợp bộ lọc.'} />}
-          <p className="mt-3 text-xs text-ink-3">Ưu tiên: Nguy cơ cao = trên 90 ngày và đã mua ≥ 1 triệu; Cần chú ý = trên 60 ngày hoặc đã mua ≥ 2 triệu. Bấm vào khách để xem lịch sử mua.</p>
+          <p className="mt-3 text-xs text-ink-3" hidden={TOI_GIAN}>Ưu tiên: Nguy cơ cao = trên 90 ngày và đã mua ≥ 1 triệu; Cần chú ý = trên 60 ngày hoặc đã mua ≥ 2 triệu. Bấm vào khách để xem lịch sử mua.</p>
         </ChartCard>
   );
   const theGoi = (
@@ -510,7 +510,6 @@ function DormantView({ canExport }: { canExport: boolean }) {
         <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất"
           actions={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
         <VaoKhe ten="hanh-dong">
-          {!focus && <NutChon icon={UserCheck} ten="Phụ trách" value={sellerId} macDinh="" options={[{ value: '', label: 'Mọi nhân viên' }, ...employees.map((e) => ({ value: e.id, label: tenGon(e.name) }))]} onChange={(v) => { reset(); setSellerId(v); }} />}
           {canExport && <NutXuat disabled={!data || exporting} ds={[{ ten: 'Khách của nhóm đang chọn', chay: () => void xuatLau() }]} />}
         </VaoKhe>
         <CskhFocusBar />
@@ -520,7 +519,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
           <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
             <TheLon icon={Users} ten="Khách lâu chưa mua" so={vi.format(dormantTotal)} kem={`${pct(g.total ? dormantTotal / g.total * 100 : null, 0)} khách đã mua`} i={data.definitions.dormant}>
               <span className="tg-chia tg-chia-lau" aria-hidden="true">{DORMANT_KEYS.map((k, i) => <i key={k} style={{ width: `${dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : 0}%`, background: mau[i] }} />)}</span>
-              <div className="tg-hs-dat"><b className="num">{short(dormantNet)}</b><span>đã từng mua</span></div>
+              <div className="tg-hs-dat"><b className="num">{short(dormantNet)}</b><span>&nbsp;đã từng mua</span></div>
             </TheLon>
             {DORMANT_KEYS.map((k) => <ONho key={k} icon={Clock} ten={GROUP_LABELS[k]} so={vi.format(g[k] ?? 0)} nhan={group === k ? { chu: 'đang xem' } : undefined} phu={`${short(nets[k] ?? 0)} đã mua`} onClick={() => { reset(); setGroup(k); }}
               goi={tip(GROUP_LABELS[k], [['Khách', vi.format(g[k] ?? 0)], ['Đã từng mua', money(nets[k] ?? 0)]], 'Bấm để xem danh sách bên dưới.')} />)}
@@ -528,12 +527,11 @@ function DormantView({ canExport }: { canExport: boolean }) {
               {data.customers.length ? <DsSo ds={data.customers.slice(0, 4).map((c) => ({ ten: c.name || c.phone, so: short(c.successNet), phu: `${c.daysSinceSuccess ?? '—'} ngày`, onClick: () => void open(c), goi: tip(c.name || 'Khách chưa có tên', [['Cửa hàng', c.posName], ['Phụ trách', c.sellerName], ['Đã từng mua', money(c.successNet)]]) }))} /> : <p className="tg-trong">Không có khách.</p>}
             </The>
           </div></div>
-          <div className="tg-loc-hang mt-4">
+          <TheTab tabs={[{ id: 'khach', ten: GROUP_LABELS[group], noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
             <SearchBox value={q} onChange={setQ} onSubmit={applyNow} searching={searching} className="min-w-52 flex-1" />
             <NutChon icon={Layers} ten="Nhóm" value={group} options={[...DORMANT_KEYS, 'never'].map((k) => ({ value: k as string, label: GROUP_LABELS[k] }))} onChange={(k) => { reset(); setGroup(k); }} />
             <NutChon icon={ArrowDownUp} ten="Sắp xếp" value={sort} options={Object.entries(SORTS).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setSort(v); }} />
-          </div>
-          <TheTab tabs={[{ id: 'khach', ten: GROUP_LABELS[group], noi: bangKhach }]} />
+          </div>} />
         </>}
         <CustomerDialog detail={detail} loading={detailLoading} error={detailError} onClose={close} onRetry={retry} />
       </div>
@@ -794,7 +792,6 @@ export function RepurchaseView() {
           actions={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
         <VaoKhe ten="hanh-dong">
           <NutChon icon={Tag} ten="Thẻ sản phẩm" value={tag} macDinh="" options={[{ value: '', label: 'Mọi thẻ' }, ...tagOptions.map((t) => ({ value: t, label: t }))]} onChange={setTag} />
-          {!focus && <NutChon icon={UserCheck} ten="Nhân viên" value={sellerId} macDinh="" options={[{ value: '', label: 'Mọi nhân viên' }, ...employees.map((e) => ({ value: e.id, label: tenGon(e.name) }))]} onChange={setSellerId} />}
           <NutXuat ds={xuat} disabled={!data} />
         </VaoKhe>
         <CskhFocusBar />
@@ -809,8 +806,8 @@ export function RepurchaseView() {
             <ONho icon={Users} ten="Khách mua lại" so={vi.format(lai.customers)} phu="trong kỳ" goi={data.definitions.basis} />
             <ONho icon={BadgePercent} ten="Tỷ lệ mua lại" so={pct(tiLe)} phanTram={tiLe} goi={tip('Tỷ lệ mua lại', [['Mua từ 2 lần', vi.format(f.twice)], ['Đã mua', vi.format(f.once)]], 'Tính trọn đời, không theo kỳ đang xem.')} />
             <ONho icon={ShoppingBag} ten="Mua lần đầu" so={vi.format(data.summary.levels.find((l) => l.level === 0)?.customers ?? 0)} phu="khách trong kỳ" goi="Khách có đơn thành công đầu tiên trong kỳ." />
-            <The lop="tg-viec" ten="Số lần mua" i={`Trọn đời, theo cửa hàng đang chọn. ${data.definitions.funnel}`}>
-              <DsThanh ds={([['1', 'Từ 1 lần', f.once], ['2', 'Từ 2 lần', f.twice], ['3', 'Từ 3 lần', f.thrice]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: f.once ? n / f.once * 100 : 0, phu: key === '1' ? 'khách' : pct(f.once ? n / f.once * 100 : null, 0), dam: true }))} />
+            <The lop="tg-viec tg-mot" ten="Số lần mua" i={`Trọn đời, theo cửa hàng đang chọn. ${data.definitions.funnel}`}>
+              <DsThanh ds={([['1', 'Từ 1 lần', f.once], ['2', 'Từ 2 lần', f.twice], ['3', 'Từ 3 lần', f.thrice]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: f.once ? n / f.once * 100 : 0, phu: pct(f.once ? n / f.once * 100 : null, 0), dam: true }))} />
             </The>
           </div></div>
           <TheTab tabs={[

@@ -269,7 +269,7 @@ export function SaleAnalyticsView() {
                   <tbody>{staff.map((s) => (
                     <tr key={s.staffId}>
                       <td className="num text-[11px] text-ink-4">{s.rank}</td>
-                      <td className="text-left font-medium text-ink">{s.name}{s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
+                      <td className="text-left font-medium text-ink">{s.name}{!TOI_GIAN && s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
                       <td className="n">{shortMoney(s.net)}</td>
                       <td className="n">{vi.format(s.closed)}</td>
                       <td className="n">{shortMoney(s.aov)}</td>
@@ -304,7 +304,7 @@ export function SaleAnalyticsView() {
             <ONho icon={Clock} ten="Chốt sau" so={duration(r.total.medianMinutes)} phu="một nửa số đơn" goi={r.definitions.time} />
             <ONho icon={ICON.aov} ten="Một đơn" so={r.total.aov === null ? '—' : short(r.total.aov)} goi="Doanh thu chia số đơn chốt." />
             <ONho icon={ICON.returned} ten="Tỷ lệ hoàn" so={pct(r.total.returnRate, 1)} phu={`Hủy sau chốt ${pct(r.total.cancelAfterClose, 1)}`} goi={r.definitions.quality} />
-            <The lop="tg-viec tg-dst-gon" ten="Chốt sau bao lâu" i={r.definitions.time}>
+            <The lop="tg-viec tg-mot" ten="Chốt sau bao lâu" i={r.definitions.time}>
               <DsThanh ds={r.buckets.map((b) => ({ key: b.key, ten: b.label, so: vi.format(b.n), ti: b.n / bucketMax * 100, dam: true, goi: `${pct(r.total.closedFromAssigned ? b.n / r.total.closedFromAssigned * 100 : null, 0)} đơn chốt từ số được chia` }))} />
             </The>
           </div></div>

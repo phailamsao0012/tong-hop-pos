@@ -1812,7 +1812,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
                       const c = navCounts[id as View];
                       return (
                         <button key={id} type="button" className={`dept-tab ${view === id ? 'is-active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id as View, d.key)}>
-                          {label}{c && c.value > 0 && <span className={`cnt ${c.hot ? 'hot' : ''}`} title={c.title}>{vi.format(c.value)}</span>}
+                          {TOI_GIAN ? label.split(' · ')[0] : label}{c && c.value > 0 && <span className={`cnt ${c.hot ? 'hot' : ''}`} title={c.title}>{vi.format(c.value)}</span>}
                         </button>
                       );
                     })}
