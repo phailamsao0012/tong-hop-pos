@@ -48,3 +48,13 @@ Không migration, không ghi hay xoá dữ liệu, không khoá cài đặt mớ
 
 - `tests/mot-ten-mot-so.test.ts`: dựng đơn ghi đủ loại người ở ô Marketer; mọi nơi hiện "Từ Marketing" và mọi nơi hiện "Số về" phải ra cùng một số. Bài này trượt trên mã cũ.
 - So từng trường của các đường dữ liệu giữa bản cũ và bản mới trên cùng bộ số ảo: chỉ các ô trong bảng trên đổi.
+
+## Thêm 30/12: số cho khối "New và CSKH"
+
+Anh giao 08h13: trong kỳ đã chọn, bao nhiêu số, đơn, doanh thu là New, bao nhiêu là CSKH, tỉ lệ; trang CSKH thì ngược lại.
+
+- **Số của CSKH** (số mới, không thay số nào): số điện thoại khác nhau trên đơn tạo trong kỳ đang giao cho CSKH, cùng cách đếm với Số về. Không cộng vào Số về, không đổi tỷ lệ chốt, phí một số. Một số có thể vừa ở New vừa ở CSKH, máy chủ trả kèm phần trùng.
+- Trường mới: `so`, `cskhHuy` ở `/api/reports/marketing/cskh`; `soNguon=1` ở `/api/reports/overview` (team CSKH). Gói này chưa hiện chúng ở đâu; giao diện tối giản sẽ dùng.
+- Quyền: số chia của CSKH chỉ chủ hệ thống và giám đốc nhận được (luật 19/09/2026).
+- Hai trang khớp nhau: đơn và doanh thu CSKH ở Marketing trừ phần hủy sau chốt bằng "Từ Marketing" ở trang CSKH. Bài kiểm `tests/new-va-cskh.test.ts` thử mọi cửa hàng và từng cửa hàng.
+- Tải: thêm hai câu đọc trong kỳ khi mở khối "Đơn MKT do CSKH chốt", một câu khi trang CSKH mới hỏi. Không ghi dữ liệu, không migration.
