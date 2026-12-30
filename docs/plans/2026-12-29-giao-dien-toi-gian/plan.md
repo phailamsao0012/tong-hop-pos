@@ -125,3 +125,14 @@ Mỗi bước một nhánh `claude/toi-gian-<n>`, kiểm đủ bốn lệnh, ả
 **Vá lúc soát tắt cờ.** 350 quy tắc `.tg-...` chưa có lớp `tg` phía trước nên lọt sang giao diện cũ (mất dòng "chưa dùng AI" ở Điều hành). Nay mọi quy tắc đều nằm dưới `:where(.tg)`, có bài kiểm giữ.
 
 **Gộp gói một tên một số (30/12/2026).** Nhánh này nay đứng trên `claude/mot-ten-mot-so-3012` (plan `docs/plans/2026-12-30-mot-ten-mot-so/`): Từ Marketing và Số về ra một số ở mọi trang.
+
+**Bước 6, góp ý sau khi xem bản thử (30/12/2026).** Số ví dụ là số ảo.
+
+- Vận đơn: bảng đủ 19 cột theo mẫu, có ở trang Vận đơn và Tổng thể, tab Vận hành.
+- Khối "New và CSKH" ở Marketing, "Từ Marketing và Tự upsell" ở CSKH: Số, Đơn chốt, Doanh thu, kèm phần trăm. Hai trang lệch nhau đúng phần hủy sau chốt, có ghi trong dấu "i". Dòng Số chỉ chủ hệ thống và giám đốc thấy, máy chủ chặn.
+- Top 1 2 3: mỗi bậc một viền, ba cỡ số, cùng một kiểu ở mọi trang; tab Nhân viên có cả Marketing.
+- Chữ Tốt, Ổn, Cần xem ở hàng ô đầu trang Tổng thể. Mốc gom ở `app/tg/so-tong-quan.ts`, mốc tỷ lệ chốt lấy ở trang Cảnh báo.
+- Cần xem: cảnh báo màu đỏ hoặc cam; bấm một Sale chốt thấp mở khung giữa màn, tách theo ca, team Marketing, cửa hàng.
+- Máy chủ thêm một đường chỉ đọc: `/api/reports/sale-nguon?tach=1&sellerId=`, cùng quyền với đường cũ, chỉ gọi khi mở khung. Khối New và CSKH gọi hai đường đã có ở gói một tên một số.
+
+**Quay về giao diện cũ.** Cờ gắn lúc dựng nên không tắt được khi web đang chạy. Muốn quay về thì chạy lại gói `b7402e9a`: cùng số, cùng cách tính, giao diện cũ. Không có migration và không ghi dữ liệu nên không phải trả gì lại.
