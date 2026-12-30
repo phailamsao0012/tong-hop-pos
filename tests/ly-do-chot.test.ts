@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NHOM_LY_DO, xepLyDo, type LyDo } from '../lib/reports/ly-do-chot';
+
+const dung = (ds: [string, LyDo][]) => { for (const [note, nhom] of ds) assert.equal(xepLyDo(note).chinh, nhom, `"${note}" ra ${xepLyDo(note).chinh}`); };
+
+void test('mỗi nhóm lý do nhận đúng ghi chú của nó', () => {
+  dung([
+    ['khách chê đắt', 'gia_cao'], ['knm lần 2', 'khong_lien_he'], ['khách chỉ tham khảo thôi', 'tham_khao'], ['nhà nuôi ít', 'mua_le'],
+    ['tưởng giá như trên live', 'lech_ky_vong'], ['để hỏi vợ đã', 'hoi_nguoi_quyet'], ['đã mua chỗ khác', 'da_dung_khac'], ['hẹn chiều mai', 'dang_hen'],
+    ['trùng số', 'trung'], ['sai số', 'sai_so'], ['sợ bị lừa', 'khac'], ['abc', 'chua_ro'], ['', 'chua_ro'],
+  ]);
+  assert.equal(xepLyDo(null).chinh, 'chua_ro');
+  assert.equal(Object.keys(NHOM_LY_DO).length, 12);
+});
+
+void test('gõ không dấu, thiếu dấu và viết tắt vẫn vào đúng nhóm', () => {
+  dung([
+    ['khach che dat', 'gia_cao'], ['k co tien', 'gia_cao'], ['ko có tiền', 'gia_cao'], ['KHÔNG ĐỦ TIỀN', 'gia_cao'], ['k nghe máy', 'khong_lien_he'], ['0 nghe', 'khong_lien_he'], ['t bao, thue bao', 'khong_lien_he'],
+    ['hoi vk', 'hoi_nguoi_quyet'], ['về hỏi bxa', 'hoi_nguoi_quyet'], ['ngta mua giá khác', 'lech_ky_vong'], ['lấy 1g thôi', 'mua_le'], ['knm2', 'khong_lien_he'], ['kh nuôi', 'sai_so'],
+  ]);
+});
+
+void test('ghi chú có dấu thì so theo dấu, không lẫn chữ', () => {
+  dung([['khách đặt lịch', 'chua_ro'], ['đang mặc áo mưa', 'chua_ro'], ['gà đẻ trứng', 'chua_ro'], ['trúng thưởng', 'chua_ro'], ['bạn của khách', 'chua_ro'], ['350k', 'chua_ro']]);
+  assert.equal(xepLyDo('hoà giải rồi').chinh, xepLyDo('hòa giải rồi').chinh);
+});
+
+void test('triệu chứng và câu phủ định không bị hiểu thành lý do', () => {
+  dung([['gà bị hen khẹc', 'chua_ro'], ['ga ho hen', 'chua_ro'], ['vịt nhiễm trùng', 'chua_ro'], ['heo mắc bệnh', 'chua_ro'], ['khách bảo không đắt', 'chua_ro']]);
+});
+
+void test('hai lý do: một nhóm chính, nhóm còn lại ghi ở lý do phụ', () => {
+  const r = xepLyDo('khách chê đắt, để hỏi vợ');
+  assert.equal(r.chinh, 'gia_cao');
+  assert.deepEqual(r.phu, ['hoi_nguoi_quyet']);
+  assert.ok(!r.phu.includes(r.chinh));
+});
+
+void test('nhiều lần gọi nối nhau: có lý do thật thì lấy lý do thật', () => {
+  const r = xepLyDo('knm\nknm lần 2\ngọi lại: khách không có tiền');
+  assert.equal(r.chinh, 'gia_cao');
+  assert.deepEqual(r.phu, ['khong_lien_he', 'dang_hen']);
+  assert.equal(xepLyDo('knm, gọi lại sau').chinh, 'khong_lien_he');
+});
