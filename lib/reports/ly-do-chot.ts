@@ -18,39 +18,44 @@ export const NHOM_LY_DO = {
 } as const;
 export type LyDo = keyof typeof NHOM_LY_DO;
 
-/** Nhóm đứng trước thắng khi ghi chú có nhiều lý do. "Không liên hệ được" và "Đang hẹn" ở cuối: có lý do thật thì lấy lý do thật. */
-const THU_TU = ['trung', 'sai_so', 'khac', 'da_dung_khac', 'lech_ky_vong', 'mua_le', 'gia_cao', 'hoi_nguoi_quyet', 'tham_khao', 'khong_lien_he', 'dang_hen'] as const satisfies readonly LyDo[];
+/** Nhóm đứng trước thắng khi ghi chú có nhiều lý do. Hai nhóm cuối chỉ nói tình trạng cuộc gọi: có lý do thật thì lấy lý do thật. */
+const THU_TU = ['trung', 'sai_so', 'khac', 'lech_ky_vong', 'da_dung_khac', 'mua_le', 'gia_cao', 'hoi_nguoi_quyet', 'tham_khao', 'khong_lien_he', 'dang_hen'] as const satisfies readonly LyDo[];
+const TINH_TRANG: readonly LyDo[] = ['khong_lien_he', 'dang_hen'];
 
+// Cách viết một mục: các chữ đứng liền nhau; "a|b" là một trong hai; "~2" là cách nhau tới 2 chữ; "#tien" là một số tiền ("350k", "1tr2").
+// "?" đứng đầu là mục yếu: chỉ dùng khi không nhóm nào khác có mục mạnh.
 const TU_KHOA: Record<(typeof THU_TU)[number], string> = {
-  trung: 'trùng, trungf, được tư vấn rồi, tv rồi, có người tư vấn rồi',
+  trung: 'trùng, được tư vấn rồi, có người tư vấn rồi, ?tư vấn rồi, ?tv rồi',
   sai_so: `sai số, bấm nhầm, số nhầm, gọi nhầm, nhập nhầm, không biết gì, không nuôi, không cần tư vấn, khách ngáo, đừng gửi về, không đặt gì, spam gọi`,
-  khac: 'hàng mạng, bị lừa, sợ lừa, không tin, hoàn 1 lần, hoàn 2 lần, không đồng ý cọc, không mua nữa, hủy đơn, thăm khám',
-  da_dung_khac: `đặt chỗ khác, lấy bên khác, lấy chỗ khác, mua bên khác, mua chỗ khác, mua thuốc rồi, mua rồi, đã mua, đang dùng, dùng rồi, khỏi rồi, sắp khỏi, đỡ rồi, thú y về tiêm,
-    tiêm amox, vừa mới tiêm, mua thú y, ra thú y, mua thuốc ngoài, thuốc nhỏ rồi, có thuốc, không lứa nào bị, chưa bệnh gì, chả bệnh gì, thú y vào kiểm tra, không bị`,
-  lech_ky_vong: 'tưởng, qc, quảng cáo, live, rẻ hơn, đại lý, ở đâu, chỗ khác rẻ, bên khác rẻ, miễn phí, 0 đồng, người ta mua',
-  mua_le: `mua lẻ, lấy lẻ, bán lẻ, lẻ thôi, 1 gói, 2 gói, 3 gói, 4 gói, gói thôi, goithooi, nửa hộp, một nửa, 1 nửa, nửa thôi, 1 g, 2 g, 3 g, 5 g, 1 con, 2 con, 4 con heo, nuôi ít, nuôi vui,
-    dùng không hết, không hết, cả hộp, cả bộ, mua ít`,
-  gia_cao: `đắt, mắc, giá cao, cao quá, cao thế, không có tiền, chưa có tiền, không đủ tiền, nhiều tiền, tài chính, tiền có giới hạn, hết tiền, kiếm kèo, chưa có lương, có lương, chê giá, rẻ, làm gì,
-    không lấy được, không mua được, hết hơi, lấy tiền đâu`,
-  hoi_nguoi_quyet: `hỏi vợ, hỏi chồng, hỏi con, hỏi bà, hỏi chú, hỏi mẹ, hỏi bác, hỏi họ, hỏi lại vợ, hỏi ở nhà, bàn với, bà xã, vợ về, chồng về, con về, cháu về, xin tiền, rủ người, rủ thêm,
-    lấy chung, mua chung, không tự quyết, chờ chồng, chờ vợ`,
-  tham_khao: `tham khảo, tk, hỏi giá, nghe giá, báo giá, xem lại, xem xét, suy nghĩ, nghiên cứu, n cứu, theo dõi, để xem, xem thế nào, xem ntn, chưa ý định, chưa có ý định, chưa mua, nghe thử, hỏi thử,
-    hỏi phòng, để cân đối, chưa lấy, hỏi biết giá`,
-  khong_lien_he: `knm, knmx, knn, knghe, không nghe, không bắt máy, không nhấc máy, thuê bao, tbao, tb, không liên lạc, không liên hệ, đang bận, báo bận, máy bận, tml, tắt máy, dập máy, cúp máy,
-    không có tín hiệu, im lặng, không nói gì, nói giá dập`,
-  dang_hen: `gls, gl, gọi lại, điện lại, hẹn, nhận sau, mua sau, có tiền rồi, khi nào, nào có tiền, qua kho, trao đổi qua zalo, kết nối zalo, kết bạn zalo, zalo, chờ khách gửi, gửi được, tối gọi, chiều gọi`,
+  khac: 'hàng mạng, bị|sợ lừa, không tin, hoàn 1|2 lần, không đồng ý cọc, ?không mua nữa, hủy đơn, thăm khám, không ship|giao, không có ship, không trụ, giết',
+  lech_ky_vong: `tưởng, tg ~2 #tien, #tien thì mua|lấy, sao bảo|nói|ghi ~2 #tien, đòi tặng|giá, bên|chỗ nào có ~1 #tien, cho rẻ, rẻ hơn, qc, quảng cáo, live, đại lý, ở đâu, bên|chỗ khác rẻ, miễn phí, 0 đồng, người ta mua`,
+  da_dung_khac: `đặt|lấy|mua bên|chỗ khác, bên|chỗ khác ~2 rồi, mua thuốc rồi, mua rồi, đã mua, đang dùng, dùng rồi, vẫn dùng tốt, dùng chả|không khỏi, khỏi rồi, sắp khỏi, đỡ rồi, tiêm ~3 khỏi, tiêm amox, vừa mới tiêm,
+    thú y về tiêm, thú y vào kiểm tra, mua|ra thú y, mua thuốc ngoài, thuốc nhỏ rồi, có thuốc, không lứa nào bị, chưa|chả bệnh gì, gà|vịt|heo|lợn|bò|đàn|con không bị, không bị bệnh|gì|sao`,
+  mua_le: `mua|lấy|bán lẻ, lẻ thôi, 1|2|3|4 gói, gói thôi, goithooi, nửa hộp, 1|một nửa, nửa thôi, nửa liệu trình, lấy hộp ~2 thôi, 1|2|3|5 g, mua|lấy|nuôi ~2 1|2|3|4|5 con, nuôi ít, nuôi vui,
+    dùng không hết, không hết, cả hộp|bộ, mua ít`,
+  gia_cao: `đắt, đăt, mắc, giá cao, cao quá|thế, chê giá, giá ~3 dập|tắt|cúp|ngắt, không|chưa có tiền, không đủ tiền, nhiều tiền, hết tiền, tiền đâu, tài chính, tiền có giới hạn, chưa có lương, có lương, không nổi, kiếm kèo,
+    ?rẻ, ?làm gì, ?không lấy|mua được, hết hơi`,
+  hoi_nguoi_quyet: `hỏi ~2 vợ|chồng|con|cháu|ông|bà|cô|chú|bác|dâu|chủ|bố|mẹ|anh|nhà, hỏi xung quanh, hỏi họ|hộ, hỏi ở nhà, bàn với, nch với, nói chuyện với, sợ bà xã, bà xã, vợ|chồng|con|cháu về, chờ|đợi vợ|chồng, xin tiền, rủ người|thêm,
+    lấy|mua chung, không tự quyết`,
+  tham_khao: `tham khảo, tk, hỏi giá, nghe giá, xem lại, xem xét, suy nghĩ, nghiên cứu, n cứu, theo dõi, để xem, xem thế nào, xem ntn, chưa ý định, chưa có ý định, chưa mua|lấy, nghe|hỏi thử, hỏi phòng, để cân đối, hỏi biết giá`,
+  khong_lien_he: `knm, knmx, knn, knghe, không nghe, không bắt|nhấc máy, thuê bao, tbao, tb, không liên lạc|hệ, đang|báo|máy|ấn bận, đang họp, không tiện, bận ~2 gọi lại, gọi lại ~2 bận|tắt, tml, tắt|dập|cúp máy, ấn tắt, không tín hiệu, không có tín hiệu,
+    im lặng, không nói gì`,
+  dang_hen: `gls, gl, gọi|điện lại, hẹn, nhận|mua sau, có tiền rồi, khi nào, nào có tiền, qua kho, zalo, chờ khách gửi, gửi được, tối|chiều gọi`,
 };
+/** Nói về tiền thì giá cao thắng mua lẻ ("chỉ lấy 1 gói, không đủ tiền"). */
+const VE_TIEN = /tiền|tài chính|lương|nổi/;
 
 // Chữ mà bỏ dấu thì thành chữ khác hẳn: ghi chú đã gõ có dấu thì các chữ này phải đủ dấu mới tính.
 const CAN_DU_DAU = new Set(['dat', 'mac', 're', 'trung', 'hen', 'tuong', 'ban', 'ho', 'ba', 'chu', 'bac', 'me', 'le']);
 // Chữ đứng cạnh làm từ khoá mang nghĩa khác: "nhiễm trùng", "mắc bệnh", "không đắt", "ho hen".
 const BO_KHI: Record<string, { truoc?: string[]; sau?: string[] }> = {
   trùng: { truoc: ['sinh', 'côn', 'nhiễm', 'ấu', 'khử', 'tiệt', 'vi'], sau: ['đẻ', 'gà', 'vịt', 'roi'] },
+  'hỏi ~2 vợ|chồng|con|cháu|ông|bà|cô|chú|bác|dâu|chủ|bố|mẹ|anh|nhà': { sau: ['gà', 'vịt', 'heo', 'lợn', 'bò', 'này'] },
   hẹn: { truoc: ['ho', 'bị', 'gà', 'không'], sau: ['khẹc', 'gà', 'ghép'] },
   mắc: { truoc: ['không', 'đang', 'bị'], sau: ['bệnh', 'phải', 'dịch'] },
   đắt: { truoc: ['không', 'chưa'] },
 };
-// Viết tắt. "k" ngay sau con số là nghìn ("350k") nên không đổi. "kh" có thể là không hoặc khách nên thử cả hai.
+// Viết tắt. "k" ngay sau con số là nghìn ("350k"), đã đọc thành số tiền từ trước. "kh" có thể là không hoặc khách nên thử cả hai.
 const TAT: Record<string, string[]> = {
   k: ['không'], ko: ['không'], hk: ['không'], khg: ['không'], hông: ['không'], kh: ['không', 'khách'], đc: ['được'], dc: ['được'], đk: ['được'], vk: ['vợ'], ck: ['chồng'], ng: ['người'], vs: ['với'], bn: ['bao nhiêu'], r: ['rồi'], h: ['giờ'],
 };
@@ -77,37 +82,65 @@ function khopChu(viet: Chu, khoa: Chu, du: boolean): boolean {
   return a.every((x, i) => x === '-' || x === b[i]);
 }
 
-type Khoa = { chu: string; tu: Chu[]; bo?: { truoc: Chu[]; sau: Chu[] } };
-const BO_TU: { nhom: (typeof THU_TU)[number]; khoa: Khoa[] }[] = THU_TU.map((nhom) => ({ nhom, khoa: TU_KHOA[nhom].split(',').map((x) => x.trim().replace(/\s+/g, ' ')).map((chu) => {
-  const b = BO_KHI[chu];
-  return { chu, tu: chu.split(' ').map(tach), ...(b ? { bo: { truoc: (b.truoc ?? []).map(tach), sau: (b.sau ?? []).map(tach) } } : {}) };
+const TIEN: Chu = { goc: '#tien', am: '', thanh: '' };
+/** Một chỗ trong mục từ khoá: danh sách chữ được nhận, hoặc số chữ được bỏ qua. */
+type O = Chu[] | number;
+type Khoa = { chu: string; yeu: boolean; o: O[]; truoc: Chu[]; sau: Chu[] };
+const BO_TU: { nhom: (typeof THU_TU)[number]; khoa: Khoa[] }[] = THU_TU.map((nhom) => ({ nhom, khoa: TU_KHOA[nhom].split(',').map((x) => {
+  const yeu = x.trim().startsWith('?'), chu = x.trim().replace(/^\?/, '').replace(/\s+/g, ' ');
+  return { chu, yeu, o: chu.split(' ').map((w): O => (w.startsWith('~') ? Number(w.slice(1)) : w === '#tien' ? [TIEN] : w.split('|').map(tach))), truoc: (BO_KHI[chu]?.truoc ?? []).map(tach), sau: (BO_KHI[chu]?.sau ?? []).map(tach) };
 }) }));
 
+const SO_TIEN = /\d+(?:[.,]\d+)*\s*(?:k|nghìn|nghin|ngàn|ngan|trăm|tram|triệu|trieu|tr|củ)(?:\d+)?(?!\p{L})/gu;
 /** Ghi chú thành dãy chữ; mỗi chỗ có thể có nhiều cách hiểu (viết tắt). */
 function docGhiChu(note: string): Chu[][] {
-  const s = note.normalize('NFC').toLowerCase().replace(/\bk0\b/g, 'không').replace(/(^|\s)0(?=\s*(nghe|bắt|bat|mua|lấy|lay|có|co|nuôi|nuoi|liên|lien)(\s|$))/g, '$1không');
+  const s = note.replace(SO_TIEN, ' #tien ').replace(/(?<!\p{L})k0(?![\p{L}\d])/gu, 'không').replace(/(^|\s)0(?=\s*(nghe|bắt|bat|mua|lấy|lay|có|co|nuôi|nuoi|liên|lien)(\s|$))/g, '$1không');
   const ra: Chu[][] = [];
-  let truocLaSo = false;
-  for (const [w] of s.matchAll(/\p{L}+|\d+/gu)) {
-    const so = /^\d/.test(w);
-    if (!so && !(truocLaSo && w === 'k') && Object.hasOwn(TAT, w)) ra.push([tach(w), ...TAT[w].map(tach)]);
+  for (const [w0] of s.matchAll(/#tien|\p{L}+|\d+/gu)) {
+    // Gõ dấu hỏng để lại chữ đuôi ("chôngf", "trungf"): tiếng Việt không có chữ nào kết thúc bằng f, j, s, x, w, r.
+    const w = /[aeiouyăâêôơư]\p{M}*\p{L}*[fjsxwr]$/u.test(w0) && w0.length > 2 ? w0.slice(0, -1) : w0;
+    if (w === '#tien') ra.push([TIEN]);
+    else if (Object.hasOwn(TAT, w)) ra.push([tach(w), ...TAT[w].map(tach)]);
     else if (Object.hasOwn(NOI, w)) for (const x of NOI[w].split(' ')) ra.push([tach(x)]);
     else ra.push([tach(w)]);
-    truocLaSo = so;
   }
   return ra;
 }
 
 export type KetQuaLyDo = { chinh: LyDo; phu: LyDo[]; /** Từ khoá đã khớp của từng nhóm, để chấm và chỉnh. */ khop: Partial<Record<LyDo, string[]>> };
 
-export function xepLyDo(note: string | null | undefined): KetQuaLyDo {
-  const day = docGhiChu(note ?? ''), coDau = /[^\p{ASCII}]/u.test((note ?? '').normalize('NFC').replace(/[^\p{L}]/gu, ''));
-  const khop: KetQuaLyDo['khop'] = {}, nhom: LyDo[] = [];
-  const la = (o: Chu[] | undefined, k: Chu) => !!o?.some((v) => khopChu(v, k, coDau && CAN_DU_DAU.has(k.goc)));
-  const canh = (o: Chu[] | undefined, ds: Chu[]) => !!o?.some((v) => ds.some((k) => khopChu(v, k, false)));
-  for (const { nhom: ten, khoa } of BO_TU) {
-    const thay = khoa.filter((k) => day.some((_, i) => k.tu.every((c, j) => la(day[i + j], c)) && !(k.bo && (canh(day[i - 1], k.bo.truoc) || canh(day[i + k.tu.length], k.bo.sau))))).map((k) => k.chu);
-    if (thay.length) { khop[ten] = thay; nhom.push(ten); }
+function xepDoan(note: string): KetQuaLyDo {
+  const day = docGhiChu(note), coDau = /[^\p{ASCII}]/u.test(note.replace(/[^\p{L}]/gu, ''));
+  const khop: KetQuaLyDo['khop'] = {}, manh: LyDo[] = [], yeu: LyDo[] = [];
+  const la = (i: number, k: Chu, du: boolean) => !!day[i]?.some((v) => khopChu(v, k, du && coDau && CAN_DU_DAU.has(k.goc)));
+  const canh = (i: number, ds: Chu[]) => ds.some((k) => la(i, k, false));
+  /** Khớp từ chỗ i; trả vị trí ngay sau chữ cuối, không khớp thì -1. */
+  const den = (o: O[], j: number, i: number): number => {
+    if (j === o.length) return i;
+    const x = o[j];
+    if (typeof x !== 'number') return x.some((k) => la(i, k, true)) ? den(o, j + 1, i + 1) : -1;
+    for (let b = 0; b <= x; b++) { const c = den(o, j + 1, i + b); if (c >= 0) return c; }
+    return -1;
+  };
+  for (const { nhom, khoa } of BO_TU) {
+    const thay = khoa.filter((k) => day.some((_, i) => { const c = den(k.o, 0, i); return c >= 0 && !canh(i - 1, k.truoc) && !canh(c, k.sau); }));
+    if (!thay.length) continue;
+    khop[nhom] = thay.map((k) => k.chu);
+    (thay.some((k) => !k.yeu) ? manh : yeu).push(nhom);
   }
-  return { chinh: nhom[0] ?? 'chua_ro', phu: nhom.slice(1), khop };
+  const that = manh.filter((n) => !TINH_TRANG.includes(n));
+  if (that.includes('mua_le') && that.includes('gia_cao') && khop.gia_cao?.some((k) => VE_TIEN.test(k))) {
+    that.splice(that.indexOf('gia_cao'), 1);
+    that.splice(that.indexOf('mua_le'), 0, 'gia_cao');
+  }
+  const xep = [...that, ...yeu, ...manh.filter((n) => TINH_TRANG.includes(n))];
+  return { chinh: xep[0] ?? 'chua_ro', phu: xep.slice(1), khop };
+}
+
+export function xepLyDo(note: string | null | undefined): KetQuaLyDo {
+  const s = (note ?? '').normalize('NFC').toLowerCase();
+  // Dòng "xn ..." là bước gọi xác nhận, chỉ dùng khi các dòng khác không cho lý do nào.
+  const dong = s.split(/\r?\n/), chinh = dong.filter((d) => !/^\s*xn(?!\p{L})/u.test(d));
+  if (chinh.length < dong.length) { const r = xepDoan(chinh.join('\n')); if (r.chinh !== 'chua_ro') return r; }
+  return xepDoan(s);
 }

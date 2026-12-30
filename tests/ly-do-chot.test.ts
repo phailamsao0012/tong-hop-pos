@@ -43,3 +43,18 @@ void test('nhiều lần gọi nối nhau: có lý do thật thì lấy lý do t
   assert.deepEqual(r.phu, ['khong_lien_he', 'dang_hen']);
   assert.equal(xepLyDo('knm, gọi lại sau').chinh, 'khong_lien_he');
 });
+
+void test('hỏi người nhà, lệch giá và số tiền', () => {
+  dung([
+    ['để về hỏi lại ông xã xem', 'hoi_nguoi_quyet'], ['hỏi chôngf đã', 'hoi_nguoi_quyet'], ['hỏi con gà bị sao', 'chua_ro'], ['300k thì mua', 'lech_ky_vong'], ['sao bảo có 199k', 'lech_ky_vong'],
+    ['tg 1tr2 một bộ', 'lech_ky_vong'], ['báo giá xong dập máy', 'gia_cao'], ['đã báo giá', 'chua_ro'], ['chỉ lấy 1 gói, không đủ tiền', 'gia_cao'], ['đàn 2 con', 'chua_ro'], ['mua cho 2 con thôi', 'mua_le'],
+  ]);
+});
+
+void test('mục yếu nhường nhóm khác, dòng xác nhận chỉ dùng khi không còn gì', () => {
+  assert.equal(xepLyDo('tv rồi, để hỏi vợ').chinh, 'hoi_nguoi_quyet');
+  assert.equal(xepLyDo('đã tư vấn rồi').chinh, 'trung');
+  assert.equal(xepLyDo('chê đắt\nxn knm').chinh, 'gia_cao');
+  assert.deepEqual(xepLyDo('chê đắt\nxn knm').phu, []);
+  assert.equal(xepLyDo('xn knm').chinh, 'khong_lien_he');
+});
