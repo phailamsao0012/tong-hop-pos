@@ -2,8 +2,12 @@
 
 // Tăng trưởng nhân viên (anh Vũ 28/10/2026): lịch số từng ngày tính từ ngày vào, gom theo thứ / ngày / tuần / tháng / quý,
 // so với chính mình hoặc người cùng bộ phận (cùng kỳ, cùng thâm niên, cùng đợt vào, tự chọn). Chỉ chủ hệ thống xem.
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, CongDon, DsSo, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
+import { NutChon } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
 import { useMemo, useState } from 'react';
-import { CalendarDays, LineChart as LineIcon, Pencil, TrendingUp, Users } from 'lucide-react';
+import { CalendarDays, Layers, LineChart as LineIcon, Pencil, TrendingUp, UserRound, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -49,6 +53,47 @@ export function GrowthView({ navDept }: { navDept?: string }) {
   const unitLabel = data?.unit === 'orders' ? 'Đơn xác nhận' : metric === 'v' ? 'Doanh số' : 'Đơn chốt';
   const fmt = (n: number | null) => n === null ? '—' : data?.unit === 'orders' || metric === 'n' ? vi.format(Math.round(n * 10) / 10) : short(n);
   const choose = (id: string) => { setPickedId(id); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  if (TOI_GIAN) {
+    const r = sums.find((x) => x.id === me?.id), t = me && data ? tenureDays(me, data.today) : null, so = me && idx ? idx.get(me.id) : undefined;
+    const ba0 = data ? Array.from({ length: 30 }, (_, i) => so?.get(addDays(data.today, i - 29))?.[metric] ?? 0) : [];
+    const tinh = dept === 'vandon' ? 'Số đơn mỗi người xác nhận, không tính Sale, CSKH, MKT tự xác nhận.' : dept === 'mkt' ? 'Doanh số đơn đã xác nhận của từng marketer, theo ngày tạo đơn.' : `Doanh số đơn chốt theo ngày tạo đơn, chỉ người có hậu tố ${dept === 'sale' ? 'SALE' : 'CSKH'}.`;
+    const hang = sums.filter((x) => !x.left && x.pct !== null).sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0)).slice(0, 5);
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={`${GROWTH_DEPT_LABELS[dept]} · 1 năm gần nhất`} title="Tăng trưởng nhân viên" subtitle="Số từng ngày từ lúc vào công ty, so với người cùng bộ phận" />
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={Layers} ten="Bộ phận" value={dept} options={GROWTH_DEPTS.map((d) => ({ value: d, label: GROWTH_DEPT_LABELS[d] }))} onChange={(v) => { setDept(v); setPickedId(''); }} />
+          {data && people.length > 0 && <NutChon icon={UserRound} ten="Nhân viên" value={me?.id ?? ''} options={people.map((p) => ({ value: p.id, label: `${tenGon(p.name)}${p.left ? ' (đã nghỉ)' : ''}` }))} onChange={setPickedId} />}
+          {data?.unit === 'money' && <NutChon icon={TrendingUp} ten="Số đo" value={metric} options={[{ value: 'v', label: dept === 'mkt' ? 'Doanh số MKT' : 'Doanh số' }, { value: 'n', label: dept === 'mkt' ? 'Đơn xác nhận' : 'Đơn chốt' }]} onChange={setMetric} />}
+        </VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !data && <ErrorBox error={error} onRetry={reload} />}
+        {!data && !error && <ChoTai />}
+        {data && idx && !people.length && <EmptyState text={`Chưa có số của ${GROWTH_DEPT_LABELS[dept]} trong 1 năm gần nhất.`} />}
+        {data && idx && me && <>
+          <PersonLine key={me.id} me={me} data={data} onSaved={reload} />
+          <div className="tg-luoi tg-hs-luoi mt-3" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={TrendingUp} ten={`${unitLabel} 30 ngày gần nhất`} so={fmt(r?.last30 ?? null)} i={tinh}>
+              <CongDon day={ba0} soNgay={30} dau={dmy(addDays(data.today, -29)).slice(0, 5)} cuoi={dmy(data.today).slice(0, 5)} dinhDang={(n) => fmt(n)} />
+            </TheLon>
+            <ONho icon={TrendingUp} ten="So 30 ngày trước" so={signed(r?.pct ?? null)} lop={pctTone(r?.pct ?? null)} goi="30 ngày gần nhất so với 30 ngày liền trước đó." />
+            <ONho icon={LineIcon} ten="30 ngày đầu" so={fmt(r?.first30 ?? null)} phu="từ ngày vào" goi="Chỉ có số khi ngày vào nằm trong 1 năm gần nhất." />
+            <ONho icon={CalendarDays} ten="Đã làm" so={t === null ? '—' : vi.format(t)} phu="ngày" goi={`Vào ${dmy(me.joined)}${me.source ? `, theo ${JOIN_SOURCE_LABELS[me.source]}` : ''}.`} />
+            <ONho icon={Users} ten="Người trong bảng" so={vi.format(sums.length)} phu={GROWTH_DEPT_LABELS[dept]} />
+            <The lop="tg-viec" ten="Tăng nhanh nhất" i="So 30 ngày gần nhất với 30 ngày liền trước, chỉ người đang làm.">
+              {hang.length ? <DsSo ds={hang.map((x) => ({ ten: tenGon(x.name), so: signed(x.pct), phu: fmt(x.last30), onClick: () => choose(x.id) }))} /> : <p className="tg-trong">Chưa đủ số.</p>}
+            </The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'tat-ca', ten: `Cả ${GROWTH_DEPT_LABELS[dept]}`, so: sums.length, noi: <AllPeople rows={sums} data={data} meId={me.id} fmt={fmt} unitLabel={unitLabel} onPick={choose} /> },
+            { id: 'giai-doan', ten: 'Theo giai đoạn', noi: <PeriodCard me={me} data={data} idx={idx} metric={metric} fmt={fmt} unitLabel={unitLabel} /> },
+            { id: 'lich', ten: 'Từng ngày', noi: <CalendarCard me={me} data={data} idx={idx} metric={metric} fmt={fmt} unitLabel={unitLabel} /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

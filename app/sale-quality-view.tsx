@@ -5,6 +5,8 @@
 import { useKhiDoi } from './dang-xem-bar';
 import { usePosIds } from './pos-store';
 import { AiPackButton } from './ai-pack';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
 import { useMemo, useState } from 'react';
 import { usePeriod } from './period-store';
 import { PRESETS, isPreset } from '@/lib/shared/periods';
@@ -26,7 +28,10 @@ export function SaleQualityView() {
   // Kỳ theo bộ lọc ngày chung của web (yêu cầu 30/09/2026), không còn chọn riêng từng tháng.
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
   const [posIds, setPosIds] = usePosIds();
-  const [pick, setPick] = useState<{ id: string; name: string } | null>(null);
+  const [pick, setPick0] = useState<{ id: string; name: string } | null>(null);
+  // Giao diện tối giản: bấm một Sale thì chuyển sang tab khách của người đó, bỏ chọn thì về bảng.
+  const [lanMo, setLanMo] = useState(0);
+  const setPick = (p: { id: string; name: string } | null) => { setPick0(p); setLanMo((n) => n + 1); };
   // Đổi kỳ / POS ở hàng Đang xem cũng bỏ dòng đang chọn như đổi trong trang.
   useKhiDoi(`${start}|${end}|${posIds.join(',')}`, () => setPick(null));
   const base = useMemo(() => new URLSearchParams({ start, end, posIds: posIds.join(',') }).toString(), [start, end, posIds]);
@@ -44,37 +49,17 @@ export function SaleQualityView() {
   };
   const range = start === end ? dmy(start) : `${dmy(start)}–${dmy(end)}`;
   const label = isPreset(preset) && preset !== 'custom' ? `${PRESETS[preset]} (${range})` : range;
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${label} · theo dõi tới hôm nay`} title="Chất lượng khách của Sale"
-        subtitle="Sale chốt cho khách nào, sản phẩm gì, và khách có quay lại mua qua CSKH không — Sale tốt thì khách ít hoàn và CSKH upsell dễ"
-        actions={<AiPackButton disabled={!r} pack={() => r && ({
+  const nutAi = (
+    <AiPackButton disabled={!r} pack={() => r && ({
           page: 'Chất lượng khách của Sale', period: label,
           facts: [['Khách Sale chốt', r.total.customers], ['Đủ 30 ngày theo dõi', r.total.mature], ['Mua lại qua CSKH (đủ 30 ngày)', pct(r.total.repeatRateMature)], ['Đơn CSKH từ khách Sale', r.total.cskhOrders], ['Doanh thu CSKH từ khách Sale', Math.round(r.total.cskhNet)], ['Tỷ lệ hoàn đơn Sale', pct(r.total.returnRate)]],
           tables: [{ title: 'Từng Sale', staffCol: 0, columns: ['Sale', 'Khách', 'Đủ 30 ngày', 'Hoàn', 'Mua lại qua CSKH (đủ 30 ngày)', 'Đơn CSKH', 'Doanh thu CSKH', 'DT CSKH / khách', 'Ngày tới lần mua lại', 'Sale chốt gì', 'Khách mua lại gì'],
             rows: r.staff.map((s) => [s.name, s.customers, s.mature, pct(s.returnRate), pct(s.repeatRateMature), s.cskhOrders, Math.round(s.cskhNet), s.cskhNetPerCustomer === null ? null : Math.round(s.cskhNetPerCustomer), days(s.avgDaysToRepeat), tagText(s.saleTags), tagText(s.repeatTags)]) }],
           definitions: r.definitions,
           questions: ['Sale nào có khách quay lại qua CSKH thấp bất thường so với mặt bằng — dấu hiệu chốt ép / tư vấn sai?', 'Sản phẩm Sale chốt nào dẫn tới khách mua lại nhiều nhất?', 'Có Sale nào vừa hoàn cao vừa ít khách quay lại không?', 'CSKH nên ưu tiên chăm nhóm khách của Sale nào?'],
-        })} />} />
-      <PeriodToolbar preset={preset} start={start} end={end} loading={loading} onReload={reload}
-        onPreset={(v) => { setPreset(v); setPick(null); }} onStart={(v) => { setStart(v); setPick(null); }} onEnd={(v) => { setEnd(v); setPick(null); }} />
-      <PosChips posIds={posIds} onChange={(v) => { setPosIds(v); setPick(null); }} />
-      {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Từng Sale" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={6} cols={8} /></ChartCard></>}
-      {r && t && (
-        <>
-          {r.followDays < 45 && <p className="notice m-0 text-[12.5px]">Khách của {label} mới được theo dõi {vi.format(r.followDays)} ngày — nhiều khách chưa tới lúc mua lại. So sánh giữa các Sale nên dựa vào cột "đủ {r.matureDays} ngày", hoặc chọn kỳ sớm hơn (ví dụ Tháng trước).</p>}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <KpiCard icon={UserCheck} tone="blue" label="Khách Sale chốt" value={vi.format(t.customers)} note={`${vi.format(t.saleOrders)} đơn Sale · ${vi.format(t.mature)} khách đủ ${r.matureDays} ngày`}
-              tooltip={{ period: label, current: `${vi.format(t.customers)} khách`, definition: r.definitions.cohort }} />
-            <KpiCard icon={Repeat} tone="green" label="Mua lại qua CSKH" value={pct(t.repeatRateMature)} note={`${vi.format(t.repeatMature)}/${vi.format(t.mature)} khách đủ ${r.matureDays} ngày · tất cả ${pct(t.repeatRate)}`}
-              progress={t.repeatRateMature === null ? undefined : { value: t.repeatRateMature, max: 100 }} tooltip={{ period: label, current: pct(t.repeatRateMature), rows: [['Tất cả khách', `${vi.format(t.repeat)}/${vi.format(t.customers)} (${pct(t.repeatRate)})`], ['Quay lại qua Sale', `${vi.format(t.saleAgain)} khách`]], definition: `${r.definitions.repeat} ${r.definitions.mature}` }} />
-            <KpiCard icon={HeartHandshake} tone="teal" label="Doanh thu CSKH từ khách Sale" value={shortMoney(t.cskhNet)} note={`${vi.format(t.cskhOrders)} đơn · ${shortMoney(t.cskhNetPerCustomer)} / khách Sale · ${t.ordersPerRepeater === null ? '—' : t.ordersPerRepeater.toFixed(1).replace('.', ',')} đơn / khách mua lại`}
-              tooltip={{ period: label, current: money(t.cskhNet), rows: [['Khách mua lại gì', tagText(t.repeatTags)]], definition: r.definitions.repeat }} />
-            <KpiCard icon={ICON.returned} tone="orange" invert label="Hoàn đơn Sale · quay lại sau" value={pct(t.returnRate)} note={`${vi.format(t.returned)} đơn hoàn · lần mua lại đầu sau ${days(t.avgDaysToRepeat)}`}
-              tooltip={{ period: label, current: pct(t.returnRate), rows: [['Ngày tới lần mua lại đầu (TB)', days(t.avgDaysToRepeat)]], definition: r.definitions.returnRate }} />
-          </div>
-
+        })} />
+  );
+  const bangSale = r && t && (
           <ChartCard icon={Timer} title="Từng Sale" subtitle={`Bấm một dòng để xem từng khách · "Cần xem" = tỷ lệ mua lại (đủ ${r.matureDays} ngày) dưới một nửa mặt bằng hoặc hoàn cao bất thường`}>
             {!staff.length ? <EmptyState text="Chưa có khách Sale chốt trong kỳ này." /> : (
               <TableWrap minWidth={1180} maxHeight="36rem" stickyFirst>
@@ -123,8 +108,8 @@ export function SaleQualityView() {
               </TableWrap>
             )}
           </ChartCard>
-
-          {pick && (
+  );
+  const bangKhach = pick && r && (
             <ChartCard icon={UserCheck} title={`Khách của ${pick.name}`} subtitle={`${label} · đơn gốc Sale chốt và các lần khách mua lại sau đó (xếp theo doanh thu CSKH)`}
               more={{ label: 'Đóng', onClick: () => setPick(null) }}>
               {detail.error ? <ErrorBox error={detail.error} onRetry={detail.reload} /> : !detail.data?.list ? <SkeletonTable rows={6} cols={6} /> : !detail.data.list.length ? <EmptyState text="Không có khách." /> : (
@@ -146,6 +131,66 @@ export function SaleQualityView() {
                 </TableWrap>
               )}
             </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const nguoi = r?.staff.map((x) => ({ id: x.staffId, name: x.name })) ?? [];
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={label} title="Chất lượng khách của Sale" subtitle="Khách Sale chốt có quay lại mua qua CSKH không" actions={nutAi} />
+        <PosChips posIds={posIds} onChange={(v) => { setPosIds(v); setPick(null); }} />
+        {error && !r && <ErrorBox error={error} onRetry={reload} />}
+        {!r || !t ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={UserCheck} ten="Khách Sale chốt" so={vi.format(t.customers)} kem={`${vi.format(t.saleOrders)} đơn`} i={r.definitions.cohort}>
+              <DsThanh ds={([['du', `Đủ ${r.matureDays} ngày`, t.mature], ['lai', 'Mua lại CSKH', t.repeat], ['sale', 'Quay lại Sale', t.saleAgain]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: t.customers ? n / t.customers * 100 : 0, dam: true, phu: pct(t.customers ? n / t.customers * 100 : null, 0) }))} />
+            </TheLon>
+            <ONho icon={Repeat} ten="Mua lại qua CSKH" so={pct(t.repeatRateMature)} phanTram={t.repeatRateMature} goi={`${vi.format(t.repeatMature)}/${vi.format(t.mature)} khách đủ ${r.matureDays} ngày. ${r.definitions.repeat ?? ''}`} />
+            <ONho icon={HeartHandshake} ten="Doanh thu CSKH" so={shortMoney(t.cskhNet)} phu={`${vi.format(t.cskhOrders)} đơn`} goi={`Từ khách Sale chốt. ${shortMoney(t.cskhNetPerCustomer)} một khách, ${t.ordersPerRepeater === null ? '—' : t.ordersPerRepeater.toFixed(1).replace('.', ',')} đơn một khách mua lại.`} />
+            <ONho icon={ICON.returned} ten="Hoàn đơn Sale" so={pct(t.returnRate)} phu={`${vi.format(t.returned)} đơn`} goi={r.definitions.returnRate} />
+            <ONho icon={Timer} ten="Quay lại sau" so={t.avgDaysToRepeat === null ? '—' : vi.format(Math.round(t.avgDaysToRepeat))} phu="ngày" goi={`Trung bình tới lần mua lại đầu. Kỳ này mới theo dõi ${vi.format(r.followDays)} ngày.`} />
+            <The lop="tg-viec" ten="Khách mua lại gì" i="Thẻ sản phẩm trên đơn mua lại qua CSKH.">
+              {t.repeatTags.length ? <DsSo ds={t.repeatTags.slice(0, 5).map((x) => ({ ten: x.tag, so: vi.format(x.count) }))} /> : <p className="tg-trong">Chưa có khách mua lại.</p>}
+            </The>
+          </div></div>
+          <TheTab mo={{ id: pick ? 'khach' : 'sale', lan: lanMo }} tabs={[
+            { id: 'sale', ten: 'Từng Sale', so: staff.length, noi: bangSale },
+            pick && { id: 'khach', ten: tenGon(pick.name), noi: bangKhach },
+            { id: 'nhom', ten: 'Mua tiếp theo nhóm', noi: <SaleGroupLadderBlock posIds={posIds} start={start} end={end} label={label} staff={nguoi} /> },
+            { id: 'thang', ten: 'Mua tiếp theo tháng', noi: <SaleLadderBlock posIds={posIds} staff={nguoi} /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${label} · theo dõi tới hôm nay`} title="Chất lượng khách của Sale"
+        subtitle="Sale chốt cho khách nào, sản phẩm gì, và khách có quay lại mua qua CSKH không — Sale tốt thì khách ít hoàn và CSKH upsell dễ"
+        actions={nutAi} />
+      <PeriodToolbar preset={preset} start={start} end={end} loading={loading} onReload={reload}
+        onPreset={(v) => { setPreset(v); setPick(null); }} onStart={(v) => { setStart(v); setPick(null); }} onEnd={(v) => { setEnd(v); setPick(null); }} />
+      <PosChips posIds={posIds} onChange={(v) => { setPosIds(v); setPick(null); }} />
+      {error && !r && <ErrorBox error={error} onRetry={reload} />}
+      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Từng Sale" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={6} cols={8} /></ChartCard></>}
+      {r && t && (
+        <>
+          {r.followDays < 45 && <p className="notice m-0 text-[12.5px]">Khách của {label} mới được theo dõi {vi.format(r.followDays)} ngày — nhiều khách chưa tới lúc mua lại. So sánh giữa các Sale nên dựa vào cột "đủ {r.matureDays} ngày", hoặc chọn kỳ sớm hơn (ví dụ Tháng trước).</p>}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <KpiCard icon={UserCheck} tone="blue" label="Khách Sale chốt" value={vi.format(t.customers)} note={`${vi.format(t.saleOrders)} đơn Sale · ${vi.format(t.mature)} khách đủ ${r.matureDays} ngày`}
+              tooltip={{ period: label, current: `${vi.format(t.customers)} khách`, definition: r.definitions.cohort }} />
+            <KpiCard icon={Repeat} tone="green" label="Mua lại qua CSKH" value={pct(t.repeatRateMature)} note={`${vi.format(t.repeatMature)}/${vi.format(t.mature)} khách đủ ${r.matureDays} ngày · tất cả ${pct(t.repeatRate)}`}
+              progress={t.repeatRateMature === null ? undefined : { value: t.repeatRateMature, max: 100 }} tooltip={{ period: label, current: pct(t.repeatRateMature), rows: [['Tất cả khách', `${vi.format(t.repeat)}/${vi.format(t.customers)} (${pct(t.repeatRate)})`], ['Quay lại qua Sale', `${vi.format(t.saleAgain)} khách`]], definition: `${r.definitions.repeat} ${r.definitions.mature}` }} />
+            <KpiCard icon={HeartHandshake} tone="teal" label="Doanh thu CSKH từ khách Sale" value={shortMoney(t.cskhNet)} note={`${vi.format(t.cskhOrders)} đơn · ${shortMoney(t.cskhNetPerCustomer)} / khách Sale · ${t.ordersPerRepeater === null ? '—' : t.ordersPerRepeater.toFixed(1).replace('.', ',')} đơn / khách mua lại`}
+              tooltip={{ period: label, current: money(t.cskhNet), rows: [['Khách mua lại gì', tagText(t.repeatTags)]], definition: r.definitions.repeat }} />
+            <KpiCard icon={ICON.returned} tone="orange" invert label="Hoàn đơn Sale · quay lại sau" value={pct(t.returnRate)} note={`${vi.format(t.returned)} đơn hoàn · lần mua lại đầu sau ${days(t.avgDaysToRepeat)}`}
+              tooltip={{ period: label, current: pct(t.returnRate), rows: [['Ngày tới lần mua lại đầu (TB)', days(t.avgDaysToRepeat)]], definition: r.definitions.returnRate }} />
+          </div>
+
+          {bangSale}
+
+          {pick && (
+            {bangKhach}
           )}
           <SaleGroupLadderBlock posIds={posIds} start={start} end={end} label={label} staff={r.staff.map((x) => ({ id: x.staffId, name: x.name }))} />
           <SaleLadderBlock posIds={posIds} staff={r.staff.map((x) => ({ id: x.staffId, name: x.name }))} />

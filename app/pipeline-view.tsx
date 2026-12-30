@@ -4,9 +4,14 @@
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { locPos, usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { NutChon, NutXuat } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
+import { ICON } from './icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PosBadge } from './pos-badge';
-import { CheckCircle2, PackageCheck, Truck } from 'lucide-react';
+import { CheckCircle2, Clock, Layers, PackageCheck, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
@@ -118,6 +123,112 @@ export function PipelineView() {
 
   // Cột Bộ phận chỉ hiện khi bảng trộn nhiều bộ phận (anh Vũ 16/12/2026).
   const mixedDept = hasMixedDept(rows);
+  const bangPos = report && T && (
+            <ChartCard id="van-hanh-theo-pos" icon={PackageCheck} title="Theo POS" subtitle="Cùng bộ lọc kỳ và bộ phận (bộ phận áp cho bảng nhân viên)">
+              <TableWrap minWidth={640}>
+                <table className="tbl">
+                  <thead><tr><Th>POS</Th><Th className="n">Chốt</Th><Th className="n">Xuất đi</Th><Th className="n">Đã nhận</Th><Th className="n">% TC</Th><Th className="n">Hoàn</Th><Th className="n">% hoàn</Th><Th className="n">Hủy</Th><Th className="n">DT thành công</Th></tr></thead>
+                  <tbody>
+                    {report.byPos.map((p) => (
+                      <tr key={p.posId}>
+                        <td className="font-medium"><PosBadge posId={p.posId} size={16} className="mr-2 align-middle" />{p.posName}</td>
+                        <td className="n">{vi.format(p.buckets.closed.orders)}</td><td className="n">{vi.format(p.buckets.shipped.orders)}</td><td className="n text-primary">{vi.format(p.buckets.delivered.orders)}</td>
+                        <td className="n">{pct(rate(p.buckets.delivered.orders, p.buckets.shipped.orders))}</td><td className="n">{vi.format(p.buckets.returned.orders)}</td><td className="n">{pct(rate(p.buckets.returned.orders, p.buckets.shipped.orders))}</td>
+                        <td className="n">{vi.format(p.buckets.cancelled.orders)}</td><td className="n">{money(p.buckets.delivered.net)}</td>
+                      </tr>
+                    ))}
+                    {!report.byPos.length && <tr><td colSpan={9} className="py-4 text-center text-xs text-ink-3">Không có đơn trong kỳ.</td></tr>}
+                  </tbody>
+                  {report.byPos.length > 1 && (
+                    <tfoot>
+                      <tr><td>Tổng</td><td className="n">{vi.format(report.total.closed.orders)}</td><td className="n">{vi.format(report.total.shipped.orders)}</td><td className="n">{vi.format(report.total.delivered.orders)}</td>
+                        <td className="n">{pct(rate(report.total.delivered.orders, report.total.shipped.orders))}</td><td className="n">{vi.format(report.total.returned.orders)}</td><td className="n">{pct(rate(report.total.returned.orders, report.total.shipped.orders))}</td>
+                        <td className="n">{vi.format(report.total.cancelled.orders)}</td><td className="n">{money(report.total.delivered.net)}</td></tr>
+                    </tfoot>
+                  )}
+                </table>
+              </TableWrap>
+            </ChartCard>
+  );
+  const bangNguoi = report && T && (
+          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}`}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl ariaLabel="Nhóm cột hiển thị" size="sm" value={colGroup} onChange={setColGroup} options={GROUP_OPTIONS} />
+                <Select value={sortKey} items={Object.fromEntries(COLS.map((c) => [c.key, c.label]))} onValueChange={(v) => setSortKey(String(v))}>
+                  <SelectTrigger className="min-w-48 text-xs" aria-label="Sắp xếp theo"><span className="text-ink-3">Sắp xếp:</span>&nbsp;<SelectValue /></SelectTrigger>
+                  <SelectContent>{COLS.map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            }>
+            {rows.length ? (
+              <TableWrap maxHeight="40rem" sticky stickyFirst minWidth={colGroup === 'all' ? 1280 : 720}>
+                <table className="tbl sticky-first">
+                  <thead>
+                    {/* Hàng nhóm cột không dính (tránh đè lên hàng tên cột khi cuộn); hàng tên cột dính đầu bảng. */}
+                    <tr className="[&>th]:static [&>th]:py-1"><th aria-hidden="true" />{mixedDept && <th aria-hidden="true" />}{headGroups.map((g, i) => <Th key={i} colSpan={g.span} className={`text-center ${GROUP_META[g.group].cls}`}>{GROUP_META[g.group].label}</Th>)}</tr>
+                    <tr><Th>Họ và tên</Th>{mixedDept && <Th>Bộ phận</Th>}{shownCols.map((c) => <SortTh key={c.key} k={c.key} label={c.label} sort={sort} />)}</tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((e, i) => (
+                      <tr key={e.sellerId || 'none'}>
+                        <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{e.name}<div className="pl-[26px] text-[11px] font-normal text-ink-3">{e.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={14} className="mr-0.5" />{posName(id)}</span>)}</div></td>
+                        {mixedDept && <td className="mut text-xs">{e.department ?? '—'}</td>}
+                        {shownCols.map((c) => {
+                          const v = c.get(e.buckets);
+                          const bad = (c.key === 'returnRate' || c.key === 'returnMoneyRate') && (v ?? 0) > 10;
+                          const good = (c.key === 'successRate' || c.key === 'successMoneyRate') && (v ?? 0) >= 85;
+                          const key = c.key === sortKey;
+                          return <td key={c.key} className={`n ${key ? 'bg-tint-2/60' : ''} ${bad ? 'text-bad' : good ? 'text-good' : c.key === 'closed' || c.key === 'delivered' || c.key === 'deliveredNet' ? 'text-ink' : 'text-ink-2'}`}>{cell(c, e.buckets)}</td>;
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr><td>Tổng</td>{mixedDept && <td />}{shownCols.map((c) => <td key={c.key} className="n">{cell(c, totals)}</td>)}</tr>
+                  </tfoot>
+                </table>
+              </TableWrap>
+            ) : <EmptyState text="Không có nhân viên có đơn trong kỳ với bộ lọc này." />}
+            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">{report.definitions.basis} <StatusChip tone="red">Đỏ: tỷ lệ hoàn trên 10%</StatusChip> <StatusChip tone="green">Xanh: thành công từ 85%</StatusChip></p>
+          </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const chua = [['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['packing', 'Đang đóng hàng'], ['waiting', 'Chờ chuyển hàng'], ['other', 'Chờ hàng, in']] as const;
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={period} title="Vận hành đơn theo nhân viên" subtitle="Chốt, xuất kho, gửi hàng, đã nhận, hoàn, hủy" badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={Clock} ten="Tính theo" value={basis} macDinh="confirmed" options={BASIS_OPTIONS} onChange={setBasis} />
+          {report && <NutChon icon={Layers} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...report.departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={setDepartment} />}
+          <NutXuat disabled={!report} ds={[{ ten: 'Vận hành đơn (Excel)', chay: () => void exportExcel() }]} />
+        </VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        <OrderOriginFilter team={team} />
+        {error && !report && <ErrorBox error={error} onRetry={reload} />}
+        {!report || !T ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={busy}><div className="tg-hang1">
+            <TheLon icon={CheckCircle2} ten={basis === 'confirmed' ? 'Đơn chốt' : 'Đơn đã chốt'} so={vi.format(T.closed.orders)} kem={shortMoney(T.closed.net)} i={`${report.definitions.flow ?? ''} Doanh số trước giảm giá ${shortMoney(T.closed.gross)}.${basis === 'created' && T.unconfirmed.orders ? ` Còn ${vi.format(T.unconfirmed.orders)} đơn chưa chốt.` : ''}`}>
+              <DsThanh ds={([['xuat', 'Đã xuất đi', T.shipped.orders], ['nhan', 'Đã nhận', T.delivered.orders]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: rate(n, T.closed.orders) ?? 0, dam: true, phu: pct(rate(n, T.closed.orders), 0), goi: `${pct(rate(n, T.closed.orders))} đơn chốt` }))} />
+            </TheLon>
+            <ONho icon={PackageCheck} ten="Thành công" so={pct(rate(T.delivered.orders, T.shipped.orders))} phu={`${vi.format(T.delivered.orders)} đơn nhận`} goi="Đơn đã nhận chia đơn đã xuất đi." />
+            <ONho icon={Truck} ten="Đang giao" so={vi.format(T.shipping.orders)} phu={shortMoney(T.shipping.net)} goi={`${pct(rate(T.shipping.orders, T.shipped.orders))} đơn đã xuất. Shipper đã lấy, chưa giao xong.`} />
+            <ONho icon={ICON.returned} ten="Hoàn" so={vi.format(T.returned.orders)} phu={`${pct(rate(T.returned.orders, T.shipped.orders))} đơn xuất`} goi={`Giá trị ${shortMoney(T.returned.gross)}, theo tổng giá sản phẩm.`} />
+            <ONho icon={ICON.cancelled} ten="Hủy sau chốt" so={vi.format(T.cancelled.orders)} phu={`${pct(rate(T.cancelled.orders, T.closed.orders))} đơn chốt`} goi="Đơn bị hủy sau khi đã chốt." />
+            <The lop="tg-viec" ten="Chưa xuất kho" i="Đơn đã chốt, shipper chưa lấy.">
+              <DsSo ds={chua.map(([k, ten]) => ({ ten, so: vi.format(T[k].orders), phu: shortMoney(T[k].net) }))} />
+            </The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'nguoi', ten: 'Nhân viên', so: rows.length, noi: bangNguoi },
+            { id: 'pos', ten: 'Cửa hàng', noi: bangPos },
+            { id: 'van-chuyen', ten: 'Đơn vị vận chuyển', noi: <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={period} title="Vận hành đơn theo nhân viên" subtitle="Chốt → xuất kho → gửi hàng → đã nhận / hoàn / hủy"
@@ -185,74 +296,10 @@ export function PipelineView() {
                 ))}
               </div>
             </ChartCard>
-            <ChartCard id="van-hanh-theo-pos" icon={PackageCheck} title="Theo POS" subtitle="Cùng bộ lọc kỳ và bộ phận (bộ phận áp cho bảng nhân viên)">
-              <TableWrap minWidth={640}>
-                <table className="tbl">
-                  <thead><tr><Th>POS</Th><Th className="n">Chốt</Th><Th className="n">Xuất đi</Th><Th className="n">Đã nhận</Th><Th className="n">% TC</Th><Th className="n">Hoàn</Th><Th className="n">% hoàn</Th><Th className="n">Hủy</Th><Th className="n">DT thành công</Th></tr></thead>
-                  <tbody>
-                    {report.byPos.map((p) => (
-                      <tr key={p.posId}>
-                        <td className="font-medium"><PosBadge posId={p.posId} size={16} className="mr-2 align-middle" />{p.posName}</td>
-                        <td className="n">{vi.format(p.buckets.closed.orders)}</td><td className="n">{vi.format(p.buckets.shipped.orders)}</td><td className="n text-primary">{vi.format(p.buckets.delivered.orders)}</td>
-                        <td className="n">{pct(rate(p.buckets.delivered.orders, p.buckets.shipped.orders))}</td><td className="n">{vi.format(p.buckets.returned.orders)}</td><td className="n">{pct(rate(p.buckets.returned.orders, p.buckets.shipped.orders))}</td>
-                        <td className="n">{vi.format(p.buckets.cancelled.orders)}</td><td className="n">{money(p.buckets.delivered.net)}</td>
-                      </tr>
-                    ))}
-                    {!report.byPos.length && <tr><td colSpan={9} className="py-4 text-center text-xs text-ink-3">Không có đơn trong kỳ.</td></tr>}
-                  </tbody>
-                  {report.byPos.length > 1 && (
-                    <tfoot>
-                      <tr><td>Tổng</td><td className="n">{vi.format(report.total.closed.orders)}</td><td className="n">{vi.format(report.total.shipped.orders)}</td><td className="n">{vi.format(report.total.delivered.orders)}</td>
-                        <td className="n">{pct(rate(report.total.delivered.orders, report.total.shipped.orders))}</td><td className="n">{vi.format(report.total.returned.orders)}</td><td className="n">{pct(rate(report.total.returned.orders, report.total.shipped.orders))}</td>
-                        <td className="n">{vi.format(report.total.cancelled.orders)}</td><td className="n">{money(report.total.delivered.net)}</td></tr>
-                    </tfoot>
-                  )}
-                </table>
-              </TableWrap>
-            </ChartCard>
+            {bangPos}
           </div>
           <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} />
-          <ChartCard id="van-hanh-theo-nhan-vien" icon={CheckCircle2} title={`Theo nhân viên · ${rows.length} người`} subtitle={`${report.definitions.shipped} ${report.definitions.rates}`}
-            action={
-              <div className="flex flex-wrap items-center gap-2">
-                <SegmentedControl ariaLabel="Nhóm cột hiển thị" size="sm" value={colGroup} onChange={setColGroup} options={GROUP_OPTIONS} />
-                <Select value={sortKey} items={Object.fromEntries(COLS.map((c) => [c.key, c.label]))} onValueChange={(v) => setSortKey(String(v))}>
-                  <SelectTrigger className="min-w-48 text-xs" aria-label="Sắp xếp theo"><span className="text-ink-3">Sắp xếp:</span>&nbsp;<SelectValue /></SelectTrigger>
-                  <SelectContent>{COLS.map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            }>
-            {rows.length ? (
-              <TableWrap maxHeight="40rem" sticky stickyFirst minWidth={colGroup === 'all' ? 1280 : 720}>
-                <table className="tbl sticky-first">
-                  <thead>
-                    {/* Hàng nhóm cột không dính (tránh đè lên hàng tên cột khi cuộn); hàng tên cột dính đầu bảng. */}
-                    <tr className="[&>th]:static [&>th]:py-1"><th aria-hidden="true" />{mixedDept && <th aria-hidden="true" />}{headGroups.map((g, i) => <Th key={i} colSpan={g.span} className={`text-center ${GROUP_META[g.group].cls}`}>{GROUP_META[g.group].label}</Th>)}</tr>
-                    <tr><Th>Họ và tên</Th>{mixedDept && <Th>Bộ phận</Th>}{shownCols.map((c) => <SortTh key={c.key} k={c.key} label={c.label} sort={sort} />)}</tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((e, i) => (
-                      <tr key={e.sellerId || 'none'}>
-                        <td className="font-medium"><span className="num mr-1.5 inline-block w-5 text-right text-xs text-ink-4">{i + 1}</span>{e.name}<div className="pl-[26px] text-[11px] font-normal text-ink-3">{e.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={14} className="mr-0.5" />{posName(id)}</span>)}</div></td>
-                        {mixedDept && <td className="mut text-xs">{e.department ?? '—'}</td>}
-                        {shownCols.map((c) => {
-                          const v = c.get(e.buckets);
-                          const bad = (c.key === 'returnRate' || c.key === 'returnMoneyRate') && (v ?? 0) > 10;
-                          const good = (c.key === 'successRate' || c.key === 'successMoneyRate') && (v ?? 0) >= 85;
-                          const key = c.key === sortKey;
-                          return <td key={c.key} className={`n ${key ? 'bg-tint-2/60' : ''} ${bad ? 'text-bad' : good ? 'text-good' : c.key === 'closed' || c.key === 'delivered' || c.key === 'deliveredNet' ? 'text-ink' : 'text-ink-2'}`}>{cell(c, e.buckets)}</td>;
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr><td>Tổng</td>{mixedDept && <td />}{shownCols.map((c) => <td key={c.key} className="n">{cell(c, totals)}</td>)}</tr>
-                  </tfoot>
-                </table>
-              </TableWrap>
-            ) : <EmptyState text="Không có nhân viên có đơn trong kỳ với bộ lọc này." />}
-            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">{report.definitions.basis} <StatusChip tone="red">Đỏ: tỷ lệ hoàn trên 10%</StatusChip> <StatusChip tone="green">Xanh: thành công từ 85%</StatusChip></p>
-          </ChartCard>
+          {bangNguoi}
         </>
       )}
     </div>

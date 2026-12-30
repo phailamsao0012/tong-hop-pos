@@ -8,10 +8,15 @@ import { compareText } from '@/lib/shared/periods';
 import { usePeriod } from './period-store';
 import { RATE_THRESHOLDS, cancelRateOf, closeRateBase, closeRateOf, closeRateOfMany, closeRateTop, rateTextClass, returnRateOf } from '@/lib/reports/metrics';
 import { useMetricSettings } from './metric-settings';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, CongDon, DsSo, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
+import { NutChon, NutXuat } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
+import { ICON } from './icons';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PosBadge } from './pos-badge';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from 'recharts';
-import { Award, BarChart3, CheckCircle2, ClipboardList, Plus, Scale, Search, Trophy, Users, X } from 'lucide-react';
+import { Award, BarChart3, CheckCircle2, ClipboardList, Layers, Phone, Plus, Scale, Search, Trophy, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -248,74 +253,14 @@ export function CompareView() {
     { icon: Scale, title: 'Cân bằng data', subtitle: 'Chốt tốt nhưng ít data, hoặc nhiều data chốt thấp', rows: quick.balance },
   ];
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)} · so với kỳ liền trước`} title="So sánh nhân viên" subtitle="Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%)"
-        badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />}
-        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button><NutXuatTheoNgay start={start} end={end} disabled={!report || !rows.length} tenFile={`${team === 'cskh' ? 'cskh' : 'nhan-vien'}-theo-ngay_${start}_${end}.xlsx`}
+  const nutNgay = (
+    <NutXuatTheoNgay start={start} end={end} disabled={!report || !rows.length} tenFile={`${team === 'cskh' ? 'cskh' : 'nhan-vien'}-theo-ngay_${start}_${end}.xlsx`}
           tai={async (lay) => {
             const o = { rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: rows, tachPos: splitPos, start, end, tenPos: posName, loc: locFile };
             return team === 'cskh' ? trangCskh(o) : trangSale({ ...o, rateBase: ms.rateBase });
-          }} /><Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
-      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
-        onStart={setStart} onEnd={setEnd} loading={loading} onReload={update} />
-      <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
-      <OrderOriginFilter team={team} marketers={report?.origins} />
-      {report && (
-        <Toolbar>
-          <span className="px-1 text-[12.5px] font-semibold text-ink-2">Bộ phận</span>
-          {/* Bộ phận là viên bấm thẳng, không menu thả (bộ nút C, anh Vũ 11/12/2026: POS, bộ phận, kỳ luôn là viên bấm). */}
-          <fieldset className="vien-c sm"><legend className="sr-only">Bộ phận</legend>
-            {[['all', 'Tất cả'] as const, ...report.departments.map((d) => [d, d] as const), ['__none', 'Chưa có bộ phận'] as const].map(([v, label]) =>
-              <button key={v} type="button" aria-pressed={department === v} onClick={() => { setDepartment(v); setSelected([]); }}>{label}</button>)}
-          </fieldset>
-          <label className="relative flex min-w-0 flex-1 basis-52 items-center sm:max-w-72">
-            <Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
-            <input type="search" className="field pl-8" placeholder="Tìm tên nhân viên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-          <span className="hidden h-6 w-px bg-line-2 sm:block" aria-hidden="true" />
-          <span className="text-[12.5px] font-semibold text-ink-2">So sánh{selected.length ? <span className="num ml-1 text-ink-3">{selected.length}/8</span> : <span className="ml-1 font-normal text-ink-3">· bấm tên trong bảng hoặc chọn ở đây</span>}</span>
-          {selected.map((id) => { const e = employees.find((x) => x.sellerId === id); return e ? (
-            <button key={id} type="button" onClick={() => toggle(id)} aria-label={`Bỏ ${e.name} khỏi so sánh`}
-              className="flex items-center gap-1 rounded-full border border-primary/40 bg-tint px-2.5 py-1 text-xs font-medium text-primary transition-[background-color,border-color,color] duration-[var(--dur)] ease-[var(--ease)] hover:border-primary hover:text-primary-2">
-              {e.name}<X size={12} />
-            </button>
-          ) : null; })}
-          <Select value="__pick" items={{ __pick: '+ Thêm nhân viên', ...Object.fromEntries(employees.map((e) => [e.sellerId, e.name])) }} onValueChange={(v) => { if (v && v !== '__pick') toggle(String(v)); }}>
-            <SelectTrigger className="min-w-44 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent>{employees.filter((e) => !selected.includes(e.sellerId)).map((e) => <SelectItem key={e.sellerId} value={e.sellerId}>{e.name}</SelectItem>)}</SelectContent>
-          </Select>
-          {selected.length > 0 && <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Bỏ chọn</Button>}
-        </Toolbar>
-      )}
-      {error && !report && <ErrorBox error={error} onRetry={reload} />}
-      {!report && !error && (
-        <>
-          <SkeletonKpis count={5} className="xl:grid-cols-5" />
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
-            <ChartCard id="hieu-suat-doi-ngu" icon={BarChart3} title="Hiệu suất đội ngũ" loading><div className="h-56" /></ChartCard>
-            <ChartCard id="don-chia-ty-le-chot" icon={Scale} title="Đơn chia vs. tỷ lệ chốt" loading><div className="h-56" /></ChartCard>
-            <ChartCard icon={Award} title="Góc nhìn nhanh" loading><div className="h-56" /></ChartCard>
-          </div>
-          <ChartCard id="so-sanh-chi-tiet" icon={Users} title="So sánh chi tiết nhân viên" loading><div className="h-64" /></ChartCard>
-        </>
-      )}
-      {report && (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-            <KpiCard icon={Users} tone="green" label="Tổng nhân sự" value={vi.format(active.length)} countUp rawValue={active.length} format={(n) => vi.format(Math.round(n))} note={`Có đơn chia hoặc đơn chốt trong kỳ${selected.length ? ' · đang so sánh' : ''}`}
-              tooltip={{ period: periodText, current: `${vi.format(active.length)} người`, definition: 'Nhân viên có đơn chia hoặc đơn chốt trong kỳ, theo bộ phận và POS đã chọn (đang so sánh thì chỉ tính người đã chọn).' }} />
-            <KpiCard icon={ClipboardList} tone="blue" label="Tổng đơn chia" value={vi.format(totals.assigned)} countUp rawValue={totals.assigned} format={(n) => vi.format(Math.round(n))} delta={delta(totals.assigned, totals.prevAssigned)} deltaLabel={cmpLabel} note={`Trung bình ${vi.format(Math.round(totals.avgAssigned))} đơn/người`}
-              tooltip={{ period: periodText, current: vi.format(totals.assigned), previous: hasCmp ? vi.format(totals.prevAssigned) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.assigned, totals.prevAssigned) : undefined, definition: 'Số đơn được chia cho nhân viên trong kỳ (Pancake "Phân công cho NV").' }} />
-            <KpiCard icon={CheckCircle2} tone="teal" label="Tổng đơn chốt" value={vi.format(totals.closed)} countUp rawValue={totals.closed} format={(n) => vi.format(Math.round(n))} delta={delta(totals.closed, totals.prevClosed)} deltaLabel={cmpLabel} note={`Tỷ lệ chốt chung ${pct(totals.rate)}`} sparkline={closedByDay}
-              tooltip={{ period: periodText, current: vi.format(totals.closed), previous: hasCmp ? vi.format(totals.prevClosed) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.closed, totals.prevClosed) : undefined, definition: 'Đơn đã xác nhận trong kỳ (như Pancake, không tính hủy/xóa). Tỷ lệ chốt chung = số chia đã chốt ÷ số chia. Cột Đơn chốt đếm theo ngày tạo đơn (đơn tạo trong kỳ đã chốt).' }} />
-            <KpiCard icon={BarChart3} tone="orange" label="Trung vị tỷ lệ chốt" value={pct(totals.median)} countUp rawValue={totals.median ?? undefined} format={(n) => pct(n)} delta={totals.median !== null && totals.prevMedian !== null ? totals.median - totals.prevMedian : null} deltaLabel={`điểm % ${cmpLabel}`} note={`Mục tiêu tham chiếu ${RATE_THRESHOLDS.good}%`}
-              tooltip={{ period: periodText, current: pct(totals.median), previous: hasCmp ? pct(totals.prevMedian) : undefined, previousLabel: prevLabel, diff: totals.median !== null && totals.prevMedian !== null ? `${totals.median - totals.prevMedian >= 0 ? '+' : '−'}${Math.abs(totals.median - totals.prevMedian).toFixed(1).replace('.', ',')} điểm` : undefined, definition: `Trung vị tỷ lệ chốt của từng nhân viên (số chia đã chốt ÷ số chia); mục tiêu tham chiếu ${RATE_THRESHOLDS.good}%.` }} />
-            <KpiCard icon={Trophy} tone="lime" label="Nhân viên nổi bật" className="max-xl:col-span-2" value={totals.best ? pct(closeRateOf(totals.best, ms.rateBase)) : '—'} countUp rawValue={(totals.best ? closeRateOf(totals.best, ms.rateBase) : null) ?? undefined} format={(n) => pct(n)}
-              note={totals.best ? `${totals.best.name} · ${closeRateTop(totals.best, ms.rateBase)} / ${closeRateBase(totals.best, ms.rateBase)} đơn` : 'Chưa đủ dữ liệu'}
-              tooltip={{ period: periodText, current: totals.best?.name ?? '—', definition: 'Người có tỷ lệ chốt cao nhất trong số nhân viên có ≥ 10 đơn chia (không đủ thì lấy cao nhất chung).' }} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
+          }} />
+  );
+  const bieuDo = report && (
             <ChartCard id="hieu-suat-doi-ngu" icon={BarChart3} title="Hiệu suất đội ngũ" subtitle={`Tỷ lệ chốt (%) của ${chartRows.length} nhân viên cao nhất · vạch xám: trung vị ${pct(totals.median)} · vạch xanh: mục tiêu ${RATE_THRESHOLDS.good}%`}>
               {chartRows.length ? (
                 <ChartContainer className="w-full aspect-auto" style={{ height: Math.max(220, chartRows.length * 30) }} config={{ rate: { label: 'Tỷ lệ chốt %', color: 'var(--primary)' } }}>
@@ -336,6 +281,8 @@ export function CompareView() {
                 </ChartContainer>
               ) : <EmptyState text="Không có nhân viên có đơn trong kỳ." />}
             </ChartCard>
+  );
+  const chamDo = report && (
             <ChartCard id="don-chia-ty-le-chot" icon={Scale} title="Đơn chia vs. tỷ lệ chốt" subtitle="Mỗi chấm một người · cỡ chấm theo doanh thu · bấm chấm để so sánh">
               {scatterRows.length ? (
                 <ChartContainer className="h-72 w-full aspect-auto" config={{ y: { label: 'Tỷ lệ chốt', color: 'var(--primary)' } }}>
@@ -357,32 +304,8 @@ export function CompareView() {
               ) : <EmptyState text="Không có dữ liệu." />}
               <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] text-ink-3"><span>↖ Chốt tốt, cần thêm data</span><span className="text-right">Hiệu suất cao ↗</span><span>↙ Cần hỗ trợ, ưu tiên coaching</span><span className="text-right">Cân bằng data ↘</span></div>
             </ChartCard>
-            <div className="space-y-3">
-              {quickBlocks.map((b) => (
-                <ChartCard key={b.title} icon={b.icon} title={b.title} subtitle={b.subtitle}>
-                  {b.rows.length ? (
-                    <ol className="-mx-1 space-y-0.5">
-                      {b.rows.map((r, i) => {
-                        const picked = selected.includes(r.sellerId);
-                        return (
-                          <li key={`${r.posId}:${r.sellerId}`} className="ctx-row rounded-lg transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-surface-2 focus-within:bg-surface-2">
-                            <button type="button" aria-pressed={picked} onClick={() => toggle(r.sellerId)} title={picked ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'}
-                              className="grid w-full grid-cols-[18px_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]">
-                              <span className="num inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>
-                              <span className={`truncate transition-colors duration-[var(--dur)] ${picked ? 'font-medium text-primary' : 'text-ink'}`}>{r.name}</span>
-                              <span className={`num text-[13px] ${rateTextClass(closeRateOf(r, ms.rateBase))}`}>{pct(closeRateOf(r, ms.rateBase))}</span>
-                              <span className="num text-[11px] text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))} / {vi.format(closeRateBase(r, ms.rateBase))}</span>
-                              <ContextLine className="col-span-full" indent={28}>Kỳ trước {pct(r.prevRate)} · {money(r.closedNet)}{splitPos ? ` · ${posName(r.posId)}` : ''}{picked ? ' · đang so sánh' : ''}</ContextLine>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  ) : <p className="text-xs text-ink-3">Không có.</p>}
-                </ChartCard>
-              ))}
-            </div>
-          </div>
+  );
+  const bangTo = report && (
           <ChartCard id="so-sanh-chi-tiet" icon={Users} title={`So sánh chi tiết nhân viên (${rows.length} nhân viên)`} subtitle="Bấm tên để so sánh · bấm tiêu đề cột để sắp xếp · rê chuột vào dòng xem 7 ngày đơn chốt gần nhất"
             action={team === 'cskh' ? <Button size="sm" variant="outline" onClick={() => setShowClose(!showClose)} aria-pressed={showClose}>{showClose ? 'Ẩn cột chốt' : 'Hiện cột chốt'}</Button> : undefined}>
             <TableWrap maxHeight="36rem" sticky minWidth={720}>
@@ -498,6 +421,147 @@ export function CompareView() {
               </table>
             </TableWrap>
           </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const cs = team === 'cskh', net = active.reduce((a, x) => a + x.closedNet, 0), goiSo = active.reduce((a, x) => a + (calls[x.sellerId]?.customers ?? 0), 0);
+    const dau = [...active].sort((a, b) => b.closedNet - a.closedNet).slice(0, 5), chon = department !== 'all' || !!q || selected.length > 0;
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={periodText} title={cs ? 'Nhân viên CSKH' : 'So sánh nhân viên'} subtitle="Người có đơn chia hoặc đơn chốt trong kỳ" badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
+        <VaoKhe ten="hanh-dong">
+          {report && report.departments.length > 1 && <NutChon icon={Layers} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...report.departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={(v) => { setDepartment(v); setSelected([]); }} />}
+          {nutNgay}
+          <NutXuat disabled={!report} ds={[{ ten: 'Bảng nhân viên (Excel)', chay: () => void exportExcel() }, { ten: 'Bản trình chiếu', chay: () => void exportSlides() }]} />
+        </VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+        <OrderOriginFilter team={team} marketers={report?.origins} />
+        {error && !report && <ErrorBox error={error} onRetry={reload} />}
+        {!report ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={ICON.revenue} ten="Doanh thu đơn chốt" so={short(net)} kem={`${vi.format(new Set(active.map((x) => x.sellerId)).size)} người`} i="Doanh thu sau giảm giá và quà của những người đang xem, theo ngày tạo đơn.">
+              {closedByDay.length > 1 && <CongDon day={closedByDay} soNgay={closedByDay.length} dau={closedByDay.length === 14 ? '14 ngày cuối' : dmy(start)} cuoi={dmy(end)} dinhDang={(n) => `${vi.format(n)} đơn`} />}
+            </TheLon>
+            <ONho icon={CheckCircle2} ten="Đơn chốt" so={vi.format(totals.closed)} d={hasCmp ? delta(totals.closed, totals.prevClosed) : undefined} goi={hasCmp ? `${prevLabel}: ${vi.format(totals.prevClosed)}` : undefined} />
+            {cs ? <ONho icon={Phone} ten="Số đã gọi" so={callsApi.data ? vi.format(goiSo) : '—'} phu="khách" goi="Khách có ghi chú cuộc gọi trong kỳ." />
+              : <ONho icon={BarChart3} ten="Tỷ lệ chốt" so={pct(totals.rate)} lop={rateTextClass(totals.rate)} phu={`Giữa đội ${pct(totals.median)}`} goi={`Số chia đã chốt chia tổng số chia. "Giữa đội" là mức của người đứng giữa. Mục tiêu ${RATE_THRESHOLDS.good}%.`} />}
+            {cs ? <ONho icon={Users} ten="Số người" so={vi.format(new Set(active.map((x) => x.sellerId)).size)} phu="có đơn trong kỳ" />
+              : <ONho icon={ClipboardList} ten="Đơn chia" so={vi.format(totals.assigned)} d={hasCmp ? delta(totals.assigned, totals.prevAssigned) : undefined} phu={`${vi.format(Math.round(totals.avgAssigned))} một người`} />}
+            <ONho icon={ICON.aov} ten="Một đơn" so={totals.closed ? short(net / totals.closed) : '—'} goi="Doanh thu chia số đơn chốt." />
+            <The lop="tg-viec" ten={cs ? 'Doanh thu cao nhất' : 'Chốt thấp nhất'} i={cs ? 'Theo doanh thu đơn chốt trong kỳ. Bấm tên để chọn so sánh.' : 'Tỷ lệ chốt thấp nhất trong người có từ 10 đơn chia. Bấm tên để chọn so sánh.'}>
+              {cs ? <DsSo ds={dau.map((x) => ({ ten: tenGon(x.name), so: short(x.closedNet), phu: `${vi.format(x.closedOrders)} đơn`, onClick: () => toggle(x.sellerId) }))} />
+                : quick.support.length ? <DsSo ds={quick.support.map((x) => ({ ten: tenGon(x.name), so: pct(closeRateOf(x, ms.rateBase)), lop: rateTextClass(closeRateOf(x, ms.rateBase)), phu: `${closeRateTop(x, ms.rateBase)}/${closeRateBase(x, ms.rateBase)}`, onClick: () => toggle(x.sellerId) }))} /> : <p className="tg-trong">Chưa ai đủ 10 đơn chia.</p>}
+            </The>
+          </div></div>
+          <div className="tg-loc-hang mt-4">
+            <label className="relative flex min-w-0 flex-1 basis-52 items-center"><Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
+              <input type="search" className="field pl-8" placeholder="Tìm tên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            {selected.map((id) => { const e = employees.find((x) => x.sellerId === id); return e ? <button key={id} type="button" className="btn sm" onClick={() => toggle(id)} aria-label={`Bỏ ${e.name} khỏi so sánh`}>{tenGon(e.name)}<X size={12} /></button> : null; })}
+            {chon && <button type="button" className="btn sm ghost" onClick={() => { setSelected([]); setQuery(''); setDepartment('all'); }}>Bỏ lọc</button>}
+          </div>
+          <TheTab tabs={[
+            { id: 'bang', ten: 'Bảng nhân viên', so: rows.length, noi: bangTo },
+            !cs && { id: 'ty-le', ten: 'Xếp theo tỷ lệ chốt', noi: bieuDo },
+            !cs && { id: 'cham', ten: 'Đơn chia và tỷ lệ', noi: chamDo },
+            !cs && { id: 'nhanh', ten: 'Nổi bật, cần hỗ trợ', noi: <div className="grid gap-6 lg:grid-cols-3">{quickBlocks.map((b) => <The key={b.title} ten={b.title} i={b.subtitle}>{b.rows.length ? <DsSo ds={b.rows.map((x) => ({ ten: tenGon(x.name), so: pct(closeRateOf(x, ms.rateBase)), phu: `${closeRateTop(x, ms.rateBase)}/${closeRateBase(x, ms.rateBase)}`, onClick: () => toggle(x.sellerId) }))} /> : <p className="tg-trong">Chưa có.</p>}</The>)}</div> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)} · so với kỳ liền trước`} title="So sánh nhân viên" subtitle="Tỷ lệ chốt = trong số đơn chia trong kỳ, bao nhiêu đơn đã chốt (không vượt 100%)"
+        badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />}
+        actions={<><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button>{nutNgay}<Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
+      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
+        onStart={setStart} onEnd={setEnd} loading={loading} onReload={update} />
+      <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+      <OrderOriginFilter team={team} marketers={report?.origins} />
+      {report && (
+        <Toolbar>
+          <span className="px-1 text-[12.5px] font-semibold text-ink-2">Bộ phận</span>
+          {/* Bộ phận là viên bấm thẳng, không menu thả (bộ nút C, anh Vũ 11/12/2026: POS, bộ phận, kỳ luôn là viên bấm). */}
+          <fieldset className="vien-c sm"><legend className="sr-only">Bộ phận</legend>
+            {[['all', 'Tất cả'] as const, ...report.departments.map((d) => [d, d] as const), ['__none', 'Chưa có bộ phận'] as const].map(([v, label]) =>
+              <button key={v} type="button" aria-pressed={department === v} onClick={() => { setDepartment(v); setSelected([]); }}>{label}</button>)}
+          </fieldset>
+          <label className="relative flex min-w-0 flex-1 basis-52 items-center sm:max-w-72">
+            <Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
+            <input type="search" className="field pl-8" placeholder="Tìm tên nhân viên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <span className="hidden h-6 w-px bg-line-2 sm:block" aria-hidden="true" />
+          <span className="text-[12.5px] font-semibold text-ink-2">So sánh{selected.length ? <span className="num ml-1 text-ink-3">{selected.length}/8</span> : <span className="ml-1 font-normal text-ink-3">· bấm tên trong bảng hoặc chọn ở đây</span>}</span>
+          {selected.map((id) => { const e = employees.find((x) => x.sellerId === id); return e ? (
+            <button key={id} type="button" onClick={() => toggle(id)} aria-label={`Bỏ ${e.name} khỏi so sánh`}
+              className="flex items-center gap-1 rounded-full border border-primary/40 bg-tint px-2.5 py-1 text-xs font-medium text-primary transition-[background-color,border-color,color] duration-[var(--dur)] ease-[var(--ease)] hover:border-primary hover:text-primary-2">
+              {e.name}<X size={12} />
+            </button>
+          ) : null; })}
+          <Select value="__pick" items={{ __pick: '+ Thêm nhân viên', ...Object.fromEntries(employees.map((e) => [e.sellerId, e.name])) }} onValueChange={(v) => { if (v && v !== '__pick') toggle(String(v)); }}>
+            <SelectTrigger className="min-w-44 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>{employees.filter((e) => !selected.includes(e.sellerId)).map((e) => <SelectItem key={e.sellerId} value={e.sellerId}>{e.name}</SelectItem>)}</SelectContent>
+          </Select>
+          {selected.length > 0 && <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Bỏ chọn</Button>}
+        </Toolbar>
+      )}
+      {error && !report && <ErrorBox error={error} onRetry={reload} />}
+      {!report && !error && (
+        <>
+          <SkeletonKpis count={5} className="xl:grid-cols-5" />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
+            <ChartCard id="hieu-suat-doi-ngu" icon={BarChart3} title="Hiệu suất đội ngũ" loading><div className="h-56" /></ChartCard>
+            <ChartCard id="don-chia-ty-le-chot" icon={Scale} title="Đơn chia vs. tỷ lệ chốt" loading><div className="h-56" /></ChartCard>
+            <ChartCard icon={Award} title="Góc nhìn nhanh" loading><div className="h-56" /></ChartCard>
+          </div>
+          <ChartCard id="so-sanh-chi-tiet" icon={Users} title="So sánh chi tiết nhân viên" loading><div className="h-64" /></ChartCard>
+        </>
+      )}
+      {report && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+            <KpiCard icon={Users} tone="green" label="Tổng nhân sự" value={vi.format(active.length)} countUp rawValue={active.length} format={(n) => vi.format(Math.round(n))} note={`Có đơn chia hoặc đơn chốt trong kỳ${selected.length ? ' · đang so sánh' : ''}`}
+              tooltip={{ period: periodText, current: `${vi.format(active.length)} người`, definition: 'Nhân viên có đơn chia hoặc đơn chốt trong kỳ, theo bộ phận và POS đã chọn (đang so sánh thì chỉ tính người đã chọn).' }} />
+            <KpiCard icon={ClipboardList} tone="blue" label="Tổng đơn chia" value={vi.format(totals.assigned)} countUp rawValue={totals.assigned} format={(n) => vi.format(Math.round(n))} delta={delta(totals.assigned, totals.prevAssigned)} deltaLabel={cmpLabel} note={`Trung bình ${vi.format(Math.round(totals.avgAssigned))} đơn/người`}
+              tooltip={{ period: periodText, current: vi.format(totals.assigned), previous: hasCmp ? vi.format(totals.prevAssigned) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.assigned, totals.prevAssigned) : undefined, definition: 'Số đơn được chia cho nhân viên trong kỳ (Pancake "Phân công cho NV").' }} />
+            <KpiCard icon={CheckCircle2} tone="teal" label="Tổng đơn chốt" value={vi.format(totals.closed)} countUp rawValue={totals.closed} format={(n) => vi.format(Math.round(n))} delta={delta(totals.closed, totals.prevClosed)} deltaLabel={cmpLabel} note={`Tỷ lệ chốt chung ${pct(totals.rate)}`} sparkline={closedByDay}
+              tooltip={{ period: periodText, current: vi.format(totals.closed), previous: hasCmp ? vi.format(totals.prevClosed) : undefined, previousLabel: prevLabel, diff: hasCmp ? diffText(totals.closed, totals.prevClosed) : undefined, definition: 'Đơn đã xác nhận trong kỳ (như Pancake, không tính hủy/xóa). Tỷ lệ chốt chung = số chia đã chốt ÷ số chia. Cột Đơn chốt đếm theo ngày tạo đơn (đơn tạo trong kỳ đã chốt).' }} />
+            <KpiCard icon={BarChart3} tone="orange" label="Trung vị tỷ lệ chốt" value={pct(totals.median)} countUp rawValue={totals.median ?? undefined} format={(n) => pct(n)} delta={totals.median !== null && totals.prevMedian !== null ? totals.median - totals.prevMedian : null} deltaLabel={`điểm % ${cmpLabel}`} note={`Mục tiêu tham chiếu ${RATE_THRESHOLDS.good}%`}
+              tooltip={{ period: periodText, current: pct(totals.median), previous: hasCmp ? pct(totals.prevMedian) : undefined, previousLabel: prevLabel, diff: totals.median !== null && totals.prevMedian !== null ? `${totals.median - totals.prevMedian >= 0 ? '+' : '−'}${Math.abs(totals.median - totals.prevMedian).toFixed(1).replace('.', ',')} điểm` : undefined, definition: `Trung vị tỷ lệ chốt của từng nhân viên (số chia đã chốt ÷ số chia); mục tiêu tham chiếu ${RATE_THRESHOLDS.good}%.` }} />
+            <KpiCard icon={Trophy} tone="lime" label="Nhân viên nổi bật" className="max-xl:col-span-2" value={totals.best ? pct(closeRateOf(totals.best, ms.rateBase)) : '—'} countUp rawValue={(totals.best ? closeRateOf(totals.best, ms.rateBase) : null) ?? undefined} format={(n) => pct(n)}
+              note={totals.best ? `${totals.best.name} · ${closeRateTop(totals.best, ms.rateBase)} / ${closeRateBase(totals.best, ms.rateBase)} đơn` : 'Chưa đủ dữ liệu'}
+              tooltip={{ period: periodText, current: totals.best?.name ?? '—', definition: 'Người có tỷ lệ chốt cao nhất trong số nhân viên có ≥ 10 đơn chia (không đủ thì lấy cao nhất chung).' }} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]">
+            {bieuDo}
+            {chamDo}
+            <div className="space-y-3">
+              {quickBlocks.map((b) => (
+                <ChartCard key={b.title} icon={b.icon} title={b.title} subtitle={b.subtitle}>
+                  {b.rows.length ? (
+                    <ol className="-mx-1 space-y-0.5">
+                      {b.rows.map((r, i) => {
+                        const picked = selected.includes(r.sellerId);
+                        return (
+                          <li key={`${r.posId}:${r.sellerId}`} className="ctx-row rounded-lg transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:bg-surface-2 focus-within:bg-surface-2">
+                            <button type="button" aria-pressed={picked} onClick={() => toggle(r.sellerId)} title={picked ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'}
+                              className="grid w-full grid-cols-[18px_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 rounded-lg px-2 py-1.5 text-left text-[12.5px] outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]">
+                              <span className="num inline-block w-4 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>
+                              <span className={`truncate transition-colors duration-[var(--dur)] ${picked ? 'font-medium text-primary' : 'text-ink'}`}>{r.name}</span>
+                              <span className={`num text-[13px] ${rateTextClass(closeRateOf(r, ms.rateBase))}`}>{pct(closeRateOf(r, ms.rateBase))}</span>
+                              <span className="num text-[11px] text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))} / {vi.format(closeRateBase(r, ms.rateBase))}</span>
+                              <ContextLine className="col-span-full" indent={28}>Kỳ trước {pct(r.prevRate)} · {money(r.closedNet)}{splitPos ? ` · ${posName(r.posId)}` : ''}{picked ? ' · đang so sánh' : ''}</ContextLine>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : <p className="text-xs text-ink-3">Không có.</p>}
+                </ChartCard>
+              ))}
+            </div>
+          </div>
+          {bangTo}
           <Definitions items={[
             `Hoàn thành mục tiêu = doanh thu đơn chốt so với mục tiêu tháng đã đặt trong Cấu hình (chưa đặt thì dùng tỷ lệ chốt so với ${RATE_THRESHOLDS.good}%).`,
             `Nhận xét dựa trên trung vị đội ngũ và mục tiêu tham chiếu ${RATE_THRESHOLDS.good}%: Hiệu suất cao = tỷ lệ ≥ mục tiêu với lượng đơn chia từ trung vị trở lên; Cần hỗ trợ = ≥ 10 đơn chia nhưng tỷ lệ dưới 80% trung vị; Cân bằng data = nhận nhiều hơn 150% trung vị mà tỷ lệ dưới trung vị.`,
