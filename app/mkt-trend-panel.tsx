@@ -6,7 +6,7 @@ import { TrendingUp } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { trendChartRows, trendTile } from '@/lib/reports/mkt-trend-rows';
 import type { Bucket, mktTrend } from '@/lib/reports/mkt-trend';
-import { daysBetween } from '@/lib/shared/report-time';
+import { addDays, daysBetween } from '@/lib/shared/report-time';
 import { Th, ChartCard, ErrorBox, SegmentedControl, TableWrap, money, pct, short, shortMoney, vi } from './ui-kit';
 import { TOI_GIAN } from './tg/co';
 import { useApi } from './use-api';
@@ -40,7 +40,9 @@ function Spark({ values }: { values: (number | null)[] }) {
   return <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-6 w-full" aria-hidden><polyline points={pts} fill="none" stroke="var(--primary)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
-export function MktTrendPanel({ start, end, posIds, marketerId, teamId }: { start: string; end: string; posIds: string[]; marketerId: string; teamId: string }) {
+export function MktTrendPanel({ start: tu, end, posIds, marketerId, teamId }: { start: string; end: string; posIds: string[]; marketerId: string; teamId: string }) {
+  // Xem một ngày thì chưa có gì để vẽ: giao diện tối giản lấy 14 ngày tới ngày đó.
+  const motNgay = TOI_GIAN && tu === end, start = motNgay ? addDays(end, -13) : tu;
   const [choice, setChoice] = useState<{ period: string; bucket: Bucket } | null>(null);
   const period = `${start}:${end}`;
   const bucket = choice?.period === period ? choice.bucket : daysBetween(start, end) <= 31 ? 'day' : daysBetween(start, end) <= 120 ? 'week' : 'month';
@@ -52,7 +54,7 @@ export function MktTrendPanel({ start, end, posIds, marketerId, teamId }: { star
   const [open, setOpen] = useState<Key | null>(null);
   const word = bucket === 'day' ? 'ngày' : bucket === 'week' ? 'tuần' : 'tháng';
   const format = (value: number | null, fn: (n: number) => string) => value === null ? '—' : fn(value);
-  return <ChartCard icon={TrendingUp} title="Xu hướng MKT" subtitle="Theo kỳ, POS, team MKT và marketer đang chọn · đơn New do Sale chốt; chi phí theo phạm vi số chính" info={TOI_GIAN ? 'Đường nhỏ: 14 đoạn đã đủ gần nhất. Phần trăm: đoạn đủ gần nhất so đoạn trước. Bấm ô để xem biểu đồ to. Số về tính một lần trong kỳ theo từng marketer; đoạn đang chạy nét đứt; chi phí từ sheet theo giờ.' : undefined}>
+  return <ChartCard icon={TrendingUp} title={motNgay ? 'Xu hướng 14 ngày' : 'Xu hướng MKT'} subtitle="Theo kỳ, POS, team MKT và marketer đang chọn · đơn New do Sale chốt; chi phí theo phạm vi số chính" info={TOI_GIAN ? 'Đường nhỏ: 14 đoạn đã đủ gần nhất. Phần trăm: đoạn đủ gần nhất so đoạn trước. Bấm ô để xem biểu đồ to. Số về tính một lần trong kỳ theo từng marketer; đoạn đang chạy nét đứt; chi phí từ sheet theo giờ.' : undefined}>
     <SegmentedControl value={bucket} onChange={(v) => setChoice({ period, bucket: v })} options={[{ value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }]} />
     {error && <ErrorBox error={error} onRetry={reload} />}
     {!data && !error && <output className="block p-4 text-ink-3">Đang tải xu hướng MKT…</output>}
@@ -62,7 +64,7 @@ export function MktTrendPanel({ start, end, posIds, marketerId, teamId }: { star
         const good = t.change === null || key === 'cost' ? null : (t.change > 0) !== lowerBetter.has(key);
         return <button type="button" key={key} onClick={() => setOpen(open === key ? null : key)} aria-pressed={open === key} title={`Cách tính: ${tip}`} className={`min-w-0 rounded-lg border p-2 text-left ${open === key ? 'border-primary bg-primary/5' : 'border-line hover:bg-muted/50'}`}>
           <div className="truncate text-[11px] text-ink-3">{label}</div>
-          {!TOTAL_IN_HEADLINE.has(key) && <div className="truncate text-sm font-semibold tabular-nums">{format(data.total[key], fn === money ? shortMoney : fn)}</div>}
+          {(TOI_GIAN || !TOTAL_IN_HEADLINE.has(key)) && <div className="truncate text-sm font-semibold tabular-nums">{format(data.total[key], fn === money ? shortMoney : fn)}</div>}
           <Spark values={t.spark} />
           <div className={`truncate text-[11px] tabular-nums ${good === null ? 'text-ink-3' : good ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{t.change === null ? '—' : `${t.change > 0 ? '+' : ''}${t.change.toFixed(0)}%`}</div>
         </button>;

@@ -103,7 +103,7 @@ export function PancakeReference({ posIds, start, end, className = '', title = '
             return (
               <div key={p.posId} className="flex min-w-0 items-center gap-2 text-[12px]">
                 <PosBadge posId={p.posId} size={18} />
-                <span className="w-24 truncate text-ink-2" title={posName(p.posId)}>{posName(p.posId)}</span>
+                <span className={`${TOI_GIAN ? 'w-[10.5rem]' : 'w-24'} truncate text-ink-2`} title={posName(p.posId)}>{posName(p.posId)}</span>
                 <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full" style={{ width: `${share}%`, background: posVar(p.posId) }} /></span>
                 <span className="num w-16 text-right text-ink">{shortMoney(part.revenue)}</span>
                 <span className="num w-10 text-right text-ink-3" title="Đơn chốt">{vi.format(part.orders)}</span>
@@ -113,7 +113,7 @@ export function PancakeReference({ posIds, start, end, className = '', title = '
           })}
         </div>
       )}
-      {mismatch && <ChuThich className="mt-2 text-[11.5px] text-ink-3">Web đang tính {vi.format(web.total.orders)} đơn chốt cho cùng kỳ — lệch với Pancake do đơn chưa đồng bộ kịp hoặc khác cách xếp ngày.</ChuThich>}
+      {mismatch && <ChuThich rieng className="mt-2 text-[11.5px] text-ink-3">Web đang tính {vi.format(web.total.orders)} đơn chốt cho cùng kỳ — lệch với Pancake do đơn chưa đồng bộ kịp hoặc khác cách xếp ngày.</ChuThich>}
     </ChartCard>
   );
 }

@@ -9,7 +9,7 @@ import { BarChart3, Check, CheckCircle2, Filter, Megaphone, PackageCheck, Phone,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { MarketingTeam } from '@/lib/teams/marketing-teams';
 import { PeriodToolbar, PosChips } from './overview-view';
-import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SortTh, StatusChip, TableWrap, Toolbar, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
+import { ChuThich, Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SortTh, StatusChip, TableWrap, Toolbar, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { useApi, useUrlLoc } from './use-api';
 import { StaleChip } from './stale-chip';
 import { TrendNotes } from './overview-trends';
@@ -574,7 +574,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <SelectTrigger className="min-w-48" aria-label="Team Sale"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="__all">Tất cả team Sale</SelectItem>{saleTeams.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
         </Select>
-        {saleTeam !== '__all' && <span className="text-[11.5px] text-ink-3">Chỉ đơn do người của team này bấm xác nhận · không hiện chi phí (chi phí là của Marketing)</span>}
+        {saleTeam !== '__all' && (TOI_GIAN ? <ChuThich>Chỉ đơn do người của team này bấm xác nhận · không hiện chi phí (chi phí là của Marketing)</ChuThich> : <span className="text-[11.5px] text-ink-3">Chỉ đơn do người của team này bấm xác nhận · không hiện chi phí (chi phí là của Marketing)</span>)}
       </div></KhiMo>
       <SegmentHintNote />
       {onOpenRoas && <MktHeadline start={start} end={end} posIds={posIds} onOpen={onOpenRoas}
@@ -661,7 +661,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="text-[12.5px] font-semibold text-ink-2">Xem nhóm cột</span>
             <SegmentedControl<ViewGroup> size="sm" ariaLabel="Nhóm cột bảng xếp hạng" value={colGroup} onChange={setColGroup} options={[{ value: 'tatca' as const, label: 'Tất cả' }, ...COL_GROUPS.filter((g) => g.value !== 'chiphi' || !noCost)]} />
-            {(colGroup === 'chiphi' || (colGroup === 'tatca' && !noCost)) && <span className="text-[11.5px] text-ink-3">Chi phí theo ngày trên sheet; doanh thu tính ROAS theo ngày tạo đơn, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</span>}
+            {(colGroup === 'chiphi' || (colGroup === 'tatca' && !noCost)) && (TOI_GIAN ? <ChuThich>Chi phí theo ngày trên sheet; doanh thu tính ROAS theo ngày tạo đơn, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</ChuThich> : <span className="text-[11.5px] text-ink-3">Chi phí theo ngày trên sheet; doanh thu tính ROAS theo ngày tạo đơn, như khối số chính (không đổi theo mốc Đóng hàng / Đã gửi / Đã nhận).</span>)}
           </div>
           {(colGroup === 'chiphi' || colGroup === 'tatca') && rankingMode === 'marketer' && !noCost && <MktSheetBar start={start} end={end} posIds={posIds} unmatchedSheet={costApi.data?.unmatchedSheet} onSheet={setSheet} />}
           {s && kXep}

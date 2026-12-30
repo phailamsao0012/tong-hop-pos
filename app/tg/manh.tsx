@@ -185,7 +185,7 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
   const coTab = (t: string) => co.some((x) => x.id === t);
   return (
     <section ref={ref} id={id} className="tg-the tg-tab">
-      <header><span className="tg-cong-tac" role="tablist">{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>
+      {(co.length > 1 || cuoi) && <header><span className="tg-cong-tac" role="tablist" hidden={co.length < 2}>{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>}
       <PhangCtx value={true}>
         {co.map((t) => t.id === dang || daMo[t.id] ? <div key={t.id} role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{t.noi}</div> : null)}
       </PhangCtx>

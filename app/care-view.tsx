@@ -20,7 +20,8 @@ import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
 import { GoiKhach, useLaNhanVien } from './quyen-xem';
-import { Th,
+import {
+  ChuThich, Th,
   Avatar, BackfillNotice, ChartCard, Definitions, EmptyState, ErrorBox, HoverReveal, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dmy, dt, money, pct, posVar, scrollToEl, short, shortMoney, timeOnly, TipContent, toast, Tooltip, useSort, vi, type SortState,
 } from './ui-kit';
@@ -359,7 +360,7 @@ function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: s
             extra={[{ ...ladderExtras.cross, head: 'Up sang thẻ khác' }, ladderExtras.own, ladderExtras.later]} total={{ label: `Tổng ${r.groups.filter((g) => !emptyLadderLine(g)).length} thẻ`, line: r.total }}
             after={{ label: 'Chưa có đơn đã nhận ở POS này', n: r.noDelivered }} onPick={setPick} picked={pick} />
           {pick && <LadderMembers key={`${assigned}|${pick.row}|${pick.step}`} baseUrl={base} pick={pick} onClose={() => setPick(null)} title={`khach-${name}`} />}
-          <p className="m-0 mt-2 text-[12px] font-medium text-ink-2">T0 = đơn đầu tại POS đang chọn (đơn đã nhận đầu tiên của khách ở POS đó; khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này).</p>
+          <ChuThich className="m-0 mt-2 text-[12px] font-medium text-ink-2">T0 = đơn đầu tại POS đang chọn (đơn đã nhận đầu tiên của khách ở POS đó; khách từng mua ở POS khác trước vẫn tính, theo đơn đầu ở POS này).</ChuThich>
           <p className="m-0 mt-1 text-[12px] text-ink-3">Data đang cầm {vi.format(r.data)} khách = {vi.format(r.total.t0)} khách có đơn đã nhận ở POS đang chọn (trong bảng) + {vi.format(r.noDelivered)} khách chưa có đơn đã nhận ở POS này{r.other ? ` · ${vi.format(r.other)} khách đơn đầu là sản phẩm khác (không tính)` : ''}.{r.approx ? ` Data lớn: ${vi.format(r.approx)} đơn chưa gắn thẻ nên chưa xét tên sản phẩm (đang tính vào "sản phẩm khác") — gắn thẻ đơn đầy đủ để số chính xác hơn.` : ''}</p>
           {!!r.fromOther?.length && (
             <p className="m-0 mt-1 text-[12px] text-ink-3">

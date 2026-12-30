@@ -14,7 +14,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip } from '@/components/ui/chart';
 import { CountUp } from './ui/count-up';
-import { Th, DeltaPill, EmptyState, InfoTip, StatusChip, orderStatusTone, SegmentedControl, SortTh, TableWrap, delta, dmy, money, posName, short, shortMoney, useSort, vi } from './ui-kit';
+import { ChuThich, Th, DeltaPill, EmptyState, InfoTip, StatusChip, orderStatusTone, SegmentedControl, SortTh, TableWrap, delta, dmy, money, posName, short, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { TOI_GIAN } from './tg/co';
 import { HangSo } from './tg/manh';
@@ -152,7 +152,8 @@ const CHART_CONFIGS = Object.fromEntries((Object.keys(REV_LABEL) as Seg[]).map((
  * Anh Vũ 21/10/2026: "biểu đồ này cho cột chứ ngang này khó so sánh lắm". */
 function RankChart({ rows, onPick, motionOn, seg }: { rows: Row[]; onPick: (id: string) => void; motionOn: boolean; seg: Seg }) {
   const data: ChartRow[] = rows.slice(0, 12).map((r) => { const name = r.name.replace(/[\s-]+mkt$/i, ''); return { key: r.id, label: r.active ? `✓ ${name}` : name, cost: r.m.cost, net: r.m.net, costM: r.m.cost / 1e6, netM: r.m.net / 1e6, closed: r.m.closed, roas: r.m.roas }; });
-  if (!data.length) return null;
+  // Một dòng thì không có gì để so, bảng bên dưới đã đủ số (giao diện tối giản).
+  if (!data.length || (TOI_GIAN && data.length < 2)) return null;
   const pick = (d: unknown) => { const key = (d as { payload?: { key?: string } } | null)?.payload?.key; if (key !== undefined) onPick(key); };
   const many = data.length > 6;
   return (
@@ -406,7 +407,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
           {chiTach && tab === 'products' && <InfoTip text="Theo cột Sản phẩm của sheet chi phí, khớp với nhãn hoặc tên sản phẩm trên đơn. Đơn nhiều sản phẩm tính ở mỗi sản phẩm. Bấm tên để xem riêng." />}
         </div>
         {chiTach && product !== null && <HangSo ds={[...(noCost ? [] : [{ ten: 'Chi phí', so: shortMoney(c.cost) }]), { ten: 'Doanh thu', so: shortMoney(c.net) }, ...(noCost ? [] : [{ ten: 'ROAS', so: roasText(c.roas) }]), { ten: 'Đơn New', so: vi.format(newOnly(c).closed) }, { ten: 'Số về', so: vi.format(c.phones) }]} />}
-        {tab === 'products' && !chiTach && <p className="text-[11.5px] leading-snug text-ink-3">Sản phẩm theo cột Sản phẩm của sheet chi phí. Doanh thu, đơn, số lấy từ đơn Pancake có nhãn hoặc tên sản phẩm khớp (dòng nào khớp ghi ngay dưới tên). Một đơn có nhiều sản phẩm được tính ở mỗi sản phẩm.</p>}
+        {tab === 'products' && !chiTach && <ChuThich className="text-[11.5px] leading-snug text-ink-3">Sản phẩm theo cột Sản phẩm của sheet chi phí. Doanh thu, đơn, số lấy từ đơn Pancake có nhãn hoặc tên sản phẩm khớp (dòng nào khớp ghi ngay dưới tên). Một đơn có nhiều sản phẩm được tính ở mỗi sản phẩm.</ChuThich>}
         {tab === 'teams' && !data.teams.some((t) => t.id !== '__unassigned') && <p className="text-[11.5px] text-ink-3">Chưa chia team Marketing. Chia ở nút <b>Quản lý team MKT</b> đầu trang.</p>}
         {tab !== 'time' && onPick && <RankChart seg={shown} rows={[...tabRows].sort((a, b) => (b.m.net + b.m.cost) - (a.m.net + a.m.cost))} onPick={onPick} motionOn={motionOn} />}
         <BreakdownTable scope={detailScope} rows={tabRows} first={tab === 'teams' ? 'Team' : tab === 'products' ? 'Sản phẩm' : data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng'}

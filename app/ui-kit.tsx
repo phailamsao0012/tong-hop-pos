@@ -189,8 +189,9 @@ export function InfoTip({ text, label = 'Cách tính', side = 'bottom', classNam
 }
 
 /** Câu giải thích dưới bảng, dưới biểu đồ. Giao diện tối giản: thu vào dấu "i", rê chuột hoặc chạm mới hiện (anh Vũ 29/12/2026). */
-export function ChuThich({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return TOI_GIAN ? <span className="tg-chu-thich"><InfoTip text={children} label="Giải thích" /></span> : <p className={className}>{children}</p>;
+/** `rieng`: chú thích đứng một mình một dòng, giao diện tối giản có chữ đi kèm để dấu "i" không trơ trọi. */
+export function ChuThich({ children, className = '', rieng }: { children: ReactNode; className?: string; rieng?: boolean }) {
+  return TOI_GIAN ? <span className="tg-chu-thich">{rieng && 'Giải thích'}<InfoTip text={children} label="Giải thích" /></span> : <p className={className}>{children}</p>;
 }
 
 function MoreLink({ label = 'Xem thêm', onClick, href }: { label?: string; onClick?: () => void; href?: string }) {
@@ -388,7 +389,7 @@ export function Donut({ slices, centerValue, centerLabel, size = 172, thickness 
             onMouseEnter={(e) => enter(s.key, e.currentTarget)} onMouseLeave={leave} onFocus={(e) => enter(s.key, e.currentTarget)} onBlur={leave}
             onClick={onSelect ? () => onSelect(s) : undefined} onKeyDown={(e) => key(e, s)}>
             <i className="size-2 shrink-0 rounded-[2px]" style={{ background: s.color }} />
-            <span className="min-w-0 flex-1 truncate">{s.label}</span>
+            <span className={`min-w-0 flex-1 ${TOI_GIAN ? '' : 'truncate'}`}>{s.label}</span>
             <span className="num whitespace-nowrap text-ink">{format(s.value)}</span>
             <span className="num w-11 text-right text-[11px] text-ink-3">{empty ? '–' : pct(s.value / total * 100)}</span>
           </li>

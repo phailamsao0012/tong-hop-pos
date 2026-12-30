@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from 'react';
 import { ORDER_ORIGINS, type OrderOrigin } from '@/lib/pancake/order-segments';
 import type { Team } from '@/lib/teams/team';
-import { SegmentedControl } from './ui-kit';
+import { ChuThich, SegmentedControl } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const initial = { orderOrigin: 'all' as OrderOrigin, marketerId: '' };
@@ -23,6 +24,7 @@ export function OrderOriginFilter({ team, marketers = [] }: { team: Team; market
   if (team !== 'cskh') return null;
   const options = [...new Map(marketers.filter(m => m.marketerId).map(m => [m.marketerId, m])).values()];
   if (marketerId && !options.some(m => m.marketerId === marketerId)) options.push({ marketerId, marketerName: `MKT ${marketerId}` });
+  const ghi = <ChuThich className="text-xs text-ink-3">Theo cột Marketer trên đơn Pancake: trống = tự ups, có người phụ trách = từ MKT. Các chỉ số đơn hàng và tỷ lệ dùng cùng nguồn đang chọn.</ChuThich>;
   return <div className="rounded-2xl border border-line bg-surface p-4 space-y-2">
     <div className="flex flex-wrap items-center gap-3">
       <span className="text-sm font-semibold text-ink">Nguồn đơn CSKH</span>
@@ -31,7 +33,8 @@ export function OrderOriginFilter({ team, marketers = [] }: { team: Team; market
         <SelectTrigger aria-label="Marketer" className="min-w-44"><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="__all">Tất cả marketer</SelectItem>{options.map(m => <SelectItem key={m.marketerId} value={m.marketerId}>{m.marketerName}</SelectItem>)}</SelectContent>
       </Select>}
+      {TOI_GIAN && ghi}
     </div>
-    <p className="text-xs text-ink-3">Theo cột Marketer trên đơn Pancake: trống = tự ups, có người phụ trách = từ MKT. Các chỉ số đơn hàng và tỷ lệ dùng cùng nguồn đang chọn.</p>
+    {!TOI_GIAN && ghi}
   </div>;
 }

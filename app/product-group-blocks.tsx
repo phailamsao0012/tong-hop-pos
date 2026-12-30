@@ -1051,7 +1051,7 @@ export function SaleGroupBlock({
                 <tr>
                   <Th
                     className="text-left"
-                    style={{ background: 'var(--surface-2)', zIndex: 4 }}
+                    style={{ background: TOI_GIAN ? 'var(--surface)' : 'var(--surface-2)', zIndex: 4 }}
                   >
                     Nhân viên
                   </Th>

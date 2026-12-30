@@ -8,7 +8,7 @@ import { STATUS_NAMES } from '@/lib/pancake/order-status';
 import { BO_RA, type ChoCaiDat, type ChoChieu, type ChoNhom } from '@/lib/reports/cho-xac-nhan';
 import type { ChoBaoCao, ChoDonHien } from '@/lib/reports/cho-xac-nhan-report';
 import { apiJson } from './api-fetch';
-import { ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, toast, vi } from './ui-kit';
+import { ChuThich, ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { TOI_GIAN } from './tg/co';
 import { HangSo } from './tg/manh';
@@ -108,7 +108,7 @@ export function ChoXacNhanCard({ url, period, owner }: { /** Đường báo cáo
             {boRa.map((k) => <button key={k} type="button" className="tg-vien-nho" title={`Đơn ${LY_DO[k]}`} onClick={() => xem({ ten: `Đơn ${LY_DO[k]}`, nhom: k })}>{LY_DO_GON[k]} <b className="num">{vi.format(data.dem[k])}</b></button>)}
             {data.khongGio > 0 && <span className="tg-vien-nho" title="Đơn tạo trong kỳ không có giờ xác nhận nào">Thiếu giờ <b className="num">{vi.format(data.khongGio)}</b></span>}</div>}
         </> : <>
-        <p className="mb-3 text-[12.5px] text-ink-2">Từ lúc Sale, CSKH bấm “Đã xác nhận” tới lúc Vận đơn chuyển “Đang đóng hàng”. Đơn vào Chờ xác nhận hoặc Đã xác nhận {period}, POS đang chọn.</p>
+        <ChuThich className="mb-3 text-[12.5px] text-ink-2">Từ lúc Sale, CSKH bấm “Đã xác nhận” tới lúc Vận đơn chuyển “Đang đóng hàng”. Đơn vào Chờ xác nhận hoặc Đã xác nhận {period}, POS đang chọn.</ChuThich>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {the.map((t) => <button key={t.ten} type="button" onClick={() => xem(t.loc)} className="flex flex-col rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-primary">
             <span className="block text-[12.5px] font-semibold text-ink-2">{t.ten}</span><b className={`num block text-[22px] leading-tight ${t.xau ? 'text-bad' : 'text-ink'}`}>{t.so}</b><span className="block text-[12px] text-ink-3">{t.ghi}</span></button>)}

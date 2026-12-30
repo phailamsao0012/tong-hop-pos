@@ -10,9 +10,10 @@ import { ProfileLink } from './staff-profile-link';
 import { Pill } from 'lucide-react';
 import { PRODUCT_SEGMENTS, SEGMENT_KEYS, segmentsFor } from '@/lib/pancake/order-segments';
 import type { SegmentCard, SegmentCards } from '@/lib/reports/segment-cards';
-import { ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, delta, pct, short, shortMoney, useSort, vi } from './ui-kit';
+import { ChuThich, ChartCard, DeltaPill, EmptyState, SkeletonTable, SortTh, TableWrap, delta, pct, short, shortMoney, useSort, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { TOI_GIAN } from './tg/co';
+import { tenGon } from './tg/manh';
 import { DsThanh } from './tg/manh';
 import { useState } from 'react';
 import { SegmentDetail } from './segment-detail';
@@ -99,7 +100,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
           <span className="font-medium" style={{ color: COLOR.khac }}>Khác gồm:</span>
           {others.slice(0, 10).map(([name, v]) => <span key={name} className="text-ink-2">{name} <b className="num text-ink">{shortMoney(v)}</b></span>)}
           {others.length > 10 && <span className="text-ink-3">và {others.length - 10} sản phẩm nữa</span>}
-          {posList.length !== 1 && <span className="text-[11.5px] text-ink-3">· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX) xếp vào Khác</span>}
+          {posList.length !== 1 && (TOI_GIAN ? <ChuThich>· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX) xếp vào Khác</ChuThich> : <span className="text-[11.5px] text-ink-3">· tính theo POS: sản phẩm không thuộc thẻ riêng của POS bán ra (vd Gentadox bán ở POS ngoài MGT - GENTADOX) xếp vào Khác</span>)}
         </p>
       )}
       </>}
@@ -118,7 +119,7 @@ export function SaleSegmentBlock({ q, periodLabel }: { q: string; periodLabel: s
               </tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="text-left font-medium"><ProfileLink id={r.id} name={r.name} /></td>
+                  <td className="text-left font-medium"><ProfileLink id={r.id} name={r.name}>{TOI_GIAN ? <span title={r.name}>{tenGon(r.name)}</span> : undefined}</ProfileLink></td>
                   {segs.map((seg) => [
                     <td key={seg} className="num r text-right">
                       <SegmentProductHover url={productsUrl(q, seg)} sellerId={r.id} title={`${PRODUCT_SEGMENTS[seg]} · ${r.name}`} note={seg === 'khac' ? KHAC_WHY : undefined} empty={!r[seg] && !r[`${seg}N`]}>{(TOI_GIAN ? short : shortMoney)(r[seg])}</SegmentProductHover>

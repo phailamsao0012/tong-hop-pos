@@ -6,7 +6,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { usePosStaffFilter } from './pos-store';
 import { CalendarDays, Check, FileSpreadsheet, UserRound, X } from 'lucide-react';
-import { EmptyState, SegmentedControl, SortTh, StatusChip, TableWrap, dmy, money, shortMoney, useSort, vi } from './ui-kit';
+import { ChuThich, EmptyState, SegmentedControl, SortTh, StatusChip, TableWrap, dmy, money, shortMoney, useSort, vi } from './ui-kit';
 import type { Tone } from './ui-kit';
 import { useApi } from './use-api';
 
@@ -136,7 +136,7 @@ export function MktSheetCheck({ start, end, posIds }: { start: string; end: stri
       <header className="flex flex-col gap-2">
         <div className="min-w-0">
           <h2 className="display flex items-center gap-2 text-lg font-semibold leading-tight tracking-[-.015em] text-ink"><FileSpreadsheet size={18} className="text-primary" />Đối chiếu POS với sheet CPQC Daily <span className="num font-medium text-ink-3">· {range(data.period.start, data.period.end)}</span></h2>
-          <p className="mt-0.5 max-w-[80ch] text-[12px] text-ink-3">Sheet: cột SĐT, Đơn, DT marketer tự ghi mỗi ngày. POS: đơn Pancake có Marketer, doanh thu sau giảm trừ, chỉ marketer có hậu tố MKT. Số SĐT POS là số khác nhau trên đơn tạo, đếm từng ngày rồi cộng như sheet. Lệch = sheet − POS.</p>
+          <ChuThich className="mt-0.5 max-w-[80ch] text-[12px] text-ink-3">Sheet: cột SĐT, Đơn, DT marketer tự ghi mỗi ngày. POS: đơn Pancake có Marketer, doanh thu sau giảm trừ, chỉ marketer có hậu tố MKT. Số SĐT POS là số khác nhau trên đơn tạo, đếm từng ngày rồi cộng như sheet. Lệch = sheet − POS.</ChuThich>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[12.5px] font-semibold text-ink-2">So sheet với</span>

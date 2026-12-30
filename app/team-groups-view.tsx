@@ -30,7 +30,8 @@ import { phanSepDat } from '@/lib/kpi/kpi-ap-dung';
 import { daysInMonth, fetchTargets, groupMoney, moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { KpiInlineEditor } from './kpi-inline-editor';
 import { officeLabel, officeList } from '@/lib/teams/web-teams';
-import { Th,
+import {
+  ChuThich, Th,
   ChartCard, EmptyState, ErrorBox, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, delta, dmy, pct, shortMoney, toast, useSort, vi,
 } from './ui-kit';
 
@@ -411,7 +412,7 @@ function TeamKpi({ team, teams, readOnly }: { team: Dept; teams: KpiTeam[]; read
                     <td className="r">{readOnly ? <span className="num">{goal ? shortMoney(goal) : '—'}</span> : <Input className="num ml-auto h-8 w-32 text-right" inputMode="numeric" value={val(t, 'revenue')} placeholder="vd 500tr" onChange={(e) => set(t.id, 'revenue', moneyChange(e))} aria-label={`Doanh thu mục tiêu ${t.name}`} />}{!readOnly && goal > 0 && <span className="num mt-0.5 block text-[11px] text-ink-3">= {shortMoney(goal)}</span>}</td>
                     {isSale && <td className="r">{readOnly ? <span className="num">{goalRate ? pct(goalRate, 1) : '—'}</span> : <span className="inline-flex items-center gap-1"><Input className="num ml-auto h-8 w-16 text-right" inputMode="decimal" value={val(t, 'rate')} placeholder="vd 35" onChange={(e) => set(t.id, 'rate', e.target.value)} aria-label={`Tỉ lệ chốt mục tiêu ${t.name}`} /><span className="text-xs text-ink-3">%</span></span>}</td>}
                     <td className="r num">{monthApi.data ? <>{shortMoney(d.revenue)}<span className="block text-[11px] text-ink-3">{vi.format(d.closed)} đơn{isSale && rate !== null ? <> · <span className={goalRate ? (rate >= goalRate ? 'text-good' : 'text-bad') : ''}>chốt {pct(rate, 1)}</span>{goalRate ? ` / ${pct(goalRate, 1)}` : ''}</> : null}</span></> : '…'}</td>
-                    <td className="r num"><span className="flex items-center justify-end gap-2">{pct(p, 0)}<ProgressBar value={d.revenue} max={goal || 1} width={64} size="sm" color={p === null ? undefined : p >= 100 ? 'var(--good)' : p >= elapsed / daysInMonth(month) * 100 ? 'var(--t-lime)' : 'var(--warn)'} /></span></td>
+                    <td className="r num"><span className="flex items-center justify-end gap-2">{pct(p, 0)}<ProgressBar value={goal ? d.revenue : 0} max={goal || 1} width={64} size="sm" color={p === null ? undefined : p >= 100 ? 'var(--good)' : p >= elapsed / daysInMonth(month) * 100 ? 'var(--t-lime)' : 'var(--warn)'} /></span></td>
                     <td className="r num">{monthApi.data ? <>{shortMoney(forecast)}{goal ? <span className={`block text-[11px] ${forecast >= goal ? 'text-good' : 'text-bad'}`}>{pct(forecast / goal * 100, 0)} mục tiêu</span> : null}</> : '…'}</td>
                     <td className="r num">{pers.revenue && readOnly ? shortMoney(pers.revenue) : pers.revenue ? <button type="button" className="text-primary underline-offset-2 hover:underline tap" title="Dùng tổng KPI cá nhân làm KPI team" onClick={() => setDraft((x) => ({ ...x, [t.id]: { revenue: String(pers.revenue), rate: x[t.id]?.rate ?? val(t, 'rate') } }))}>{shortMoney(pers.revenue)}</button> : <span className="text-ink-3">—</span>}</td>
                   </tr>
@@ -421,7 +422,7 @@ function TeamKpi({ team, teams, readOnly }: { team: Dept; teams: KpiTeam[]; read
           </table>
         </TableWrap>
       ) : <EmptyState text="Chưa có team nào. Xếp team bên web nhân sự trước." />}
-      <p className="mt-2 text-[12px] text-ink-3">Doanh thu đã đạt = doanh thu đơn chốt của người trong team từ đầu tháng tới hôm nay. Dự báo = đã đạt ÷ số ngày đã qua × số ngày trong tháng. Bấm số ở cột “Tổng KPI cá nhân” để lấy làm KPI team.</p>
+      <ChuThich rieng className="mt-2 text-[12px] text-ink-3">Doanh thu đã đạt = doanh thu đơn chốt của người trong team từ đầu tháng tới hôm nay. Dự báo = đã đạt ÷ số ngày đã qua × số ngày trong tháng. Bấm số ở cột “Tổng KPI cá nhân” để lấy làm KPI team.</ChuThich>
     </ChartCard>
   );
 }

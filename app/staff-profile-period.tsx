@@ -9,7 +9,8 @@ import { presetRange } from '@/lib/shared/periods';
 import { todayVn } from '@/lib/shared/report-time';
 import { cancelRateClass, closeRateClass } from '@/lib/shared/close-rate';
 import type { PeriodCard, StaffProfilePeriod } from '@/lib/reports/staff-profile-period';
-import { SegmentedControl, money, shortMoney, vi } from './ui-kit';
+import { ChuThich, SegmentedControl, money, shortMoney, vi } from './ui-kit';
+import { TOI_GIAN } from './tg/co';
 import { useApi } from './use-api';
 
 // Hôm qua, Tuần này, Từ đầu: thêm 04/12/2026 (anh Vũ: "tháng này, tuần, ngày, hôm qua ... dài hơn thì từ đầu đến cuối"), ra ngay nhờ bản tính sẵn.
@@ -33,11 +34,11 @@ function Delta({ c }: { c: PeriodCard }) {
   if (c.value === null || c.prev === null) return <span className="text-[11px] text-ink-3">kỳ trước —</span>;
   if (c.kind === 'pct') {
     const d = c.value - c.prev;
-    return <span className="text-[11px] text-ink-3">{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1).replace('.', ',')} điểm so kỳ trước ({p1(c.prev)})</span>;
+    return <span className="text-[11px] text-ink-3">{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1).replace('.', ',')} điểm{!TOI_GIAN && ` so kỳ trước (${p1(c.prev)})`}</span>;
   }
   if (!c.prev) return <span className="text-[11px] text-ink-3">kỳ trước 0</span>;
   const d = (c.value - c.prev) / c.prev * 100;
-  return <span className={`text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1).replace('.', ',')}% so kỳ trước</span>;
+  return <span className={`text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : '−'}{Math.abs(d).toFixed(1).replace('.', ',')}%{!TOI_GIAN && ' so kỳ trước'}</span>;
 }
 
 export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) {
@@ -53,10 +54,14 @@ export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) 
   const { data, loading, error } = useApi<StaffProfilePeriod>(url, { keep: false });
   const days = data?.days.map((d) => ({ key: dm(d.day), net: d.net, orders: d.orders })) ?? [];
 
+  const mkt = data?.dept === 'mkt';
+  // Tối giản: một ngày thì cột duy nhất trùng ô số, Marketing thì không có sản phẩm. Bỏ khung trống, khung còn lại rộng cả hàng.
+  const coCot = !TOI_GIAN || days.length > 1, coSp = !TOI_GIAN || !mkt;
+  const ghi = data ? <>{data.definitions.scope}{data.cache ? ` Tính sẵn lúc ${cacheTime(data.cache.at, today)}; từ ${dm(data.cache.liveFrom)} tới nay tính lại lúc mở.` : ''}</> : null;
   return (
-    <section aria-label="Số theo kỳ" className="rounded-2xl border-2 border-primary/50 bg-surface p-3 sm:p-4">
+    <section aria-label="Số theo kỳ" className={`rounded-2xl bg-surface p-3 sm:p-4 ${TOI_GIAN ? 'border border-line' : 'border-2 border-primary/50'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-semibold">Theo kỳ <span className="text-[12px] font-normal text-ink-3">{dm(range.start)}{range.end !== range.start ? `–${dm(range.end)}` : ''}{data ? ` · so ${dm(data.previous.start)}–${dm(data.previous.end)}` : ''}</span></h3>
+        <h3 className="flex flex-wrap items-center gap-1.5 text-[15px] font-semibold">Theo kỳ <span className="text-[12px] font-normal text-ink-3">{dm(range.start)}{range.end !== range.start ? `–${dm(range.end)}` : ''}{data ? ` · so ${dm(data.previous.start)}${data.previous.end !== data.previous.start ? `–${dm(data.previous.end)}` : ''}` : ''}</span>{TOI_GIAN && ghi && <ChuThich>{ghi}</ChuThich>}</h3>
         <div className="max-w-full overflow-x-auto"><SegmentedControl<Pick> size="sm" ariaLabel="Chọn kỳ" value={pick} onChange={setPick} options={PICKS} /></div>
       </div>
       {pick === 'custom' && (
@@ -78,8 +83,8 @@ export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) 
               </div>
             ))}
           </div>
-          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="min-w-0 rounded-xl border border-line p-3">
+          {(coCot || coSp) && <div className={`mt-3 grid gap-3 ${coCot && coSp ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
+            {coCot && <div className="min-w-0 rounded-xl border border-line p-3">
               <h4 className="text-[13px] font-semibold">{data.dept === 'mkt' ? 'Doanh số MKT' : 'DT chốt'} từng ngày</h4>
               {days.some((d) => d.net) ? (
                 <ChartContainer config={{ net: { label: 'Doanh thu', color: 'var(--primary)' } }} className="mt-2 aspect-auto h-44 w-full">
@@ -87,22 +92,22 @@ export function ProfilePeriod({ id, posSel }: { id: string; posSel: string[] }) 
                     <CartesianGrid vertical={false} /><XAxis dataKey="key" tick={{ fontSize: 11 }} minTickGap={10} />
                     <YAxis width={58} tick={{ fontSize: 11 }} tickFormatter={(n: number) => shortMoney(n).replace(' ₫', '')} />
                     <ChartTooltip content={<ChartTooltipContent formatter={(v) => money(typeof v === 'number' ? v : null)} />} />
-                    <Bar dataKey="net" name="Doanh thu" fill="var(--primary)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="net" name="Doanh thu" maxBarSize={TOI_GIAN ? 40 : undefined} fill="var(--primary)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ChartContainer>
-              ) : <p className="mt-2 text-[12.5px] text-ink-3">Không có doanh thu trong kỳ.</p>}
-            </div>
-            <div className="min-w-0 rounded-xl border border-line p-3">
+              ) : <p className="mt-2 text-[12.5px] text-ink-3">{TOI_GIAN ? 'Chưa có doanh thu' : 'Không có doanh thu trong kỳ.'}</p>}
+            </div>}
+            {coSp && <div className="min-w-0 rounded-xl border border-line p-3">
               <h4 className="text-[13px] font-semibold">Sản phẩm bán nhiều nhất</h4>
               {data.dept === 'mkt' ? <p className="mt-2 text-[12.5px] text-ink-3">Marketing không tính theo sản phẩm người bán.</p>
                 : data.products.length ? (
                   <ol className="mt-2 space-y-1.5 text-[12.5px]">
                     {data.products.map((p, i) => <li key={p.name} className="flex items-baseline gap-2"><span className="num w-4 text-ink-3">{i + 1}</span><span className="min-w-0 flex-1 truncate" title={p.name}>{p.name}</span><span className="num font-semibold">{vi.format(p.quantity)}</span><span className="num w-16 text-right text-ink-3">{shortMoney(p.total)}</span></li>)}
                   </ol>
-                ) : <p className="mt-2 text-[12.5px] text-ink-3">Không có sản phẩm bán ra trong kỳ.</p>}
-            </div>
-          </div>
-          <p className="mt-2 text-[11px] text-ink-3">{data.definitions.scope}{data.cache ? ` Tính sẵn lúc ${cacheTime(data.cache.at, today)}; từ ${dm(data.cache.liveFrom)} tới nay tính lại lúc mở.` : ''}</p>
+                ) : <p className="mt-2 text-[12.5px] text-ink-3">{TOI_GIAN ? 'Chưa bán sản phẩm nào' : 'Không có sản phẩm bán ra trong kỳ.'}</p>}
+            </div>}
+          </div>}
+          {!TOI_GIAN && <p className="mt-2 text-[11px] text-ink-3">{ghi}</p>}
         </>
       )}
     </section>

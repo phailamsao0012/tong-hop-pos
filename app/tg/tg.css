@@ -288,7 +288,7 @@
 :where(.tg) .tg-to button:hover b { color: var(--tg-xanh); }
 :where(.tg) .tg-an { display: none; }
 :where(.tg) .tg-nhat-chu { font-size: var(--tg-nhan) !important; }
-:where(.tg) .tg-chu-thich { display: inline-flex; vertical-align: middle; }
+:where(.tg) .tg-chu-thich { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; font-size: 12px; color: var(--ink-3); }
 :where(.tg) .tip .tg-ghi-chu { display: block; margin-top: 6px; white-space: normal; }
 :where(.tg) .tg-vien-nho { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; background: var(--tg-ray); color: var(--ink-2); font-size: var(--tg-nhan); font-weight: 500; white-space: nowrap; }
 :where(.tg) .tg-vien-nho.ok { background: #e4f5ea; color: var(--tg-xanh); }
@@ -372,6 +372,10 @@
 .tg .kpi .val { grid-row: 2; grid-column: 1 / -1; align-self: end; font-size: 25px !important; line-height: 30px; letter-spacing: -.035em; }
 .tg .kpi .note { display: none; }
 .tg .kpi .bar { grid-column: 1 / -1; margin: 0; }
+/* Ô "Số người đạt" ở trang KPI: ba dòng, bấm vào thì lọc bảng. */
+.tg .kpi.dem-dat { grid-template-columns: minmax(0,1fr) auto; cursor: default; }
+.tg .kpi.dem-dat .lbl { grid-area: 1 / 1; }
+.tg .kpi.dem-dat .ds { grid-column: 1 / -1; align-self: end; }
 @media (max-width: 899px) {
   :where(.tg) .tg-2, :where(.tg) .tg-3, :where(.tg) .tg-2.deu { grid-template-columns: minmax(0,1fr); gap: 20px; }
   :where(.tg) .tg-2 > * + *, :where(.tg) .tg-3 > * + * { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; }
@@ -590,6 +594,7 @@
 
 /* Bảng xếp hạng trong thẻ hẹp ở màn đầu: bỏ chữ tắt để tên không bị cắt. */
 .tg .tg-top .tg-hang .tg-av { display: none; }
+.tg .tg-nv-cot .tg-hang .tg-av { display: none; }
 .tg .tg-top.thap .tg-hang { gap: 4px; justify-content: flex-start; }
 .tg .tg-top.thap .tg-hang li { flex: 0 1 auto; min-height: 24px; }
 .tg .tg-top.thap .tg-hang :is(.h1, .h2, .h3) { min-height: 40px; }
@@ -625,3 +630,6 @@
 /* Tên người có mã đứng trước không bị cắt ở thẻ Cần xem: xuống dòng, dòng cao theo. */
 :where(.tg) .tg-viec .tg-dong { flex: 0 0 auto; min-height: 50px; padding-block: 5px; }
 :where(.tg) .tg-viec .tg-dong strong { white-space: normal; }
+
+/* Gói hai (30/12/2026): tab phía dưới ở kỳ ngắn. */
+.tg table.tbl.sticky-first th:first-child, .tg .tbl-wrap.sticky-first > table.tbl th:first-child { background: var(--surface); }

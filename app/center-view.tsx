@@ -429,6 +429,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         : <div className="flex flex-wrap gap-1.5"><StatusChip tone="orange">Đang giao <span className="num">{vi.format(pipeline.total.shipping.orders)}</span></StatusChip><StatusChip tone="purple">Hoàn <span className="num">{vi.format(pipeline.total.returned.orders)}</span></StatusChip><StatusChip tone="red">Hủy <span className="num">{vi.format(pipeline.total.cancelled.orders)}</span></StatusChip><StatusChip tone="gray">Chưa xuất <span className="num">{vi.format(pipeline.total.processing.orders)}</span></StatusChip></div>)}
     </>
   );
+  // Kỳ ngắn hơn tháng: phần trăm KPI cả tháng chỉ nằm trong dòng rê chuột (giao diện tối giản).
+  const kyThang = !TOI_GIAN || (start.endsWith('-01') && start.slice(0, 7) === end.slice(0, 7) && (end === today || addDays(end, 1).endsWith('-01')));
   // Xếp hạng POS: rê chuột / focus mở dòng phụ "chốt · tỷ trọng · AOV · kỳ trước".
   const posBars = (compact: boolean) => (
     <ol className="m-0 list-none p-0">
@@ -443,11 +445,11 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
               className={`${ROW_CLS} group grid-cols-[18px_minmax(0,1fr)_auto] ${compact ? 'py-[3px]' : 'py-2'}`}>
             <span className="num inline-block w-4 shrink-0 text-right text-[11px] text-ink-3">{i + 1}</span>
             <span className="min-w-0">
-              <span className="flex items-center gap-2"><PosBadge posId={id} size={16} className="shrink-0" /><span className="truncate font-medium text-ink">{posName(id)}</span>{goalDone !== null && !compact && <StatusChip tone={goalDone >= 100 ? 'green' : goalDone >= 60 ? 'lime' : 'orange'} className="shrink-0">mục tiêu <span className="num">{pct(goalDone, 0)}</span></StatusChip>}</span>
+              <span className="flex items-center gap-2"><PosBadge posId={id} size={16} className="shrink-0" /><span className="truncate font-medium text-ink">{posName(id)}</span>{goalDone !== null && !compact && kyThang && <StatusChip tone={goalDone >= 100 ? 'green' : goalDone >= 60 ? 'lime' : 'orange'} className="shrink-0">mục tiêu <span className="num">{pct(goalDone, 0)}</span></StatusChip>}</span>
               <span className={`pbar block w-full ${compact ? 'mt-1 h-1' : 'mt-1.5 h-[5px]'}`}><i className="[transition:filter_var(--dur)_var(--ease),width_.9s_var(--ease)] group-hover:brightness-[1.12]" style={{ width: `${row!.closedNet / max * 100}%`, background: posVar(id) }} /></span>
             </span>
             <span className="text-right"><span className="num block text-ink">{shortMoney(row!.closedNet)}</span><span className="block text-[11.5px] leading-tight text-ink-2"><DeltaPill value={delta(row!.closedNet, p?.closedNet)} variant="plain" /></span></span>
-            <ContextLine className="col-span-full" indent={28}>{vi.format(row!.closedOrders)} chốt · tỷ trọng {pct(posTotal ? row!.closedNet / posTotal * 100 : null, 0)} · AOV {row!.averageOrder ? shortMoney(row!.averageOrder) : '—'} · kỳ trước {p ? shortMoney(p.closedNet) : '—'}{goalDone !== null && compact ? ` · mục tiêu ${pct(goalDone, 0)}` : ''}</ContextLine>
+            <ContextLine className="col-span-full" indent={28}>{vi.format(row!.closedOrders)} chốt · tỷ trọng {pct(posTotal ? row!.closedNet / posTotal * 100 : null, 0)} · AOV {row!.averageOrder ? shortMoney(row!.averageOrder) : '—'} · kỳ trước {p ? shortMoney(p.closedNet) : '—'}{goalDone !== null && (compact || !kyThang) ? ` · ${kyThang ? 'mục tiêu' : 'KPI cả tháng'} ${pct(goalDone, 0)}` : ''}</ContextLine>
             </button>
           </li>
         );
@@ -612,7 +614,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
           <BlockNote error={errors.repurchase ?? errors.batches} hasData={!!repurchase || !!batches} onRetry={reload} />
           <div className="grid grid-cols-2 gap-2">
             {[['Tỷ lệ mua lại (trọn đời)', repurchase ? pct(repurchase.funnel.once ? repurchase.funnel.twice / repurchase.funnel.once * 100 : null) : '—'], ['Doanh thu mua lại', repurchase ? shortMoney(repurchase.summary.repurchase.net) : '—'], ['Đơn mua lại', repurchase ? vi.format(repurchase.summary.repurchase.orders) : '—'], ['Khách mua lại', repurchase ? vi.format(repurchase.summary.repurchase.customers) : '—'], ['Data được cấp', batches ? vi.format(bt.received) : '—'], ['Đã mua từ data', batches ? `${vi.format(bt.buyers)} · ${pct(bt.received ? bt.buyers / bt.received * 100 : null)}` : '—']].map(([l, v]) => (
-              <div key={l} className="min-w-0 rounded-xl bg-surface-2 p-2.5"><div className="truncate text-[11px] text-ink-3" title={l}>{l}</div><div className="num truncate text-[18px] leading-tight text-ink" title={v}>{v}</div></div>
+              <div key={l} className="min-w-0 rounded-xl bg-surface-2 p-2.5"><div className={`text-[11px] text-ink-3 ${TOI_GIAN ? '' : 'truncate'}`} title={l}>{l}</div><div className="num truncate text-[18px] leading-tight text-ink" title={v}>{v}</div></div>
             ))}
           </div>
         </ChartCard>
@@ -622,7 +624,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
           <BlockNote error={errors.customers} hasData={!!customers} onRetry={reload} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[['Tổng khách', g ? vi.format(g.total) : '—', 'customers'], ['Hoạt động 30 ngày', seg ? vi.format(seg.active) : '—', 'customers'], ['Thân thiết', seg ? vi.format(seg.loyal) : '—', 'customers'], ['Nguy cơ rời bỏ', seg ? vi.format(seg.risk) : '—', 'dormant'], ['Lâu chưa mua (>90 ngày)', seg ? vi.format(seg.dormant) : '—', 'dormant'], ['Giá trị vòng đời TB', seg && seg.buyers ? shortMoney(seg.ltvTotal / seg.buyers) : '—', 'customers']].map(([l, v, view]) => (
-              <button key={l} type="button" onClick={() => onNavigate(view)} className="ministat min-w-0 flex-col items-start gap-0.5 rounded-xl p-2.5"><span className="block w-full truncate text-[11px] text-ink-3" title={l}>{l}</span><span className="num block w-full truncate text-[18px] leading-tight text-ink" title={v}>{v}</span></button>
+              <button key={l} type="button" onClick={() => onNavigate(view)} className="ministat min-w-0 flex-col items-start gap-0.5 rounded-xl p-2.5"><span className={`block w-full text-[11px] text-ink-3 ${TOI_GIAN ? '' : 'truncate'}`} title={l}>{l}</span><span className="num block w-full truncate text-[18px] leading-tight text-ink" title={v}>{v}</span></button>
             ))}
           </div>
         </ChartCard>
@@ -733,7 +735,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: caThang ? 'đơn chuyển đi' : 'đơn chuyển đi trong kỳ', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
     ] : null;
     const cot = (ten: string, nhom: { ten: string; ds: { id: string; name: string; so: string; phu: string; xau?: 'do' }[]; thap?: boolean }[], view: string) => <section key={ten} className="tg-nv-cot"><h3><button type="button" onClick={() => onNavigate(view)}>{ten}</button></h3>
-      {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten"><span title={e.name}>{tenGon(e.name)}</span></ProfileLink><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
+      {nhom.every((n) => !n.ds.length) ? <div><small>Chưa đủ số.</small></div> : nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten"><span title={e.name}>{tenGon(e.name)}</span></ProfileLink><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
     const nvSale = (e: Employee) => { const v = closeRateOf(e, ms.rateBase); return { id: e.sellerId, name: e.name, so: pct(v), phu: `${vi.format(closeRateTop(e, ms.rateBase))}/${vi.format(closeRateBase(e, ms.rateBase))}`, xau: v === null || v >= mocChot ? undefined : 'do' as const }; };
     const tr2 = (n: number) => n >= 1e6 && n < 1e9 ? `${(n / 1e6).toFixed(2).replace('.', ',')} tr` : short(n); // đơn trung bình sát nhau, một số lẻ thì trùng
     const nvCskh = (e: Employee) => ({ id: e.sellerId, name: e.name, so: tr2(e.averageOrder ?? 0), phu: `${vi.format(e.closedOrders)} đơn` });

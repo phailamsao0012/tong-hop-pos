@@ -72,7 +72,7 @@ export function DataMoiTile({ posIds }: { posIds: string[] }) {
               })}</tbody>
             </table></TableWrap>
           )}
-          <ChuThich className="m-0 text-[12px] text-ink-3">
+          <ChuThich rieng className="m-0 text-[12px] text-ink-3">
             Mỗi POS, mỗi team đếm SĐT khác nhau riêng: một SĐT về ở 2 POS (hoặc 2 team) đếm ở cả hai, nên cột Cộng có thể lớn hơn số trang Marketing chọn cùng lúc nhiều POS.
             Tháng vừa qua được tính lại mỗi đêm trong 10 ngày đầu tháng (đơn cuối tháng còn được chia trễ).
           </ChuThich>

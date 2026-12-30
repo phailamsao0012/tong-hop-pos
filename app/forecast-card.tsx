@@ -125,7 +125,7 @@ export function ForecastCard({ onOpen }: { onOpen?: () => void }) {
         <div><p className="text-sm text-ink-2">Cả tuần dự kiến</p><p className="num text-2xl">{amount(d.week)}</p><p className="text-sm">Đã đạt {amount(d.weekActual)} / dự kiến {amount(d.week)}</p>{d.week !== null && d.weekActual !== null && <ProgressBar value={d.weekActual} max={d.week} />}</div>
       </div>
       {d.points.length >= 2 ? <ChartContainer className="h-44 w-full" config={{ actual: { label: 'Đã có', color: 'var(--primary)' }, today: { label: 'Dự kiến cuối ngày', color: 'var(--ink-2)' } }}><LineChart data={d.points}><XAxis dataKey="t" minTickGap={30} /><YAxis width={45} tickFormatter={n => `${Number(n) / 1000000}tr`} /><ChartTooltip content={<ChartTooltipContent />} /><Line dataKey="actual" stroke="var(--primary)" dot={false} /><Line dataKey="today" stroke="var(--ink-2)" strokeDasharray="5 4" dot={false} /></LineChart></ChartContainer> : <p className="text-sm text-ink-3">Đường dự báo sẽ hiện từ mốc 30 phút thứ hai (07:30)</p>}
-      <ChuThich className="text-xs text-ink-3">{d.points.length ? `Tính lúc ${d.points[d.points.length - 1].t} · dự báo đầu ngày ${amount(d.morningTotal)}` : beforeSeven ? 'Dự báo bắt đầu từ 7:00' : 'Chưa có mốc dự báo hôm nay'}</ChuThich>
+      <ChuThich rieng className="text-xs text-ink-3">{d.points.length ? `Tính lúc ${d.points[d.points.length - 1].t} · dự báo đầu ngày ${amount(d.morningTotal)}` : beforeSeven ? 'Dự báo bắt đầu từ 7:00' : 'Chưa có mốc dự báo hôm nay'}</ChuThich>
       {api.stale && <p className="text-xs text-warn">Số lưu lần trước · đang chờ cập nhật</p>}
     </>}
   </section>;
@@ -178,7 +178,7 @@ function Waterfall({ d }: { d: ReviewData }) {
         <span className={`num text-right tabular-nums ${s.kind === 'total' ? 'font-semibold' : ''}`}>{s.kind === 'total' ? shortMoney(s.to) : signedShort(n)}</span>
       </li>;
     })}</ul>
-    {min > 0 && <ChuThich className="text-[11px] text-ink-3">Trục bắt đầu từ {shortMoney(min)} để thấy rõ phần lệch · xanh là kéo lên, đỏ là kéo xuống</ChuThich>}
+    {min > 0 && <ChuThich rieng className="text-[11px] text-ink-3">Trục bắt đầu từ {shortMoney(min)} để thấy rõ phần lệch · xanh là kéo lên, đỏ là kéo xuống</ChuThich>}
   </figure>;
 }
 

@@ -601,7 +601,7 @@ function DeptTile({ d, card, note, onOpen, onDetail }: { d: NoteDept; card: Card
       {card.rows.map((r) => {
         const delta = r.value - r.previous, tone = delta > 0 ? 'text-good' : delta < 0 ? 'text-bad' : 'text-ink-3';
         return <button type="button" onClick={() => onDetail(r.id)} key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 text-left text-[12px] tap hover:text-primary" title={`${r.name}: ${chartVal(r.value, card.unit)}, kỳ trước ${chartVal(r.previous, card.unit)}${r.pct === null ? '' : ` (${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1).replace('.', ',')}%)`}. Bấm xem đơn.`}>
-          <span className="min-w-0"><span className="block truncate text-ink-2">{bareName(r.name)}</span><span className="mt-0.5 block h-1 rounded-full bg-surface-3"><span className="block h-1 rounded-full bg-primary/70" style={{ width: `${r.value / top * 100}%` }} /></span></span>
+          <span className="min-w-0"><span className={`block text-ink-2 ${TOI_GIAN ? '' : 'truncate'}`}>{bareName(r.name)}</span><span className="mt-0.5 block h-1 rounded-full bg-surface-3"><span className="block h-1 rounded-full bg-primary/70" style={{ width: `${r.value / top * 100}%` }} /></span></span>
           <span className="num text-ink">{card.unit === 'money' ? short(r.value) : vi.format(r.value)}</span>
           <span className={`num text-right font-semibold ${tone}`}>{r.previous === 0 ? 'mới' : signedShort(delta, card.unit)}</span>
         </button>;

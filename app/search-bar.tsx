@@ -2,6 +2,9 @@
 
 import { KhiMo } from './quyen-xem';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { TOI_GIAN } from './tg/co';
+
+// Tối giản: cửa hàng đã chọn ở hàng viên đầu trang, không lặp thành chip ở đây.
 
 export type SearchState = { text: string; filters: Record<string, string>; groupBy: string };
 export type SearchFilter = { key: string; label: string; options: { value: string; label: string }[]; multiple?: boolean };
@@ -44,7 +47,7 @@ export function SearchBar({ pageKey, value, onChange, filters, groups, placehold
       <label className="text-xs text-ink-3">Nhóm theo <select aria-label="Nhóm theo" className="max-w-full rounded-lg border border-line bg-surface p-2 text-ink" value={value.groupBy} onChange={e => onGroupChange ? onGroupChange(e.target.value) : onChange({ ...value, groupBy: e.target.value })}><option value="">Không nhóm</option>{groups.map(group => <option key={group.value} value={group.value}>{group.label}</option>)}</select></label>
       <KhiMo duong="/api/presets"><details><summary className="btn sm cursor-pointer">Yêu thích</summary><div className="space-y-2 py-2">{favorites.map(favorite => <button key={favorite.id} type="button" className="btn sm" onClick={() => { const state = readSearchState(favorite.config.state, filters, groups); if (state) onChange(state); else setError('Bộ lọc đã lưu không hợp lệ.'); }}>{favorite.title}</button>)}<form className="flex flex-wrap gap-2" onSubmit={async e => { e.preventDefault(); if (!name.trim() || saving) return; setSaving(true); setError(''); try { const r = await fetch('/api/presets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: name.trim(), config: { type, state: value } }) }); if (!r.ok) throw new Error(); const saved = await r.json() as Favorite; setFavorites(rows => [saved, ...rows]); setName(''); } catch { setError('Không lưu được Yêu thích.'); } finally { setSaving(false); } }}><input aria-label="Tên Yêu thích" maxLength={80} required className="min-w-0 rounded-lg border border-line bg-surface p-2 text-sm text-ink" value={name} onChange={e => setName(e.target.value)} /><button type="submit" className="btn sm" disabled={saving}>Lưu bộ lọc đang dùng</button></form></div></details></KhiMo>
     </div>
-    <div className="flex flex-wrap gap-1">{filters.flatMap(filter => (value.filters[filter.key] || '').split(',').filter(Boolean).map(selected => <button key={filter.key + selected} type="button" className="btn sm" aria-label={'Bỏ ' + filter.label + ': ' + (filter.options.find(o => o.value === selected)?.label ?? selected)} onClick={() => toggle(filter, selected)}>{filter.label}: {filter.options.find(o => o.value === selected)?.label ?? selected} ×</button>))}</div>
+    <div className="flex flex-wrap gap-1">{filters.flatMap(filter => (TOI_GIAN && filter.key === 'posIds' ? '' : value.filters[filter.key] || '').split(',').filter(Boolean).map(selected => <button key={filter.key + selected} type="button" className="btn sm" aria-label={'Bỏ ' + filter.label + ': ' + (filter.options.find(o => o.value === selected)?.label ?? selected)} onClick={() => toggle(filter, selected)}>{filter.label}: {filter.options.find(o => o.value === selected)?.label ?? selected} ×</button>))}</div>
     {children}{error && <p role="alert" className="text-sm text-ink-2">{error}</p>}
   </div>;
 }
