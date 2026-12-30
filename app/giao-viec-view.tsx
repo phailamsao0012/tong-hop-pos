@@ -4,7 +4,6 @@ import { Th, toast, PageHeader, Toolbar, SegmentedControl, KpiCard, ChartCard, T
 import { ListTodo, AlertTriangle, CircleSlash, CheckCircle2, UsersRound, ClipboardList, UserRound } from 'lucide-react';
 import { TOI_GIAN } from './tg/co';
 import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
-import { VaoKhe } from './tg/khe';
 import { ChonThang } from './tg/chon-thang';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { NativeSelect } from '@/components/ui/native-select';

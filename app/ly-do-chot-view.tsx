@@ -72,7 +72,7 @@ export function LyDoChotView() {
             {nhom.map((g) => { const i = r.nhom.findIndex((y) => y.id === g.id); return <td key={g.id} className="n">{so(x.n[i], { ten: `${ten(x)}, ${g.ten.toLowerCase()}`, so: x.n[i], nhom: g.id, ...khoa(x) }, g.id === ro?.id)}</td>; })}
           </tr>;
         })}</tbody>
-        <tfoot><tr><td className="text-left">Tổng</td><td className="n">{vi.format(r.total)}</td><td />{nhom.map((g) => <td key={g.id} className="n">{vi.format(g.n)}</td>)}</tr></tfoot>
+        <tfoot><tr><td className="text-left">Tổng</td><td className="n">{vi.format(r.total)}</td><td aria-hidden="true" />{nhom.map((g) => <td key={g.id} className="n">{vi.format(g.n)}</td>)}</tr></tfoot>
       </table></TableWrap>
     );
   };

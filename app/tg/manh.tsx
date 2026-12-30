@@ -57,7 +57,7 @@ export function ONho({ icon: Icon, ten, so, d, diem, xau, nhan, day, phanTram, p
 export function CotNgay({ ds, dau, cuoi, nhan }: { ds: { key: string; v: number; nen?: number; goi: string }[]; dau: string; cuoi: string; /** Đọc cho người dùng trình đọc màn hình. */ nhan: string }) {
   const max = Math.max(1, ...ds.map((r) => Math.max(r.v, r.nen ?? 0)));
   return <>
-    <div className="tg-cot-ngay" role="img" aria-label={nhan}>{ds.map((r) => <span key={r.key} title={r.goi}>{!!r.nen && <s style={{ height: `${r.nen / max * 100}%` }} />}<i style={{ height: r.v ? `${Math.max(3, r.v / max * 100)}%` : '2px' }} /></span>)}</div>
+    <figure className="tg-cot-ngay" aria-label={nhan}>{ds.map((r) => <span key={r.key} title={r.goi}>{!!r.nen && <s style={{ height: `${r.nen / max * 100}%` }} />}<i style={{ height: r.v ? `${Math.max(3, r.v / max * 100)}%` : '2px' }} /></span>)}</figure>
     <span className="tg-xu-truc" aria-hidden="true"><span>{dau}</span><b>{cuoi}</b></span>
   </>;
 }

@@ -6,7 +6,6 @@ import { locPos, usePosIds } from './pos-store';
 import { TOI_GIAN } from './tg/co';
 import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
 import { VaoKhe } from './tg/khe';
-import { NutXuat } from './tg/nut-loc';
 import { AiPackButton } from './ai-pack';
 import { useMemo, useState } from 'react';
 import { CalendarClock, FileDown, Hourglass, PhoneCall, Repeat, Users } from 'lucide-react';
