@@ -83,6 +83,7 @@ import { StaleChip } from './stale-chip';
 import { TeamKpiProgress } from './team-kpi-progress';
 import { KhiMo, useMo } from './quyen-xem';
 import { TOI_GIAN } from './tg/co';
+import { TuMktTuUp } from './tg/hai-ben';
 import { ManBoPhan, duNgay } from './tg/bo-phan';
 import { ChoTai, DsThanh, HangSo, The, TheTab } from './tg/manh';
 import { VaoKhe } from './tg/khe';
@@ -501,7 +502,6 @@ export function TeamOverviewView({
     const cot = (lay: (r: (typeof day)[number]) => number) => day.slice(-14).map(lay);
     const truoc = (v: string | undefined) => v ? <span className="r"><span>Kỳ trước</span><span className="num">{v}</span></span> : null;
     const cuaHang = [...(report?.current.byPos ?? [])].sort((a, b) => b.closedNet - a.closedNet), lonNhat = cuaHang[0]?.closedNet || 1;
-    const nguon = self.n + mkt.n, nguonNet = self.net + mkt.net;
     const topDuoc = !focusId && !mktLens && !segment && mo(`/api/top?boPhan=${team}`);
     const r = cur && team === 'sale' ? closeRateOf(cur, ms.rateBase) : null, pr = prev && team === 'sale' ? closeRateOf(prev, ms.rateBase) : null;
     const xem = (o: { mo: string; dinhNghia: string; truoc?: string; them?: ReactNode }) => <><b>{o.mo}</b>{truoc(o.truoc)}{o.them}<span className="block">{o.dinhNghia}</span></>;
@@ -527,10 +527,11 @@ export function TeamOverviewView({
                 chia: { so: vi.format(cur.assignedOrders), d: prev ? dlt(cur.assignedOrders, prev.assignedOrders) : null, goi: xem({ mo: `${vi.format(cur.assignedOrders)} đơn được chia`, truoc: prev ? vi.format(prev.assignedOrders) : undefined, dinhNghia: METRIC_DEFS.rate('assigned').def }) },
               } : {
                 loai: 'cskh' as const,
-                tuUp: { so: vi.format(self.n), phanTram: nguon ? self.n / nguon * 100 : 0, onClick: () => onNavigate('origin'), goi: xem({ mo: `${pct(nguon ? self.n / nguon * 100 : null, 0)} đơn chốt, ${pct(nguonNet ? self.net / nguonNet * 100 : null, 0)} doanh thu`, dinhNghia: 'Đơn chốt không có Marketer.', them: <span className="r"><span>Doanh thu</span><span className="num">{shortMoney(self.net)}</span></span> }) },
-                tuMkt: { so: vi.format(mkt.n), phanTram: nguon ? mkt.n / nguon * 100 : 0, onClick: () => onNavigate('origin'), goi: xem({ mo: `${pct(nguon ? mkt.n / nguon * 100 : null, 0)} đơn chốt, ${pct(nguonNet ? mkt.net / nguonNet * 100 : null, 0)} doanh thu`, dinhNghia: 'Đơn chốt có Marketer.', them: <span className="r"><span>Doanh thu</span><span className="num">{shortMoney(mkt.net)}</span></span> }) },
+                khach: { so: vi.format(cur.closedCustomers ?? 0), d: prev?.closedCustomers ? dlt(cur.closedCustomers ?? 0, prev.closedCustomers) : null, goi: xem({ mo: `${vi.format(cur.closedCustomers ?? 0)} khách`, truoc: prev ? vi.format(prev.closedCustomers ?? 0) : undefined, dinhNghia: 'Số điện thoại khác nhau có đơn chốt.' }) },
+                hang: { so: vi.format(cur.closedQuantity), d: prev ? dlt(cur.closedQuantity, prev.closedQuantity) : null, goi: xem({ mo: `${vi.format(cur.closedQuantity)} sản phẩm`, truoc: prev ? vi.format(prev.closedQuantity) : undefined, dinhNghia: 'Số lượng trong đơn chốt.' }) },
               }),
             }}
+            haiBen={team === 'cskh' ? <TuMktTuUp mkt={mkt} self={self} soUrl={`/api/reports/overview?${q}&soNguon=1`} onMo={() => onNavigate('origin')} /> : undefined}
             top={topDuoc ? <TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} />
               : <The ten="Nhân viên" lop="tg-viec" i="Xếp theo doanh thu, theo bộ lọc đang chọn."><DsThanh ds={[...staff].sort((a, b) => b.closedNet - a.closedNet).slice(0, 6).map((x, _, l) => ({ key: x.sellerId, ten: x.name, so: short(x.closedNet), ti: x.closedNet / (l[0].closedNet || 1) * 100, goi: `${vi.format(x.closedOrders)} đơn chốt` }))} /></The>}
             tk={[

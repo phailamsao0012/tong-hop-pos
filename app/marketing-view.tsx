@@ -525,7 +525,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
         </VaoKhe>
         {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data || !s ? <ChoTai /> : <>
           <ManMarketing start={start} end={end} posIds={posIds} marketerId={marketerId === '__all' ? null : marketerId} teamId={marketingTeamId === '__all' ? null : marketingTeamId} saleTeam={saleTeam === '__all' ? null : saleTeam}
-            onOpen={onOpenRoas} rieng={rieng > 0} s={s} tiLeChot={outRates(totalNums).close} nhanDon={STAGES[stage]} moc={BASES[basis]} top={kTop} />
+            onOpen={onOpenRoas} rieng={rieng > 0} s={s} tiLeChot={outRates(totalNums).close} nhanDon={STAGES[stage]} moc={BASES[basis]} top={kTop} hai={mo('/api/reports/marketing/cskh') ? { query: url.split('?')[1] ?? '', onPick: setPick } : null} />
           <TheTab ids={{ 'xep-hang-marketer': 'xep-hang', 'mkt-cskh-chot': 'cskh' }} tabs={[
             { id: 'xep-hang', ten: 'Xếp hạng', noi: <div id="xep-hang-marketer" className="flex flex-col gap-3">
               <div className="tg-hang-nut">
