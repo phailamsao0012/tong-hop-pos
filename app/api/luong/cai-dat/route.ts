@@ -4,7 +4,7 @@ import { isOwner } from '@/lib/auth/access';
 import { auditHeaders } from '@/lib/ops/audit';
 import { POS } from '@/lib/shared/report-model';
 import { todayVn } from '@/lib/shared/report-time';
-import { hoanTacLuong, readLichSuLuong, suaLuong } from '@/lib/luong/cai-dat';
+import { hoanTacLuong, readLichSuLuong, suaLuong, teamCuaLuong } from '@/lib/luong/cai-dat';
 import { hoaHongReport } from '@/lib/luong/hoa-hong-report';
 import { MA_CO_CHE, TEN_CO_CHE, TEN_VAN_PHONG, VAN_PHONG, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
 import { kiemSua, type SuaLuong } from '@/lib/luong/muc-luong';
@@ -28,25 +28,26 @@ export async function GET() {
 const tomTat = (s: SuaLuong) => {
   if (s.loai === 'pos') return 'POS theo dự án';
   if (s.loai === 've-chung') return `một người (${s.id.slice(0, 8)}): về mức chung`;
-  const ten: Record<string, string> = { coChe: 'nhóm', vanPhong: 'văn phòng', luongCoBan: 'lương cơ bản', phanTram: 'phần trăm', moc: 'mốc hoa hồng', kpi: 'mức theo KPI', thuViec: 'mốc thử việc', phanTramThuViec: 'phần trăm thử việc' };
-  return `${s.loai === 'nhom' ? `nhóm ${TEN_CO_CHE[s.ma]}` : s.loai === 'van-phong' ? `nhóm ${TEN_CO_CHE[s.ma]}, ${TEN_VAN_PHONG[s.vp]}` : `một người (${s.id.slice(0, 8)})`}: ${Object.keys(s.dat).map((k) => ten[k] ?? k).join(', ')}`;
+  const ten: Record<string, string> = { coChe: 'nhóm', vanPhong: 'văn phòng', luongCoBan: 'lương cơ bản', phanTram: 'phần trăm', moc: 'mốc hoa hồng', kpi: 'mốc lương cơ bản', thuViec: 'mốc thử việc', phanTramThuViec: 'phần trăm thử việc' };
+  return `${s.loai === 'team' ? `${s.ids.length} team` : s.loai === 'nhom' ? `nhóm ${TEN_CO_CHE[s.ma]}` : s.loai === 'van-phong' ? `nhóm ${TEN_CO_CHE[s.ma]}, ${TEN_VAN_PHONG[s.vp]}` : `một người (${s.id.slice(0, 8)})`}: ${Object.keys(s.dat).map((k) => ten[k] ?? k).join(', ')}`;
 };
 
-/** Body: { sua, thang: yyyy-mm, caThangTruoc?: bool, nhom?, vanPhong?: nhóm, văn phòng đang áp của người đó (để ghi lịch sử) }. */
+/** Body: { sua, thang: yyyy-mm, caThangTruoc?: bool, nhom?, vanPhong?, team?: nhóm, văn phòng, team đang áp của người đó (để ghi lịch sử) }. */
 export async function PUT(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   if (!isOwner(user) || user.actingAs) return forbidden();
-  let body: { sua?: unknown; thang?: unknown; caThangTruoc?: unknown; nhom?: unknown; vanPhong?: unknown };
+  let body: { sua?: unknown; thang?: unknown; caThangTruoc?: unknown; nhom?: unknown; vanPhong?: unknown; team?: unknown };
   try { body = await request.json(); } catch { return bad('JSON không hợp lệ.'); }
   const thangNay = todayVn().slice(0, 7);
   if (!laThang(body?.thang) || body.thang > thangNay) return bad('Tháng không hợp lệ.');
-  const { sua, loi } = kiemSua(body.sua, POS.map((p) => p.id));
+  const teams = await teamCuaLuong(env.DB);
+  const { sua, loi } = kiemSua(body.sua, POS.map((p) => p.id), teams);
   if (!sua) return bad(loi ?? 'Không có gì để lưu.');
   const nhomCua = MA_CO_CHE.find((m) => m === body.nhom) ?? null as MaCoChe | null;
   const vpCua = VAN_PHONG.find((v) => v === body.vanPhong) ?? null;
   const caThangTruoc = body.caThangTruoc === true;
-  const chu = await suaLuong(env.DB, { sua, thang: body.thang, thangNay, caThangTruoc, nhomCua, vpCua }, user.displayName || user.email, new Date().toISOString());
+  const chu = await suaLuong(env.DB, { sua, thang: body.thang, thangNay, caThangTruoc, nhomCua, vpCua, teamCua: teams.find((t) => t.id === body.team)?.id ?? null }, user.displayName || user.email, new Date().toISOString());
   const pham = caThangTruoc ? 'áp cả tháng trước' : body.thang < thangNay ? `chỉ tháng ${body.thang}` : `áp từ tháng ${body.thang}`;
   return Response.json({ ok: true, chu, ...(await bangMoi(body.thang)) }, { headers: { ...headers, ...auditHeaders(`Sửa mục Lương, ${tomTat(sua)} (${pham})`, 'luong.cai-dat') } });
 }

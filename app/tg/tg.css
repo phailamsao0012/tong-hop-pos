@@ -837,3 +837,32 @@
 :where(.tg) .tg-mo-pos { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px; color: var(--ink-3); }
 :where(.tg) .tg-mo-pos svg { transition: transform .15s; }
 :where(.tg) .tg-mo-pos[aria-expanded='true'] svg { transform: rotate(90deg); }
+/* ---------- Lương: mức theo team và khung đặt mốc (mẫu anh Vũ duyệt 30/12/2026) ---------- */
+:where(.tg) .luong-o { display: inline-flex; align-items: center; gap: 4px; height: 38px; min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); }
+:where(.tg) .luong-o:focus-within { border-color: var(--c-g); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-g) 22%, transparent); }
+:where(.tg) .luong-o input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+:where(.tg) .luong-o input::placeholder { color: var(--ink-3); font-weight: 400; }
+:where(.tg) .luong-o i { font-style: normal; font-size: 12px; color: var(--ink-3); }
+:where(.tg) .luong-bac { display: grid; grid-template-columns: 138px minmax(0,1fr) auto 30px; gap: 4px 8px; align-items: center; }
+:where(.tg) .luong-bac > small { grid-column: 2 / 4; font-size: 12px; color: var(--ink-3); }
+:where(.tg) .luong-xoa { width: 30px; height: 38px; display: grid; place-items: center; border-radius: 9px; color: var(--ink-3); }
+:where(.tg) .luong-xoa:hover { background: var(--surface-2); color: var(--ink); }
+:where(.tg) .luong-team { padding: 6px 16px; }
+:where(.tg) .luong-team-dong { display: grid; grid-template-columns: 30px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) 70px; gap: 12px; align-items: center; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+:where(.tg) .luong-team-dong.dau { min-height: 40px; padding: 0; border: 0; color: var(--ink-3); font-size: 12px; }
+:where(.tg) .luong-team-dong b { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+:where(.tg) .luong-team-dong small { display: block; font-size: 12px; color: var(--ink-3); }
+:where(.tg) .luong-team-dong input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--c-g); }
+:where(.tg) .luong-team-dong .nut { justify-self: end; }
+@media (max-width: 720px) {
+  :where(.tg) .luong-team { padding: 2px 14px; }
+  :where(.tg) .luong-team-dong { grid-template-columns: 26px minmax(0,1fr) auto; gap: 4px 8px; padding: 12px 0; }
+  :where(.tg) .luong-team-dong.dau, :where(.tg) .luong-team-dong > span:empty { display: none; }
+  :where(.tg) .luong-team-dong .num { grid-column: 2 / 4; }
+  :where(.tg) .luong-team-dong .num::before { content: attr(data-n) ': '; color: var(--ink-3); }
+  :where(.tg) .luong-team-dong .nut { grid-column: 3; grid-row: 1; }
+  :where(.tg) .luong-team-dong.mat > span:not(.nut) { grid-column: 2; }
+  :where(.tg) .luong-bac { grid-template-columns: 104px minmax(0,1fr) auto 24px; gap: 4px 5px; }
+  :where(.tg) .luong-bac .luong-o { padding: 0 7px; }
+  :where(.tg) .luong-xoa { width: 24px; }
+}

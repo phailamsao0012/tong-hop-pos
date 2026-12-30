@@ -55,6 +55,8 @@ export const VAN_PHONG = ['hn', 'tn'] as const;
 export type MaVanPhong = (typeof VAN_PHONG)[number];
 export const TEN_VAN_PHONG: Record<MaVanPhong, string> = { hn: 'Hà Nội', tn: 'Thái Nguyên' };
 export type MucVanPhong = { luongCoBan?: number; kpiLuong?: KpiLuong };
+/** Mức riêng của một team Sale, CSKH chia trên web (30/12/2026). ten: tên lúc đặt, để nhắc khi team đã bị xoá. */
+export type MucTeam = MucVanPhong & { ten?: string };
 /** Tên văn phòng (team web, web nhân sự) → mã; tên khác hai nơi này thì null. */
 export function maVanPhong(ten: string | null | undefined): MaVanPhong | null {
   const t = (ten ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), hn = /ha noi|\bhn\b/.test(t), tn = /thai nguyen|\btn\b/.test(t);
@@ -63,9 +65,10 @@ export function maVanPhong(ten: string | null | undefined): MaVanPhong | null {
 
 /** KPI dùng để xét lương cơ bản (số lấy đúng như trang KPI): doanh số chốt, tỉ lệ (Sale: tỉ lệ chốt, CSKH: tỉ lệ tự upsell), số đơn chốt, không xét. */
 export const KPI_XET = ['doanh-so', 'ti-le', 'so-don', 'khong'] as const;
-export type KpiXet = (typeof KPI_XET)[number];
-/** Đạt từ `tu` % KPI thì nhận `nhan` % lương cơ bản. */
-export type MocKpi = { tu: number; nhan: number };
+/** 'tien' (30/12/2026): mốc doanh số bằng tiền, không cần đặt KPI. */
+export type KpiXet = (typeof KPI_XET)[number] | 'tien';
+/** Đạt từ `tu` % KPI ('tien': từ `tu` đồng doanh số chốt) thì nhận `nhan` % lương cơ bản; có `tien` thì nhận đúng số tiền đó, không vượt lương cơ bản. */
+export type MocKpi = { tu: number; nhan: number; tien?: number };
 export type KpiLuong = { xet: KpiXet; moc: MocKpi[] };
 
 export type GiaiDoan = 'thu-viec-1' | 'thu-viec-2' | 'chinh-thuc';

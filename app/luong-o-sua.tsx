@@ -71,42 +71,34 @@ export function SuaMoc({ moc, dat, khoa, onLuu }: { moc: Moc[]; /** Mốc đang 
   );
 }
 
-const VI_DU_KPI: MocKpi[] = [{ tu: 0, nhan: 60 }, { tu: 80, nhan: 80 }, { tu: 100, nhan: 100 }];
-/** Lương cơ bản theo KPI: xét KPI nào, đạt từ bao nhiêu % thì nhận bao nhiêu % lương cơ bản. */
+/** Lương cơ bản theo % KPI: xét KPI nào, đạt từ bao nhiêu % thì nhận bao nhiêu % lương cơ bản. Chỗ không xét KPI hoặc dùng mốc doanh số: luong-khung-moc.tsx. */
 export function SuaKpi({ kpi, dat, boPhan, khoa, onLuu }: { kpi: KpiLuong; dat: number | null; boPhan: BoPhanLuong; khoa?: boolean; onLuu: (k: KpiLuong) => void }) {
   const doi = (i: number, p: Partial<MocKpi>) => {
     const moc = kpi.moc.map((x, j) => (j === i ? { ...x, ...p } : x));
     if (new Set(moc.map((x) => x.tu)).size < moc.length) { toast('Đã có mức này rồi, chọn số khác.', { kind: 'error' }); return; }
     onLuu({ ...kpi, moc: moc.sort((a, b) => a.tu - b.tu) });
   };
-  // Bảng mức luôn hiện (anh Vũ 29/12/2026: sếp không tìm ra chỗ này). Chưa xét KPI thì hiện mờ: mức đã lưu, chưa có thì ví dụ.
-  const tat = kpi.xet === 'khong', viDu = tat && kpi.moc.length < 2, moc = viDu ? VI_DU_KPI : kpi.moc;
-  const chon = (xet: KpiXet) => onLuu(kpi.moc.length > 1 || xet === 'khong' ? { ...kpi, xet } : { xet, moc: [{ tu: 0, nhan: 100 }, { tu: 100, nhan: 100 }] });
+  const moc = kpi.moc;
   const them = () => { const t = [80, 90, 70, 50, 60, 95, 85].find((x) => !kpi.moc.some((m) => m.tu === x)) ?? kpi.moc.at(-1)!.tu + 5; const truoc = [...kpi.moc].reverse().find((m) => m.tu < t); onLuu({ ...kpi, moc: [...kpi.moc, { tu: t, nhan: truoc?.nhan ?? 100 }].sort((a, b) => a.tu - b.tu) }); };
   const luoi = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-1.5 rounded-xl border-2 px-1.5 py-1';
   return (
     <div>
-      {tat ? <div className="mb-2 rounded-xl border border-line bg-surface p-3">
-        <p className="text-[13px] text-ink-2">{TOI_GIAN ? 'Không xét KPI, luôn nhận đủ.' : <><b className="text-ink">Đang không xét KPI:</b> đạt hay không đạt vẫn nhận đủ 100% lương cơ bản.</>}</p>
-        {!khoa && <fieldset className="mt-2 flex flex-wrap items-center gap-2"><legend className={TOI_GIAN ? 'sr-only' : 'mb-1.5 text-[13px] text-ink-2'}>Muốn trừ khi không đạt thì bấm bật một loại KPI:</legend>
-          {KPI_XET.filter((x) => x !== 'khong').map((x) => <button key={x} type="button" className="btn" onClick={() => chon(x)}>Xét KPI {TEN_KPI(x, boPhan)}</button>)}</fieldset>}
-      </div> : <select aria-label="KPI dùng để xét lương cơ bản" disabled={khoa} value={kpi.xet} onChange={(e) => chon(e.target.value as KpiXet)}
+      <select aria-label="KPI dùng để xét lương cơ bản" disabled={khoa} value={kpi.xet} onChange={(e) => onLuu({ ...kpi, xet: e.target.value as KpiXet })}
         className="mb-1.5 h-11 w-full rounded-lg border border-line bg-surface px-2 text-[13.5px] text-ink lg:h-9 lg:text-[13px]">
         {KPI_XET.map((x) => <option key={x} value={x}>{x === 'khong' ? 'Không xét KPI, luôn nhận đủ' : `Xét KPI ${TEN_KPI(x, boPhan)}`}</option>)}
-      </select>}
-      <div className={tat ? 'opacity-90' : undefined}>
-        {viDu && <p className="px-1.5 text-[12px] text-ink-2">Ví dụ, chưa áp dụng:</p>}
+      </select>
+      <div>
         <div className={`${luoi} border-transparent py-0 text-[11.5px] font-semibold text-ink-3`}><span>Đạt KPI từ</span><span>Nhận lương cơ bản</span><span /></div>
         {moc.map((m, i) => (
-          <div key={m.tu} className={`${luoi} ${!tat && i === dat ? 'border-primary bg-surface' : 'border-transparent'}`}>
-            <OSo nhan={`Mức ${i + 1}: đạt từ bao nhiêu phần trăm KPI`} kieu="phan" max={1000} value={m.tu} khoa={khoa || tat || i === 0} onLuu={(tu) => doi(i, { tu })} />
-            <OSo nhan={`Mức ${i + 1}: nhận bao nhiêu phần trăm lương cơ bản`} kieu="phan" value={m.nhan} khoa={khoa || tat} onLuu={(nhan) => doi(i, { nhan })} />
-            {!khoa && !tat && i > 0 ? <NutXoa nhan={`Xoá mức từ ${so(m.tu, 1)}%`} onClick={() => onLuu({ ...kpi, moc: kpi.moc.filter((_, j) => j !== i) })} /> : <span />}
+          <div key={m.tu} className={`${luoi} ${i === dat ? 'border-primary bg-surface' : 'border-transparent'}`}>
+            <OSo nhan={`Mức ${i + 1}: đạt từ bao nhiêu phần trăm KPI`} kieu="phan" max={1000} value={m.tu} khoa={khoa || i === 0} onLuu={(tu) => doi(i, { tu })} />
+            <OSo nhan={`Mức ${i + 1}: nhận bao nhiêu phần trăm lương cơ bản`} kieu="phan" value={m.nhan} khoa={khoa} onLuu={(nhan) => doi(i, { nhan })} />
+            {!khoa && i > 0 ? <NutXoa nhan={`Xoá mức từ ${so(m.tu, 1)}%`} onClick={() => onLuu({ ...kpi, moc: kpi.moc.filter((_, j) => j !== i) })} /> : <span />}
           </div>
         ))}
       </div>
-      {!tat && !khoa && <button type="button" className="btn mt-2" onClick={them}><Plus size={14} />Thêm mức</button>}
-      {!tat && moc.every((m) => m.nhan === 100) && <p className="mt-2 text-[12.5px] text-warn">{TOI_GIAN ? 'Mọi mức 100%, ai cũng nhận đủ.' : 'Mọi mức đang là 100% nên ai cũng nhận đủ. Gõ số nhỏ hơn ở cột “Nhận lương cơ bản” để trừ khi không đạt.'}</p>}
+      {!khoa && <button type="button" className="btn mt-2" onClick={them}><Plus size={14} />Thêm mức</button>}
+      {moc.every((m) => m.nhan === 100) && <p className="mt-2 text-[12.5px] text-warn">{TOI_GIAN ? 'Mọi mức 100%, ai cũng nhận đủ.' : 'Mọi mức đang là 100% nên ai cũng nhận đủ. Gõ số nhỏ hơn ở cột “Nhận lương cơ bản” để trừ khi không đạt.'}</p>}
     </div>
   );
 }

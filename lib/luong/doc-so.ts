@@ -13,3 +13,10 @@ export function docPhan(chu: string, max = 100): number | null {
   const n = Math.round(Number(s) * 1000) / 1000;
   return n <= max ? n : null;
 }
+/** Ô "Doanh số từ ... triệu" (30/12/2026): "100", "62,5" là triệu; "100tr" hay đủ số "100.000.000" cũng hiểu. */
+export function docTrieu(chu: string): number | null {
+  const s = chu.trim();
+  if (/^\d{1,5}([.,]\d{1,2})?$/.test(s)) return Math.round(Number(s.replace(',', '.')) * 1_000_000);
+  const n = docTien(s);
+  return n === null ? null : /[a-zđ]/i.test(s) || n >= 100_000 ? n : n * 1_000_000;
+}

@@ -6,9 +6,10 @@
 // Bản lưu cũ (4 cơ chế theo vùng, posNhomGaMycos, teamNhomGaMycos) chuyển lúc đọc (chuyenBanCu), chỉ ghi lại khi chủ hệ thống bấm Lưu.
 // Chỉ chủ hệ thống đọc / sửa (route app/api/luong/cai-dat). Mỗi lần lưu ghi ai sửa, lúc nào vào chính bản cài đặt và nhật ký audit_log.
 import { POS } from '@/lib/shared/report-model';
+import { WEB_TEAMS_KEY, parseWebTeams, type WebTeam } from '@/lib/teams/web-teams';
 import { LUONG_THANG_KEY, banChoThang, docPhienBan, lichSuHien, luuBan, veBanTruoc, type LichSuSua, type PhienBanLuu, type TiLeRieng } from '@/lib/luong/phien-ban';
 import { LUONG_LICH_SU_KEY, docLichSu, lichSuChu, luiLanCuoi, themLichSu, xepBan, type Ban, type DongLichSu } from '@/lib/luong/lich-su';
-import { apSua, cauLichSu, docNguoi, kiemKpi, kiemMucVanPhong, type NguoiRieng, type NoiDungLuong, type SuaLuong } from '@/lib/luong/muc-luong';
+import { apSua, cauLichSu, docNguoi, docTeam, kiemKpi, kiemMucVanPhong, type NguoiRieng, type NoiDungLuong, type SuaLuong, type TeamMuc } from '@/lib/luong/muc-luong';
 import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, POS_DU_AN_TRONG, TEN_CO_CHE, TEN_DU_AN, type BacHoaHong, type BoPhanLuong, type CoChe, type KpiLuong, type MaCoChe, type MaVanPhong, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
 
 export const LUONG_CO_CHE_KEY = 'luong_co_che_v1';
@@ -19,7 +20,8 @@ export type CaiDatLuu = { coChe: CoChe[]; posDuAn: PosDuAn };
 /** Phần đọc ra: thêm nhãn chuyển từ bản cũ (giữ qua lần Lưu tới khi sửa số của chính cơ chế đó, giuNhanChep) và ai sửa lần cuối.
  *  chepTu: cơ chế mới chép bậc từ cơ chế cũ nào (tên cũ). posGaMycosCu: POS nhóm Gà và Mycos cũ chưa tách được sang Gà hay Mycos. */
 export type CaiDatLuong = CaiDatLuu & { chepTu: Partial<Record<MaCoChe, string>>; posGaMycosCu: string[]; capNhat: { luc: string; boi: string } | null;
-  /** Phần riêng từng người trong bản lưu; null = bản lưu trước 28/12/2026 (lấy từ tỉ lệ riêng và gán tay cũ). */ nguoi: NguoiRieng | null };
+  /** Phần riêng từng người trong bản lưu; null = bản lưu trước 28/12/2026 (lấy từ tỉ lệ riêng và gán tay cũ). */ nguoi: NguoiRieng | null;
+  /** Mức theo team (30/12/2026); không có = chưa đặt. */ team?: TeamMuc };
 export type GanCoChe = Record<string, MaCoChe>;
 
 export const CAI_DAT_TRONG: CaiDatLuong = { coChe: [], posDuAn: POS_DU_AN_TRONG, chepTu: {}, posGaMycosCu: [], capNhat: null, nguoi: null };
@@ -127,7 +129,7 @@ const CHEP_TU: Record<MaCoChe, MaCu> = {
 
 /** Bản lưu cũ → 8 cơ chế: chép bậc theo CHEP_TU, gắn nhãn "chép từ". POS nhóm Gà và Mycos cũ không tách được sang Gà hay Mycos
  *  (không đoán theo tên POS): để chủ hệ thống chọn, Cài đặt đánh dấu các POS đó. Bản cũ hỏng thì null. */
-export function chuyenBanCu(v: Record<string, unknown>): Omit<CaiDatLuong, 'capNhat' | 'nguoi'> | null {
+export function chuyenBanCu(v: Record<string, unknown>): Omit<CaiDatLuong, 'capNhat' | 'nguoi' | 'team'> | null {
   if (!Array.isArray(v.coChe)) return null;
   const cu = new Map<MaCu, MotCoChe<MaCu>>();
   for (const x of v.coChe) {
@@ -173,7 +175,8 @@ export function docCaiDat(value: string | null | undefined): CaiDatLuong {
     if (v.posDuAn === undefined) { const c = chuyenBanCu(v); return c ? { ...c, capNhat, nguoi: null } : CAI_DAT_TRONG; }
     const k = kiemCaiDat(v);
     if (!k.caiDat) return CAI_DAT_TRONG;
-    return { ...k.caiDat, chepTu: docChepTu(v.chepTu), posGaMycosCu: [], capNhat, nguoi: v.nguoi === undefined ? null : docNguoi(v.nguoi) };
+    const team = docTeam(v.team);
+    return { ...k.caiDat, ...(team ? { team } : {}), chepTu: docChepTu(v.chepTu), posGaMycosCu: [], capNhat, nguoi: v.nguoi === undefined ? null : docNguoi(v.nguoi) };
   } catch { return CAI_DAT_TRONG; }
 }
 export function docGan(value: string | null | undefined): GanCoChe {
@@ -226,6 +229,11 @@ export async function readLuongSettings(db: D1Database, thang: string | null = n
   return { caiDat, nguoi: caiDat.nguoi ?? nguoiTuBanCu(ban.rieng, gan), gan, rieng: ban.rieng, apTu: ban.tu, lichSu: lichSuHien(pb), coBanTruoc: pb.lichSu.length > 0 };
 }
 
+/** Team Sale, CSKH đang có ở Chia team (để kiểm mức theo team gửi lên). */
+export async function teamCuaLuong(db: D1Database): Promise<WebTeam[]> {
+  return parseWebTeams((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY).first<{ value: string }>())?.value);
+}
+
 const UP = 'INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at';
 
 /** Lịch sử sửa để hiện: từ số nào sang số nào; các lần lưu kiểu cũ (trước 28/12/2026) chỉ có ai, lúc nào. */
@@ -239,7 +247,7 @@ export async function readLichSuLuong(db: D1Database): Promise<{ lichSu: DongLic
 
 /** Lưu MỘT lần sửa (đường lưu duy nhất của trang Lương). Sửa tháng đang chạy: áp từ tháng đó trở đi. Sửa tháng đã qua: chỉ tháng đó đổi
  *  (tháng kế được chép giữ số cũ). caThangTruoc: áp đúng phần sửa này cho mọi bản tới tháng đó. Trả câu lịch sử, rỗng = không đổi gì. */
-export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: string; thangNay: string; caThangTruoc: boolean; nhomCua: MaCoChe | null; vpCua?: MaVanPhong | null }, boi: string, luc: string): Promise<string> {
+export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: string; thangNay: string; caThangTruoc: boolean; nhomCua: MaCoChe | null; vpCua?: MaVanPhong | null; /** Team đang áp của người đó. */ teamCua?: string | null }, boi: string, luc: string): Promise<string> {
   const id = input.sua.loai === 'nguoi' || input.sua.loai === 've-chung' ? input.sua.id : '';
   const [cai, ten] = await db.batch([
     db.prepare('SELECT key, value FROM app_settings WHERE key IN (?,?,?,?)').bind(LUONG_CO_CHE_KEY, LUONG_GAN_KEY, LUONG_THANG_KEY, LUONG_LICH_SU_KEY),
@@ -249,18 +257,19 @@ export async function suaLuong(db: D1Database, input: { sua: SuaLuong; thang: st
   const pb = docPhienBan(get(LUONG_THANG_KEY)), goc = get(LUONG_CO_CHE_KEY), gan = docGan(get(LUONG_GAN_KEY));
   const doc = (b: Ban) => {
     const caiDat = docCaiDat(b.value);
-    return { caiDat, nd: { coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, nguoi: caiDat.nguoi ?? nguoiTuBanCu(b.rieng, gan) } satisfies NoiDungLuong };
+    return { caiDat, nd: { coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, nguoi: caiDat.nguoi ?? nguoiTuBanCu(b.rieng, gan), ...(caiDat.team ? { team: caiDat.team } : {}) } satisfies NoiDungLuong };
   };
   const ghi = (b: Ban): Ban => {
     const { caiDat, nd } = doc(b), moi = apSua(nd, input.sua), chepTu = giuNhanChep(caiDat, moi);
-    const value = JSON.stringify({ coChe: moi.coChe, posDuAn: moi.posDuAn, nguoi: moi.nguoi, ...(Object.keys(chepTu).length ? { chepTu } : {}), capNhat: { luc, boi } });
+    const value = JSON.stringify({ coChe: moi.coChe, posDuAn: moi.posDuAn, nguoi: moi.nguoi, ...(moi.team ? { team: moi.team } : {}), ...(Object.keys(chepTu).length ? { chepTu } : {}), capNhat: { luc, boi } });
     // Đọc lại được đúng bản vừa ghi mới cho lưu: bản hỏng sẽ bị coi là chưa cài đặt.
-    if (docCaiDat(value).coChe.length !== moi.coChe.length) throw new Error('Số vừa sửa không hợp lệ, chưa lưu.');
+    const docLai = docCaiDat(value);
+    if (docLai.coChe.length !== moi.coChe.length || Object.keys(docLai.team ?? {}).length !== Object.keys(moi.team ?? {}).length) throw new Error('Số vừa sửa không hợp lệ, chưa lưu.');
     return { tu: b.tu, value, rieng: Object.fromEntries(Object.entries(moi.nguoi).filter(([, r]) => r.phanTram !== undefined).map(([k, r]) => [k, r.phanTram!])) };
   };
   const dangXem = banChoThang(pb, goc, input.thang);
   const tenNguoi = String((ten.results[0] as { name: string | null } | undefined)?.name ?? '').trim();
-  const chu = cauLichSu(doc(dangXem).nd, input.sua, { nguoi: () => tenNguoi || 'Một nhân viên', pos: posTen }, input.nhomCua, input.vpCua ?? null);
+  const chu = cauLichSu(doc(dangXem).nd, input.sua, { nguoi: () => tenNguoi || 'Một nhân viên', pos: posTen }, input.nhomCua, input.vpCua ?? null, input.teamCua ?? null);
   if (!chu && !input.caThangTruoc) return '';
   const { bans, lui } = xepBan({ goc, pb }, { thang: input.thang, thangNay: input.thangNay, caThangTruoc: input.caThangTruoc }, ghi);
   const ls = themLichSu(docLichSu(get(LUONG_LICH_SU_KEY)), { luc, boi, thang: input.thang, chiThangNay: !input.caThangTruoc && input.thang < input.thangNay, caThangTruoc: input.caThangTruoc, chu: chu || 'Áp cho cả các tháng trước', lui });

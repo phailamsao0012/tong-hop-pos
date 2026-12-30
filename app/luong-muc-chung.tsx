@@ -4,10 +4,11 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, TEN_CO_CHE, TEN_DU_AN, TEN_VAN_PHONG, VAN_PHONG, duAnCuaPos, type BoPhanLuong, type DuAn, type KpiLuong, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
-import { KPI_KHONG_XET, TEN_KPI, mocTuBac, type SuaLuong } from '@/lib/luong/muc-luong';
+import { KPI_KHONG_XET, TEN_KPI, chuMocTien, mocTuBac, type SuaLuong } from '@/lib/luong/muc-luong';
 import { POS } from '@/lib/shared/report-model';
 import type { BaoCaoHoaHong } from '@/lib/luong/hoa-hong-report';
-import { OSo, SuaKpi, SuaMoc } from './luong-o-sua';
+import { OSo, SuaMoc } from './luong-o-sua';
+import { MocCoBan } from './luong-khung-moc';
 import { TOI_GIAN } from './tg/co';
 import { ChartCard, vi } from './ui-kit';
 
@@ -21,7 +22,7 @@ function MucNoi({ ten, nhom, phu, coBan, coBanRieng, kpi, kpiRieng, boPhan, khoa
     <section aria-label={`${ten}, nhóm ${nhom}`} className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-3">
       <h4 className="text-[14px] font-semibold text-ink">{ten} <span className="block text-[12.5px] font-normal text-ink-3">{phu}</span></h4>
       <div className="text-[12.5px] font-semibold text-ink-2">Lương cơ bản<OSo nhan={`Lương cơ bản, ${ten}, nhóm ${nhom}`} value={coBan} khoa={khoa} onLuu={(luongCoBan) => onSua({ luongCoBan })} /><span className="font-normal">{nguon(coBanRieng, { luongCoBan: null })}</span></div>
-      <div><b className="mb-1.5 block text-[13px] text-ink">Lương cơ bản theo KPI</b><SuaKpi kpi={kpi} dat={null} boPhan={boPhan} khoa={khoa} onLuu={(k) => onSua({ kpi: k })} />{nguon(kpiRieng, { kpi: null })}</div>
+      <div><b className="mb-1.5 block text-[13px] text-ink">Mốc nhận lương cơ bản</b><MocCoBan kpi={kpi} dat={null} boPhan={boPhan} khoa={khoa} noi={{ ten: nhom, phu: ten, coBan, kpi, dangAp: coBan, goi: 'Theo mức chung' }} onLuu={({ luongCoBan, kpi: k }) => onSua({ ...(luongCoBan === undefined ? {} : { luongCoBan }), ...(k === undefined ? {} : { kpi: k }) })} />{nguon(kpiRieng, { kpi: null })}</div>
     </section>
   );
 }
@@ -41,7 +42,7 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
                 <button type="button" aria-expanded={dangMo} onClick={() => setMo(dangMo ? null : ma)} className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 py-2 text-left">
                   <span className="text-[14px] font-semibold text-ink">{c?.ten ?? TEN_CO_CHE[ma]} <span className="font-normal text-ink-3">{vi.format(nguoi)} người</span>
                     {data.chepTu[ma] && <span className="ml-1.5 rounded bg-warn-bg px-1.5 text-[11.5px] font-medium text-warn" title="Mốc đang chép tạm từ cơ chế cũ, chưa ai sửa">chép từ {data.chepTu[ma]}</span>}</span>
-                  <span className="flex items-center gap-2 text-[12.5px] text-ink-3"><span className="num">Cơ bản {VAN_PHONG.map((v) => `${v.toUpperCase()} ${vi.format(c?.vanPhong?.[v]?.luongCoBan ?? c?.luongCoBan ?? 0)}`).join(', ')} · {c?.bac.length ? `${mocTuBac(c.bac).length} mốc` : 'chưa có mốc'} · {kpi.xet === 'khong' ? 'không xét KPI' : `xét KPI ${TEN_KPI(kpi.xet, bp)}`}</span>
+                  <span className="flex items-center gap-2 text-[12.5px] text-ink-3"><span className="num">Cơ bản {VAN_PHONG.map((v) => `${v.toUpperCase()} ${vi.format(c?.vanPhong?.[v]?.luongCoBan ?? c?.luongCoBan ?? 0)}`).join(', ')} · {c?.bac.length ? `${mocTuBac(c.bac).length} mốc` : 'chưa có mốc'} · {kpi.xet === 'khong' ? 'không xét KPI' : kpi.xet === 'tien' ? <span title={chuMocTien(kpi.moc)}>mốc doanh số</span> : `xét KPI ${TEN_KPI(kpi.xet, bp)}`}</span>
                     <ChevronDown size={16} className={`shrink-0 transition-transform ${dangMo ? 'rotate-180' : ''}`} /></span>
                 </button>
                 {dangMo && (
@@ -53,7 +54,7 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
                           coBan={m?.luongCoBan ?? c?.luongCoBan ?? 0} coBanRieng={m?.luongCoBan !== undefined} kpi={m?.kpiLuong ?? kpi} kpiRieng={!!m?.kpiLuong} boPhan={bp} khoa={khoa} onSua={dat} />;
                       })}
                       <MucNoi ten="Mức chung của nhóm" nhom={TEN_CO_CHE[ma]} phu={`${vi.format(chuaRo)} người chưa rõ văn phòng`} coBan={c?.luongCoBan ?? 0} kpi={kpi} boPhan={bp} khoa={khoa}
-                        onSua={(d) => nhom({ ...(typeof d.luongCoBan === 'number' ? { luongCoBan: d.luongCoBan } : {}), ...(d.kpi ? { kpi: d.kpi } : {}) })} />
+                        onSua={(d) => nhom({ ...(typeof d.luongCoBan === 'number' ? { luongCoBan: d.luongCoBan } : {}), ...(d.kpi === undefined ? {} : { kpi: d.kpi ?? KPI_KHONG_XET }) })} />
                     </div>
                     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                       <div><b className="mb-1.5 block text-[13px] text-ink">{TOI_GIAN ? 'Mốc hoa hồng' : 'Hoa hồng theo mốc doanh số (chung hai văn phòng)'}</b><SuaMoc moc={mocTuBac(c?.bac ?? [])} dat={null} khoa={khoa} onLuu={(moc) => nhom({ moc })} /></div>
