@@ -408,6 +408,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
   const employees = useEmployees();
   const team = useTeam();
   const { detail, loading: detailLoading, error: detailError, open, close, retry } = useDetail();
+  const CO = TOI_GIAN ? 25 : 50; // dòng mỗi trang
   const [viewAll, setViewAll] = useState(false);
   const [exporting, setExporting] = useState(false);
   const reset = () => setPage(1);
@@ -417,7 +418,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
   const buildParams = (size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), q: query, page: String(pg), size: String(size), sort, sellerId, group, team });
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi bộ lọc / gõ tìm / đổi trang thì tải lại theo URL mới (request cũ bị huỷ).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const url = useMemo(() => `/api/reports/customers?${buildParams(viewAll ? 5000 : 50, viewAll ? 1 : page)}`, [posIds, query, group, page, sort, sellerId, team, viewAll]);
+  const url = useMemo(() => `/api/reports/customers?${buildParams(viewAll ? 5000 : CO, viewAll ? 1 : page)}`, [posIds, query, group, page, sort, sellerId, team, viewAll]);
   const { data, at, stale, loading, error, reload } = useApi<CustomerList>(url);
   const g = data?.groups, nets = data?.groupNets;
   const dormantTotal = g ? DORMANT_KEYS.reduce((a, k) => a + (g[k] ?? 0), 0) : 0;
@@ -460,7 +461,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
                     const p = priority(c);
                     return (
                       <tr key={customerKeyOf(c)} tabIndex={0} onClick={() => void open(c)} onKeyDown={rowKeys(() => void open(c))} className={rowCls()}>
-                        <td className="num text-[11px] text-ink-4">{(page - 1) * 50 + i + 1}</td>
+                        <td className="num text-[11px] text-ink-4">{(page - 1) * CO + i + 1}</td>
                         <td className="font-medium text-ink"><span className="inline-flex items-center gap-2">{c.name || 'Khách chưa có tên'}<HoverReveal><span className="btn sm">Hồ sơ<ChevronRight size={12} /></span></HoverReveal></span></td>
                         <td className="num text-xs">{c.phone} <GoiKhach khach={c} /></td>
                         <td className="text-xs"><PosBadge posId={c.posId} size={16} className="mr-1.5" />{c.posName}</td>
@@ -507,7 +508,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
     const mau = ['#8fb69a', '#5d9470', '#186932', '#e9a9a3'];
     return (
       <div className="tg-kpi">
-        <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất"
+        <PageHeader title="Khách lâu chưa mua" subtitle="Số liệu Pancake POS tại thời điểm đồng bộ. Theo số ngày từ lần mua thành công gần nhất"
           actions={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
         <VaoKhe ten="hanh-dong">
           {canExport && <NutXuat disabled={!data || exporting} ds={[{ ten: 'Khách của nhóm đang chọn', chay: () => void xuatLau() }]} />}
@@ -527,7 +528,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
               {data.customers.length ? <DsSo ds={data.customers.slice(0, 4).map((c) => ({ ten: c.name || c.phone, so: short(c.successNet), phu: `${c.daysSinceSuccess ?? '—'} ngày`, onClick: () => void open(c), goi: tip(c.name || 'Khách chưa có tên', [['Cửa hàng', c.posName], ['Phụ trách', c.sellerName], ['Đã từng mua', money(c.successNet)]]) }))} /> : <p className="tg-trong">Không có khách.</p>}
             </The>
           </div></div>
-          <TheTab tabs={[{ id: 'khach', ten: GROUP_LABELS[group], noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
+          <TheTab tabs={[{ id: 'khach', ten: GROUP_LABELS[group], so: data.total, noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
             <SearchBox value={q} onChange={setQ} onSubmit={applyNow} searching={searching} className="min-w-52 flex-1" />
             <NutChon icon={Layers} ten="Nhóm" value={group} options={[...DORMANT_KEYS, 'never'].map((k) => ({ value: k as string, label: GROUP_LABELS[k] }))} onChange={(k) => { reset(); setGroup(k); }} />
             <NutChon icon={ArrowDownUp} ten="Sắp xếp" value={sort} options={Object.entries(SORTS).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setSort(v); }} />
@@ -811,12 +812,12 @@ export function RepurchaseView() {
             </The>
           </div></div>
           <TheTab tabs={[
-            { id: 'nguoi', ten: 'Nhân viên', noi: bangNguoi },
-            { id: 'the', ten: 'Sản phẩm', noi: bangThe },
+            { id: 'nguoi', ten: 'Nhân viên', so: empRows.length, noi: bangNguoi },
+            { id: 'the', ten: 'Sản phẩm', so: tagRows.length, noi: bangThe },
             { id: 'pos', ten: 'Cửa hàng', noi: bangPos },
             { id: 'thang', ten: 'Theo tháng mua đầu', noi: bangThang },
             { id: 'bat-dau', ten: 'Bắt đầu từ', noi: <StartFlowCard flow={data.startFlow} dim={dim} basis={basis} onDim={setDim} onBasis={setBasis} /> },
-            { id: 'don', ten: 'Đơn gần đây', noi: bangDon },
+            { id: 'don', ten: 'Đơn gần đây', so: recRows.length, noi: bangDon },
           ]} />
         </>}
         <CustomerDialog detail={detail} loading={detailLoading} error={detailError} onClose={close} onRetry={retry} />

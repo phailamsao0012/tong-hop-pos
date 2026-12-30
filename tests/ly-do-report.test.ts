@@ -5,6 +5,7 @@ import { GET } from '../app/api/reports/ly-do-chot/route';
 import { scopeApi, type Access } from '../lib/auth/access';
 import { withSegLens } from '../lib/shared/seg-lens';
 import { KHONG_MARKETER, NHOM, lyDoOrders, lyDoReport } from '../lib/reports/ly-do-report';
+import { LECH_DANG_KE, lechTyTrong } from '../lib/reports/ly-do-lech';
 import { NO_TEAM } from '../lib/reports/sale-nguon';
 import { POS } from '../lib/shared/report-model';
 import { emptyDb } from './support/d1-sqlite';
@@ -37,6 +38,8 @@ void test('chỉ đếm đơn giao cho Sale chưa từng chốt trong kỳ, tổ
   try {
     const r = await lyDoReport(f.db, KY), nhom = Object.fromEntries(r.nhom.map((g) => [g.id, [g.n, g.prev]]));
     assert.deepEqual([r.total, r.prevTotal], [5, 2]);
+    // Mẫu số: thêm đơn đã chốt rồi hủy và đơn đã xác nhận; không tính đơn xoá, của CSKH, chưa giao, ngoài kỳ.
+    assert.equal(r.chia, 7);
     assert.deepEqual([nhom.gia_cao, nhom.khong_lien_he, nhom.trung, nhom.chua_ro], [[3, 1], [1, 0], [0, 1], [1, 0]]);
     const cong = (a: number[]) => a.reduce((x, y) => x + y, 0);
     assert.equal(cong(r.nhom.map((g) => g.n)), r.total); assert.equal(cong(r.nhom.map((g) => g.prev)), r.prevTotal);
@@ -68,11 +71,19 @@ void test('số bấm vào bằng số đơn mở ra, có lý do phụ và ghi c
   } finally { f.raw.close(); }
 });
 
+void test('so kỳ trước theo tỷ trọng, không theo số đơn', () => {
+  // Kỳ trước ít đơn: số đơn gấp mười nhưng tỷ trọng không đổi thì lệch 0.
+  assert.equal(lechTyTrong({ n: 200, prev: 20 }, { total: 1000, prevTotal: 100 }), 0);
+  assert.ok(Math.abs(lechTyTrong({ n: 300, prev: 20 }, { total: 1000, prevTotal: 100 })! - 10) < 1e-9);
+  assert.ok(lechTyTrong({ n: 100, prev: 20 }, { total: 1000, prevTotal: 100 })! < -LECH_DANG_KE);
+  assert.equal(lechTyTrong({ n: 5, prev: 0 }, { total: 10, prevTotal: 0 }), null);
+});
+
 void test('kỳ không có đơn thì mọi nhóm bằng 0', async () => {
   const f = nen([]);
   try {
     const r = await lyDoReport(f.db, KY);
-    assert.deepEqual([r.total, r.prevTotal, r.sale, r.nhom.length], [0, 0, [], 13]);
+    assert.deepEqual([r.chia, r.total, r.prevTotal, r.sale, r.nhom.length], [0, 0, 0, [], 13]);
     assert.ok(r.nhom.every((g) => !g.n && !g.prev));
   } finally { f.raw.close(); }
 });

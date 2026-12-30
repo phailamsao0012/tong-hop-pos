@@ -14,10 +14,10 @@ import { ChoTai, CongDon, DsSo, DsThanh, ONho, The, TheLon, TheTab, tenGon } fro
 import { NutChon, NutXuat } from './tg/nut-loc';
 import { VaoKhe } from './tg/khe';
 import { ICON } from './icons';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PosBadge } from './pos-badge';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from 'recharts';
-import { Award, BarChart3, CheckCircle2, ClipboardList, Layers, Phone, Plus, Scale, Search, Trophy, Users, X } from 'lucide-react';
+import { Award, BarChart3, CheckCircle2, ChevronRight, ClipboardList, Layers, Phone, Plus, Scale, Search, Trophy, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -96,7 +96,9 @@ export function CompareView() {
     manualRef.current = false;
     if (!error) toast(`Đã cập nhật số liệu từ ${posIds.length} POS`);
   }, [loading, error, report, posIds.length]);
-  const splitPos = posIds.length > 1;
+  // Giao diện mới (Đầu não 30/12/2026): mỗi người một dòng cộng các POS, bấm mũi tên mở ra từng POS. Bản cũ vẫn tách dòng theo POS.
+  const nhieuPos = posIds.length > 1, splitPos = nhieuPos && !TOI_GIAN, moPos = nhieuPos && TOI_GIAN;
+  const [dangMo, setDangMo] = useState<ReadonlySet<string>>(new Set());
   const cotCu = useDonCu({ bat: team === 'cskh' && orderOrigin === 'all' && (!marketerId || marketerId === 'all'), start, end, posIds });
   const cuCua = (r: Emp) => splitPos ? cotCu?.d?.pos[r.posId]?.[r.sellerId] : cotCu?.d?.nguoi[r.sellerId];
   const cmpPeriod = report?.comparePeriod ? compareText(report.comparePeriod) : null;
@@ -125,7 +127,7 @@ export function CompareView() {
     if (!report) return [];
     const days = [...new Set(report.current.byEmployeeDay.map((d) => d.day))].sort().slice(-7);
     // Nhiều POS: tách dòng theo POS (mỗi POS chỉ có số của nhân viên POS đó).
-    const source = splitPos ? report.current.byEmployeePos : report.current.byEmployee.map((r) => ({ ...r, posId: posIds[0] ?? '' }));
+    const source = splitPos ? report.current.byEmployeePos : report.current.byEmployee.map((r) => ({ ...r, posId: moPos ? '' : posIds[0] ?? '' }));
     const rows = source
       .filter((r) => r.sellerId && (department === 'all' || (department === '__none' ? !r.department : r.department === department)))
       .filter((r) => r.assignedOrders || r.closedOrders);
@@ -138,7 +140,7 @@ export function CompareView() {
       const rate = closeRateOf(r, ms.rateBase) ?? 0;
       const tag: Emp['tag'] = r.assignedOrders >= 10 && rate < Math.min(RATE_THRESHOLDS.good, median) * 0.8 ? { tone: 'red', label: 'Cần hỗ trợ' }
         : rate >= Math.max(RATE_THRESHOLDS.good, median) && r.assignedOrders >= medAssigned ? { tone: 'green', label: 'Hiệu suất cao' }
-        : rate >= Math.max(RATE_THRESHOLDS.good, median) && r.assignedOrders < medAssigned ? { tone: 'blue', label: 'Chốt tốt, cần thêm data' }
+        : rate >= Math.max(RATE_THRESHOLDS.good, median) && r.assignedOrders < medAssigned ? { tone: TOI_GIAN ? 'gray' : 'blue', label: 'Chốt tốt, cần thêm data' }
         : r.assignedOrders > medAssigned * 1.5 && rate < median ? { tone: 'orange', label: 'Cân bằng data' }
         : { tone: 'gray', label: 'Duy trì' };
       return { ...r, spark: days.map((d) => report.current.byEmployeeDay.find((x) => x.sellerId === r.sellerId && x.day === d)?.closedOrders ?? 0), prevRate: (prev ? closeRateOf(prev, ms.rateBase) : null) ?? null, prevClosed: prev?.closedOrders ?? null, tag };
@@ -165,6 +167,19 @@ export function CompareView() {
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report, department, sort.key, sort.desc, calls, splitPos, posIds, goalOf]);
+  /** Từng POS của mỗi người, nhiều doanh thu trước: dòng con trong bảng và trang "Theo POS" của file xuất. */
+  const cacPos = useMemo(() => {
+    const m = new Map<string, Emp[]>();
+    if (!report || !moPos) return m;
+    const truoc = new Map((report.compare?.byEmployeePos ?? []).map((r) => [`${r.posId}:${r.sellerId}`, r]));
+    for (const r of report.current.byEmployeePos) {
+      if (!r.sellerId || !(r.assignedOrders || r.closedOrders)) continue;
+      const p = truoc.get(`${r.posId}:${r.sellerId}`);
+      m.set(r.sellerId, [...(m.get(r.sellerId) ?? []), { ...r, spark: [], prevRate: (p ? closeRateOf(p, ms.rateBase) : null) ?? null, prevClosed: p?.closedOrders ?? null, tag: { tone: 'gray', label: '' } }]);
+    }
+    for (const ds of m.values()) ds.sort((a, b) => b.closedNet - a.closedNet || b.assignedOrders - a.assignedOrders);
+    return m;
+  }, [report, moPos, ms.rateBase]);
 
   const active = useMemo(() => selected.length ? employees.filter((e) => selected.includes(e.sellerId)) : employees, [employees, selected]);
   const totals = useMemo(() => {
@@ -237,17 +252,19 @@ export function CompareView() {
     await downloadDeck(deck, `slide-so-sanh-nhan-vien_${start}_${end}`);
   };
 
-  const locFile = [locPos(posIds), `Bộ phận: ${department === 'all' ? team === 'cskh' ? 'CSKH' : team === 'sale' ? 'Sale' : 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `đơn chốt = ${trangThai.toLowerCase()}`, selected.length ? `đang chọn ${rows.map((r) => r.name).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `${rows.length} dòng đang hiện trên bảng`, ...(q ? [`tìm "${query.trim()}"`] : [])].join(' · ');
+  const locFile = [locPos(posIds), `Bộ phận: ${department === 'all' ? team === 'cskh' ? 'CSKH' : team === 'sale' ? 'Sale' : 'tất cả' : department === '__none' ? 'chưa có bộ phận' : department}`, `đơn chốt = ${trangThai.toLowerCase()}`, selected.length ? `đang chọn ${rows.map((r) => r.name).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : moPos ? `${rows.length} người đang hiện trên bảng` : `${rows.length} dòng đang hiện trên bảng`, ...(q ? [`tìm "${query.trim()}"`] : [])].join(' · ');
   const exportExcel = async () => {
     const XLSX = await import('xlsx');
     const tong = rows.reduce((a, r) => ({ closedOrders: a.closedOrders + r.closedOrders, assignedOrders: a.assignedOrders + r.assignedOrders,
       net: a.net + r.closedNet, nhan: a.nhan + r.groups.delivered.orders, hoan: a.hoan + r.groups.returned.orders, huy: a.huy + r.groups.cancelled.orders, truoc: a.truoc + (r.prevClosed ?? 0) }),
       { closedOrders: 0, assignedOrders: 0, net: 0, nhan: 0, hoan: 0, huy: 0, truoc: 0 });
-    luuTrang(XLSX, [{ ten: 'So sánh nhân viên', cotYen: 1, dau: dongDau('So sánh nhân viên', start, end, locFile), rows: [
-      ['Nhân viên', 'POS', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Giao TC', 'Hoàn', 'Hủy', 'Kỳ trước: đơn chốt', 'Doanh thu đơn chốt', 'GTTB (AOV)', 'Tỷ lệ chốt %', 'Kỳ trước: tỷ lệ %', 'Nhận xét'],
-      ...rows.map((r) => [r.name, posName(r.posId), r.department ?? '', r.assignedHidden ? '' : r.assignedOrders, r.closedOrders, r.groups.delivered.orders, r.groups.returned.orders, r.groups.cancelled.orders, r.prevClosed ?? '', r.closedNet, Math.round(r.averageOrder ?? 0), closeRateOf(r, ms.rateBase), r.prevRate, r.tag.label]),
-      ...(rows.length > 1 ? [['Tổng', '', '', rows.some((r) => r.assignedHidden) ? '' : tong.assignedOrders, tong.closedOrders, tong.nhan, tong.hoan, tong.huy, tong.truoc, tong.net, tong.closedOrders ? Math.round(tong.net / tong.closedOrders) : '', closeRateOfMany(rows, ms.rateBase), '', '']] : []),
-    ] }], `so-sanh-nhan-vien_${start}_${end}.xlsx`);
+    const tenCot = ['Nhân viên', 'POS', 'Bộ phận', 'Đơn chia', 'Đơn chốt', 'Giao TC', 'Hoàn', 'Hủy', 'Kỳ trước: đơn chốt', 'Doanh thu đơn chốt', 'GTTB (AOV)', 'Tỷ lệ chốt %', 'Kỳ trước: tỷ lệ %', 'Nhận xét'];
+    const dong = (r: Emp) => [r.name, r.posId ? posName(r.posId) : (cacPos.get(r.sellerId) ?? []).map((x) => posName(x.posId)).join(', '), r.department ?? '', r.assignedHidden ? '' : r.assignedOrders, r.closedOrders, r.groups.delivered.orders, r.groups.returned.orders, r.groups.cancelled.orders, r.prevClosed ?? '', r.closedNet, Math.round(r.averageOrder ?? 0), closeRateOf(r, ms.rateBase), r.prevRate, r.tag.label];
+    const dongTong = rows.length > 1 ? [['Tổng', '', '', rows.some((r) => r.assignedHidden) ? '' : tong.assignedOrders, tong.closedOrders, tong.nhan, tong.hoan, tong.huy, tong.truoc, tong.net, tong.closedOrders ? Math.round(tong.net / tong.closedOrders) : '', closeRateOfMany(rows, ms.rateBase), '', '']] : [];
+    luuTrang(XLSX, [
+      { ten: 'So sánh nhân viên', cotYen: 1, dau: dongDau('So sánh nhân viên', start, end, locFile), rows: [tenCot, ...rows.map(dong), ...dongTong] },
+      ...(moPos ? [{ ten: 'Từng POS', cotYen: 1, dau: dongDau('So sánh nhân viên, từng POS', start, end, locFile), rows: [tenCot.slice(0, -1), ...rows.flatMap((r) => (cacPos.get(r.sellerId) ?? []).map((x) => dong(x).slice(0, -1))), ...dongTong.map((x) => x.slice(0, -1))] }] : []),
+    ], `so-sanh-nhan-vien_${start}_${end}.xlsx`);
   };
 
   const quickBlocks = [
@@ -257,7 +274,7 @@ export function CompareView() {
   ];
 
   const canNgay = { start, end, tenFile: `${team === 'cskh' ? 'cskh' : 'nhan-vien'}-theo-ngay_${start}_${end}.xlsx`, tai: async (lay) => {
-            const o = { rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: rows, tachPos: splitPos, start, end, tenPos: posName, loc: locFile };
+            const o = { rows: (await lay<{ rows: NhanVienNgay[] }>(urlNgay!)).rows, giu: moPos ? rows.flatMap((r) => cacPos.get(r.sellerId) ?? []) : rows, tachPos: nhieuPos, start, end, tenPos: posName, loc: locFile };
             return team === 'cskh' ? trangCskh(o) : trangSale({ ...o, rateBase: ms.rateBase });
           } } satisfies Parameters<typeof useXuatTheoNgay>[0];
   const xuatNgay = useXuatTheoNgay(canNgay), nutNgay = <NutXuatTheoNgay {...canNgay} disabled={!report || !rows.length} />;
@@ -306,6 +323,24 @@ export function CompareView() {
               <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] text-ink-3"><span>↖ Chốt tốt, cần thêm data</span><span className="text-right">Hiệu suất cao ↗</span><span>↙ Cần hỗ trợ, ưu tiên coaching</span><span className="text-right">Cân bằng data ↘</span></div>
             </ChartCard>
   );
+  /** Các ô số của một dòng, dùng chung cho dòng người và dòng từng POS. Cuộc gọi chỉ đếm theo người nên dòng POS để trống. */
+  const oSo = (r: Emp, c: CallsStaff | undefined, con = false) => { const khongGoi = con ? '' : '—'; return <>
+    {compact ? <>
+      <td className="n">{c ? vi.format(c.customers) : khongGoi}</td>
+      <td className="n">{c ? vi.format(callsOf(c)) : khongGoi}</td>
+      <td className="n">{c && c.activeDays ? vi.format(Math.round(c.customers / c.activeDays)) : khongGoi}</td>
+    </> : <>
+      <td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
+      <td className="n">{vi.format(r.closedOrders)}</td>
+      <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày tạo đơn nên có thể khác số đơn chia)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))}{!TOI_GIAN && ' đã chốt'}</span>}</td>
+      <td className="n mut text-xs"><span className="inline-flex items-center gap-1.5">{pct(r.prevRate)}{closeRateOf(r, ms.rateBase) !== null && r.prevRate !== null && <DeltaPill value={(closeRateOf(r, ms.rateBase) ?? 0) - r.prevRate} suffix={TOI_GIAN ? '' : ' điểm'} />}</span></td>
+    </>}
+    <td className="n">{r.averageOrder ? tien(r.averageOrder) : '—'}</td>
+    <td className="n">{tien(r.closedNet)}</td>
+    {cotCu && <DonCuTd c={cotCu} v={r.posId && moPos ? cotCu.d?.pos[r.posId]?.[r.sellerId] : cuCua(r)} net={r.closedNet} />}
+    <td className="n">{vi.format(r.groups.delivered.orders)}</td>
+    <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
+  </>; };
   const bangTo = report && (
           <ChartCard id="so-sanh-chi-tiet" icon={Users} title={`So sánh chi tiết nhân viên (${rows.length} nhân viên)`} subtitle="Bấm tên để so sánh · bấm tiêu đề cột để sắp xếp · rê chuột vào dòng xem 7 ngày đơn chốt gần nhất"
             action={team === 'cskh' ? <Button size="sm" variant="outline" onClick={() => setShowClose(!showClose)} aria-pressed={showClose}>{showClose ? 'Ẩn cột chốt' : 'Hiện cột chốt'}</Button> : undefined}>
@@ -340,10 +375,12 @@ export function CompareView() {
                     const { t, hasGoal, done } = goalOf(r);
                     const goalText = hasGoal ? (t.revenue ? `${short(r.closedNet)} / ${short(t.revenue)} ₫` : `${vi.format(r.closedOrders)} / ${vi.format(t.closedOrders)} đơn`) : `tỷ lệ ${pct(rate, 0)} / ${RATE_THRESHOLDS.good}%`;
                     const c = calls[r.sellerId];
-                    return (
-                      <tr key={`${r.posId}:${r.sellerId}`} className={picked ? 'bg-tint-2 [&>td:first-child]:bg-tint-2' : ''}>
+                    const con = cacPos.get(r.sellerId) ?? [], mo = con.length > 1 && dangMo.has(r.sellerId);
+                    return (<Fragment key={`${r.posId}:${r.sellerId}`}>
+                      <tr className={picked ? 'bg-tint-2 [&>td:first-child]:bg-tint-2' : ''}>
                         <td>
                           <span className="flex items-center gap-2">
+                            {moPos && (con.length > 1 ? <button type="button" className="tg-mo-pos" aria-expanded={mo} aria-label={`${mo ? 'Thu' : 'Mở'} từng POS của ${r.name}`} title="Từng POS" onClick={() => setDangMo((s) => { const m = new Set(s); if (!m.delete(r.sellerId)) m.add(r.sellerId); return m; })}><ChevronRight size={14} /></button> : <span className="w-5 shrink-0" />)}
                             {!TOI_GIAN && <span className="num w-5 shrink-0 text-right text-[11px] text-ink-4">{i + 1}</span>}
                             <button type="button" aria-pressed={picked} onClick={() => toggle(r.sellerId)}
                               className={`flex min-w-0 items-center gap-2 rounded-md text-[13px] tap font-medium transition-colors duration-[var(--dur)] ease-[var(--ease)] hover:text-primary ${picked ? 'text-primary' : 'text-ink'}`}>
@@ -361,21 +398,7 @@ export function CompareView() {
                         </td>
                         {splitPos && <td className="text-xs"><PosBadge posId={r.posId} size={16} className="mr-1.5 align-middle" />{posName(r.posId)}</td>}
                         {coBoPhan && <td className="mut text-xs">{r.department ?? '—'}</td>}
-                        {compact ? <>
-                          <td className="n">{c ? vi.format(c.customers) : '—'}</td>
-                          <td className="n">{c ? vi.format(callsOf(c)) : '—'}</td>
-                          <td className="n">{c && c.activeDays ? vi.format(Math.round(c.customers / c.activeDays)) : '—'}</td>
-                        </> : <>
-                          <td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
-                          <td className="n">{vi.format(r.closedOrders)}</td>
-                          <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày tạo đơn nên có thể khác số đơn chia)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))}{!TOI_GIAN && ' đã chốt'}</span>}</td>
-                          <td className="n mut text-xs"><span className="inline-flex items-center gap-1.5">{pct(r.prevRate)}{closeRateOf(r, ms.rateBase) !== null && r.prevRate !== null && <DeltaPill value={(closeRateOf(r, ms.rateBase) ?? 0) - r.prevRate} suffix={TOI_GIAN ? '' : ' điểm'} />}</span></td>
-                        </>}
-                        <td className="n">{r.averageOrder ? tien(r.averageOrder) : '—'}</td>
-                        <td className="n">{tien(r.closedNet)}</td>
-                        {cotCu && <DonCuTd c={cotCu} v={cuCua(r)} net={r.closedNet} />}
-                        <td className="n">{vi.format(r.groups.delivered.orders)}</td>
-                        <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
+                        {oSo(r, c)}
                         <td><Sparkline data={r.spark} width={TOI_GIAN ? 52 : 72} height={22} reveal={!TOI_GIAN} color={rate >= RATE_THRESHOLDS.good ? 'var(--primary)' : 'var(--t-orange)'} /></td>
                         {!compact && <>
                           {!splitPos && <td>
@@ -397,6 +420,16 @@ export function CompareView() {
                           <td><StatusChip tone={r.tag.tone}>{r.tag.label}</StatusChip></td>
                         </>}
                       </tr>
+                      {mo && con.map((x) => <tr key={x.posId} className="tg-dong-pos">
+                        <td className="text-xs"><span className="flex items-center gap-1.5 pl-7"><PosBadge posId={x.posId} size={16} />{posName(x.posId)}</span></td>
+                        {coBoPhan && <td aria-label="Bộ phận như dòng trên" />}{oSo(x, undefined, true)}<td colSpan={compact ? 1 : 3} aria-label="Xem ở dòng gộp" />
+                      </tr>)}
+                      {/* POS kỳ này chỉ có đơn cũ: thêm dòng để cộng các dòng con đúng bằng dòng người. */}
+                      {mo && cotCu?.d && POS.filter((p) => cotCu.d!.pos[p.id]?.[r.sellerId]?.cu.orders && !con.some((x) => x.posId === p.id)).map((p) => <tr key={p.id} className="tg-dong-pos">
+                        <td className="text-xs"><span className="flex items-center gap-1.5 pl-7"><PosBadge posId={p.id} size={16} />{posName(p.id)}</span></td>
+                        <td colSpan={(coBoPhan ? 3 : 2) + (compact ? 3 : 4)} aria-label="Kỳ này chưa có đơn nào khác" /><DonCuTd c={cotCu} v={cotCu.d!.pos[p.id][r.sellerId]} net={0} /><td colSpan={compact ? 3 : 5} aria-hidden="true" />
+                      </tr>)}
+                    </Fragment>
                     );
                   })}
                   {cotCu && !q && department === 'all' && <HangDonCu c={cotCu} da={new Set(rows.map((r) => splitPos ? `${r.posId}:${r.sellerId}` : r.sellerId))} tenPos={splitPos ? (id) => POS.find((x) => x.id === id)?.name ?? id : undefined} truoc={(coBoPhan ? 3 : 2) + (compact ? 3 : 4)} sau={colCount - (coBoPhan ? 6 : 5) - (splitPos ? 1 : 0) - (compact ? 3 : 4) + 1} />}
@@ -436,7 +469,6 @@ export function CompareView() {
       <div className="tg-kpi">
         <PageHeader eyebrow={periodText} title="So sánh nhân viên" subtitle="Người có đơn chia hoặc đơn chốt trong kỳ" badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
         <VaoKhe ten="hanh-dong">
-          {report && report.departments.length > 1 && <NutChon icon={Layers} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...report.departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={(v) => { setDepartment(v); setSelected([]); }} />}
           <NutXuat disabled={!report || xuatNgay.dang} ds={[{ ten: 'Bảng nhân viên (Excel)', chay: () => void exportExcel() }, { ten: 'Theo từng ngày (Excel)', chay: () => void xuatNgay.xuat() }, { ten: 'Bản trình chiếu', chay: () => void exportSlides() }]} />
         </VaoKhe>
         <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
@@ -444,7 +476,7 @@ export function CompareView() {
         {error && !report && <ErrorBox error={error} onRetry={reload} />}
         {!report ? !error && <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
-            <TheLon icon={ICON.revenue} ten="Doanh thu đơn chốt" so={short(net)} kem={`${vi.format(new Set(active.map((x) => x.sellerId)).size)} người`} i="Doanh thu sau giảm giá và quà của những người đang xem, theo ngày tạo đơn.">
+            <TheLon icon={ICON.revenue} ten="Doanh thu đơn chốt" so={short(net)} kem={cs ? undefined : `${vi.format(new Set(active.map((x) => x.sellerId)).size)} người`} i="Doanh thu sau giảm giá và quà của những người đang xem, theo ngày tạo đơn.">
               {ngay.length > 1 ? <CongDon day={ngay.map(([, n]) => n)} soNgay={ngay.length} dau={dmy(ngay[0][0])} cuoi={dmy(ngay[ngay.length - 1][0])} />
                 : <div className="tg-mot mt-auto"><DsThanh ds={([['nhan', 'Đã nhận', gop.nhan], ['hoan', 'Hoàn', gop.hoan], ['huy', 'Hủy', gop.huy]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: totals.closed ? n / totals.closed * 100 : 0, dam: true }))} /></div>}
             </TheLon>
@@ -462,6 +494,7 @@ export function CompareView() {
           <TheTab cuoi={<div className="tg-loc-hang">
             <label className="relative flex min-w-0 flex-1 basis-52 items-center"><Search size={14} className="pointer-events-none absolute left-3 text-ink-4" aria-hidden="true" />
               <input type="search" className="field pl-8" placeholder="Tìm tên" aria-label="Tìm tên nhân viên trong bảng" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            {report.departments.length > 1 && <NutChon icon={Layers} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...report.departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={(v) => { setDepartment(v); setSelected([]); }} />}
             {selected.map((id) => { const e = employees.find((x) => x.sellerId === id); return e ? <button key={id} type="button" className="btn sm" onClick={() => toggle(id)} aria-label={`Bỏ ${e.name} khỏi so sánh`}>{tenGon(e.name)}<X size={12} /></button> : null; })}
             {chon && <button type="button" className="btn sm ghost" onClick={() => { setSelected([]); setQuery(''); setDepartment('all'); }}>Bỏ lọc</button>}
           </div>} tabs={[

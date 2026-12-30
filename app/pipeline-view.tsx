@@ -222,7 +222,7 @@ export function PipelineView() {
           <TheTab tabs={[
             { id: 'nguoi', ten: 'Nhân viên', so: rows.length, noi: bangNguoi },
             { id: 'pos', ten: 'Cửa hàng', noi: bangPos },
-            { id: 'van-chuyen', ten: 'Đơn vị vận chuyển', noi: <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} /> },
+            { id: 'van-chuyen', ten: 'Dòng sản phẩm', noi: <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} /> },
           ]} />
         </>}
       </div>

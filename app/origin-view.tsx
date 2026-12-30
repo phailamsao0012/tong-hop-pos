@@ -33,7 +33,7 @@ type Basis = 'created' | 'confirmed' | 'care' | 'updated';
 type Report = { period: { start: string; end: string }; status: string; statusLabel: string; basis: Basis; by: 'care' | 'seller'; bases: Record<string, string>; bys: Record<string, string>; total: { self: number; selfNet: number; mkt: number; mktNet: number }; staff: Staff[]; orders: Order[] | null; products?: { name: string; orders: number; qty: number }[] | null; groupLabels?: string[]; definitions: Record<string, string> };
 type SortKey = 'name' | 'self' | 'mkt' | 'total' | 'selfShare';
 type Pick = { sellerId: string; name: string; origin: 'self' | 'mkt' | 'all'; group?: string };
-const GROUP_DOT: Record<string, string> = { 'Kháng sinh': 'var(--ai-3)', 'Combo': 'var(--ai-5)', 'Khác': 'var(--ink-4)' };
+const GROUP_DOT: Record<string, string> = TOI_GIAN ? { 'Kháng sinh': '#186932', 'Combo': '#5d9470', 'Khác': '#b7cfbe' } : { 'Kháng sinh': 'var(--ai-3)', 'Combo': 'var(--ai-5)', 'Khác': 'var(--ink-4)' };
 const BASES: Record<Basis, string> = { created: 'Theo ngày lên đơn', confirmed: 'Theo ngày chốt', care: 'Theo ngày gán chăm sóc', updated: 'Theo ngày cập nhật' };
 const BYS = { care: 'Theo NV chăm sóc', seller: 'Theo người bán' } as const;
 const rowKeys = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
@@ -158,7 +158,7 @@ export function OriginView() {
                           <td>
                             <span className="flex h-2 overflow-hidden rounded-full bg-surface-2" style={{ width: `${Math.max(12, s.total / maxTotal * 112)}px` }} title={`Tự ups ${s.self} · Từ MKT ${s.mkt}`}>
                               <i className="block h-full bg-[var(--good)]" style={{ width: `${s.total ? s.self / s.total * 100 : 0}%` }} />
-                              <i className="block h-full bg-[var(--st-confirmed)]" style={{ width: `${s.total ? s.mkt / s.total * 100 : 0}%` }} />
+                              <i className={`block h-full ${TOI_GIAN ? 'bg-[#a9c8b3]' : 'bg-[var(--st-confirmed)]'}`} style={{ width: `${s.total ? s.mkt / s.total * 100 : 0}%` }} />
                             </span>
                           </td>
                           <td className="text-left text-xs text-ink-2">{s.marketers.length ? (TOI_GIAN ? <span title={s.marketers.map((m) => `${m.marketerName} ${m.orders}`).join(', ')}>{s.marketers.slice(0, 2).map((m, k) => <span key={m.marketerName} className="block whitespace-nowrap">{tenGon(m.marketerName)} <b className="num font-medium">{m.orders}</b>{k === 1 && s.marketers.length > 2 ? `, +${s.marketers.length - 2}` : ''}</span>)}</span> : s.marketers.slice(0, 3).map((m) => `${m.marketerName} ${m.orders}`).join(' · ') + (s.marketers.length > 3 ? ` · +${s.marketers.length - 3}` : '')) : <span className="text-ink-4">—</span>}</td>
@@ -180,8 +180,8 @@ export function OriginView() {
                 </TableWrap>
               ) : <EmptyState text={`Không có đơn ${statusLabel.toLowerCase()} nào của CSKH trong kỳ.`} />}
               <p className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-ink-3">
-                <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full bg-[var(--good)]" />Tự ups</span>
-                <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full bg-[var(--st-confirmed)]" />Từ MKT</span>
+                <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full" style={{ background: TOI_GIAN ? '#186932' : 'var(--good)' }} />Tự ups</span>
+                <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full" style={{ background: TOI_GIAN ? '#a9c8b3' : 'var(--st-confirmed)' }} />Từ MKT</span>
               </p>
             </ChartCard>
   );
@@ -212,7 +212,7 @@ export function OriginView() {
                       <li key={o.id} className="rounded-xl border border-line bg-surface p-3">
                         <div className="flex items-center gap-2">
                           <span className="num font-semibold text-ink">#{o.orderId}</span>
-                          <StatusChip tone={o.origin === 'self' ? 'green' : 'blue'}>{o.origin === 'self' ? 'Tự ups' : `MKT · ${o.marketerName ?? ''}`}</StatusChip>
+                          <StatusChip tone={o.origin === 'self' ? 'green' : TOI_GIAN ? 'gray' : 'blue'}>{o.origin === 'self' ? 'Tự ups' : `MKT · ${o.marketerName ?? ''}`}</StatusChip>
                           <span className="ml-auto num font-semibold text-ink">{money(o.net)}</span>
                         </div>
                         <div className="mt-1 text-xs text-ink-2">{[o.customer, o.phone].filter(Boolean).join(' · ')} <GoiKhach khach={o} /></div>

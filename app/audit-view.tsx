@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileDown, Layers, ScrollText, Search, User, X, Zap } from 'lucide-react';
 import { TOI_GIAN } from './tg/co';
 import { TheTab } from './tg/manh';
+import { ONgay } from './tg/o-ngay';
 import { VaoKhe } from './tg/khe';
 import { NutChon, NutXuat } from './tg/nut-loc';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 
 type Item = { id: string; at: string; userId: string | null; email: string | null; name: string | null; action: string; target: string | null; detail: string | null; status: number | null; ip: string | null; device: string | null };
 type Data = { items: Item[]; total: number; page: number; size: number; users: { id: string; name: string; email: string }[]; keepDays: number };
-const PAGE = 100;
+const PAGE = TOI_GIAN ? 25 : 100;
 const daysAgo = (n: number) => { const d = new Date(`${todayVn()}T00:00:00+07:00`); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const statusText = (s: number | null) => s === null ? '—' : s < 300 ? 'OK' : s === 401 ? 'Từ chối' : s === 403 ? 'Bị chặn' : s === 429 ? 'Quá nhiều' : `Lỗi ${s}`;
 
@@ -111,7 +112,7 @@ export function AuditView() {
             </table>
           </TableWrap>
         )}
-        {pager && <div className="mt-3 flex justify-end">{pager}</div>}
+        {!TOI_GIAN && pager && <div className="mt-3 flex justify-end">{pager}</div>}
       </ChartCard>
   );
   const oTim = (
@@ -121,7 +122,7 @@ export function AuditView() {
           {qDraft && <button type="button" aria-label="Xóa ô tìm" className="absolute right-2 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur)] hover:bg-surface-3 hover:text-ink" onClick={() => setQDraft('')}><X size={12} /></button>}
         </div>
   );
-  const oNgay = (
+  const oNgay = TOI_GIAN ? <><ONgay ten="Từ ngày" value={from} max={to} onChange={setFrom} /><ONgay ten="Đến ngày" value={to} min={from} onChange={setTo} /></> : (
         <div className="flex min-w-0 items-center gap-2">
           <Input aria-label="Từ ngày" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
           <span className="text-xs text-ink-3">→</span>
@@ -133,8 +134,7 @@ export function AuditView() {
       <PageHeader title="Nhật ký hoạt động" subtitle={`Đăng nhập, thao tác thay đổi, xuất dữ liệu, trang đã mở. Giữ ${data?.keepDays ?? 400} ngày gần nhất.`} />
       <VaoKhe ten="hanh-dong"><NutXuat disabled={!data?.total || exporting} ds={[{ ten: 'Nhật ký (Excel)', chay: () => void exportExcel() }]} /></VaoKhe>
       {error && <ErrorBox error={error} onRetry={() => void load()} />}
-      <TheTab tabs={[{ id: 'nhat-ky', ten: 'Hoạt động', noi: bang }]} cuoi={<div className="tg-loc-hang">
-        <h2 className="num mr-auto text-[14px] font-semibold text-ink" aria-live="polite">{data ? `${vi.format(data.total)} dòng` : 'Đang tải'}</h2>
+      <TheTab tabs={[{ id: 'nhat-ky', ten: 'Hoạt động', so: data?.total, noi: bang }]} cuoi={<div className="tg-loc-hang">
         {oNgay}
         <NutChon icon={User} ten="Người dùng" value={userId} macDinh="all" options={[{ value: 'all', label: 'Mọi người' }, ...(data?.users ?? []).map((u) => ({ value: u.id, label: u.name, goi: u.email }))]} onChange={setUserId} />
         <NutChon icon={Layers} ten="Nhóm" value={group} macDinh="all" options={[{ value: 'all', label: 'Mọi nhóm' }, ...AUDIT_GROUPS.map((g) => ({ value: g.id, label: g.label }))]} onChange={(v) => { setGroup(v); setAction('all'); }} />

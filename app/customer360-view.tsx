@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { CalendarClock, FileDown, Hourglass, PhoneCall, Repeat, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { POS } from '@/lib/shared/report-model';
+import { DUE_MAX } from '@/lib/shared/due-max';
 import { todayVn } from '@/lib/shared/report-time';
 import type { Customer360 } from '@/lib/reports/customer360';
 type Khach360Response = { status: 'scope' | 'missing' } | ({ status: 'ok'; day: string; builtAt: string } & Customer360);
@@ -34,6 +35,9 @@ export function Customer360View() {
   type K = 'net' | 'orders' | 'since' | 'overdue';
   const sort = useSort<K>('net');
   const due = useMemo(() => sort.apply(r?.due ?? [], (x, k) => x[k]), [r, sort]);
+  // Danh sách chỉ giữ DUE_MAX khách mua nhiều nhất. Bản tính đêm trước 30/12/2026 chưa có dueTotal: đầy danh sách thì ghi "trên".
+  const biCat = r ? r.dueTotal !== undefined ? r.dueTotal > due.length : due.length >= DUE_MAX : false;
+  const soHan = r?.dueTotal !== undefined ? vi.format(r.dueTotal) : `${biCat ? 'trên ' : ''}${vi.format(due.length)}`;
   const buyers = r ? r.stages.filter((s) => s.key !== 'never').reduce((t, s) => t + s.n, 0) : 0;
   const gapMax = Math.max(1, ...(r?.gaps ?? []).map((g) => g.n));
   const gapTotal = (r?.gaps ?? []).reduce((t, g) => t + g.n, 0);
@@ -60,7 +64,7 @@ export function Customer360View() {
         })} />
   );
   const bangGoi = r && (
-            <ChartCard icon={PhoneCall} title={`Tới hạn gọi lại · ${vi.format(due.length)} khách`} subtitle="Đã tới lúc khách thường mua lại mà chưa mua · xếp theo tiền đã mua · tối đa 300 khách" info={r.definitions.due}>
+            <ChartCard icon={PhoneCall} title={TOI_GIAN ? biCat ? `${vi.format(due.length)} khách mua nhiều nhất` : 'Khách cần gọi' : `Tới hạn gọi lại · ${soHan} khách`} subtitle={`Đã tới lúc khách thường mua lại mà chưa mua, xếp theo tiền đã mua. ${biCat ? `Bảng và file Excel là ${vi.format(due.length)} khách mua nhiều nhất trong ${soHan} khách tới hạn.` : ''}`} info={r.definitions.due}>
               {due.length ? (
                 <TableWrap minWidth={860} maxHeight="30rem" stickyFirst>
                   <table className="tbl">
@@ -108,11 +112,11 @@ export function Customer360View() {
             </TheLon>
             <ONho icon={ICON.closed} ten="Đã mua" so={vi.format(buyers)} phanTram={r.total.unique ? buyers / r.total.unique * 100 : null} phu={pct(r.total.unique ? buyers / r.total.unique * 100 : null, 0)} goi={r.definitions.stages} />
             <ONho icon={Hourglass} ten="Mua lại sau" so={r.medianGap === null ? '—' : `${Math.round(r.medianGap)} ngày`} phu={`${vi.format(gapTotal)} khách`} goi={r.definitions.gap} />
-            <ONho icon={PhoneCall} ten="Tới hạn gọi" so={vi.format(due.length)} lop={due.length ? 'text-bad' : ''} phu="khách" goi={r.definitions.due} />
+            <ONho icon={PhoneCall} ten="Tới hạn gọi" so={soHan} lop={due.length ? 'text-bad' : ''} phu="khách" goi={r.definitions.due} />
             <ONho icon={Repeat} ten="Mua nhiều POS" so={vi.format(r.total.multiPos)} phu={pct(r.total.unique ? r.total.multiPos / r.total.unique * 100 : null, 1)} goi="Khách có đơn ở từ 2 POS." />
             <The lop="tg-viec" ten="Vòng đời" i={r.definitions.stages}><DsSo ds={r.stages.map((s) => ({ ten: s.label, so: vi.format(s.n), phu: pct(r.total.unique ? s.n / r.total.unique * 100 : null, 0), goi: `${s.hint}. Đã mua ${shortMoney(s.net)}.` }))} /></The>
           </div></div>
-          <TheTab tabs={[{ id: 'goi', ten: 'Tới hạn gọi', so: due.length, noi: bangGoi }]} />
+          <TheTab tabs={[{ id: 'goi', ten: 'Tới hạn gọi', noi: bangGoi }]} />
         </>}
       </div>
     );

@@ -2,10 +2,11 @@
 // route ban ngày chỉ đọc bản lưu, không gộp customer_stats, kể cả khi chưa có bản.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { demoWorld } from './support/d1-sqlite';
+import { demoWorld, emptyDb } from './support/d1-sqlite';
 import { loginAs, logout } from './support/session';
 import { customer360Cu } from './support/customer360-cu';
 import { POS } from '../lib/shared/report-model';
+import { DUE_MAX } from '../lib/shared/due-max';
 import { addDays, todayVn } from '../lib/shared/report-time';
 import { buildCustomerStatsMonth } from '../lib/reports/customer-stats';
 import { customer360 } from '../lib/reports/customer360';
@@ -38,9 +39,10 @@ void test('Khách 360: gộp 2 lượt ra đúng số câu cũ; đêm tính đ�
     const months = [...new Set(days.map((d) => d.slice(0, 7)))];
     for (const p of POS) for (const m of months) await buildCustomerStatsMonth(db, p.id, m);
     for (const posIds of [ALL, [ALL[1]], ALL.slice(0, 3)]) {
-      const now = await customer360(db, { posIds }, TODAY);
+      const { dueTotal, ...now } = await customer360(db, { posIds }, TODAY);
       const old = await customer360Cu(db, { posIds }, TODAY);
       assert.deepEqual(now, old, `${posIds.length} POS`);
+      if (now.due.length < DUE_MAX) assert.equal(dueTotal, now.due.length); else assert.ok(dueTotal! >= DUE_MAX);
       if (posIds === ALL) {
         assert.ok(old.total.unique > 0 && old.medianGap !== null && old.due.length > 0, 'thế giới ảo phải có khách, trung vị, danh sách gọi lại');
         assert.ok(old.stages.filter((s) => s.n > 0).length >= 4, 'đủ giai đoạn');
@@ -62,7 +64,9 @@ void test('Khách 360: gộp 2 lượt ra đúng số câu cũ; đêm tính đ�
     assert.equal(await khach360DemNightly(db, NIGHT, 600000), 0, 'đã đủ thì lượt sau không tính lại');
     const saved = await readKhach360Dem(db, 'all');
     assert.equal(saved?.day, TODAY);
-    assert.deepEqual(saved?.body, JSON.parse(JSON.stringify(await customer360Cu(db, { posIds: ALL }, TODAY))));
+    const { dueTotal, ...luu } = saved!.body as { dueTotal?: number };
+    assert.deepEqual(luu, JSON.parse(JSON.stringify(await customer360Cu(db, { posIds: ALL }, TODAY))));
+    assert.equal(typeof dueTotal, 'number');
 
     // Route ban ngày: trả bản lưu, không đụng customer_stats.
     rec = recordSql(db);
@@ -83,4 +87,25 @@ void test('route Khách 360 không nạp hàm tính', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../app/api/reports/customer360/route.ts', import.meta.url), 'utf8');
   assert.ok(!/customer360\(|lib\/reports\/customer360'/.test(src));
+});
+
+void test('Tới hạn gọi lại: số khách là số thật, danh sách giữ đủ người mua nhiều nhất', async () => {
+  const { db, raw } = emptyDb(), P = POS[0].id;
+  try {
+    const cot = (raw.prepare('PRAGMA table_info(customer_stats)').all() as { name: string; type: string; notnull: number; dflt_value: string | null }[]);
+    const them = cot.filter((c) => c.notnull && c.dflt_value === null).map((c) => c.name);
+    const cau = (o: Record<string, string | number>) => raw.prepare(`INSERT INTO customer_stats (${Object.keys(o).join(',')}) VALUES (${Object.keys(o).map(() => '?').join(',')})`).run(...Object.values(o));
+    const lan = (n: number) => `${addDays(TODAY, -n)}T03:00:00`;
+    for (let i = 0; i < DUE_MAX + 45; i++) {
+      // Mua hai lần cách 20 ngày, lần cuối 25 ngày trước: hạn đã qua 5 ngày.
+      const o: Record<string, string | number> = { id: `k${i}`, pos_id: P, phone: `09${10_000_000 + i}`, name: `Khách ảo ${i}`, orders: 2, success_orders: 2, success_net: 1000 + i, first_success_at: lan(45), last_success_at: lan(25) };
+      for (const c of them) o[c] ??= 0;
+      cau(o);
+    }
+    const r = await customer360(db, { posIds: [P] }, TODAY);
+    assert.equal(r.dueTotal, DUE_MAX + 45);
+    assert.equal(r.due.length, DUE_MAX);
+    assert.equal(r.due[0].net, 1000 + DUE_MAX + 44);
+    assert.equal(r.due.at(-1)!.net, 1000 + 45);
+  } finally { raw.close(); }
 });

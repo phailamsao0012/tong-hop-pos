@@ -3,12 +3,12 @@
 // Các mảnh dùng chung của trang bộ phận theo Bản A (plan 2026-12-29-giao-dien-toi-gian, bước 5): thẻ lớn, ô số, biểu đồ ngày,
 // danh sách thanh, danh sách số, thẻ có tab. Chỉ vẽ số trang đã tính sẵn. Mặt thẻ chỉ có số và nhãn ngắn (anh Vũ 29/12/2026:
 // "quá dài dòng và nhiều giải thích"); số là gì, phạm vi nào nằm trong dấu "i" hoặc khung rê chuột.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import { ProfileLink } from '../staff-profile-link';
-import { InfoTip, Skeleton, Tooltip, dmy, short, shortMoney } from '../ui-kit';
+import { ChartCard, InfoTip, Skeleton, Tooltip, dmy, giaiCua, short, shortMoney } from '../ui-kit';
 import { donLai, duGio, trucGio, type HaiNgay } from './gio';
-import { PhangCtx } from './phang';
+import { KheTabCtx, PhangCtx } from './phang';
 import { TEN_MUC, mocTruc, tuanCua, type Muc } from './so-tong-quan';
 
 export function Nhan({ d, diem = false, xau = false }: { d: number | null | undefined; diem?: boolean; /** Tăng là xấu (hoàn, hủy). */ xau?: boolean }) {
@@ -180,10 +180,13 @@ export type Tab = { id: string; ten: string; noi: ReactNode; so?: number };
  * Mọi bảng còn lại của trang nằm trong một thẻ, mỗi bảng một tab. Tab chưa mở thì chưa dựng nên không gọi API; đã mở thì giữ nguyên.
  * Ctrl K hoặc link trỏ vào khối nằm trong tab chưa mở: `ids` cho biết khối ở tab nào, cái neo rỗng nhận sự kiện 'thp-gap-open' rồi tự mở (nav-focus.ts).
  */
+/** Tab chỉ có đúng một khối: tên khối là tên tab, dấu "i" và nút của khối lên thẳng hàng tab (Đầu não 30/12/2026: không lặp tên dưới tab). */
+const khoiCua = (n: ReactNode) => isValidElement(n) && n.type === ChartCard ? n as ReactElement<ComponentProps<typeof ChartCard>> : null;
 export function TheTab({ tabs, ids = {}, cuoi, id, mo }: { /** Trang mở tab giúp người dùng: đổi `lan` thì chuyển sang tab `id`. */ mo?: { id: string; lan: number }; tabs: (Tab | false | null | undefined)[]; ids?: Record<string, string>; cuoi?: ReactNode; id?: string }) {
   const co = tabs.filter((t): t is Tab => !!t);
   const [chon, setChon] = useState(co[0]?.id);
   const [daMo, setDaMo] = useState<Record<string, boolean>>({});
+  const [khe, setKhe] = useState<HTMLElement | null>(null);
   const dang = co.some((t) => t.id === chon) ? chon : co[0]?.id;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -196,12 +199,13 @@ export function TheTab({ tabs, ids = {}, cuoi, id, mo }: { /** Trang mở tab gi
   if (mo && mo.lan !== lan) { setLan(mo.lan); setChon(mo.id); }
   if (!co.length) return null;
   const coTab = (t: string) => co.some((x) => x.id === t);
+  const dau = co.length > 1 || !!cuoi, tab = co.find((t) => t.id === dang)!, khoi = dau ? khoiCua(tab.noi)?.props : undefined, giai = khoi && giaiCua(khoi);
   return (
     <section ref={ref} id={id} className="tg-the tg-tab">
-      {(co.length > 1 || cuoi) && <header><span className="tg-cong-tac" role="tablist" hidden={co.length < 2}>{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so.toLocaleString('vi-VN')}</em> : null}</button>)}</span>{cuoi}</header>}
-      <PhangCtx value={true}>
-        {co.map((t) => t.id === dang || daMo[t.id] ? <div key={t.id} role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{t.noi}</div> : null)}
-      </PhangCtx>
+      {dau && <header><span className="tg-cong-tac" role="tablist" hidden={co.length < 2}>{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so.toLocaleString('vi-VN')}</em> : null}</button>)}</span>
+        {co.length < 2 && khoi && <h2 className="tg-tab-ten">{tab.ten}{tab.so ? <em className="num">{tab.so.toLocaleString('vi-VN')}</em> : null}</h2>}
+        {khoi && giai && <InfoTip text={<><b>{khoi.title}.</b> {giai}</>} />}{khoi?.action && <span className="tg-tab-nut">{khoi.action}</span>}<span ref={setKhe} className="tg-khe-tab" />{cuoi}</header>}
+      {co.map((t) => t.id === dang || daMo[t.id] ? <PhangCtx key={t.id} value={t.ten}><KheTabCtx value={t.id === dang ? khe : null}><div role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{dau && khoiCua(t.noi) ? cloneElement(khoiCua(t.noi)!, { boDau: true }) : t.noi}</div></KheTabCtx></PhangCtx> : null)}
       {/* Neo cho khối ở tab chưa dựng: mở xong thì khối thật thay chỗ neo. */}
       {Object.entries(ids).map(([khoi, t]) => coTab(t) && t !== dang && !daMo[t] ? <span key={khoi} id={khoi} data-tab={t} data-gap-closed="" hidden /> : null)}
     </section>

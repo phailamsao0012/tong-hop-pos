@@ -11,7 +11,7 @@ export const KHONG_MARKETER = '__trong';
 export const NHOM = Object.keys(NHOM_LY_DO) as LyDo[];
 type Dong = { id: string; pos_id: string; seller_id: string; marketer_id: string | null; note: string | null; created_at: string; status_code: number };
 export type DongLyDo = { id: string; name: string; total: number; /** Số đơn theo từng nhóm, cùng thứ tự với `nhom`. */ n: number[] };
-export type LyDoReport = { total: number; prevTotal: number; nhom: { id: LyDo; ten: string; n: number; prev: number }[]; sale: DongLyDo[]; mkt: DongLyDo[]; pos: DongLyDo[]; cmp: { start: string; end: string } };
+export type LyDoReport = { /** Đơn đã giao cho Sale tạo trong kỳ, trừ đơn xoá: mẫu số của % đơn không chốt. */ chia: number; total: number; prevTotal: number; nhom: { id: LyDo; ten: string; n: number; prev: number }[]; sale: DongLyDo[]; mkt: DongLyDo[]; pos: DongLyDo[]; cmp: { start: string; end: string } };
 export type DonLyDo = { id: string; posId: string; seller: string; marketer: string; at: string; status: number; note: string; chinh: LyDo; phu: LyDo[] };
 export type LocDon = { nhom?: LyDo; sellerId?: string; mktTeam?: string };
 
@@ -27,6 +27,10 @@ function xep(note: string | null): KetQuaLyDo {
 export const cauLyDo = (pos: number, unit: HrUnit | null, cot: string) => `SELECT ${cot} FROM raw_pos_orders
   WHERE pos_id IN (${Array(pos).fill('?').join(',')}) AND created_at>=? AND created_at<? AND status_code IN (0,6) AND (status_code=0 OR first_closed_at IS NULL)${teamFilter('seller_id', 'sale', true, unit)}`;
 
+/** Mẫu số: mọi đơn giao cho Sale tạo trong kỳ, trừ đơn xoá. Cùng cột ngày, cùng người với số đơn không chốt nên tỷ lệ không vượt 100%. */
+const demChia = async (db: D1Database, posIds: string[], tuUtc: string, denUtc: string, unit: HrUnit | null) => posIds.length ? (await db.prepare(`SELECT COUNT(*) AS n FROM raw_pos_orders
+  WHERE pos_id IN (${Array(posIds.length).fill('?').join(',')}) AND created_at>=? AND created_at<? AND status_code<>7${teamFilter('seller_id', 'sale', true, unit)}`).bind(...posIds, tuUtc, denUtc).first<{ n: number }>())?.n ?? 0 : 0;
+
 async function docDon(db: D1Database, posIds: string[], tuUtc: string, denUtc: string, unit: HrUnit | null, cot = 'id,pos_id,seller_id,marketer_id,note') {
   if (!posIds.length) return [];
   return (await db.prepare(cauLyDo(posIds.length, unit, cot)).bind(...posIds, tuUtc, denUtc).all<Dong>()).results;
@@ -34,9 +38,10 @@ async function docDon(db: D1Database, posIds: string[], tuUtc: string, denUtc: s
 
 export async function lyDoReport(db: D1Database, o: { posIds: string[]; start: string; end: string; unit?: HrUnit | null; teams: MktTeamRef[] }): Promise<LyDoReport> {
   const cw = compareWindow(o.end, comparePeriod(o.start, o.end, 'previous')), unit = o.unit ?? null;
-  const [nay, truoc] = await Promise.all([
+  const [nay, truoc, chia] = await Promise.all([
     docDon(db, o.posIds, vnDayStartUtc(o.start), vnDayStartUtc(addDays(o.end, 1)), unit),
     docDon(db, o.posIds, vnDayStartUtc(cw.start), cw.endUtc, unit, 'note'),
+    demChia(db, o.posIds, vnDayStartUtc(o.start), vnDayStartUtc(addDays(o.end, 1)), unit),
   ]);
   const teamOf = marketerTeams(o.teams), stt = new Map(NHOM.map((k, i) => [k, i]));
   const n = NHOM.map(() => 0), prev = NHOM.map(() => 0);
@@ -55,7 +60,7 @@ export async function lyDoReport(db: D1Database, o: { posIds: string[]; start: s
   const ds = (m: Map<string, DongLyDo>) => [...m.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'vi'));
   for (const d of gom.sale.values()) d.name = ten.get(d.id) ?? 'Chưa rõ tên';
   return {
-    total: nay.length, prevTotal: truoc.length, cmp: { start: cw.start, end: cw.end },
+    chia, total: nay.length, prevTotal: truoc.length, cmp: { start: cw.start, end: cw.end },
     nhom: NHOM.map((id, i) => ({ id, ten: NHOM_LY_DO[id], n: n[i], prev: prev[i] })),
     sale: ds(gom.sale), mkt: ds(gom.mkt), pos: ds(gom.pos),
   };

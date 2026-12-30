@@ -19,8 +19,9 @@ import { PosChips } from './overview-view';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { TOI_GIAN } from './tg/co';
-import { ChoTai, CotNgay, DsSo, ONho, The, TheLon, TheTab } from './tg/manh';
+import { ChoTai, CotNgay, DsSo, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
 import { VaoKhe } from './tg/khe';
+import { ONgay } from './tg/o-ngay';
 import { NutChon } from './tg/nut-loc';
 import { StaleChip } from './stale-chip';
 import { ShiftStatesCard, type OrderStates } from './shift-states';
@@ -116,14 +117,14 @@ export function ShiftView() {
                 action={<SegmentedControl ariaLabel="Sắp xếp nhân viên theo" size="sm" value={staffSort} onChange={setStaffSort} options={STAFF_SORTS} />}>
                 {staff.length ? (
                   <TableWrap maxHeight="30rem" sticky minWidth={720}>
-                    <table className="tbl">
+                    <table className={`tbl ${TOI_GIAN ? 'tg-hep' : ''}`}>
                       <thead><tr><Th className="n">#</Th><Th>Nhân viên</Th><Th>POS phụ trách</Th><Th className="n">Số đã nhận</Th><Th>Khối lượng</Th><Th className="n">Số đã chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Hôm qua</Th><Th className="n">Giá trị chốt</Th><Th className="n">Chưa chốt</Th></tr></thead>
                       <tbody>
                         {staff.map((s, i) => (
                           <tr key={s.employeeId}>
                             <td className="n mut text-xs">{i + 1}</td>
-                            <td className="font-medium">{s.name}<div className="text-[11px] font-normal text-ink-3">{s.department ?? ''}{data.shift === 'personal' && <span className="num ml-1.5 rounded bg-tint-2 px-1 py-px text-[11px] font-semibold text-primary">{s.shiftHours ?? 'cả ngày'}</span>}</div></td>
-                            <td className="text-xs">{s.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={16} className="mr-1" />{posName(id)}</span>)}</td>
+                            <td className="font-medium">{TOI_GIAN ? tenGon(s.name) : s.name}<div className="text-[11px] font-normal text-ink-3">{TOI_GIAN ? '' : s.department ?? ''}{data.shift === 'personal' && <span className="num ml-1.5 rounded bg-tint-2 px-1 py-px text-[11px] font-semibold text-primary">{s.shiftHours ?? 'cả ngày'}</span>}</div></td>
+                            <td className={`text-xs ${TOI_GIAN ? 'max-w-[330px] whitespace-normal' : ''}`}>{s.posIds.map((id) => <span key={id} className="mr-1.5 inline-block whitespace-nowrap"><PosBadge posId={id} size={16} className="mr-1" />{posName(id)}</span>)}</td>
                             <td className="n">{s.assignedHidden ? '—' : vi.format(s.received)}</td>
                             <td>{s.assignedHidden ? <span className="text-xs text-ink-4">Chỉ GĐ xem</span> : <ProgressBar value={s.received} max={maxReceived} size="sm" width={72} />}</td>
                             <td className="n">{vi.format(s.closed)}</td>
@@ -175,8 +176,8 @@ export function ShiftView() {
       <div className="tg-kpi">
         <PageHeader eyebrow={`${weekday}, ${dt(`${date}T00:00:00+07:00`)}`} title="Trong ngày · chốt nóng" subtitle="So với cùng ca hôm qua. Trang tự làm mới 2 phút một lần." badge={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={update} />} />
         <VaoKhe ten="hanh-dong">
-          <NutChon icon={Clock} ten="Ca" value={shift} macDinh="auto" options={[{ value: 'auto', label: data ? shiftLabel : 'Ca hiện tại' }, ...Object.entries(SHIFT_LABELS).map(([value, label]) => ({ value, label }))]} onChange={setShift} />
-          <Input aria-label="Ngày" type="date" className="h-[34px] w-auto rounded-full" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <NutChon icon={Clock} ten="Ca" value={shift} macDinh="auto" options={[{ value: 'auto', label: data ? shiftLabel.replace(/\s*[(\d].*$/, '') : 'Ca hiện tại', goi: shiftLabel }, ...Object.entries(SHIFT_LABELS).map(([value, label]) => ({ value, label }))]} onChange={setShift} />
+          <ONgay ten="Ngày" value={date} max={today} onChange={setDate} />
         </VaoKhe>
         <PosChips posIds={posIds} onChange={setPosIds} />
         {error && !data && <ErrorBox error={error} onRetry={reload} />}

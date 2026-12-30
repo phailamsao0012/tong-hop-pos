@@ -130,7 +130,8 @@
 :where(.tg) .tg-nhan { flex: none; display: inline-block; font-size: 11.5px; line-height: 20px; padding: 0 8px; border-radius: 99px; background: #e4f5ea; color: var(--tg-xanh); font-weight: 500; font-variant-numeric: tabular-nums; }
 :where(.tg) .tg-nhan.giam { background: var(--bad-bg); color: var(--bad); }
 :where(.tg) .tg-nhan.moi { background: var(--tg-nen); color: var(--ink-3); }
-.tg.dark .tg-nhan:not(.giam, .moi) { background: var(--good-bg); color: var(--good); }
+:where(.tg) .tg-nhan.xam { background: none; color: var(--ink-3); font-weight: 400; }
+.tg.dark .tg-nhan:not(.giam, .moi, .xam) { background: var(--good-bg); color: var(--good); }
 :where(.tg) .tg-dt { display: flex; flex-direction: column; padding: 18px 18px 14px 20px; }
 :where(.tg) .tg-to { display: flex; align-items: baseline; gap: 8px; margin-top: 15px; color: var(--ink-3); font-size: 14px; }
 :where(.tg) .tg-to b { font-size: 44px; line-height: 48px; letter-spacing: -.045em; color: var(--ink); }
@@ -345,6 +346,11 @@
 :where(.tg) .tg-tab > header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 :where(.tg) .tg-tab > header > .tg-cong-tac { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 :where(.tg) .tg-tab > header .tg-cong-tac button { height: 29px; padding: 0 13px; font-size: var(--tg-chu); white-space: nowrap; flex: none; }
+:where(.tg) .tg-tab > header > .tg-loc-hang { flex: 1 1 auto; min-width: 0; }
+:where(.tg) .tg-tab > header { flex-wrap: wrap; }
+:where(.tg) .tg-tab-ten { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+:where(.tg) .tg-khe-tab { display: contents; }
+:where(.tg) .tg-tab-nut { display: flex; align-items: center; margin-left: auto; min-width: 0; }
 :where(.tg) .tg-tab > header em { font-style: normal; margin-left: 6px; color: var(--ink-3); }
 :where(.tg) .tg-tab-noi { display: flex; flex-direction: column; gap: 22px; }
 :where(.tg) .tg-tab-noi[hidden] { display: none; }
@@ -823,3 +829,11 @@
 :where(.tg) .tg-voucher .tg-tab > .tg-cong-tac { margin-bottom: 10px; }
 .tg .tg-voucher form button, .tg .tg-voucher form + button { height: 36px; }
 .tg .tg-voucher .tg-dss > div { overflow: hidden; }
+.tg table.tbl th.tg-xuong { height: auto; white-space: normal; line-height: 15px; vertical-align: bottom; padding-block: 6px; min-width: 62px; }
+:where(.tg) .tg-o-ngay { position: relative; }
+:where(.tg) .tg-o-ngay > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+:where(.tg) .tg-o-ngay:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+:where(.tg) .tg-dong-pos > td { background: var(--bg); color: var(--ink-2); }
+:where(.tg) .tg-mo-pos { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px; color: var(--ink-3); }
+:where(.tg) .tg-mo-pos svg { transition: transform .15s; }
+:where(.tg) .tg-mo-pos[aria-expanded='true'] svg { transform: rotate(90deg); }

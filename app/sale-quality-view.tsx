@@ -143,7 +143,7 @@ export function SaleQualityView() {
         {error && !r && <ErrorBox error={error} onRetry={reload} />}
         {!r || !t ? !error && <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
-            <TheLon icon={UserCheck} ten="Khách Sale chốt" so={vi.format(t.customers)} kem={`${vi.format(t.saleOrders)} đơn`} i={r.definitions.cohort}>
+            <TheLon icon={UserCheck} ten="Khách Sale chốt" so={vi.format(t.customers)} kem={t.saleOrders === t.customers ? undefined : `${vi.format(t.saleOrders)} đơn`} i={r.definitions.cohort}>
               <div className="tg-mot mt-auto"><DsThanh ds={([['du', `Đủ ${r.matureDays} ngày`, t.mature], ['lai', 'Mua lại CSKH', t.repeat], ['sale', 'Quay lại Sale', t.saleAgain]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: t.customers ? n / t.customers * 100 : 0, dam: true, phu: pct(t.customers ? n / t.customers * 100 : null, 0) }))} /></div>
             </TheLon>
             <ONho icon={Repeat} ten="Mua lại qua CSKH" so={pct(t.repeatRateMature)} phanTram={t.repeatRateMature} goi={`${vi.format(t.repeatMature)}/${vi.format(t.mature)} khách đủ ${r.matureDays} ngày. ${r.definitions.repeat ?? ''}`} />

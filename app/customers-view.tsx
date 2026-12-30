@@ -428,7 +428,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
               <DsSo ds={([['Khách mới', seg.new, 'new', ''], ['Tiềm năng', seg.potential, 'potential', ''], ['Ngủ đông', seg.dormant, 'dormant', ''], ['Nguy cơ rời bỏ', seg.risk, 'risk', seg.risk ? 'text-bad' : '']] as const).map(([ten, n, k, lop]) => ({ ten, so: vi.format(n), lop, phu: phanTren(n), goi: SEGMENTS[k].hint, onClick: chon(k) }))} />
             </The>
           </div></div>}
-          <TheTab tabs={[{ id: 'khach', ten: 'Khách', noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
+          <TheTab tabs={[{ id: 'khach', ten: 'Khách', so: data?.total, noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
             {oTim}
             <NutChon icon={CalendarDays} ten="Kỳ mua" value={periodKey} macDinh="all" options={Object.entries(PERIODS).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setPeriodKey(v); if (v !== 'all') setSegment(''); }} />
             {periodKey === 'custom' && <><Input aria-label="Từ ngày" type="date" className="w-auto" value={start} max={end} onChange={(e) => { reset(); setStart(e.target.value); }} /><Input aria-label="Đến ngày" type="date" className="w-auto" value={end} min={start} max={today} onChange={(e) => { reset(); setEnd(e.target.value); }} /></>}

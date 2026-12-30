@@ -4,9 +4,10 @@
 // vòng tròn trạng thái, phễu, bảng cohort, tooltip, đếm số, xương tải, toast, bộ chọn phân đoạn, viên đồng bộ.
 // Mọi màu lấy từ token trong globals.css (var(--…)); mọi chữ số dùng lớp .num (Be Vietnam Pro 600, tabular). Hướng dẫn: scratchpad/ui-apply/ui-kit-v2.md.
 import { Children, cloneElement, createContext, useContext, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe, useKhe } from './tg/khe';
-import { PhangCtx } from './tg/phang';
+import { KheTabCtx, PhangCtx, trungTab } from './tg/phang';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, ChevronDown, ChevronRight, Info, Monitor, Moon, RotateCw, Sun } from 'lucide-react';
 import { colLabel } from '@/lib/shared/column-labels';
@@ -214,7 +215,10 @@ function useCollapsed(storageKey: string | undefined) {
   return { open, toggle };
 }
 
-export function ChartCard({ icon: Icon, title, subtitle, action, info, children, className = '', more, lift, loading, bodyClassName = '', id, collapse }: {
+/** Lời giải thích của khối, gom vào một dấu "i". */
+export const giaiCua = (p: { subtitle?: string; info?: string }) => [p.subtitle, p.info].filter(Boolean).join('. ').replace(/([.!?])\. /g, '$1 ');
+export function ChartCard({ icon: Icon, title, subtitle, action, info, children, className = '', more, lift, loading, bodyClassName = '', id, collapse, boDau }: {
+  /** Bỏ hẳn dòng đầu: tên, dấu "i" và nút đã nằm trên hàng tab (TheTab). */ boDau?: boolean;
   icon?: LucideIcon; title: string; subtitle?: string; action?: ReactNode; info?: string; children: ReactNode; className?: string;
   /** Liên kết "Xem thêm" ở góc phải đầu thẻ. */ more?: { label?: string; onClick?: () => void; href?: string };
   /** Nhấc thẻ + viền xanh khi rê chuột. */ lift?: boolean;
@@ -231,15 +235,17 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
   // Con vật chờ tải: chỉ gắn khi thẻ từng ở trạng thái tải (giữ lại sau đó để con vật làm nhịp kết khi số về).
   const [critter, setCritter] = useState(!!loading);
   if (loading && !critter) setCritter(true);
-  const giai = TOI_GIAN ? [subtitle, info].filter(Boolean).join('. ') : info || (subtitle && subtitle.length > 90 ? subtitle : '');
+  const giai = TOI_GIAN ? giaiCua({ subtitle, info }) : info || (subtitle && subtitle.length > 90 ? subtitle : '');
+  const khe = useContext(KheTabCtx), trung = trungTab(title, phang), len = trung && khe && !collapse; // tên trùng tab: dấu i và nút lên hàng tab
   const heading = <>
-    <span className="truncate" title={title}>{title}</span>
+    {!trung && <span className="truncate" title={title}>{title}</span>}
     {giai && !collapse && <InfoTip text={giai} />}
   </>;
   return (
     <section id={id} className={`${phang ? 'tg-phang' : 'card'} flex flex-col ${shut ? 'gap-0 py-3' : 'gap-3 py-5'} px-5 max-sm:px-4 ${shut ? '' : 'max-sm:py-4'} ${lift ? 'lift' : ''} ${loading ? 'is-loading is-thinking' : ''} ${className}`}>
       {critter && !shut && <CritterSlot kind="card" active={!!loading} />}
-      <header className="flex flex-wrap items-start justify-between gap-2">
+      {len && !boDau && createPortal(<>{giai && <InfoTip text={giai} />}{(action || more) && <span className="tg-tab-nut">{action}{more && <MoreLink {...more} />}</span>}</>, khe)}
+      {!boDau && !len && <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-[min(100%,14rem)] flex-1 items-start gap-2">
           {collapse
             ? <button type="button" onClick={fold.toggle} aria-expanded={fold.open} className="flex min-w-0 flex-1 items-center gap-2 text-left tap">
@@ -260,7 +266,7 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
               </>}
         </div>
         {!shut && (action || more) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{action}{more && <MoreLink {...more} />}</div>}
-      </header>
+      </header>}
       {!shut && <div className={`card-body min-w-0 ${bodyClassName}`}><div ref={tableRef} className="tbl-wrap">{children}</div></div>}
     </section>
   );
