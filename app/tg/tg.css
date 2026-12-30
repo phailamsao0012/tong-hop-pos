@@ -88,7 +88,7 @@
 :where(.tg) .tg-cong-cu { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; margin-bottom: 12px; }
 .tg .dept-tabs { margin: 0; padding: 3px; gap: 0; height: var(--tg-nut); border-radius: 999px; background: var(--tg-ray); box-shadow: none; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tg .dept-name { display: none; }
-.tg .dept-tab { height: 29px; padding: 0 12px; margin: 0; border: 0; border-radius: 999px; font-size: var(--tg-chu); font-weight: 500; color: var(--ink-2); flex: none; white-space: nowrap; }
+.tg .dept-tab { height: 29px; padding: 0 10px; margin: 0; border: 0; border-radius: 999px; font-size: var(--tg-chu); font-weight: 500; color: var(--ink-2); flex: none; white-space: nowrap; }
 .tg .dept-tab.is-active { background: var(--c-card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,35,48,.09); }
 :where(.tg) .tg-loc { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; max-width: 100%; }
 :where(.tg) .tg-khe { display: inline-flex; align-items: center; gap: 8px; }

@@ -17,7 +17,7 @@ export const DEPT_LAYOUT: DeptLayout[] = [
     { key: 'settings', tabs: [['sale-kpi', 'KPI']] },
   ] },
   { key: 'cskh', label: 'CSKH', sections: [
-    { key: 'reports', tabs: [['cskh-overview', 'Tổng quan'], ['cskh-teams', 'Theo team'], ['cskh-analytics', 'Phân tích'], ['origin', 'Tự ups & từ MKT'], ['growth', 'Tăng trưởng'], ['ho-so', 'Hồ sơ']] },
+    { key: 'reports', tabs: [['cskh-overview', 'Tổng quan'], ['cskh-teams', 'Theo team'], ['compare', 'Nhân viên'], ['cskh-analytics', 'Phân tích'], ['origin', 'Tự ups & từ MKT'], ['growth', 'Tăng trưởng'], ['ho-so', 'Hồ sơ']] },
     { key: 'today', tabs: [['calls', 'Cuộc gọi'], ['care', 'Khách theo nhân viên']] },
     { key: 'settings', tabs: [['cskh-kpi', 'KPI']] },
   ] },

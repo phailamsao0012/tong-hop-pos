@@ -56,7 +56,8 @@ void test('nav-structure: trang chung giữ bộ phận ưu tiên hợp lệ và
   assert.deepEqual(deptKeysOf('returns'), ['sale', 'van-don']);
   assert.deepEqual(deptKeysOf('security'), ['cai-dat']);
   assert.deepEqual(deptKeysOf('unknown'), []);
-  assert.equal(firstDeptOf('compare', 'cskh')?.key, 'sale');
+  assert.equal(firstDeptOf('compare', 'cskh')?.key, 'cskh');
+  assert.equal(firstDeptOf('compare')?.key, 'sale');
   assert.equal(firstDeptOf('returns', 'van-don')?.key, 'van-don');
   assert.equal(firstDeptOf('returns')?.key, 'sale');
   assert.equal(firstDeptOf('returns', 'mkt')?.key, 'sale');

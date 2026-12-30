@@ -901,7 +901,6 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
     if (user.role === 'mentor' && !user.teamScope) return v === 'security' ? v : 'mentor';
     return v && navigation.some((n) => n.id === v) && !(v in CRM_VIEWS) ? (v as View) : canView(user, 'center') ? 'center' : (NAV_GROUPS.flatMap((g) => g.ids).find((id) => canView(user, id)) ?? 'security') as View;
   });
-  setPageDept(PAGE_DEPT.get(view) ?? null);
   // Mở thẳng đường dẫn trang nhân sự (vd /nhan-su): chuyển sang trang đó trên web nhân sự, không rơi về Điều hành (G1b bước 3).
   useEffect(() => {
     if (!demo && startRoute && startRoute.view in CRM_VIEWS && canView(user, startRoute.view)) window.location.replace(`${CRM_URL}/?view=${CRM_VIEWS[startRoute.view]}`);
@@ -920,6 +919,9 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   const [openDept, setOpenDept] = useState<string | undefined>(() => startRoute?.dept);
   const deptOf = (v: View) => firstDeptOf(v, openDept);
   const activeDept = deptOf(view)?.key;
+  // Trang Nhân viên (compare) có ở cả Sale và CSKH: tính theo bộ phận đang mở, chưa mở bộ phận nào thì là Sale như trước.
+  const pageDept = view === 'compare' ? (activeDept === 'cskh' ? 'cskh' : 'sale') : PAGE_DEPT.get(view);
+  setPageDept(pageDept ?? null);
   useEffect(() => {
     const readHash = () => {
       const id = window.location.hash.slice(1);
@@ -1764,7 +1766,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {team !== 'all' && !hrUnit && !user.phamVi && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
-              {PAGE_DEPT.get(view) && PAGE_DEPT.get(view) !== team ? <span><strong>Trang {TEAM_LABELS[PAGE_DEPT.get(view)!]} đang chọn {TEAM_LABELS[team]}</strong>: chỉ tính người vừa thuộc {TEAM_LABELS[PAGE_DEPT.get(view)!]} vừa thuộc {TEAM_LABELS[team]}. Bấm &quot;Tất cả&quot; hoặc &quot;{TEAM_LABELS[PAGE_DEPT.get(view)!]}&quot; ở thanh trên để xem số.</span>
+              {pageDept && pageDept !== team ? <span><strong>Trang {TEAM_LABELS[pageDept!]} đang chọn {TEAM_LABELS[team]}</strong>: chỉ tính người vừa thuộc {TEAM_LABELS[pageDept!]} vừa thuộc {TEAM_LABELS[team]}. Bấm &quot;Tất cả&quot; hoặc &quot;{TEAM_LABELS[pageDept!]}&quot; ở thanh trên để xem số.</span>
               : <span><strong>Đang lọc riêng nhóm {TEAM_LABELS[team]}</strong> — mọi số trên trang chỉ tính đơn, khách và data do nhân viên {team === 'sale' ? 'Sale / bán hàng' : 'CSKH'} phụ trách, nên sẽ thấp hơn Pancake. Bấm "Tất cả" ở thanh trên (hoặc nút bên phải) để so với Pancake.</span>}
               <button type="button" className="link tap ml-auto shrink-0 text-xs font-semibold underline" onClick={() => setTeam('all')}>Xem tất cả</button>
             </div>
