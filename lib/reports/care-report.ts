@@ -6,7 +6,7 @@ import { POS } from '@/lib/shared/report-model';
 import { teamFilter, type Team } from '@/lib/teams/team';
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
-import { BANG_DIA_CHI, dieuKienDiaChi, docLocDiaChi, kiemBangDiaChi, LOC_TRONG, type LocDiaChi } from '@/lib/khach/dia-chi';
+import { BANG_DIA_CHI, coLocDiaChi, dieuKienDiaChi, docLocDiaChi, kiemBangDiaChi, LOC_TRONG, type LocDiaChi } from '@/lib/khach/dia-chi';
 import { careBasketSql, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 
 type Row = { id: string; pos_id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null; level: string | null; order_count: number; succeed_order_count: number; purchased_amount: number; last_order_at: string | null; inserted_at: string | null; tags_json: string; note_count: number; last_note_at: string | null; days_since_note: number | null };
@@ -52,7 +52,8 @@ export function parseCareParams(p: URLSearchParams): CareOpts | { error: string 
   const page = Math.max(1, Number(p.get('page') ?? 1) || 1);
   // Object.hasOwn: chặn sort=constructor / __proto__ (thuộc tính kế thừa) lọt vào ORDER BY gây lỗi 500.
   const sort = Object.hasOwn(CARE_SORTS, p.get('sort') ?? '') ? (p.get('sort') as string) : 'note_old';
-  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')), diaChi: docLocDiaChi(p) };
+  const diaChi = docLocDiaChi(p);
+  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')), ...(coLocDiaChi(diaChi) ? { diaChi } : {}) };
 }
 
 export async function careReport({ posIds, assigned, q, minDays, size, page, sort, basket = 'all', diaChi = LOC_TRONG }: CareOpts) {
