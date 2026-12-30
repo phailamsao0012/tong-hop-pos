@@ -123,3 +123,5 @@ Mỗi bước một nhánh `claude/toi-gian-<n>`, kiểm đủ bốn lệnh, ả
 Đã xem ở 1920, 1440, 820 và 390: không cuộn ngang, không lỗi trang. Tab Nhân viên của Theo POS đã rút gọn: số tiền theo tr, tỷ; phần trăm đã nhận nằm ở chỗ rê chuột; xếp bằng cách bấm tên cột.
 
 **Vá lúc soát tắt cờ.** 350 quy tắc `.tg-...` chưa có lớp `tg` phía trước nên lọt sang giao diện cũ (mất dòng "chưa dùng AI" ở Điều hành). Nay mọi quy tắc đều nằm dưới `:where(.tg)`, có bài kiểm giữ.
+
+**Gộp gói một tên một số (30/12/2026).** Nhánh này nay đứng trên `claude/mot-ten-mot-so-3012` (plan `docs/plans/2026-12-30-mot-ten-mot-so/`): Từ Marketing và Số về ra một số ở mọi trang.
