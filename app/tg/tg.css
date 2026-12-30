@@ -514,30 +514,17 @@
 .tg .tg-hang .h2 > b { font-size: 15px; }
 .tg .tg-hang :is(.h1, .h2, .h3) > em { color: inherit; font-weight: 600; }
 .tg .tg-hang .tg-av { width: 28px; height: 28px; margin: 0; font-size: 10.5px; box-shadow: none; background: var(--tg-nen); color: inherit; }
-/* bản A */
 :where(.tg) .tg-hang .h1 { background: var(--tg-xanh); border-color: var(--tg-xanh); color: var(--c-on); }
 .tg .tg-hang .h1 :is(.tg-ten, .tg-ten:hover) { color: inherit; }
 .tg .tg-hang .h1 small { color: inherit; opacity: .8; }
 .tg .tg-hang .h1 .tg-av { background: rgba(255,255,255,.18); }
-:where(.tg) .tg-hang .h2 { background: color-mix(in srgb, var(--tg-xanh) 12%, var(--surface)); border-color: color-mix(in srgb, var(--tg-xanh) 12%, var(--surface)); }
+:where(.tg) .tg-hang .h2 { background: color-mix(in srgb, var(--tg-xanh) 12%, var(--surface)); border-color: color-mix(in srgb, var(--tg-xanh) 45%, var(--surface)); }
 .tg .tg-hang .h2 .tg-av { background: var(--surface); }
 :where(.tg) .tg-hang .h3 { background: var(--surface); border-color: color-mix(in srgb, var(--tg-xanh) 45%, var(--surface)); }
 /* Số hạng 1 2 3 cạnh tên trong bảng Marketing, cùng màu bậc */
 .tg .tg-bac { background: var(--surface); color: var(--tg-xanh); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tg-xanh) 45%, var(--surface)); }
 .tg .tg-bac.b1 { background: var(--tg-xanh); color: var(--c-on); box-shadow: none; }
 .tg .tg-bac.b2 { background: color-mix(in srgb, var(--tg-xanh) 12%, var(--surface)); box-shadow: none; }
-/* bản B */
-.tg[data-top='b'] .tg-hang .h1 { --bac: #c9a13b; }
-.tg[data-top='b'] .tg-hang .h2 { --bac: #9aa5a8; }
-.tg[data-top='b'] .tg-hang .h3 { --bac: #bf8a5e; }
-.tg[data-top='b'] .tg-hang :is(.h1, .h2, .h3) { background: var(--surface); border-color: color-mix(in srgb, var(--bac) 60%, var(--surface)); color: var(--ink); }
-.tg[data-top='b'] .tg-hang :is(.h1, .h2, .h3) > em { width: 20px; height: 20px; line-height: 20px; border-radius: 99px; font-size: 11.5px; background: color-mix(in srgb, var(--bac) 24%, var(--surface)); color: color-mix(in srgb, var(--bac) 45%, var(--ink)); }
-.tg[data-top='b'] .tg-hang :is(.h1, .h2) .tg-av { background: var(--tg-nen); }
-.tg[data-top='b'] .tg-hang .h1 small { opacity: 1; color: var(--ink-3); }
-
-.tg[data-top='b'] .tg-bac { --bac: #bf8a5e; box-shadow: none; background: color-mix(in srgb, var(--bac) 24%, var(--surface)); color: color-mix(in srgb, var(--bac) 45%, var(--ink)); }
-.tg[data-top='b'] .tg-bac.b1 { --bac: #c9a13b; }
-.tg[data-top='b'] .tg-bac.b2 { --bac: #9aa5a8; }
 
 /* Chữ đánh giá trong ô số */
 :where(.tg) .tg-muc-dg { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 auto 38px; font-size: var(--tg-nhan); font-weight: 600; line-height: 16px; }
@@ -584,7 +571,6 @@
 :where(.tg) .tg-nv-cot ul small { color: var(--ink-3); font-size: var(--tg-nhan); }
 :where(.tg) .tg-nv-cot ul b { text-align: right; font-weight: 600; }
 :where(.tg) .tg-nv-cot .do b { color: var(--bad); }
-
 
 /* Bảng xếp hạng trong thẻ hẹp ở màn đầu: bỏ chữ tắt để tên không bị cắt. */
 .tg .tg-top .tg-hang .tg-av { display: none; }

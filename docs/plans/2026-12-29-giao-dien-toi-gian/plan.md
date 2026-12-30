@@ -130,9 +130,9 @@ Mỗi bước một nhánh `claude/toi-gian-<n>`, kiểm đủ bốn lệnh, ả
 
 - Vận đơn: bảng đủ 19 cột theo mẫu, có ở trang Vận đơn và Tổng thể, tab Vận hành.
 - Khối "New và CSKH" ở Marketing, "Từ Marketing và Tự upsell" ở CSKH: Số, Đơn chốt, Doanh thu, kèm phần trăm. Hai trang lệch nhau đúng phần hủy sau chốt, có ghi trong dấu "i". Dòng Số chỉ chủ hệ thống và giám đốc thấy, máy chủ chặn.
-- Top 1 2 3: mỗi bậc một viền, ba cỡ số, cùng một kiểu ở mọi trang; tab Nhân viên có cả Marketing.
+- Top 1 2 3: ba dòng cùng khung, viền 1px màu xanh, đậm dần theo bậc, cỡ số 17, 15, 14; cùng một kiểu ở mọi trang; tab Nhân viên có cả Marketing.
 - Chữ Tốt, Ổn, Cần xem ở hàng ô đầu trang Tổng thể. Mốc gom ở `app/tg/so-tong-quan.ts`, mốc tỷ lệ chốt lấy ở trang Cảnh báo.
-- Cần xem: cảnh báo màu đỏ hoặc cam; bấm một Sale chốt thấp mở khung giữa màn, tách theo ca, team Marketing, cửa hàng.
+- Cần xem: viên xám như các dòng khác, số nằm trong nhãn đỏ nhạt. Cả web không còn ô nền cam hay vạch màu ở mép trái; bấm một Sale chốt thấp mở khung giữa màn, tách theo ca, team Marketing, cửa hàng.
 - Máy chủ thêm một đường chỉ đọc: `/api/reports/sale-nguon?tach=1&sellerId=`, cùng quyền với đường cũ, chỉ gọi khi mở khung. Khối New và CSKH gọi hai đường đã có ở gói một tên một số.
 
 **Quay về giao diện cũ.** Cờ gắn lúc dựng nên không tắt được khi web đang chạy. Muốn quay về thì chạy lại gói `b7402e9a`: cùng số, cùng cách tính, giao diện cũ. Không có migration và không ghi dữ liệu nên không phải trả gì lại.
