@@ -10,6 +10,7 @@ import { mktScope } from '@/lib/reports/marketing-overview';
 import { saleItemPredicate, stageSql } from '@/lib/reports/marketing-report';
 import { mktReadSource, withItems, type MktSource } from '@/lib/reports/mkt-source';
 import { NET } from '@/lib/reports/stats';
+import { xemSoCskh } from '@/lib/reports/so-cskh';
 import { UNASSIGNED_TEAM } from '@/lib/teams/marketing-teams';
 import { lensTeam, scopeTeams } from '@/lib/teams/team';
 
@@ -20,6 +21,10 @@ export type ChotProduct = { key: string; name: string; orders: number; quantity:
 export type ChotGifts = Omit<ChotProduct, 'lineTotal' | 'cskhLineTotal'>;
 export type MktCskhChot = {
   period: { start: string; end: string }; basis: 'created' | 'confirmed'; limited: boolean; row: string;
+  /** Số điện thoại khác nhau trên đơn tạo trong kỳ: moi = giao Sale (đúng "Số về"), cskh = giao CSKH, chung = nằm ở cả hai. null: không được xem số chia của CSKH. */
+  so: { moi: number; cskh: number; chung: number } | null;
+  /** Trong đơn CSKH chốt, phần hủy sau khi chốt: trang CSKH không tính phần này, nên "CSKH" ở đây trừ phần này = "Từ Marketing" ở trang CSKH. */
+  cskhHuy: { orders: number; net: number };
   total: ChotLine | null; teams: ChotLine[]; marketers: ChotLine[]; products: ChotProduct[]; gifts: ChotGifts | null; definitions: Record<string, string>;
 };
 
@@ -53,24 +58,27 @@ const DEFINITIONS = {
   'Đơn MKT': 'Đơn có Marketer là người của bộ phận MKT, đã xác nhận lần đầu (kể cả hủy / hoàn sau đó), đúng cách đếm của bảng Xếp hạng marketer.',
   'Do CSKH chốt': 'Trong các đơn đó, đơn có người bán thuộc CSKH theo hồ sơ Pancake. Tỉ lệ = đơn do CSKH chốt ÷ mọi đơn MKT đã chốt; doanh thu tính tương tự.',
   'Người bán khác': 'Đơn có người bán không thuộc Sale lẫn CSKH, hoặc chưa có người bán. Để riêng, không cộng vào Sale.',
+  'Số': 'Số điện thoại khác nhau trên đơn tạo trong kỳ của marketer: New là đơn giao cho Sale (đúng Số về), CSKH là đơn giao cho CSKH. Một số có thể nằm ở cả hai.',
   'Sản phẩm': 'Gộp theo tên chung của sản phẩm trên mọi POS. Đơn có nhiều sản phẩm được đếm ở từng sản phẩm, nên cộng cột đơn sẽ lớn hơn tổng đơn. Quà tặng, phụ kiện để riêng và không tính tiền.',
 };
 
 /** src: nguồn đọc; test gọi thẳng để so hai nguồn. Trả null khi team Marketing trên URL không còn. */
-export async function mktCskhChot(user: Pick<SessionUser, 'team' | 'teamScope'>, params: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, row = 'all', source?: MktSource): Promise<MktCskhChot | null> {
+export async function mktCskhChot(user: Pick<SessionUser, 'team' | 'teamScope'> & { role?: SessionUser['role'] }, params: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens, row = 'all', source?: MktSource): Promise<MktCskhChot | null> {
   const p = bothSides(params);
   const src = source ?? await mktReadSource(env.DB, env, start, end);
   const sc = await mktScope(p, posIds, start, end, lens, src);
   if (!sc) return null;
   const base = { period: { start, end }, basis: sc.basis, row, definitions: DEFINITIONS };
-  if (seesOneSide(user)) return { ...base, limited: true, total: null, teams: [], marketers: [], products: [], gifts: null };
+  if (seesOneSide(user)) return { ...base, limited: true, so: null, cskhHuy: { orders: 0, net: 0 }, total: null, teams: [], marketers: [], products: [], gifts: null };
 
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
   const side = `CASE WHEN o.seller_id IN ${sc.cskhSellers} THEN 'cskh' WHEN o.seller_id IN ${sc.saleSellers} THEN 'sale' ELSE 'other' END`;
   const from = src.from('o', sc.basis === 'confirmed' ? 'idx_raw_orders_pos_confirmed_status_money' : 'idx_raw_orders_pos_created_status_phone');
   const where = `${sc.scoped} AND ${sc.period} AND ${stageSql('confirmed', 'o', src.packed)}`;
   const only = rowFilter(row, sc);
-  const [people, items, names] = await env.DB.batch([
+  const giao = (nguoi: string) => `CASE WHEN o.seller_id IN ${nguoi} THEN NULLIF(TRIM(o.phone),'') END`;
+  const xemSo = xemSoCskh(user.role);
+  const [people, items, names, huy, so] = await env.DB.batch([
     env.DB.prepare(`SELECT ${sc.teamGroup.sql} AS team_id, ${sc.marketer} AS marketer_id, ${side} AS side, COUNT(*) AS n, COALESCE(SUM(${net}),0) AS net
       FROM ${from} WHERE ${where} GROUP BY 1,2,3`).bind(...sc.teamGroup.binds, ...sc.selectedBinds),
     // Gom từng đơn trước (một đơn có nhiều dòng cùng sản phẩm chỉ đếm một lần).
@@ -81,7 +89,12 @@ export async function mktCskhChot(user: Pick<SessionUser, 'team' | 'teamScope'>,
         SUM(CASE WHEN cskh THEN q ELSE 0 END) AS cskh_quantity, SUM(CASE WHEN cskh THEN money ELSE 0 END) AS cskh_money
       FROM per GROUP BY k ORDER BY orders DESC, money DESC, k`).bind(...sc.selectedBinds, ...only.binds),
     env.DB.prepare(sc.namesSql),
+    env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${net}),0) AS net FROM ${from} WHERE ${where} AND o.seller_id IN ${sc.cskhSellers} AND o.status_code=6`).bind(...sc.selectedBinds),
+    // Cùng nhóm đơn với "Số về" (cohortWhere: tạo trong kỳ, bỏ đơn xoá), chỉ thêm người bán CSKH.
+    xemSo ? env.DB.prepare(`SELECT COUNT(DISTINCT ${giao(sc.saleSellers)}) AS moi, COUNT(DISTINCT ${giao(sc.cskhSellers)}) AS cskh, COUNT(DISTINCT NULLIF(TRIM(o.phone),'')) AS tong
+      FROM ${src.orders} o WHERE ${sc.scopeWith(` AND (o.seller_id IN ${sc.saleSellers} OR o.seller_id IN ${sc.cskhSellers})`)} AND o.created_at>=? AND o.created_at<? AND o.status_code<>7`).bind(...sc.cohortBinds) : env.DB.prepare('SELECT 0 AS moi WHERE 0'),
   ]);
+  const h = huy.results[0] as { n: number; net: number } | undefined, d = so.results[0] as { moi: number; cskh: number; tong: number } | undefined;
 
   const nameOf = new Map((names.results as { user_id: string; name: string }[]).map((r) => [String(r.user_id), r.name]));
   const total = zero(), teams = new Map<string, Nums>(), marketers = new Map<string, Nums>();
@@ -100,6 +113,8 @@ export async function mktCskhChot(user: Pick<SessionUser, 'team' | 'teamScope'>,
   const g = products.find((x) => x.key === GIFT_KEY);
   return {
     ...base, limited: false,
+    so: d ? { moi: Number(d.moi), cskh: Number(d.cskh), chung: Number(d.moi) + Number(d.cskh) - Number(d.tong) } : null,
+    cskhHuy: { orders: Number(h?.n ?? 0), net: Number(h?.net ?? 0) },
     total: line('all', 'all', 'Cả bộ phận MKT', null, total),
     teams: [...teams].map(([id, n]) => line(`t:${id}`, id, teamName(id), null, n)).sort(byOrders),
     marketers: [...marketers].map(([id, n]) => line(`m:${id}`, id, nameOf.get(id) ?? `MKT ${id.slice(0, 8)}`, sc.teamByMember.get(id) ?? 'Chưa phân nhóm', n)).sort(byOrders),

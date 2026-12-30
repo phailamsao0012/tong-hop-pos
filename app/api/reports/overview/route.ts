@@ -19,6 +19,7 @@ import { annotateRates } from '@/lib/reports/overview-rates';
 import { hideCskhAssigned, lensSegmentCards, overviewBranches, overviewForecastTarget } from '@/lib/reports/overview-api';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { nhanVienTheoNgay } from '@/lib/reports/nhan-vien-ngay';
+import { soCskh, xemSoCskh } from '@/lib/reports/so-cskh';
 import { CAU_QUA_DAI, kyQuaDai } from '@/lib/shared/xuat-theo-ngay';
 
 // Thẻ nhóm đơn (?productSegment=…): mỗi lượt quét đơn gốc ~0,7 s. Chạy trên luồng đọc nặng của PC (2 luồng riêng) để không chiếm hết
@@ -79,6 +80,12 @@ async function overviewGet(request: Request) {
     if (kyQuaDai(start, end)) return Response.json({ error: CAU_QUA_DAI }, { status: 400 });
     const rows = await nhanVienTheoNgay(db, { posIds: packedOpts.posIds, start, end, employeeIds, team, unit, filters: parseOrderFilters(params, team) }, !!lens, user.role === 'owner' || user.role === 'director');
     return Response.json({ rows }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
+  // ?soNguon=1: số điện thoại CSKH được giao, tách Từ Marketing và tự upsell, cho khối "Từ Marketing và Tự upsell" (30/12/2026).
+  if (params.get('soNguon') === '1') {
+    if (team !== 'cskh' || !xemSoCskh(user.role)) return Response.json({ so: null }, { headers: { 'Cache-Control': 'private, no-store' } });
+    const soOpts = { posIds: packedOpts.posIds, start, end, employeeIds, unit, filters: parseOrderFilters(params, team) };
+    return longOrNow(request, user.userId, start, end, async () => ({ status: 200, body: { so: await soCskh(db, soOpts) } }));
   }
   if (team === 'sale' && params.get('packed') === '1') {
     const page = Math.min(100000, Math.max(0, Math.floor(Number(params.get('page')) || 0)));
