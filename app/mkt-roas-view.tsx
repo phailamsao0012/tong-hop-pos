@@ -19,6 +19,10 @@ import { useApi } from './use-api';
 import { SheetCostLink } from './sheet-cost-link';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { luuMau } from '@/app/save-xlsx';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, CotNgay, DsSo, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { Nut } from './tg/nut-loc';
 import { SegmentHintNote } from './segment-hint-note';
 import { NumDetail } from './num-detail';
 import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
@@ -116,6 +120,124 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
     setPreview({ rows: out, errors });
   };
 
+  const formNhap = r && (
+            <ChartCard id="nhap-chi-phi" icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
+              <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
+                <Input id="cost-day" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} aria-label="Ngày" />
+                <select id="cost-marketer" className={SELECT} value={form.marketerId} onChange={(e) => setForm({ ...form, marketerId: e.target.value })} aria-label="Marketer">
+                  <option value="">Chọn marketer…</option>
+                  {r.marketers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+                <Input id="cost-amount" inputMode="numeric" placeholder="Chi phí (₫)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d]/g, '') ? vi.format(Number(e.target.value.replace(/[^\d]/g, ''))) : '' })} aria-label="Chi phí" />
+                <Input id="cost-campaign" aria-label="Chiến dịch" placeholder="Chiến dịch (không bắt buộc)" value={form.campaign} onChange={(e) => setForm({ ...form, campaign: e.target.value })} className="sm:col-span-2" />
+                <Button onClick={() => void addOne()} disabled={busy}><Plus size={14} />Thêm</Button>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                <Button variant="outline" onClick={() => void template()}><FileDown size={14} />Tải file mẫu</Button>
+                <Button variant="outline" onClick={() => fileRef.current?.click()}><FileUp size={14} />Tải lên Excel</Button>
+                <input ref={fileRef} id="cost-file" type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
+                <span className="text-[11.5px] text-ink-3" hidden={TOI_GIAN}>Cột: Ngày · Marketer (đúng tên như danh sách) · Chi phí · Chiến dịch · Ghi chú</span>
+              </div>
+              {preview && (
+                <div className="mt-3 rounded-xl bg-surface-2 p-3 text-[12.5px]">
+                  <p className="m-0 font-semibold text-ink">Đọc được {vi.format(preview.rows.length)} dòng · tổng {money(preview.rows.reduce((t, x) => t + x.amount, 0))}{preview.errors.length ? ` · ${preview.errors.length} dòng lỗi` : ''}</p>
+                  {preview.errors.length > 0 && <ul className="m-0 mt-1 max-h-28 list-disc overflow-y-auto pl-4 text-bad">{preview.errors.slice(0, 20).map((x) => <li key={x}>{x}</li>)}</ul>}
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" disabled={busy || !preview.rows.length} onClick={() => void save(preview.rows).then((ok) => ok && setPreview(null))}>Lưu {vi.format(preview.rows.length)} dòng</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Bỏ</Button>
+                  </div>
+                </div>
+              )}
+            </ChartCard>
+  );
+  const bangRoas = r && (
+          <ChartCard id="roas-theo-marketer" icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
+            {rows.length ? (
+              <TableWrap minWidth={980} maxHeight="32rem" stickyFirst>
+                <table className="tbl">
+                  <thead><tr>
+                    <Th className="text-left">Marketer</Th>
+                    <SortTh k="cost" label="Chi phí" sort={sort} />
+                    <SortTh k="net" label={team === 'all' ? TOI_GIAN ? 'DT MKT' : 'DT MKT (chốt + CSKH + Khác)' : team === 'sale' ? 'DT chốt' : 'DT CSKH'} sort={sort} />
+                    {team === 'all' && <><SortTh k="newNet" label="DT chốt" sort={sort} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} /></>}
+                    <SortTh k="roas" label="ROAS" sort={sort} />
+                    <SortTh k="phones" label="Số" sort={sort} />
+                    <SortTh k="costPerLead" label="Chi phí/số" sort={sort} />
+                    <SortTh k={team === 'cskh' ? 'closed' : 'newOrders'} label={team === 'cskh' ? 'Đơn CSKH' : 'Đơn New'} sort={sort} />
+                    <SortTh k="costShare" label={TOI_GIAN ? '% chi phí' : '% chi phí / DT chốt'} sort={sort} />
+                    <SortTh k="costPerClosed" label={TOI_GIAN ? 'Chi phí/đơn' : 'Chi phí/đơn New'} sort={sort} />
+                    <SortTh k="closeRate" label="Chốt số" sort={sort} />
+                    <SortTh k="returnRate" label="Hoàn" sort={sort} />
+                  </tr></thead>
+                  <tbody>{rows.map((x) => (
+                    <tr key={x.marketerId}>
+                      <td className="text-left font-medium text-ink">{x.name}{!TOI_GIAN && x.department && <span className="block text-[11px] font-normal text-ink-3">{x.department}</span>}</td>
+                      <td className="n">{x.cost ? <NumDetail spec={dt('cost', x)}>{shortMoney(x.cost)}</NumDetail> : <span className="text-ink-4">—</span>}</td>
+                      <td className="n"><NumDetail spec={dt('net', x)}>{shortMoney(x.net)}</NumDetail>{team === 'all' && !TOI_GIAN && <small className="block text-ink-3">New {shortMoney(x.newNet)} · CSKH {shortMoney(x.cskhNet)} · Khác {shortMoney(x.otherNet)}</small>}</td>
+                      {team === 'all' && <><td className="n"><NumDetail spec={dt('newNet', x)}>{shortMoney(x.newNet)}</NumDetail></td><td className="n text-ink-3"><NumDetail spec={dt('cskhNet', x)}>{shortMoney(x.cskhNet)}</NumDetail></td></>}
+                      <td className={`n font-semibold ${x.roas === null ? '' : x.roas >= 3 ? 'text-good' : x.roas >= 1.5 ? 'text-warn' : 'text-bad'}`}><NumDetail spec={dt('roas', x)}>{roasText(x.roas)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('phones', x)}>{vi.format(x.phones)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('cpl', x)}>{shortMoney(x.costPerLead)}</NumDetail></td>
+                      <td className="n">{vi.format(team === 'cskh' ? x.closed : x.newOrders)}</td>
+                      <td className="n"><NumDetail spec={dt('share', x)}>{pct(x.costShare === null ? null : x.costShare * 100)}</NumDetail></td>
+                      <td className="n"><NumDetail spec={dt('cpc', x)}>{shortMoney(x.costPerClosed)}</NumDetail></td>
+                      <td className="n">{pct(x.closeRate)}</td>
+                      <td className="n">{pct(x.returnRate)}</td>
+                    </tr>
+                  ))}</tbody>
+                  <tfoot><tr><th>Tổng</th><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
+                </table>
+              </TableWrap>
+            ) : <EmptyState text="Chưa có đơn nào có marketer trong kỳ." />}
+            {!!r.unmatchedSheet?.length && <p className="mt-2 text-[12px] text-ink-3">Tên trên sheet chưa ghép với POS (không cộng vào chi phí, ROAS): {r.unmatchedSheet.map((u) => `${u.name} ${shortMoney(u.cost)}`).join(', ')}. Ghép tên với tài khoản POS để tính chi phí cho đúng người.</p>}
+          </ChartCard>
+  );
+  const cacDong = r && (
+          <ChartCard icon={Wallet} title={`Các dòng chi phí · ${r.entries.length}`} subtitle="Mới nhất trước · xóa dòng nhập sai rồi nhập lại">
+            {r.entries.length ? (
+              <TableWrap minWidth={640} maxHeight="24rem">
+                <table className="tbl text-[12.5px]">
+                  <thead><tr><Th className="text-left">Ngày</Th><Th className="text-left">Marketer</Th><Th>Chi phí</Th><Th className="text-left">Chiến dịch · ghi chú</Th><th /></tr></thead>
+                  <tbody>{r.entries.map((e) => (
+                    <tr key={e.id}>
+                      <td className="text-left num">{dmy(e.day)}</td>
+                      <td className="text-left">{e.marketerName}</td>
+                      <td className="n">{money(e.amount)}</td>
+                      <td className="text-left text-ink-2">{[e.campaign, e.note].filter(Boolean).join(' · ') || '—'}</td>
+                      <td><button type="button" aria-label="Xóa dòng" className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-bad-bg tap hover:text-bad" onClick={() => void remove(e.id)}><Trash2 size={14} /></button></td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </TableWrap>
+            ) : <EmptyState text="Chưa có dòng chi phí nào trong kỳ." />}
+          </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const top = [...rows].filter((x) => x.roas !== null).sort((a, b) => b.roas! - a.roas!).slice(0, 5);
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={periodLabel} title="Chi phí & ROAS" subtitle="ROAS và chi phí mỗi đơn tính theo đơn New" />
+        <VaoKhe ten="hanh-dong"><Nut icon={Plus} ten="Nhập chi phí" chu="Nhập chi phí" disabled={!r}>{() => <div className="tg-nhap">{formNhap}</div>}</Nut></VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        <SegmentHintNote />
+        {error && !r && <ErrorBox error={error} onRetry={reload} />}
+        {!r ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+            <TheLon icon={Wallet} ten="Chi phí quảng cáo" so={shortMoney(r.total.cost)} kem={`${vi.format(r.entries.length)} dòng`} i={`${r.definitions.cost}${posIds.length < POS.length ? ' Đang chọn một phần cửa hàng: chi phí mỗi ngày của marketer chia theo số điện thoại về từng cửa hàng.' : ''}`}>
+              <CotNgay nhan="Chi phí theo ngày" ds={days.map((d) => ({ key: d.day, v: d.amount, goi: `${dmy(d.day)}: ${money(d.amount)}` }))} dau={dmy(start)} cuoi={dmy(end)} />
+            </TheLon>
+            <ONho icon={ICON.revenue} ten="Doanh thu MKT" so={shortMoney(r.total.net)} phu={`${vi.format(r.total.closed)} đơn`} goi={<><b>Doanh thu từ số Marketing</b><span className="r"><span>New</span><span className="num">{shortMoney(r.total.newNet)}</span></span><span className="r"><span>CSKH</span><span className="num">{shortMoney(r.total.cskhNet)}</span></span><span className="r"><span>Khác</span><span className="num">{shortMoney(r.total.otherNet)}</span></span></>} />
+            <ONho icon={ICON.rate} ten="ROAS" so={roasText(r.total.roas)} phu={`${r.total.covered.marketers} người chạy`} goi={`${r.definitions.roas}${team === 'cskh' ? ' Chi phí quảng cáo tính cho đơn New, xem ở nút Sale.' : ''}`} />
+            <ONho icon={ICON.customers} ten="Chi phí mỗi số" so={shortMoney(r.total.costPerLead)} phu={`${vi.format(r.total.covered.phones)} số`} goi={r.definitions.leads} />
+            <ONho icon={ICON.closed} ten="Chi phí mỗi đơn" so={shortMoney(r.total.costPerClosed)} phu={`${vi.format(r.total.covered.closed)} đơn New`} goi={r.definitions.roas} />
+            <The lop="tg-viec" ten="ROAS cao nhất">{top.length ? <DsSo ds={top.map((x) => ({ ten: tenGon(x.name), so: roasText(x.roas), phu: shortMoney(x.cost) }))} /> : <p className="tg-trong">Chưa nhập chi phí.</p>}</The>
+          </div></div>
+          <TheTab tabs={[{ id: 'nguoi', ten: 'Marketer', so: rows.length, noi: bangRoas }, { id: 'dong', ten: 'Dòng chi phí', so: r.entries.length, noi: cacDong }, { id: 'sheet', ten: 'Google Sheet', noi: <SheetCostLink owner={owner} onChanged={reload} /> }]} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={periodLabel} title="Chi phí & ROAS" subtitle="Nhập chi phí quảng cáo theo marketer (tay hoặc Excel), web tự ghép với số và đơn chốt để ra ROAS"
@@ -148,34 +270,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
           <SheetCostLink owner={owner} onChanged={reload} />
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <ChartCard id="nhap-chi-phi" icon={Plus} title="Nhập chi phí" subtitle="Nhập từng dòng, hoặc tải file mẫu, điền rồi tải lên">
-              <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
-                <Input id="cost-day" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} aria-label="Ngày" />
-                <select id="cost-marketer" className={SELECT} value={form.marketerId} onChange={(e) => setForm({ ...form, marketerId: e.target.value })} aria-label="Marketer">
-                  <option value="">Chọn marketer…</option>
-                  {r.marketers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
-                <Input id="cost-amount" inputMode="numeric" placeholder="Chi phí (₫)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d]/g, '') ? vi.format(Number(e.target.value.replace(/[^\d]/g, ''))) : '' })} aria-label="Chi phí" />
-                <Input id="cost-campaign" aria-label="Chiến dịch" placeholder="Chiến dịch (không bắt buộc)" value={form.campaign} onChange={(e) => setForm({ ...form, campaign: e.target.value })} className="sm:col-span-2" />
-                <Button onClick={() => void addOne()} disabled={busy}><Plus size={14} />Thêm</Button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <Button variant="outline" onClick={() => void template()}><FileDown size={14} />Tải file mẫu</Button>
-                <Button variant="outline" onClick={() => fileRef.current?.click()}><FileUp size={14} />Tải lên Excel</Button>
-                <input ref={fileRef} id="cost-file" type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }} />
-                <span className="text-[11.5px] text-ink-3">Cột: Ngày · Marketer (đúng tên như danh sách) · Chi phí · Chiến dịch · Ghi chú</span>
-              </div>
-              {preview && (
-                <div className="mt-3 rounded-xl bg-surface-2 p-3 text-[12.5px]">
-                  <p className="m-0 font-semibold text-ink">Đọc được {vi.format(preview.rows.length)} dòng · tổng {money(preview.rows.reduce((t, x) => t + x.amount, 0))}{preview.errors.length ? ` · ${preview.errors.length} dòng lỗi` : ''}</p>
-                  {preview.errors.length > 0 && <ul className="m-0 mt-1 max-h-28 list-disc overflow-y-auto pl-4 text-bad">{preview.errors.slice(0, 20).map((x) => <li key={x}>{x}</li>)}</ul>}
-                  <div className="mt-2 flex gap-2">
-                    <Button size="sm" disabled={busy || !preview.rows.length} onClick={() => void save(preview.rows).then((ok) => ok && setPreview(null))}>Lưu {vi.format(preview.rows.length)} dòng</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Bỏ</Button>
-                  </div>
-                </div>
-              )}
-            </ChartCard>
+            {formNhap}
             <ChartCard id="chi-phi-theo-ngay" icon={Wallet} title="Chi phí theo ngày" subtitle="Tổng chi phí đã nhập mỗi ngày trong kỳ">
               {r.daily.length ? (
                 <div className="flex h-40 items-end gap-[3px]" role="img" aria-label="Chi phí theo ngày">
@@ -186,65 +281,9 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
             </ChartCard>
           </div>
 
-          <ChartCard id="roas-theo-marketer" icon={ICON.marketing} title={`ROAS theo marketer · ${rows.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp · marketer chưa nhập chi phí hiện —" info={r.definitions.quality}>
-            {rows.length ? (
-              <TableWrap minWidth={980} maxHeight="32rem" stickyFirst>
-                <table className="tbl">
-                  <thead><tr>
-                    <Th className="text-left">Marketer</Th>
-                    <SortTh k="cost" label="Chi phí" sort={sort} />
-                    <SortTh k="net" label={team === 'all' ? 'DT MKT (chốt + CSKH + Khác)' : team === 'sale' ? 'DT chốt' : 'DT CSKH'} sort={sort} />
-                    {team === 'all' && <><SortTh k="newNet" label="DT chốt" sort={sort} /><SortTh k="cskhNet" label="DT CSKH" sort={sort} /></>}
-                    <SortTh k="roas" label="ROAS" sort={sort} />
-                    <SortTh k="phones" label="Số" sort={sort} />
-                    <SortTh k="costPerLead" label="Chi phí/số" sort={sort} />
-                    <SortTh k={team === 'cskh' ? 'closed' : 'newOrders'} label={team === 'cskh' ? 'Đơn CSKH' : 'Đơn New'} sort={sort} />
-                    <SortTh k="costShare" label="% chi phí / DT chốt" sort={sort} />
-                    <SortTh k="costPerClosed" label="Chi phí/đơn New" sort={sort} />
-                    <SortTh k="closeRate" label="Chốt số" sort={sort} />
-                    <SortTh k="returnRate" label="Hoàn" sort={sort} />
-                  </tr></thead>
-                  <tbody>{rows.map((x) => (
-                    <tr key={x.marketerId}>
-                      <td className="text-left font-medium text-ink">{x.name}{x.department && <span className="block text-[11px] font-normal text-ink-3">{x.department}</span>}</td>
-                      <td className="n">{x.cost ? <NumDetail spec={dt('cost', x)}>{shortMoney(x.cost)}</NumDetail> : <span className="text-ink-4">—</span>}</td>
-                      <td className="n"><NumDetail spec={dt('net', x)}>{shortMoney(x.net)}</NumDetail>{team === 'all' && <small className="block text-ink-3">New {shortMoney(x.newNet)} · CSKH {shortMoney(x.cskhNet)} · Khác {shortMoney(x.otherNet)}</small>}</td>
-                      {team === 'all' && <><td className="n"><NumDetail spec={dt('newNet', x)}>{shortMoney(x.newNet)}</NumDetail></td><td className="n text-ink-3"><NumDetail spec={dt('cskhNet', x)}>{shortMoney(x.cskhNet)}</NumDetail></td></>}
-                      <td className={`n font-semibold ${x.roas === null ? '' : x.roas >= 3 ? 'text-good' : x.roas >= 1.5 ? 'text-warn' : 'text-bad'}`}><NumDetail spec={dt('roas', x)}>{roasText(x.roas)}</NumDetail></td>
-                      <td className="n"><NumDetail spec={dt('phones', x)}>{vi.format(x.phones)}</NumDetail></td>
-                      <td className="n"><NumDetail spec={dt('cpl', x)}>{shortMoney(x.costPerLead)}</NumDetail></td>
-                      <td className="n">{vi.format(team === 'cskh' ? x.closed : x.newOrders)}</td>
-                      <td className="n"><NumDetail spec={dt('share', x)}>{pct(x.costShare === null ? null : x.costShare * 100)}</NumDetail></td>
-                      <td className="n"><NumDetail spec={dt('cpc', x)}>{shortMoney(x.costPerClosed)}</NumDetail></td>
-                      <td className="n">{pct(x.closeRate)}</td>
-                      <td className="n">{pct(x.returnRate)}</td>
-                    </tr>
-                  ))}</tbody>
-                  <tfoot><tr><th>Tổng</th><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
-                </table>
-              </TableWrap>
-            ) : <EmptyState text="Chưa có đơn nào có marketer trong kỳ." />}
-            {!!r.unmatchedSheet?.length && <p className="mt-2 text-[12px] text-ink-3">Tên trên sheet chưa ghép với POS (không cộng vào chi phí, ROAS): {r.unmatchedSheet.map((u) => `${u.name} ${shortMoney(u.cost)}`).join(', ')}. Ghép tên với tài khoản POS để tính chi phí cho đúng người.</p>}
-          </ChartCard>
+          {bangRoas}
 
-          <ChartCard icon={Wallet} title={`Các dòng chi phí · ${r.entries.length}`} subtitle="Mới nhất trước · xóa dòng nhập sai rồi nhập lại">
-            {r.entries.length ? (
-              <TableWrap minWidth={640} maxHeight="24rem">
-                <table className="tbl text-[12.5px]">
-                  <thead><tr><Th className="text-left">Ngày</Th><Th className="text-left">Marketer</Th><Th>Chi phí</Th><Th className="text-left">Chiến dịch · ghi chú</Th><th /></tr></thead>
-                  <tbody>{r.entries.map((e) => (
-                    <tr key={e.id}>
-                      <td className="text-left num">{dmy(e.day)}</td>
-                      <td className="text-left">{e.marketerName}</td>
-                      <td className="n">{money(e.amount)}</td>
-                      <td className="text-left text-ink-2">{[e.campaign, e.note].filter(Boolean).join(' · ') || '—'}</td>
-                      <td><button type="button" aria-label="Xóa dòng" className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-bad-bg tap hover:text-bad" onClick={() => void remove(e.id)}><Trash2 size={14} /></button></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </TableWrap>
-            ) : <EmptyState text="Chưa có dòng chi phí nào trong kỳ." />}
-          </ChartCard>
+          {cacDong}
           <Definitions items={r.definitions} />
         </>
       )}

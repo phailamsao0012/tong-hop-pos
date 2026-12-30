@@ -12,7 +12,7 @@ import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PosBadge } from './pos-badge';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { Database, FileDown, History, PhoneCall, Users } from 'lucide-react';
+import { Clock, Database, FileDown, Gauge, Layers, History, PhoneCall, Users } from 'lucide-react';
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -33,6 +33,10 @@ import { Th,
 } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { CallsTeamTable } from './calls-team-table';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, CotNgay, DsSo, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { NutChon, NutXuat } from './tg/nut-loc';
 import { GoiKhach } from './quyen-xem';
 import { DAI_GIO_SO_O, DAI_GIO_TU, NHAN_SOI_TEN, mucTrong, tiLeNgheMay, type NhanSoi } from '@/lib/reports/calls-rules';
 
@@ -234,77 +238,11 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
     saveXlsx(XLSX, wb, `lich-su-goi_${history.author.replace(/\s+/g, '-')}_${history.period.start}_${history.period.end}.xlsx`, { ten: `Lịch sử cuộc gọi · ${history.author}`, loc: locPos(posIds) });
   };
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE} badge={report?.coverage.duToi ? <DuToiChip duToi={report.coverage.duToi} /> : undefined}
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />{canExport && <Button variant="outline" onClick={exportStaff} disabled={!report}><FileDown size={14} />Xuất Excel bảng nhân viên</Button>}</>} />
-      <CskhFocusBar />
-      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
-        onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
-        extra={
-          <>
-            <Select value={metric} items={{ customers: 'Đếm: khách đã gọi', calls: 'Đếm: cuộc gọi' }} onValueChange={(v) => setMetric(v as typeof metric)}>
-              <SelectTrigger className="min-w-36" aria-label="Cách đếm"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="customers">Đếm: khách đã gọi</SelectItem><SelectItem value="calls">Đếm: cuộc gọi</SelectItem></SelectContent>
-            </Select>
-            <Select value={String(threshold)} items={{ '0': 'Dưới: tất cả', '50': 'Dưới 50/ngày', '60': 'Dưới 60/ngày', '70': 'Dưới 70/ngày', '80': 'Dưới 80/ngày', '90': 'Dưới 90/ngày', '100': 'Dưới 100/ngày', '120': 'Dưới 120/ngày', '150': 'Dưới 150/ngày' }} onValueChange={(v) => setThreshold(Number(v))}>
-              <SelectTrigger className="min-w-32" aria-label="Ngưỡng lọc"><SelectValue /></SelectTrigger>
-              <SelectContent>{['0', '50', '60', '70', '80', '90', '100', '120', '150'].map((v) => <SelectItem key={v} value={v}>{v === '0' ? 'Dưới: tất cả' : `Dưới ${v}/ngày`}</SelectItem>)}</SelectContent>
-            </Select>
-            <Select value={callSort} items={Object.fromEntries(Object.entries(CALL_SORT_LABELS).map(([k, l]) => [k, `Xếp: ${l.toLowerCase()}`]))} onValueChange={(v) => { setCallSort(v as CallSort); setCallDesc(v !== 'name'); }}>
-              <SelectTrigger className="min-w-36" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries(CALL_SORT_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
-            </Select>
-            <Input type="number" min={0} className="w-24" placeholder="Ngưỡng" title="Ngưỡng khác" aria-label="Ngưỡng khác" value={threshold || ''} onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
-            {departments.length > 0 && (
-              <Select value={department} items={{ all: 'Mọi bộ phận', ...Object.fromEntries(departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => setDepartment(String(v))}>
-                <SelectTrigger className="min-w-32" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="all">Mọi bộ phận</SelectItem>{departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}<SelectItem value="__none">Chưa có bộ phận</SelectItem></SelectContent>
-              </Select>
-            )}
-          </>
-        } />
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {error && !report && <ErrorBox error={error} onRetry={reload} />}
-      {!report && !error && (
-        <>
-          <SkeletonKpis count={5} className="xl:grid-cols-5" />
-          <ChartCard icon={Users} title="Theo nhân viên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={8} /></ChartCard>
-        </>
-      )}
-      {report && (
-        <>
-          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-4" aria-busy={loading}>
-            <KpiCard icon={ICON.calls} tone="green" label="Cuộc gọi" value={vi.format(totals.calls)} countUp rawValue={totals.calls}
-              note={`${vi.format(totals.reached)} gọi được · ${vi.format(totals.knm)} không nghe máy · ${pctText(tiLeNgheMay(totals.reached, totals.calls))} nghe máy`}
-              tooltip={{ period: periodLabel, current: `${vi.format(totals.calls)} cuộc từ ${vi.format(totals.notes)} ghi chú · ${rows.length} nhân viên · ${days.length} ngày`, definition: [report.definitions.call, report.definitions.knm].filter(Boolean).join(' ') }} />
-            <KpiCard icon={Users} tone="teal" label="Số khách đã gọi" value={vi.format(totals.customers)} countUp rawValue={totals.customers} note={`TB ${vi.format(avgCustomers)} khách/người/ngày`}
-              tooltip={{ period: periodLabel, current: `${vi.format(totals.customers)} khách`, definition: 'Số khách khác nhau có ít nhất một ghi chú trong ngày; một khách được gọi nhiều lần trong ngày chỉ tính một.' }} />
-            <KpiCard icon={ICON.calls} tone="blue" label="Cuộc gọi/người/ngày" value={vi.format(avgCalls)} countUp rawValue={avgCalls} note={threshold ? `Đang lọc dưới ${threshold}/ngày` : 'Trung bình toàn nhóm'}
-              tooltip={{ period: periodLabel, current: `${vi.format(avgCalls)} cuộc/người/ngày`, definition: 'Tổng cuộc (sau gộp, gồm không nghe máy) ÷ số nhân viên đang hiện trong bảng ÷ số ngày trong kỳ.' }} />
-            {!report.coverage.rieng && <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · ghi chú mới nhất về lúc ${dt(report.coverage.lastFetch, true)}`}
-              tooltip={{ current: `${vi.format(report.coverage.notes)} ghi chú · ${vi.format(report.coverage.customers)} khách`, definition: report.definitions.coverage }} />}
-          </div>
-          <BackfillNotice backfill={report.coverage.backfill} />
-          {!report.coverage.rieng && !report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ. Hệ thống đang lấy danh sách khách hàng từ Pancake ở nền (vài giờ cho toàn bộ); số liệu sẽ tự xuất hiện.</span></p>}
-          {team !== 'all' && (report.coverage.unknownAuthorNotes ?? 0) > 0 && <p className="notice warn"><span>Trong kỳ có <strong className="num">{vi.format(report.coverage.unknownAuthorNotes ?? 0)}</strong> ghi chú của <span className="num">{report.coverage.unknownAuthors}</span> người viết không khớp nhân viên nào trong danh sách Pancake, nên không hiện khi lọc riêng Sale/CSKH. Chuyển bộ lọc sang "Tất cả" để thấy đủ; nếu người đó là nhân viên thật, hãy đặt bộ phận cho tài khoản trong Pancake.</span></p>}
-          <ChartCard icon={PhoneCall} title="Theo ngày" subtitle={`${metric === 'calls' ? 'Số cuộc gọi' : 'Số khách đã gọi'} của nhóm đang lọc, theo ngày`}>
-            {dailyTotals.length ? (
-              <ChartContainer className="h-56 w-full aspect-auto" config={{ v: { label: metric === 'calls' ? 'Cuộc gọi' : 'Khách', color: 'var(--primary)' } }}>
-                <BarChart data={dailyTotals.map((d) => ({ day: d.day, v: metric === 'calls' ? d.calls : d.customers }))}>
-                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} tickFormatter={(v: string) => dmy(v)} minTickGap={20} />
-                  <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} />
-                  <ChartTooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltipContent labelFormatter={(v) => dmy(String(v))} />} />
-                  <Bar dataKey="v" fill="var(--color-v)" radius={[4, 4, 0, 0]} isAnimationActive={motionOn} />
-                </BarChart>
-              </ChartContainer>
-            ) : <EmptyState text="Không có ngày nào trong kỳ." />}
-          </ChartCard>
+  const bangNguoi = report && (
           <ChartCard icon={Users} title={`Theo nhân viên · ${rows.length} người${threshold ? ` dưới ${threshold} ${metric === 'calls' ? 'cuộc' : 'khách'}/ngày` : ''}`}
             subtitle={`${SCOPE_LINE} · bấm vào một dòng để xem lịch sử từng ghi chú và xuất Excel · bấm một ô giờ để xem ghi chú giờ đó · bấm tiêu đề cột để sắp xếp`}
             info={`${metricLabel}/ngày = số ${metric === 'calls' ? 'cuộc gọi (sau gộp, gồm không nghe máy)' : 'khách đã gọi'} ÷ số ngày người đó có ít nhất một ghi chú. Mức = so với người cao nhất trong bảng; đỏ = dưới ngưỡng đang lọc. ${report.definitions.hours ?? ''} ${report.definitions.flags ?? ''}`}
-            action={<div className="flex flex-wrap items-center gap-2"><SegmentedControl<'person' | 'team'> size="sm" ariaLabel="Xem theo" value={groupView} onChange={setGroupView} options={[{ value: 'person', label: 'Cá nhân' }, { value: 'team', label: 'Theo team' }]} />{groupView === 'person' && <Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}</div>}>
+            action={TOI_GIAN ? undefined : <div className="flex flex-wrap items-center gap-2"><SegmentedControl<'person' | 'team'> size="sm" ariaLabel="Xem theo" value={groupView} onChange={setGroupView} options={[{ value: 'person', label: 'Cá nhân' }, { value: 'team', label: 'Theo team' }]} />{groupView === 'person' && <Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data đang cầm' : 'Ẩn data đang cầm'}</Button>}</div>}>
             {groupView === 'team' ? <CallsTeamTable rows={rows} onPerson={(s) => void openHistory(s)} /> : rows.length ? (
               <TableWrap maxHeight="36rem" minWidth={720} stickyFirst>
                 {/* Không kéo ngang ở 1366 / 1600 / 1920 (30/11/2026): dưới 137.5rem (2200px) ẩn Bộ phận, Ngày có gọi, cột /ngày + Mức, Xu hướng;
@@ -385,7 +323,8 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
               </TableWrap>
             ) : <EmptyState text={report.coverage.notes || report.coverage.rieng ? 'Không có nhân viên nào khớp bộ lọc trong kỳ.' : 'Chưa có dữ liệu ghi chú.'} />}
           </ChartCard>
-          {/* Khung nổi giữa màn: rộng tối đa ~960px, cao tối đa 85vh, phần dưới tiêu đề cuộn bên trong; điện thoại gần kín màn. Đóng: nút X, Đóng, Esc, bấm ra ngoài. */}
+  );
+  const hopLichSu = report && (
           <Dialog open={!!selected} onOpenChange={(o) => { if (!o) closeHistory(); }}>
             {selected && (
               <DialogContent className="flex max-h-[85vh] w-full max-w-[min(960px,calc(100%-2rem))] flex-col gap-3 p-0 sm:max-w-[min(960px,calc(100%-2rem))] max-sm:h-[96dvh] max-sm:max-h-[96dvh] max-sm:max-w-[calc(100%-1rem)]">
@@ -461,6 +400,117 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
               </DialogContent>
             )}
           </Dialog>
+  );
+  if (TOI_GIAN) {
+    const it = [...rows].sort((a, b) => perDay(a) - perDay(b)).filter((s) => s.activeDays).slice(0, 5);
+    const moi = (d: string) => dailyTotals.find((x) => x.day === d)!;
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={periodLabel} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE} badge={<>{report?.coverage.duToi && <DuToiChip duToi={report.coverage.duToi} />}<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /></>} />
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={Layers} ten="Đếm theo" value={metric} macDinh="customers" options={[{ value: 'customers', label: 'Khách đã gọi' }, { value: 'calls', label: 'Cuộc gọi' }]} onChange={setMetric} />
+          {departments.length > 1 && <NutChon icon={Users} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={setDepartment} />}
+          {canExport && <NutXuat disabled={!report} ds={[{ ten: 'Cuộc gọi từng người (Excel)', chay: () => void exportStaff() }]} />}
+        </VaoKhe>
+        <CskhFocusBar />
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !report && <ErrorBox error={error} onRetry={reload} />}
+        {!report ? !error && <ChoTai /> : <>
+          <BackfillNotice backfill={report.coverage.backfill} />
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={ICON.calls} ten={metric === 'calls' ? 'Cuộc gọi' : 'Khách đã gọi'} so={vi.format(metric === 'calls' ? totals.calls : totals.customers)} kem={metric === 'calls' ? `${vi.format(totals.customers)} khách` : `${vi.format(totals.calls)} cuộc`} i={`${[report.definitions.call, report.definitions.knm].filter(Boolean).join(' ')} ${vi.format(totals.notes)} ghi chú trong kỳ.${report.coverage.rieng ? '' : ` Đã gom ${vi.format(report.coverage.notes)} ghi chú của ${vi.format(report.coverage.customers)} khách, mới nhất lúc ${dt(report.coverage.lastFetch, true)}.`}`}>
+              <CotNgay nhan="Theo ngày" ds={days.map((d) => ({ key: d, v: metric === 'calls' ? moi(d).calls : moi(d).customers, goi: `${dmy(d)}: ${vi.format(moi(d).customers)} khách, ${vi.format(moi(d).calls)} cuộc` }))} dau={dmy(start)} cuoi={dmy(end)} />
+            </TheLon>
+            <ONho icon={ICON.calls} ten="Nghe máy" so={pctText(tiLeNgheMay(totals.reached, totals.calls))} phu={`${vi.format(totals.reached)} cuộc`} goi={report.definitions.knm} />
+            <ONho icon={History} ten="Không nghe" so={vi.format(totals.knm)} phu={totals.flags ? `${vi.format(totals.flags)} cần soi` : undefined} goi={[report.definitions.knm, report.definitions.flags].filter(Boolean).join(' ')} />
+            <ONho icon={Gauge} ten="Mỗi người một ngày" so={vi.format(avgCalls)} phu={`${vi.format(avgCustomers)} khách`} goi="Tổng cuộc, gồm không nghe máy, chia số nhân viên đang hiện rồi chia số ngày trong kỳ." />
+            <ONho icon={Clock} ten="Trống từ 2 giờ" so={vi.format(redPeople)} phu={`${rows.length} người`} goi={report.definitions.hours} />
+            <The lop="tg-viec" ten="Gọi ít nhất" i={`${metricLabel} mỗi ngày có gọi.`}><DsSo ds={it.map((s) => ({ ten: tenGon(s.name), so: vi.format(Math.round(perDay(s))), phu: `${s.activeDays} ngày`, onClick: () => void openHistory(s) }))} /></The>
+          </div></div>
+          <TheTab tabs={[{ id: 'nguoi', ten: groupView === 'team' ? 'Team' : 'Nhân viên', so: rows.length, noi: bangNguoi }]} cuoi={<div className="tg-loc-hang">
+            <SegmentedControl<'person' | 'team'> size="sm" ariaLabel="Xem theo" value={groupView} onChange={setGroupView} options={[{ value: 'person', label: 'Cá nhân' }, { value: 'team', label: 'Theo team' }]} />
+            <Input type="number" min={0} className="w-28" placeholder="Dưới mức…" title={`Chỉ hiện người dưới bao nhiêu ${metric === 'calls' ? 'cuộc' : 'khách'} mỗi ngày`} aria-label="Chỉ hiện người dưới mức này mỗi ngày" value={threshold || ''} onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+            {groupView === 'person' && <Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data' : 'Ẩn data'}</Button>}
+          </div>} />
+          {hopLichSu}
+          {!report.coverage.rieng && !report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ.</span></p>}
+          {team !== 'all' && (report.coverage.unknownAuthorNotes ?? 0) > 0 && <p className="text-xs text-ink-3" title="Người viết không khớp nhân viên nào trong danh sách Pancake nên không hiện khi lọc riêng Sale hoặc CSKH.">{vi.format(report.coverage.unknownAuthorNotes ?? 0)} ghi chú chưa rõ người viết</p>}
+          {(report.coverage.pendingCustomers ?? 0) > 0 && <p className="text-xs text-ink-3" title="Hệ thống tự lấy bù ở nền.">{vi.format(report.coverage.pendingCustomers ?? 0)} khách đang chờ lấy đủ ghi chú</p>}
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE} badge={report?.coverage.duToi ? <DuToiChip duToi={report.coverage.duToi} /> : undefined}
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />{canExport && <Button variant="outline" onClick={exportStaff} disabled={!report}><FileDown size={14} />Xuất Excel bảng nhân viên</Button>}</>} />
+      <CskhFocusBar />
+      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
+        onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
+        extra={
+          <>
+            <Select value={metric} items={{ customers: 'Đếm: khách đã gọi', calls: 'Đếm: cuộc gọi' }} onValueChange={(v) => setMetric(v as typeof metric)}>
+              <SelectTrigger className="min-w-36" aria-label="Cách đếm"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="customers">Đếm: khách đã gọi</SelectItem><SelectItem value="calls">Đếm: cuộc gọi</SelectItem></SelectContent>
+            </Select>
+            <Select value={String(threshold)} items={{ '0': 'Dưới: tất cả', '50': 'Dưới 50/ngày', '60': 'Dưới 60/ngày', '70': 'Dưới 70/ngày', '80': 'Dưới 80/ngày', '90': 'Dưới 90/ngày', '100': 'Dưới 100/ngày', '120': 'Dưới 120/ngày', '150': 'Dưới 150/ngày' }} onValueChange={(v) => setThreshold(Number(v))}>
+              <SelectTrigger className="min-w-32" aria-label="Ngưỡng lọc"><SelectValue /></SelectTrigger>
+              <SelectContent>{['0', '50', '60', '70', '80', '90', '100', '120', '150'].map((v) => <SelectItem key={v} value={v}>{v === '0' ? 'Dưới: tất cả' : `Dưới ${v}/ngày`}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={callSort} items={Object.fromEntries(Object.entries(CALL_SORT_LABELS).map(([k, l]) => [k, `Xếp: ${l.toLowerCase()}`]))} onValueChange={(v) => { setCallSort(v as CallSort); setCallDesc(v !== 'name'); }}>
+              <SelectTrigger className="min-w-36" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(CALL_SORT_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+            </Select>
+            <Input type="number" min={0} className="w-24" placeholder="Ngưỡng" title="Ngưỡng khác" aria-label="Ngưỡng khác" value={threshold || ''} onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+            {departments.length > 0 && (
+              <Select value={department} items={{ all: 'Mọi bộ phận', ...Object.fromEntries(departments.map((d) => [d, d])), __none: 'Chưa có bộ phận' }} onValueChange={(v) => setDepartment(String(v))}>
+                <SelectTrigger className="min-w-32" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Mọi bộ phận</SelectItem>{departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}<SelectItem value="__none">Chưa có bộ phận</SelectItem></SelectContent>
+              </Select>
+            )}
+          </>
+        } />
+      <PosChips posIds={posIds} onChange={setPosIds} />
+      {error && !report && <ErrorBox error={error} onRetry={reload} />}
+      {!report && !error && (
+        <>
+          <SkeletonKpis count={5} className="xl:grid-cols-5" />
+          <ChartCard icon={Users} title="Theo nhân viên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={8} /></ChartCard>
+        </>
+      )}
+      {report && (
+        <>
+          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-4" aria-busy={loading}>
+            <KpiCard icon={ICON.calls} tone="green" label="Cuộc gọi" value={vi.format(totals.calls)} countUp rawValue={totals.calls}
+              note={`${vi.format(totals.reached)} gọi được · ${vi.format(totals.knm)} không nghe máy · ${pctText(tiLeNgheMay(totals.reached, totals.calls))} nghe máy`}
+              tooltip={{ period: periodLabel, current: `${vi.format(totals.calls)} cuộc từ ${vi.format(totals.notes)} ghi chú · ${rows.length} nhân viên · ${days.length} ngày`, definition: [report.definitions.call, report.definitions.knm].filter(Boolean).join(' ') }} />
+            <KpiCard icon={Users} tone="teal" label="Số khách đã gọi" value={vi.format(totals.customers)} countUp rawValue={totals.customers} note={`TB ${vi.format(avgCustomers)} khách/người/ngày`}
+              tooltip={{ period: periodLabel, current: `${vi.format(totals.customers)} khách`, definition: 'Số khách khác nhau có ít nhất một ghi chú trong ngày; một khách được gọi nhiều lần trong ngày chỉ tính một.' }} />
+            <KpiCard icon={ICON.calls} tone="blue" label="Cuộc gọi/người/ngày" value={vi.format(avgCalls)} countUp rawValue={avgCalls} note={threshold ? `Đang lọc dưới ${threshold}/ngày` : 'Trung bình toàn nhóm'}
+              tooltip={{ period: periodLabel, current: `${vi.format(avgCalls)} cuộc/người/ngày`, definition: 'Tổng cuộc (sau gộp, gồm không nghe máy) ÷ số nhân viên đang hiện trong bảng ÷ số ngày trong kỳ.' }} />
+            {!report.coverage.rieng && <KpiCard icon={Database} tone="gray" label="Dữ liệu ghi chú đã gom" value={vi.format(report.coverage.notes)} countUp rawValue={report.coverage.notes} note={`${vi.format(report.coverage.customers)} khách · ghi chú mới nhất về lúc ${dt(report.coverage.lastFetch, true)}`}
+              tooltip={{ current: `${vi.format(report.coverage.notes)} ghi chú · ${vi.format(report.coverage.customers)} khách`, definition: report.definitions.coverage }} />}
+          </div>
+          <BackfillNotice backfill={report.coverage.backfill} />
+          {!report.coverage.rieng && !report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ. Hệ thống đang lấy danh sách khách hàng từ Pancake ở nền (vài giờ cho toàn bộ); số liệu sẽ tự xuất hiện.</span></p>}
+          {team !== 'all' && (report.coverage.unknownAuthorNotes ?? 0) > 0 && <p className="notice warn"><span>Trong kỳ có <strong className="num">{vi.format(report.coverage.unknownAuthorNotes ?? 0)}</strong> ghi chú của <span className="num">{report.coverage.unknownAuthors}</span> người viết không khớp nhân viên nào trong danh sách Pancake, nên không hiện khi lọc riêng Sale/CSKH. Chuyển bộ lọc sang "Tất cả" để thấy đủ; nếu người đó là nhân viên thật, hãy đặt bộ phận cho tài khoản trong Pancake.</span></p>}
+          <ChartCard icon={PhoneCall} title="Theo ngày" subtitle={`${metric === 'calls' ? 'Số cuộc gọi' : 'Số khách đã gọi'} của nhóm đang lọc, theo ngày`}>
+            {dailyTotals.length ? (
+              <ChartContainer className="h-56 w-full aspect-auto" config={{ v: { label: metric === 'calls' ? 'Cuộc gọi' : 'Khách', color: 'var(--primary)' } }}>
+                <BarChart data={dailyTotals.map((d) => ({ day: d.day, v: metric === 'calls' ? d.calls : d.customers }))}>
+                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+                  <XAxis dataKey="day" tickLine={false} axisLine={false} tickFormatter={(v: string) => dmy(v)} minTickGap={20} />
+                  <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+                  <ChartTooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltipContent labelFormatter={(v) => dmy(String(v))} />} />
+                  <Bar dataKey="v" fill="var(--color-v)" radius={[4, 4, 0, 0]} isAnimationActive={motionOn} />
+                </BarChart>
+              </ChartContainer>
+            ) : <EmptyState text="Không có ngày nào trong kỳ." />}
+          </ChartCard>
+          {bangNguoi}
+          {/* Khung nổi giữa màn: rộng tối đa ~960px, cao tối đa 85vh, phần dưới tiêu đề cuộn bên trong; điện thoại gần kín màn. Đóng: nút X, Đóng, Esc, bấm ra ngoài. */}
+          {hopLichSu}
           <Definitions items={[report.definitions.call, report.definitions.knm, report.definitions.hours, report.definitions.flags, 'Đơn chốt, doanh thu của CSKH xem ở Tổng quan CSKH và Tự ups & từ MKT.', report.definitions.assigned, report.definitions.coverage, `Ghi chú sớm nhất đã gom: ${dt(report.coverage.firstNote, true)}.`].filter((s): s is string => !!s)} />
           {(report.coverage.pendingCustomers ?? 0) > 0 && <p className="text-xs text-muted-foreground">Số liệu ghi chú còn thiếu: {vi.format(report.coverage.pendingCustomers ?? 0)} khách đang chờ lấy đủ ghi chú trong các POS đã chọn (mọi ngày, mọi nhân viên). Hệ thống tự lấy bù ở nền.</p>}
         </>

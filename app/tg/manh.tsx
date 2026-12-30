@@ -53,6 +53,15 @@ export function ONho({ icon: Icon, ten, so, d, diem, xau, nhan, day, phanTram, p
     </Vo>
   );
 }
+/** Hàng cột trong thẻ lớn: mỗi cột một ngày hoặc một giờ, rê chuột thấy số. `nen` là số to hơn vẽ nhạt phía sau (số nhận sau số chốt). */
+export function CotNgay({ ds, dau, cuoi, nhan }: { ds: { key: string; v: number; nen?: number; goi: string }[]; dau: string; cuoi: string; /** Đọc cho người dùng trình đọc màn hình. */ nhan: string }) {
+  const max = Math.max(1, ...ds.map((r) => Math.max(r.v, r.nen ?? 0)));
+  return <>
+    <div className="tg-cot-ngay" role="img" aria-label={nhan}>{ds.map((r) => <span key={r.key} title={r.goi}>{!!r.nen && <s style={{ height: `${r.nen / max * 100}%` }} />}<i style={{ height: r.v ? `${Math.max(3, r.v / max * 100)}%` : '2px' }} /></span>)}</div>
+    <span className="tg-xu-truc" aria-hidden="true"><span>{dau}</span><b>{cuoi}</b></span>
+  </>;
+}
+
 /** Khung chờ của hàng đầu: một thẻ lớn, bốn ô, một thẻ phải. */
 export function ChoTai() {
   return <div className="tg-luoi" aria-busy="true"><div className="tg-hang1">{['tg-dt', '', '', '', '', 'tg-viec'].map((c, i) => <div key={i} className={`tg-the ${c}`}><Skeleton className="h-full w-full" /></div>)}</div>

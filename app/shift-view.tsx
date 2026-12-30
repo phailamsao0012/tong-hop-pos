@@ -18,6 +18,10 @@ import { todayVn } from '@/lib/shared/report-time';
 import { PosChips } from './overview-view';
 import { useTeam } from './team-store';
 import { useApi } from './use-api';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, CotNgay, DsSo, ONho, The, TheLon, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { NutChon } from './tg/nut-loc';
 import { StaleChip } from './stale-chip';
 import { ShiftStatesCard, type OrderStates } from './shift-states';
 import { Th, ChartCard, Definitions, ErrorBox, EmptyState, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, StatusChip, SyncPill, TableWrap, Toolbar, delta, dt, money, pct, posName, posVar, short, shortMoney, timeOnly, toast, useMotionOK, vi } from './ui-kit';
@@ -107,6 +111,97 @@ export function ShiftView() {
   const slot = hourly.length ? (chartW - 48) / hourly.length : 0;
   const showLabels = chartW > 0 && slot / 2 >= maxDigits * 6.4 + 8;
 
+  const bangNguoi = data && (
+              <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
+                action={<SegmentedControl ariaLabel="Sắp xếp nhân viên theo" size="sm" value={staffSort} onChange={setStaffSort} options={STAFF_SORTS} />}>
+                {staff.length ? (
+                  <TableWrap maxHeight="30rem" sticky minWidth={720}>
+                    <table className="tbl">
+                      <thead><tr><Th className="n">#</Th><Th>Nhân viên</Th><Th>POS phụ trách</Th><Th className="n">Số đã nhận</Th><Th>Khối lượng</Th><Th className="n">Số đã chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Hôm qua</Th><Th className="n">Giá trị chốt</Th><Th className="n">Chưa chốt</Th></tr></thead>
+                      <tbody>
+                        {staff.map((s, i) => (
+                          <tr key={s.employeeId}>
+                            <td className="n mut text-xs">{i + 1}</td>
+                            <td className="font-medium">{s.name}<div className="text-[11px] font-normal text-ink-3">{s.department ?? ''}{data.shift === 'personal' && <span className="num ml-1.5 rounded bg-tint-2 px-1 py-px text-[11px] font-semibold text-primary">{s.shiftHours ?? 'cả ngày'}</span>}</div></td>
+                            <td className="text-xs">{s.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={16} className="mr-1" />{posName(id)}</span>)}</td>
+                            <td className="n">{s.assignedHidden ? '—' : vi.format(s.received)}</td>
+                            <td>{s.assignedHidden ? <span className="text-xs text-ink-4">Chỉ GĐ xem</span> : <ProgressBar value={s.received} max={maxReceived} size="sm" width={72} />}</td>
+                            <td className="n">{vi.format(s.closed)}</td>
+                            <td className={`n ${s.assignedHidden ? 'mut' : rateTone(s.rate)}`}>{s.assignedHidden ? '—' : pct(s.rate)}</td>
+                            <td className="n mut text-xs">{s.yesterday ? `${pct(s.yesterday.rate)} (${s.yesterday.closed}/${s.yesterday.received})` : '—'}</td>
+                            <td className="n">{money(s.hotValue)}</td>
+                            <td className="n">{s.pending ? <StatusChip tone={s.pending >= 20 ? 'red' : s.pending >= 10 ? 'orange' : 'gray'}>{vi.format(s.pending)}</StatusChip> : <span className="mut">0</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot><tr className="font-semibold [&>td]:bg-surface-2">
+                        <td className="n mut text-xs">Σ</td>
+                        <td>Tổng · <span className="num">{staff.length}</span> người</td>
+                        <td />
+                        <td className="n">{staffTotal.hidden ? '—' : vi.format(staffTotal.received)}</td>
+                        <td />
+                        <td className="n">{vi.format(staffTotal.closed)}</td>
+                        <td className={`n ${staffTotal.hidden ? 'mut' : rateTone(staffTotal.rate)}`}>{staffTotal.hidden ? '—' : pct(staffTotal.rate)}</td>
+                        <td className="n mut text-xs">{staffTotal.yesterday ? `${pct(staffTotal.yesterday.rate)} (${staffTotal.yesterday.closed}/${staffTotal.yesterday.received})` : '—'}</td>
+                        <td className="n">{money(staffTotal.hotValue)}</td>
+                        <td className="n">{vi.format(staffTotal.pending)}</td>
+                      </tr></tfoot>
+                    </table>
+                  </TableWrap>
+                ) : <EmptyState text="Chưa có đơn tạo trong khung giờ này." />}
+              </ChartCard>
+  );
+  const xacNhan = data && (
+              <ChartCard id="xac-nhan-moi-nhat" icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
+                {data.feed.length ? (
+                  <ul className="max-h-[22rem] space-y-1.5 overflow-auto overscroll-contain">
+                    {data.feed.map((f) => (
+                      <li key={f.id} className="reveal-row flex items-start gap-2.5 rounded-lg border border-line bg-surface p-2.5 transition-[background-color,border-color] duration-[var(--dur)] ease-[var(--ease)] hover:border-line-3 hover:bg-surface-2">
+                        <span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-good" aria-hidden="true" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px]">Đơn <strong className="num">#{f.orderId}</strong> đã được xác nhận <span className="num text-xs text-ink-3">· {money(f.net)}</span></div>
+                          <div className="truncate text-xs text-ink-3">{f.closer} · <PosBadge posId={f.posId} size={14} className="align-middle" /> {f.posName}{f.customer ? ` · ${f.customer}` : ''}</div>
+                        </div>
+                        <span className="num shrink-0 text-xs text-ink-3">{timeOnly(f.at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <EmptyState text="Chưa có đơn nào được xác nhận trong ca." />}
+              </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const truoc = (n: string) => `Cùng ca hôm qua ${n}.`;
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={`${weekday}, ${dt(`${date}T00:00:00+07:00`)}`} title="Trong ngày · chốt nóng" subtitle="So với cùng ca hôm qua. Trang tự làm mới 2 phút một lần." badge={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={update} />} />
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={Clock} ten="Ca" value={shift} macDinh="auto" options={[{ value: 'auto', label: data ? shiftLabel : 'Ca hiện tại' }, ...Object.entries(SHIFT_LABELS).map(([value, label]) => ({ value, label }))]} onChange={setShift} />
+          <Input aria-label="Ngày" type="date" className="h-[34px] w-auto rounded-full" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        </VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !data && <ErrorBox error={error} onRetry={reload} />}
+        {!data || !t || !y ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={busy || undefined}><div className="tg-hang1">
+            <TheLon icon={ShoppingCart} ten="Số nhận" so={vi.format(t.received)} d={delta(t.received, y.received)} kem={`${vi.format(Math.round(t.received / hoursInShift))} mỗi giờ`} i={`${data.definitions.received} ${truoc(vi.format(y.received))} Cột nhạt là số nhận, cột đậm là số chốt.`}>
+              <CotNgay nhan="Số nhận và số chốt theo giờ" ds={hourly.map((h) => ({ key: h.hour, v: h.closed, nen: h.received, goi: `${h.hour}: nhận ${vi.format(h.received)}, chốt ${vi.format(h.closed)}, ${shortMoney(h.value)}` }))} dau={`${data.hours.start}h`} cuoi={`${data.hours.end}h`} />
+            </TheLon>
+            <ONho icon={Zap} ten="Số chốt" so={vi.format(t.closed)} d={delta(t.closed, y.closed)} phu={`${vi.format(Math.round(t.closed / hoursInShift))} mỗi giờ`} goi={`${data.definitions.closed} ${truoc(vi.format(y.closed))}`} />
+            <ONho icon={ICON.rate} ten="Tỷ lệ chốt" so={pct(t.rate)} diem d={t.rate !== null && y.rate !== null ? t.rate - y.rate : null} phanTram={t.rate} goi={`Số chốt chia số nhận của đơn tạo trong ca. ${truoc(pct(y.rate))}`} />
+            <ONho icon={ICON.closed} ten="Đơn chốt" so={vi.format(t.hotOrders)} d={delta(t.hotOrders, y.hotOrders)} goi={`${data.definitions.activity} ${vi.format(t.activityOrders)} đơn xác nhận trong ca, mọi nguồn. ${truoc(vi.format(y.hotOrders))}`} />
+            <ONho icon={Wallet} ten="Giá trị đơn" so={shortMoney(t.hotValue)} d={delta(t.hotValue, y.hotValue)} goi={`${data.definitions.value} Không phải doanh thu Pancake. ${truoc(money(y.hotValue))}`} />
+            <The lop="tg-viec" ten="Cảnh báo">{data.alerts.length ? <DsSo ds={data.alerts.slice(0, 5).map((a) => ({ ten: a.title, so: a.at ? timeOnly(a.at) : '', lop: a.level === 'high' ? 'text-bad' : '', goi: a.detail }))} /> : <p className="tg-trong">Không có.</p>}</The>
+          </div></div>
+          <TheTab ids={{ 'xac-nhan-moi-nhat': 'xac-nhan' }} tabs={[
+            { id: 'nguoi', ten: 'Nhân viên', so: staff.length, noi: bangNguoi },
+            { id: 'xac-nhan', ten: 'Vừa xác nhận', so: data.feed.length, noi: xacNhan },
+            { id: 'don', ten: 'Đã chốt, chưa chốt', noi: data.orderStates ? <ShiftStatesCard data={data.orderStates} hourly={hourly} info={data.definitions.states} /> : <EmptyState text="Chưa có đơn tạo trong ca." /> },
+            data.alerts.length > 5 && { id: 'canh-bao', ten: 'Cảnh báo', so: data.alerts.length, noi: <ul className="m-0 list-none divide-y divide-line p-0">{data.alerts.map((a, i) => <li key={i} className="flex gap-3 py-2 text-[13px]"><b className={`w-48 shrink-0 font-semibold ${a.level === 'high' ? 'text-bad' : ''}`}>{a.title}</b><span className="flex-1 text-ink-2">{a.detail}</span>{a.at && <span className="num text-ink-3">{timeOnly(a.at)}</span>}</li>)}</ul> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={`${weekday}, ${dt(`${date}T00:00:00+07:00`)}`} title="Trong ngày · chốt nóng" subtitle="Số nhận, chốt nóng theo SĐT · so với cùng ca hôm qua"
@@ -194,62 +289,10 @@ export function ShiftView() {
                 </div>
                 {!showLabels && hourly.length > 0 && <p className="mt-1 text-[11px] text-ink-4">Rê chuột / chạm vào cột để xem số từng giờ.</p>}
               </ChartCard>
-              <ChartCard id="nhan-vien-trong-ca" icon={Users} title="Nhân viên trong ca" subtitle="So với cùng ca hôm qua"
-                action={<SegmentedControl ariaLabel="Sắp xếp nhân viên theo" size="sm" value={staffSort} onChange={setStaffSort} options={STAFF_SORTS} />}>
-                {staff.length ? (
-                  <TableWrap maxHeight="30rem" sticky minWidth={720}>
-                    <table className="tbl">
-                      <thead><tr><Th className="n">#</Th><Th>Nhân viên</Th><Th>POS phụ trách</Th><Th className="n">Số đã nhận</Th><Th>Khối lượng</Th><Th className="n">Số đã chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Hôm qua</Th><Th className="n">Giá trị chốt</Th><Th className="n">Chưa chốt</Th></tr></thead>
-                      <tbody>
-                        {staff.map((s, i) => (
-                          <tr key={s.employeeId}>
-                            <td className="n mut text-xs">{i + 1}</td>
-                            <td className="font-medium">{s.name}<div className="text-[11px] font-normal text-ink-3">{s.department ?? ''}{data.shift === 'personal' && <span className="num ml-1.5 rounded bg-tint-2 px-1 py-px text-[11px] font-semibold text-primary">{s.shiftHours ?? 'cả ngày'}</span>}</div></td>
-                            <td className="text-xs">{s.posIds.map((id) => <span key={id} className="mr-1.5"><PosBadge posId={id} size={16} className="mr-1" />{posName(id)}</span>)}</td>
-                            <td className="n">{s.assignedHidden ? '—' : vi.format(s.received)}</td>
-                            <td>{s.assignedHidden ? <span className="text-xs text-ink-4">Chỉ GĐ xem</span> : <ProgressBar value={s.received} max={maxReceived} size="sm" width={72} />}</td>
-                            <td className="n">{vi.format(s.closed)}</td>
-                            <td className={`n ${s.assignedHidden ? 'mut' : rateTone(s.rate)}`}>{s.assignedHidden ? '—' : pct(s.rate)}</td>
-                            <td className="n mut text-xs">{s.yesterday ? `${pct(s.yesterday.rate)} (${s.yesterday.closed}/${s.yesterday.received})` : '—'}</td>
-                            <td className="n">{money(s.hotValue)}</td>
-                            <td className="n">{s.pending ? <StatusChip tone={s.pending >= 20 ? 'red' : s.pending >= 10 ? 'orange' : 'gray'}>{vi.format(s.pending)}</StatusChip> : <span className="mut">0</span>}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot><tr className="font-semibold [&>td]:bg-surface-2">
-                        <td className="n mut text-xs">Σ</td>
-                        <td>Tổng · <span className="num">{staff.length}</span> người</td>
-                        <td />
-                        <td className="n">{staffTotal.hidden ? '—' : vi.format(staffTotal.received)}</td>
-                        <td />
-                        <td className="n">{vi.format(staffTotal.closed)}</td>
-                        <td className={`n ${staffTotal.hidden ? 'mut' : rateTone(staffTotal.rate)}`}>{staffTotal.hidden ? '—' : pct(staffTotal.rate)}</td>
-                        <td className="n mut text-xs">{staffTotal.yesterday ? `${pct(staffTotal.yesterday.rate)} (${staffTotal.yesterday.closed}/${staffTotal.yesterday.received})` : '—'}</td>
-                        <td className="n">{money(staffTotal.hotValue)}</td>
-                        <td className="n">{vi.format(staffTotal.pending)}</td>
-                      </tr></tfoot>
-                    </table>
-                  </TableWrap>
-                ) : <EmptyState text="Chưa có đơn tạo trong khung giờ này." />}
-              </ChartCard>
+              {bangNguoi}
             </div>
             <div className="space-y-4">
-              <ChartCard id="xac-nhan-moi-nhat" icon={Zap} title="Xác nhận mới nhất" subtitle="Trong ca">
-                {data.feed.length ? (
-                  <ul className="max-h-[22rem] space-y-1.5 overflow-auto overscroll-contain">
-                    {data.feed.map((f) => (
-                      <li key={f.id} className="reveal-row flex items-start gap-2.5 rounded-lg border border-line bg-surface p-2.5 transition-[background-color,border-color] duration-[var(--dur)] ease-[var(--ease)] hover:border-line-3 hover:bg-surface-2">
-                        <span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-good" aria-hidden="true" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13px]">Đơn <strong className="num">#{f.orderId}</strong> đã được xác nhận <span className="num text-xs text-ink-3">· {money(f.net)}</span></div>
-                          <div className="truncate text-xs text-ink-3">{f.closer} · <PosBadge posId={f.posId} size={14} className="align-middle" /> {f.posName}{f.customer ? ` · ${f.customer}` : ''}</div>
-                        </div>
-                        <span className="num shrink-0 text-xs text-ink-3">{timeOnly(f.at)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <EmptyState text="Chưa có đơn nào được xác nhận trong ca." />}
-              </ChartCard>
+              {xacNhan}
               <ChartCard id="canh-bao-ca" icon={AlertTriangle} title="Cảnh báo" subtitle="Chốt thấp · quá tải · đồng bộ">
                 {data.alerts.length ? (
                   <ul className="space-y-2">

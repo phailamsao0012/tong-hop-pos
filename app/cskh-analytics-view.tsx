@@ -12,6 +12,8 @@ import type { CskhAnalytics } from '@/lib/reports/cskh-analytics';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { PeriodToolbar, PosChips } from './overview-view';
+import { TOI_GIAN } from './tg/co';
+import { ChiaPhan, ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
 import { useApi } from './use-api';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, TableWrap, ThinkingLine, dmy, money, pct, shortMoney, useSort, vi } from './ui-kit';
 
@@ -97,6 +99,91 @@ export function CskhAnalyticsView() {
   const divTotal = r ? r.diversity[1] + r.diversity[2] + r.diversity[3] : 0;
   const periodLabel = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
   const aovDiff = r?.total.aov && r.sale.aov ? (r.total.aov - r.sale.aov) / r.sale.aov * 100 : null;
+  const duongDi = r && (
+            <ChartCard icon={GitBranch} title="Đường đi sản phẩm" subtitle="Nhóm của đơn liền trước → nhóm của đơn này (đơn mua lần 2 trở đi) · rê chuột vào dải để xem số" info={r.definitions.flows}>
+              <FlowDiagram flows={r.flows} groups={r.groups} />
+              {r.flows.length > 0 && (
+                <ul className="m-0 mt-3 grid list-none gap-1.5 p-0 text-[12.5px] sm:grid-cols-2">
+                  {r.flows.slice(0, 6).map((f) => (
+                    <li key={`${f.from}-${f.to}`} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5">
+                      <i className="size-2 rounded-full" style={{ background: COLORS[f.from] }} /><span className="text-ink">{f.from}</span><span className="text-ink-4">→</span>
+                      <i className="size-2 rounded-full" style={{ background: COLORS[f.to] }} /><span className="text-ink">{f.to}</span>
+                      <span className="num ml-auto text-ink">{vi.format(f.n)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ChartCard>
+  );
+  const doDeu = r && (
+            <ChartCard icon={Scale} title="Độ đều giữa nhân viên" subtitle={`${r.evenness.people} nhân viên · đường cong càng sát đường chéo càng đều`} info={r.definitions.evenness}>
+              {r.evenness.people > 1 ? <Lorenz points={r.evenness.lorenz} /> : <EmptyState text="Cần từ 2 nhân viên để so độ đều." />}
+            </ChartCard>
+  );
+  const bangNguoi = r && (
+            <ChartCard icon={Users} title={`Từng nhân viên · ${staff.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp">
+              {staff.length ? (
+                <TableWrap minWidth={880} maxHeight="30rem" stickyFirst>
+                  <table className="tbl">
+                    <thead><tr>
+                      <Th className="text-left">Nhân viên</Th>
+                      <SortTh k="net" label="Doanh thu" sort={sort} />
+                      <SortTh k="customers" label="Khách" sort={sort} />
+                      <SortTh k="orders" label="Đơn" sort={sort} />
+                      <SortTh k="aov" label="GTTB" sort={sort} />
+                      <SortTh k="ordersPerCustomer" label="Đơn/khách" sort={sort} />
+                      <SortTh k="repeatShare" label="% mua lại" sort={sort} />
+                      <SortTh k="avgGroups" label="Nhóm/khách" sort={sort} />
+                      <Th className="text-left">Đường đi nhiều nhất</Th>
+                    </tr></thead>
+                    <tbody>{staff.map((s) => (
+                      <tr key={s.staffId}>
+                        <td className="text-left font-medium text-ink">{TOI_GIAN ? tenGon(s.name) : s.name}{!TOI_GIAN && s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
+                        <td className="n">{shortMoney(s.net)}<span className="block text-[11px] text-ink-3">{pct(r.total.net ? s.net / r.total.net * 100 : null, 0)}</span></td>
+                        <td className="n">{vi.format(s.customers)}</td>
+                        <td className="n">{vi.format(s.orders)}</td>
+                        <td className="n">{shortMoney(s.aov)}</td>
+                        <td className="n">{num(s.ordersPerCustomer, 2)}</td>
+                        <td className="n">{pct(s.repeatShare, 0)}</td>
+                        <td className="n">{num(s.avgGroups, 1)}</td>
+                        <td className="text-left text-[12px] text-ink-2">{s.topFlow ? <>{s.topFlow.from} → {s.topFlow.to} <span className="text-ink-3">· {vi.format(s.topFlow.n)}</span></> : <span className="text-ink-4">—</span>}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </TableWrap>
+              ) : <EmptyState text="Chưa có đơn chốt của CSKH trong kỳ." />}
+            </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const lan = (k: number) => (k === 1 ? 'Khách mới' : k === 4 ? 'Lần 4 trở lên' : `Lần ${k}`);
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={periodLabel} title="Phân tích CSKH" subtitle="Khách mua lại, đường đi sản phẩm, độ đều doanh thu" />
+        <CskhFocusBar />
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !r && <ErrorBox error={error} onRetry={reload} />}
+        {!r ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+            <TheLon icon={ICON.upsell} ten="Đơn mua lại" so={pct(r.total.repeatShare, 0)} kem={`${vi.format(r.total.orders - r.seqDist[1])} trên ${vi.format(r.total.orders)} đơn`} i={r.definitions.seq}>
+              <div className="tg-mot mt-auto"><DsThanh ds={seq.map(({ k, n }) => ({ key: String(k), ten: lan(k), so: vi.format(n), ti: n / seqMax * 100, dam: true, phu: pct(r.total.orders ? n / r.total.orders * 100 : null, 0) }))} /></div>
+            </TheLon>
+            <ONho icon={ICON.aov} ten="Đơn trung bình" so={shortMoney(r.total.aov)} phu={`Sale ${shortMoney(r.sale.aov)}`} goi={`${r.definitions.aov}${aovDiff === null ? '' : ` CSKH ${aovDiff >= 0 ? 'cao hơn' : 'thấp hơn'} Sale ${pct(Math.abs(aovDiff), 0)}.`}`} />
+            <ONho icon={ICON.customers} ten="Đơn mỗi khách" so={num(r.total.ordersPerCustomer, 2)} phu={`${vi.format(r.total.customers)} khách`} goi={r.definitions.scope} />
+            <ONho icon={Scale} ten="Độ đều" so={r.evenness.index === null ? '—' : num(r.evenness.index, 0)} phu="trên 100" goi={`${r.definitions.evenness}${r.evenness.top20Share === null ? '' : ` 20% người đứng đầu làm ra ${pct(r.evenness.top20Share, 0)} doanh thu.`}`} />
+            <ONho icon={Layers} ten="Mua từ 2 nhóm" so={pct(divTotal ? (r.diversity[2] + r.diversity[3]) / divTotal * 100 : null, 0)} phu={`${vi.format(r.diversity[2] + r.diversity[3])} khách`} goi={r.definitions.diversity} />
+            <The lop="tg-viec" ten="Đường đi sản phẩm" i={r.definitions.flows}>{r.flows.length ? <DsSo ds={r.flows.slice(0, 5).map((f) => ({ ten: `${f.from} sang ${f.to}`, so: vi.format(f.n) }))} /> : <p className="tg-trong">Chưa có đơn mua lại.</p>}</The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'nguoi', ten: 'Nhân viên', so: staff.length, noi: bangNguoi },
+            { id: 'duong-di', ten: 'Đường đi', noi: duongDi },
+            { id: 'da-dang', ten: 'Nhóm đã mua', noi: <div className="tg-chia-the"><ChiaPhan ds={([1, 2, 3] as const).map((k) => ({ ten: k === 3 ? 'Cả 3 nhóm' : `${k} nhóm`, so: vi.format(r.diversity[k]), ti: divTotal ? r.diversity[k] / divTotal * 100 : 0 }))} /></div> },
+            { id: 'do-deu', ten: 'Độ đều', noi: doDeu },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={periodLabel} title="Phân tích CSKH" subtitle="Khách của CSKH mua lần thứ mấy, đi từ nhóm sản phẩm nào sang nhóm nào, mua đa dạng không, doanh thu có chia đều giữa nhân viên không"
@@ -134,20 +221,7 @@ export function CskhAnalyticsView() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <ChartCard icon={GitBranch} title="Đường đi sản phẩm" subtitle="Nhóm của đơn liền trước → nhóm của đơn này (đơn mua lần 2 trở đi) · rê chuột vào dải để xem số" info={r.definitions.flows}>
-              <FlowDiagram flows={r.flows} groups={r.groups} />
-              {r.flows.length > 0 && (
-                <ul className="m-0 mt-3 grid list-none gap-1.5 p-0 text-[12.5px] sm:grid-cols-2">
-                  {r.flows.slice(0, 6).map((f) => (
-                    <li key={`${f.from}-${f.to}`} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5">
-                      <i className="size-2 rounded-full" style={{ background: COLORS[f.from] }} /><span className="text-ink">{f.from}</span><span className="text-ink-4">→</span>
-                      <i className="size-2 rounded-full" style={{ background: COLORS[f.to] }} /><span className="text-ink">{f.to}</span>
-                      <span className="num ml-auto text-ink">{vi.format(f.n)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </ChartCard>
+            {duongDi}
             <div className="grid gap-4">
               <ChartCard icon={ICON.upsell} title="Khách mua lần thứ mấy" subtitle="Số đơn trong kỳ theo thứ tự mua của khách" info={r.definitions.seq}>
                 <ul className="m-0 list-none space-y-2 p-0">
@@ -175,41 +249,8 @@ export function CskhAnalyticsView() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <ChartCard icon={Scale} title="Độ đều giữa nhân viên" subtitle={`${r.evenness.people} nhân viên · đường cong càng sát đường chéo càng đều`} info={r.definitions.evenness}>
-              {r.evenness.people > 1 ? <Lorenz points={r.evenness.lorenz} /> : <EmptyState text="Cần từ 2 nhân viên để so độ đều." />}
-            </ChartCard>
-            <ChartCard icon={Users} title={`Từng nhân viên · ${staff.length} người`} subtitle="Bấm tiêu đề cột để sắp xếp">
-              {staff.length ? (
-                <TableWrap minWidth={880} maxHeight="30rem" stickyFirst>
-                  <table className="tbl">
-                    <thead><tr>
-                      <Th className="text-left">Nhân viên</Th>
-                      <SortTh k="net" label="Doanh thu" sort={sort} />
-                      <SortTh k="customers" label="Khách" sort={sort} />
-                      <SortTh k="orders" label="Đơn" sort={sort} />
-                      <SortTh k="aov" label="GTTB" sort={sort} />
-                      <SortTh k="ordersPerCustomer" label="Đơn/khách" sort={sort} />
-                      <SortTh k="repeatShare" label="% mua lại" sort={sort} />
-                      <SortTh k="avgGroups" label="Nhóm/khách" sort={sort} />
-                      <Th className="text-left">Đường đi nhiều nhất</Th>
-                    </tr></thead>
-                    <tbody>{staff.map((s) => (
-                      <tr key={s.staffId}>
-                        <td className="text-left font-medium text-ink">{s.name}{s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
-                        <td className="n">{shortMoney(s.net)}<span className="block text-[11px] text-ink-3">{pct(r.total.net ? s.net / r.total.net * 100 : null, 0)}</span></td>
-                        <td className="n">{vi.format(s.customers)}</td>
-                        <td className="n">{vi.format(s.orders)}</td>
-                        <td className="n">{shortMoney(s.aov)}</td>
-                        <td className="n">{num(s.ordersPerCustomer, 2)}</td>
-                        <td className="n">{pct(s.repeatShare, 0)}</td>
-                        <td className="n">{num(s.avgGroups, 1)}</td>
-                        <td className="text-left text-[12px] text-ink-2">{s.topFlow ? <>{s.topFlow.from} → {s.topFlow.to} <span className="text-ink-3">· {vi.format(s.topFlow.n)}</span></> : <span className="text-ink-4">—</span>}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </TableWrap>
-              ) : <EmptyState text="Chưa có đơn chốt của CSKH trong kỳ." />}
-            </ChartCard>
+            {doDeu}
+            {bangNguoi}
           </div>
           <Definitions items={r.definitions} />
         </>
