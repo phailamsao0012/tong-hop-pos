@@ -79,8 +79,8 @@ function RecordList({ title, rows, value, detail, empty }: {
   );
 }
 
-function RecordsBlock({ rec, mkt }: { rec: StaffRecords; mkt: boolean }) {
-  const b = rec.biggest, t = rec.topClosedDay, rate = rec.rate, min = rec.min;
+function RecordsBlock({ rec, mkt, chot }: { rec: StaffRecords; mkt: boolean; chot: boolean }) {
+  const b = rec.biggest, t = rec.topClosedDay, rate = chot ? rec.rate : null, min = rec.min;
   const ghi = <>
     Tính trên mọi ngày từ ngày có đơn đầu tiên, theo POS đang chọn. {mkt ? 'Doanh số MKT theo ngày tạo đơn.' : 'Doanh thu chốt theo ngày chốt.'}
     {rate && ` Tỷ lệ chốt = đơn lên trong kỳ đã chốt ÷ đơn lên trong kỳ; chỉ xét ngày từ ${min.day}, tuần từ ${min.week}, tháng từ ${min.month}, năm từ ${vi.format(min.year)} đơn lên.`}
@@ -92,7 +92,7 @@ function RecordsBlock({ rec, mkt }: { rec: StaffRecords; mkt: boolean }) {
       <ul className={`grid gap-2 ${mkt ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
         {!mkt && <Achievement title="Đơn lớn nhất" value={b ? shortMoney(b.net) : '—'} note={b ? `${dmyFull(b.day)} · ${b.posName} · đơn ${b.orderId}` : 'chưa có đơn chốt'} />}
         <Achievement title={mkt ? 'Ngày nhiều đơn xác nhận nhất' : 'Ngày nhiều đơn chốt nhất'} value={t ? `${vi.format(t.closed)} đơn` : '—'} note={t ? `${dmyFull(t.start)} · ${shortMoney(t.net)}` : 'chưa có'} />
-        {rec.total && <Achievement title={TOI_GIAN ? 'Tổng tới nay' : 'Tổng từ trước tới nay'} value={shortMoney(rec.total.net)} note={`${vi.format(rec.total.closed)} đơn${mkt ? '' : ' chốt'}${!mkt && rec.total.rate !== null ? ` · chốt ${pct(rec.total.rate, 1)}` : ''}`} />}
+        {rec.total && <Achievement title={TOI_GIAN ? 'Tổng tới nay' : 'Tổng từ trước tới nay'} value={shortMoney(rec.total.net)} note={`${vi.format(rec.total.closed)} đơn${mkt ? '' : ' chốt'}${chot && rec.total.rate !== null ? ` · chốt ${pct(rec.total.rate, 1)}` : ''}`} />}
       </ul>
       <div className={`grid min-w-0 gap-2 ${rate ? 'lg:grid-cols-2' : ''}`}>
         <RecordList title={mkt ? 'Doanh số MKT cao nhất' : 'Doanh thu chốt cao nhất'} rows={rec.net} value={(r) => shortMoney(r.net)}
@@ -121,7 +121,7 @@ export function insights(p: StaffProfile, today: string, ngan = false): string[]
     if (down) out.push(ngan ? 'Giảm liền 3 tháng' : 'Doanh số giảm liền 3 tháng gần nhất, nên xem lại.');
     out.push(ngan ? `Trung bình ${shortMoney(avg)}/tháng (${done.length} tháng)` : `Trung bình mỗi tháng ${shortMoney(avg)} trên ${done.length} tháng đã qua.`);
   }
-  const rated = done.filter((m) => m.rate !== null && m.orders >= 30);
+  const rated = p.dept === 'cskh' ? [] : done.filter((m) => m.rate !== null && m.orders >= 30);
   if (rated.length) {
     const avg = rated.reduce((a, m) => a + (m.rate ?? 0), 0) / rated.length;
     out.push(ngan ? `Chốt trung bình ${pct(avg, 1)}` : `Tỷ lệ chốt trung bình ${pct(avg, 1)}${avg >= RATE_THRESHOLDS.good ? `, đạt mức xanh ${RATE_THRESHOLDS.good}%` : `, dưới mức ${RATE_THRESHOLDS.good}%`}.`);
@@ -131,7 +131,7 @@ export function insights(p: StaffProfile, today: string, ngan = false): string[]
   return out;
 }
 
-function MonthCharts({ months, mkt }: { months: MonthRow[]; mkt: boolean }) {
+function MonthCharts({ months, mkt, chot }: { months: MonthRow[]; mkt: boolean; chot: boolean }) {
   const data = months.map((m) => ({ key: mLabel(m.month), net: m.net, normal: m.rank !== null && m.rank <= 3 ? 0 : m.net, topNet: m.rank !== null && m.rank <= 3 ? m.net : 0, orders: m.closedOrders, rate: m.rate === null ? null : Math.round(m.rate * 10) / 10, top: m.rank !== null && m.rank <= 3 }));
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -149,10 +149,10 @@ function MonthCharts({ months, mkt }: { months: MonthRow[]; mkt: boolean }) {
         </ChartContainer>
       </section>
       <section className={`min-w-0 rounded-xl border border-line p-3 ${TOI_GIAN ? 'bg-surface' : ''}`}>
-        <h4 className="text-[13px] font-semibold">{mkt ? 'Đơn xác nhận từng tháng' : 'Tỷ lệ chốt từng tháng'}</h4>
-        <p className="text-[11px] text-ink-3">{mkt ? (TOI_GIAN ? '\u00a0' : 'Đơn do marketer mang về đã xác nhận') : TOI_GIAN ? `Vạch đứt: ${RATE_THRESHOLDS.good}%` : `Vạch ngang = mức xanh ${RATE_THRESHOLDS.good}%`}</p>
+        <h4 className="text-[13px] font-semibold">{mkt ? 'Đơn xác nhận từng tháng' : chot ? 'Tỷ lệ chốt từng tháng' : 'Đơn chốt từng tháng'}</h4>
+        <p className="text-[11px] text-ink-3">{!chot ? (TOI_GIAN || !mkt ? '\u00a0' : 'Đơn do marketer mang về đã xác nhận') : TOI_GIAN ? `Vạch đứt: ${RATE_THRESHOLDS.good}%` : `Vạch ngang = mức xanh ${RATE_THRESHOLDS.good}%`}</p>
         <ChartContainer config={{ rate: { label: 'Tỷ lệ chốt', color: 'var(--primary)' }, orders: { label: 'Đơn', color: 'var(--primary)' } }} className="mt-2 aspect-auto h-52 w-full">
-          {mkt ? (
+          {!chot ? (
             <BarChart data={data} margin={{ left: 0, right: 4 }}><CartesianGrid vertical={false} /><XAxis dataKey="key" tick={{ fontSize: 11 }} minTickGap={8} /><YAxis width={40} tick={{ fontSize: 11 }} />
               <ChartTooltip content={<ChartTooltipContent />} /><Bar dataKey="orders" name="Đơn" maxBarSize={TOI_GIAN ? 56 : undefined} fill="var(--primary)" radius={[4, 4, 0, 0]} isAnimationActive={false} /></BarChart>
           ) : (
@@ -187,8 +187,9 @@ function PosPick({ data, onPick }: { data: StaffProfile; onPick?: (pos: string[]
 
 export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile; today: string; onPick?: (pos: string[]) => void }) {
   const status = useStaffStatus()[data.id] ?? 'working';
-  const mkt = data.dept === 'mkt', notes = insights(data, today, TOI_GIAN), worked = daysSince(data.tenure?.joined ?? null, today);
-  const ghi = <ul className={TOI_GIAN ? 'list-disc space-y-0.5 pl-4' : 'list-disc space-y-0.5 pl-5 text-[11px] text-ink-3'}>{Object.values(data.definitions).map((d) => <li key={d}>{d}</li>)}</ul>;
+  // CSKH không xem tỷ lệ chốt (anh Vũ 29/12/2026).
+  const mkt = data.dept === 'mkt', chot = !mkt && data.dept !== 'cskh', notes = insights(data, today, TOI_GIAN), worked = daysSince(data.tenure?.joined ?? null, today);
+  const ghi = <ul className={TOI_GIAN ? 'list-disc space-y-0.5 pl-4' : 'list-disc space-y-0.5 pl-5 text-[11px] text-ink-3'}>{Object.entries(data.definitions).filter(([k]) => chot || k !== 'rate').map(([, d]) => <li key={d}>{d}</li>)}</ul>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-[12px]">
@@ -229,13 +230,13 @@ export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile; 
         <ul className="grid gap-2 sm:grid-cols-3">
           <Achievement title="Tháng doanh số cao nhất" value={data.best.month ? shortMoney(data.best.month.net) : '—'} note={data.best.month ? `tháng ${mLabel(data.best.month.month)}${data.best.month.rank ? ` · hạng ${data.best.month.rank}/${data.best.month.of}` : ''}` : 'chưa có'} />
           <Achievement title="Ngày doanh số cao nhất" value={data.best.day ? shortMoney(data.best.day.net) : '—'} note={data.best.day ? `${dmyFull(data.best.day.day)} · ${vi.format(data.best.day.orders)} đơn` : 'chưa có'} />
-          {!mkt && <Achievement title="Tháng tỷ lệ chốt cao nhất" value={data.best.rateMonth ? pct(data.best.rateMonth.rate, 1) : '—'} note={data.best.rateMonth ? `tháng ${mLabel(data.best.rateMonth.month)} · ${vi.format(data.best.rateMonth.orders)} đơn lên` : 'cần tháng có từ 30 đơn lên'} />}
+          {chot && <Achievement title="Tháng tỷ lệ chốt cao nhất" value={data.best.rateMonth ? pct(data.best.rateMonth.rate, 1) : '—'} note={data.best.rateMonth ? `tháng ${mLabel(data.best.rateMonth.month)} · ${vi.format(data.best.rateMonth.orders)} đơn lên` : 'cần tháng có từ 30 đơn lên'} />}
         </ul>
       </section>}
 
-      {data.records && <RecordsBlock rec={data.records} mkt={mkt} />}
+      {data.records && <RecordsBlock rec={data.records} mkt={mkt} chot={chot} />}
 
-      {data.months.length > 0 && <MonthCharts months={data.months} mkt={mkt} />}
+      {data.months.length > 0 && <MonthCharts months={data.months} mkt={mkt} chot={chot} />}
 
       {data.months.length > 0 && (
         <section className="min-w-0">
@@ -244,7 +245,7 @@ export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile; 
             {[...data.months].reverse().map((m) => (
               <li key={m.month} className="grid grid-cols-[3.2rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-[13px]">
                 <span className="num font-semibold">{mLabel(m.month)}</span>
-                <span className="num min-w-0 truncate text-ink-2">{shortMoney(m.net)} · {vi.format(m.closedOrders)} đơn{m.rate !== null && <> · <span className={m.rate >= RATE_THRESHOLDS.good ? 'text-good' : 'text-bad'}>{pct(m.rate, 1)}</span></>}</span>
+                <span className="num min-w-0 truncate text-ink-2">{shortMoney(m.net)} · {vi.format(m.closedOrders)} đơn{chot && m.rate !== null && <> · <span className={m.rate >= RATE_THRESHOLDS.good ? 'text-good' : 'text-bad'}>{pct(m.rate, 1)}</span></>}</span>
                 <span className={`num text-[12px] ${m.rank !== null && m.rank <= 3 ? TOI_GIAN ? 'font-semibold text-primary' : 'font-semibold text-[var(--warn)]' : 'text-ink-3'}`}>{m.rank ? `hạng ${m.rank}/${m.of}` : '—'}</span>
               </li>
             ))}

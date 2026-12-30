@@ -8,6 +8,9 @@
 }
 .tg.dark { --tg-mo: #4f8f64; --tg-mo2: #2c5a3d; --tg-nen: var(--surface-2); --tg-ray: var(--surface-2); --tg-vien: var(--line); }
 .tg:not(.dark) { --card-line: #e6ece2; }
+/* Trạng thái đơn: một tông xanh đậm dần theo chặng, chỉ Hoàn và Hủy đỏ (30/12/2026). */
+.tg:not(.dark) { --st-new: #c9d3cb; --st-confirmed: #7dbe34; --st-shipping: #5aa37a; --st-delivered: #186932; --st-returned: #e79a95; --st-cancelled: #d24b4b; }
+.tg.dark { --st-new: #5f7267; --st-confirmed: #a9d95f; --st-shipping: #5fb98a; --st-delivered: #2f8f5b; --st-returned: #c98682; --st-cancelled: #e06060; }
 /* Không ô nào nền cam, viền cam: chỗ cần chú ý chỉ đổi màu chữ (anh Vũ 30/12/2026) */
 .tg { --warn-bg: var(--tg-nen); --t-orange-bg: var(--tg-nen); }
 .tg [class*='bg-warn/'] { background-color: var(--tg-nen); }
