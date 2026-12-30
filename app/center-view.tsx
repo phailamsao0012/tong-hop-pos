@@ -706,10 +706,12 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const tl = cur ? closeRateOf(cur, ms.rateBase) : null, tlTruoc = prev ? closeRateOf(prev, ms.rateBase) : null;
     const mocChot = RATE_THRESHOLDS.warn, saleMoi = (byEmployee ?? []).filter((e) => e.sellerId && deptOf(e.name, e.department ?? '') === 'sale');
     const saleMau = saleMoi.reduce((n, e) => n + closeRateBase(e, ms.rateBase), 0), tlSale = saleMau ? saleMoi.reduce((n, e) => n + closeRateTop(e, ms.rateBase), 0) / saleMau * 100 : null;
+    // Hôm nay chưa hết ngày thì không chấm Tốt, Ổn, Cần xem, chỉ để phần trăm so cùng giờ hôm qua (30/12/2026).
+    const chuaHetNgay = start === end && end === today;
     const the = (key: string, day: number[], cham = false) => {
-      const k = kpis.find((x) => x.key === key), muc = cham ? mucSo(k?.delta ?? null) : null;
+      const k = kpis.find((x) => x.key === key), muc = cham && !chuaHetNgay ? mucSo(k?.delta ?? null) : null;
       return k ? { value: k.value, delta: k.delta ?? null, view: k.view, day, muc,
-        goi: `${k.label}: ${k.value}. ${k.note ?? ''}. ${start !== end ? 'Cột nhỏ là số từng ngày gần đây. ' : key === 'delivered' ? '' : 'Cột nhỏ là số từng giờ trong ngày. '}${key === 'delivered' ? 'Đơn mới còn trên đường giao nên không chấm Tốt hay Cần xem.' : `Tốt: tăng từ ${MOC_SO.tot}% so với ${cmpLabel}. Cần xem: giảm từ ${-MOC_SO.xem}%.`}` } : null;
+        goi: `${k.label}: ${k.value}. ${k.note ?? ''}. ${start !== end ? 'Cột nhỏ là số từng ngày gần đây. ' : key === 'delivered' ? '' : 'Cột nhỏ là số từng giờ trong ngày. '}${key === 'delivered' ? 'Đơn mới còn trên đường giao nên không chấm Tốt hay Cần xem.' : chuaHetNgay ? 'So tới cùng giờ hôm qua; hết ngày mới chấm Tốt hay Cần xem.' : `Tốt: tăng từ ${MOC_SO.tot}% so với ${cmpLabel}. Cần xem: giảm từ ${-MOC_SO.xem}%.`}` } : null;
     };
     // Kỳ một ngày: cột nhỏ là từng giờ của ngày đó.
     const gio = start === end ? report?.gio : undefined, truc = gio && trucGio(gio, start === today), cotNho = (theoGio: (r: GioSo) => number, ngay: number[]) => gio && truc ? duGio(gio.nay, truc.dau, truc.den, theoGio) : ngay;
@@ -747,7 +749,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       <div aria-busy={loading && !!report}>
         <h1 className="sr-only">Điều hành</h1>
         <SaleThap nguoi={saleMo ? { id: saleMo.sellerId, name: saleMo.name } : null} q={new URLSearchParams({ posIds: posIds.join(','), start, end }).toString()} moc={mocChot} ky={periodLabel} onClose={() => setSaleXem(null)} onNavigate={onNavigate} />
-        <VaoKhe ten="cau">{periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
+        <VaoKhe ten="cau">{start === end ? dmy(start) : periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
         <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
         {topError}
         <TongQuan thangBp={caThang ? undefined : `tháng ${Number(end.slice(5, 7))}`} gio={start === end ? report?.gio : undefined} homNay={start === today} tai={[overviewApi, shiftApi, pipelineApi, syncApi].some((x) => x.loading)} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
@@ -755,7 +757,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
           doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview',
             ...(caThang && team === 'all' && ex ? { muc: mucDuBao(ex.total.net, ex.day, ex.daysInMonth, monthGoal), goi: 'Tốt: dự báo cuối tháng đạt từ 100% KPI. Dưới 100% là Cần xem.' } : {}) } : null}
           tao={the('orders', cotNho((r) => r.len, trendRows.map((r) => r.orders)), true)} chot={the('closed', cotNho((r) => r.don, trendRows.map((r) => r.closedOrders).slice(-14)), true)} giao={the('delivered', gio ? [] : theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
-          tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], muc: mucChot(tlSale, mocChot), goi: `${defs.rate} ${tlSale === null ? '' : `Chấm theo riêng Sale: ${pct(tlSale)}. Mốc ${mocChot}% ở trang Cảnh báo; Tốt từ ${mocChot + MOC_CHOT}%, dưới ${mocChot}% là Cần xem.`}` } : null}
+          tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], muc: chuaHetNgay ? null : mucChot(tlSale, mocChot), goi: `${defs.rate} ${tlSale === null ? '' : `Chấm theo riêng Sale: ${pct(tlSale)}. Mốc ${mocChot}% ở trang Cảnh báo; Tốt từ ${mocChot + MOC_CHOT}%, dưới ${mocChot}% là Cần xem.`}` } : null}
           viec={viecTg} onNguoi={setSaleXem} bpTop={bpTop} setBpTop={setBpTop}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
           top={{

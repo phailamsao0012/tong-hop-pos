@@ -268,7 +268,9 @@ export function ChartCard({ icon: Icon, title, subtitle, action, info, children,
 /** Tên trang đang hiện ở thanh trên (khung mới G2): PageHeader trùng tên thì chỉ giữ h1 cho trình đọc màn hình, không vẽ lần thứ ba. */
 export const PageTitleCtx = createContext<readonly string[]>([]);
 
-export function PageHeader({ eyebrow, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
+export function PageHeader({ eyebrow: dongKy, title, subtitle, badge, actions, className = '' }: { eyebrow?: string; title: string; subtitle?: string; badge?: ReactNode; actions?: ReactNode; className?: string }) {
+  // Kỳ một ngày thì ghi một ngày, không "28/12 – 28/12" (30/12/2026).
+  const eyebrow = TOI_GIAN ? dongKy?.replace(/(\d{2}\/\d{2}(?:\/\d{4})?) – \1(?!\d)/g, '$1') : dongKy;
   const shown = useContext(PageTitleCtx).includes(title);
   const kheNut = useKhe('hanh-dong');
   if (shown && !eyebrow && !badge && !actions) return <h1 className="sr-only">{title}</h1>;

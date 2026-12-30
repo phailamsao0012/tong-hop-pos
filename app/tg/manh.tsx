@@ -60,6 +60,12 @@ export function ChoTai() {
 }
 
 /** Đường cộng dồn trong kỳ. `muc` là vạch mục tiêu hoặc dự báo; `soNgay` là số ngày của trục (trọn tháng thì để chỗ cho ngày chưa tới). */
+/** Đường liền qua các điểm [ngang %, cao %]; kỳ đang xem đậm và có chấm ở điểm cuối, kỳ đem so thì mảnh và nhạt. */
+function Duong({ diem, nhat }: { diem: [number, number][]; nhat?: boolean }) {
+  const cuoi = diem[diem.length - 1];
+  return cuoi ? <><svg className={`tg-duong ${nhat ? 'nhat' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={diem.map(([a, b]) => `${a},${100 - b}`).join(' ')} /></svg>{!nhat && <i className="tg-cuoi" style={{ left: `${cuoi[0]}%`, bottom: `${cuoi[1]}%` }} />}</> : null;
+}
+
 export function CongDon({ day, soNgay, dau, cuoi, muc, dinhDang = short }: { day: number[]; soNgay: number; dau: string; cuoi: string; muc?: { chu: string; so: number } | null; dinhDang?: (n: number) => string }) {
   const don: number[] = [];
   for (const v of day) don.push((don[don.length - 1] ?? 0) + v);
@@ -67,7 +73,7 @@ export function CongDon({ day, soNgay, dau, cuoi, muc, dinhDang = short }: { day
   return <>
     <span className="tg-xu" aria-hidden="true">
       {!!muc?.so && <span className="tg-xu-kpi" style={{ bottom: `${muc.so / dinh * 100}%` }}><em>{muc.chu} {dinhDang(muc.so)}</em></span>}
-      {don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / soNgay * 100}%`, height: `${v / dinh * 100}%` }}>
+      {don.length <= 8 ? <Duong diem={don.map((v, i) => [(i + 0.5) / soNgay * 100, v / dinh * 100])} /> : don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / soNgay * 100}%`, height: `${v / dinh * 100}%` }}>
         {i === giua && don.length > 8 && <em>{dinhDang(v)}</em>}</span>)}
     </span>
     <span className="tg-xu-truc" aria-hidden="true"><span>{dau}</span><b>{cuoi}</b></span>
@@ -80,8 +86,8 @@ export function CongDonGio({ g, homNay, cat }: { g: HaiNgay; homNay: boolean; /*
   const dinh = Math.max(1, ...nay, ...truoc), x = (i: number) => (i + 0.5) / n * 100;
   return <>
     <span className="tg-xu tg-xu-gio" aria-hidden="true">
-      {truoc[truoc.length - 1] > 0 && <><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={truoc.map((v, i) => `${x(i)},${100 - v / dinh * 100}`).join(' ')} /></svg><em className="tg-truoc">{homNay ? 'Hôm qua' : 'Ngày trước'}</em></>}
-      {nay.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${x(i)}%`, height: `${v / dinh * 100}%` }} />)}
+      {truoc[truoc.length - 1] > 0 && <><Duong nhat diem={truoc.map((v, i) => [x(i), v / dinh * 100])} /><em className="tg-truoc">{homNay ? 'Hôm qua' : 'Ngày trước'}</em></>}
+      <Duong diem={nay.map((v, i) => [x(i), v / dinh * 100])} />
     </span>
     <span className="tg-xu-truc" aria-hidden="true"><span>{t.dau}h</span><b>24h</b></span>
   </>;

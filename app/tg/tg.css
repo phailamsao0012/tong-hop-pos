@@ -194,9 +194,12 @@
 :where(.tg) .tg-cot-lon.gio i { position: relative; width: 62%; margin: 0 auto; }
 :where(.tg) .tg-cot-lon s { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 5px 5px 0 0; background: var(--surface-3); }
 :where(.tg) .tg-chu-giai i.nhat { background: var(--surface-3); }
-:where(.tg) .tg-xu-gio svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-:where(.tg) .tg-xu-gio polyline { fill: none; stroke: #b5c3b4; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+:where(.tg) .tg-duong { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:where(.tg) .tg-duong polyline { fill: none; stroke: var(--tg-xanh); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+:where(.tg) .tg-duong.nhat polyline { stroke: #b5c3b4; stroke-width: 1.25; }
+:where(.tg) .tg-cuoi { position: absolute; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 9px; background: var(--tg-xanh); box-shadow: 0 0 0 2.5px var(--surface); }
 :where(.tg) .tg-xu-gio .tg-truoc { position: absolute; right: 0; bottom: calc(100% + 5px); font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+:where(.tg) .tg-luoi:has(> .tg-hang2.mot) { min-height: 0; }
 :where(.tg) .tg-hang2.mot { flex: none; min-height: 0; grid-template-columns: minmax(0,1fr); }
 :where(.tg) .tg-cot-lon.tuan button small { visibility: visible !important; }
 :where(.tg) .tg-ghi { font-size: var(--tg-nhan); color: var(--ink-3); }
