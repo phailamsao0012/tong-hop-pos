@@ -11,7 +11,7 @@ void test('mỗi nhóm lý do nhận đúng ghi chú của nó', () => {
     ['trùng số', 'trung'], ['sai số', 'sai_so'], ['sợ bị lừa', 'khac'], ['abc', 'chua_ro'], ['', 'chua_ro'],
   ]);
   assert.equal(xepLyDo(null).chinh, 'chua_ro');
-  assert.equal(Object.keys(NHOM_LY_DO).length, 12);
+  assert.equal(Object.keys(NHOM_LY_DO).length, 13);
 });
 
 void test('gõ không dấu, thiếu dấu và viết tắt vẫn vào đúng nhóm', () => {
@@ -57,4 +57,25 @@ void test('mục yếu nhường nhóm khác, dòng xác nhận chỉ dùng khi 
   assert.equal(xepLyDo('chê đắt\nxn knm').chinh, 'gia_cao');
   assert.deepEqual(xepLyDo('chê đắt\nxn knm').phu, []);
   assert.equal(xepLyDo('xn knm').chinh, 'khong_lien_he');
+});
+
+void test('không có nhu cầu là nhóm riêng, tách khỏi sai số và mất liên lạc', () => {
+  dung([
+    ['kcnc', 'khong_nhu_cau'], ['khách k có nhu cầu', 'khong_nhu_cau'], ['không nuôi nữa', 'khong_nhu_cau'], ['bán thịt rồi', 'khong_nhu_cau'], ['không nghe giới thiệu', 'khong_nhu_cau'],
+    ['nuôi bán thịt', 'chua_ro'], ['không nuôi', 'sai_so'], ['nhầm số', 'sai_so'], ['tụ huyết trùng', 'chua_ro'],
+  ]);
+});
+
+void test('lỗi gõ, viết tắt và chữ k đứng rời', () => {
+  dung([
+    ['lần 2 k nghe', 'khong_lien_he'], ['gọi 3 k có tín hiệu', 'khong_lien_he'], ['50 k', 'chua_ro'], ['đắttt', 'gia_cao'], ['khogn có tiền', 'gia_cao'], ['đag dùng loại khác', 'da_dung_khac'],
+    ['để hỏi hxom', 'hoi_nguoi_quyet'], ['rủ thêm người, hẹn mai', 'hoi_nguoi_quyet'], ['gà ăn ru rú', 'chua_ro'],
+  ]);
+});
+
+void test('chê giá rồi mới tính chỗ khác thì giá là lý do chính', () => {
+  const r = xepLyDo('chê đắt, ra thú y mua');
+  assert.equal(r.chinh, 'gia_cao');
+  assert.deepEqual(r.phu, ['da_dung_khac']);
+  dung([['tận 1tr2', 'gia_cao'], ['nghe giá ối trời', 'gia_cao'], ['để mượn tiền đã', 'gia_cao'], ['hỏi giá thôi', 'tham_khao']]);
 });
