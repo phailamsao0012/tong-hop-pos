@@ -472,12 +472,12 @@
 :where(.tg) .tg-sep { display: none; }
 @media (min-width: 1280px) { :where(.tg) .tg-sep { display: block; } }
 .tg .tg-sep table.tbl { table-layout: fixed; width: 100%; font-size: 12.5px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-:where(.tg) .tg-sep col.ten { width: 158px; }
-:where(.tg) .tg-sep col.ti { width: 52px; }
+:where(.tg) .tg-sep col.ten { width: 150px; }
+:where(.tg) .tg-sep col.ti { width: 51px; }
 .tg .tg-sep table.tbl :is(th, td) { padding-inline: 2px 6px; white-space: nowrap; }
 .tg .tg-sep table.tbl :is(th, td):first-child { padding-left: 8px; overflow: hidden; text-overflow: ellipsis; }
 .tg .tg-sep table.tbl td { height: 36px; padding-block: 4px; text-align: right; }
-.tg .tg-sep table.tbl td:first-child { text-align: left; font-weight: 500; }
+.tg .tg-sep table.tbl td:first-child { text-align: left; font-weight: 500; white-space: normal; line-height: 1.25; }
 .tg .tg-sep table.tbl .dau { padding-left: 4px; box-shadow: inset 1px 0 0 var(--line); }
 .tg .tg-sep table.tbl td.dau { font-weight: 600; color: var(--ink); }
 .tg .tg-sep table.tbl td.ti:not(.text-bad, .text-warn) { color: var(--ink-3); font-weight: 400; }
@@ -487,6 +487,8 @@
 .tg .tg-sep table.tbl thead tr.nhom th:first-child { text-align: left; font-size: 14px; }
 .tg .tg-sep table.tbl thead tr:not(.nhom) th { top: 30px; text-align: right; }
 .tg .tg-sep table.tbl thead tr:not(.nhom) th[aria-sort] { color: var(--ink); font-weight: 600; }
+.tg .tg-sep table.tbl tfoot td.text-warn { color: var(--warn); }
+.tg .tg-sep table.tbl tfoot td.text-bad { color: var(--bad); }
 .tg .tg-sep table.tbl tfoot td { position: sticky; bottom: 0; z-index: 1; height: 38px; background: var(--tg-nen); font-weight: 700; color: var(--ink); border-top: 1px solid var(--line-2); }
 .tg .tg-sep table.tbl tfoot td.ti:not(.text-bad, .text-warn) { color: var(--ink-2); font-weight: 600; }
 :where(.tg) .tg-sep td button:not(:disabled):hover { color: var(--tg-xanh); text-decoration: underline; }
@@ -567,5 +569,5 @@
 
 /* Bảng xếp hạng trong thẻ hẹp ở màn đầu: bỏ chữ tắt để tên không bị cắt. */
 .tg .tg-top .tg-hang .tg-av { display: none; }
-.tg .tg-sep table.tbl thead tr:not(.nhom) th { font-size: 12px; letter-spacing: -.02em; padding-inline: 0 6px; }
+.tg .tg-sep table.tbl thead tr:not(.nhom) th { font-size: 11.5px; letter-spacing: -.03em; padding-inline: 0 6px; }
 .tg .tg-sep table.tbl td:first-child small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); line-height: 1.2; }

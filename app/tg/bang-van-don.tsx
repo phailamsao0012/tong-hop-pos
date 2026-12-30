@@ -11,9 +11,9 @@ type Kieu = 'don' | 'tien';
 type CotSep = { cot: CtCot; kieu: Kieu; /** Có thì là cột phần trăm. */ tiLe?: keyof CtSo['tiLe']; ten: string; sep: string; dau?: boolean };
 const nhom = (kieu: Kieu, dau: string, sep: [string, string, string, string]): CotSep[] => [
   { cot: 'chuyenDi', kieu, ten: dau, sep: sep[0], dau: true },
-  { cot: 'daNhan', kieu, ten: 'Đã nhận', sep: sep[1] }, { cot: 'daNhan', kieu, tiLe: 'daNhan', ten: '%', sep: '% thành công' },
-  { cot: 'dangGiao', kieu, ten: 'Đang giao', sep: sep[2] }, { cot: 'dangGiao', kieu, tiLe: 'dangGiao', ten: '%', sep: '% đang xử lý và vận chuyển' },
-  { cot: 'hoan', kieu, ten: 'Hoàn', sep: sep[3] }, { cot: 'hoan', kieu, tiLe: 'hoan', ten: '%', sep: 'Tỉ lệ hoàn' },
+  { cot: 'daNhan', kieu, ten: 'Đã nhận', sep: sep[1] }, { cot: 'daNhan', kieu, tiLe: 'daNhan', ten: '% nhận', sep: '% thành công' },
+  { cot: 'dangGiao', kieu, ten: 'Đang giao', sep: sep[2] }, { cot: 'dangGiao', kieu, tiLe: 'dangGiao', ten: '% giao', sep: '% đang xử lý và vận chuyển' },
+  { cot: 'hoan', kieu, ten: 'Hoàn', sep: sep[3] }, { cot: 'hoan', kieu, tiLe: 'hoan', ten: '% hoàn', sep: 'Tỉ lệ hoàn' },
 ];
 export const COT_SEP: CotSep[] = [
   ...nhom('don', 'Chuyển đi', ['Tổng đơn xuất đi', 'Đơn thành công', 'Đơn đang giao', 'Hoàn']),
