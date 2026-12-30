@@ -3,6 +3,7 @@
 // Sale / CSKH theo team (01/10/2026): team, Leader, Trưởng phòng lấy từ web nhân sự; số liệu cộng từ cùng báo cáo Tổng quan bộ phận
 // (doanh thu, đơn chốt, GTTB, tỷ lệ chốt theo từng nhân viên) nên khớp các trang khác. KPI tháng theo team chỉ chủ hệ thống xem và đặt.
 // 03/10/2026: lọc và so sánh theo chi nhánh (Hà Nội / Thái Nguyên); CSKH có thêm data đang cầm, cần note, note hôm nay, doanh thu tự chốt theo team.
+import { ChonThang } from './tg/chon-thang';
 import { StaffName } from './staff-name';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Building2, ChevronDown, ChevronRight, Crown, ExternalLink, Save, Target, Trophy, Users, UsersRound, Wallet } from 'lucide-react';
@@ -395,7 +396,7 @@ function TeamKpi({ team, teams, readOnly, thang }: { team: Dept; teams: KpiTeam[
   return (
     <ChartCard icon={Target} title={`KPI tháng theo team ${LABEL[team]}`} subtitle={readOnly && !thang ? 'Team bạn cầm · chỉ xem, KPI do chủ hệ thống đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người' : 'Chỉ chủ hệ thống xem và đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người · chọn POS thì chỉ còn người của POS đó'}
       action={<span className="flex items-center gap-2">
-        {!thang && <Input type="month" className="h-8 w-40 text-[13px]" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Tháng" />}
+        {!thang && <ChonThang className="h-8 w-40 text-[13px]" value={month} onChange={setMonth} nhan="Tháng" />}
         {!readOnly && <Button size="sm" disabled={!dirty || saving} onClick={() => void save()}><Save size={14} />{saving ? 'Đang lưu…' : 'Lưu'}</Button>}
       </span>}>
       {err && <ErrorBox error={err} />}

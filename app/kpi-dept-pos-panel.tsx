@@ -4,6 +4,7 @@
 // 1. KPI bộ phận × POS theo tháng (Sale / CSKH / MKT trên từng POS), nhập theo triệu đồng. Lưu bằng PUT /api/targets với `only` từng khoá,
 //    nên không đụng KPI khác của tháng. MKT tính trên DT New.
 // 2. Ngày lễ cố định trong năm (dương hoặc âm lịch), chỉ để đánh dấu; KPI vẫn chia đều mọi ngày.
+import { ChonThang } from './tg/chon-thang';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarHeart, Plus, Save, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,7 +57,7 @@ export function DeptPosKpiPanel({ canEdit }: { canEdit: boolean }) {
   const total = (dept: string) => POS.reduce((a, p) => a + parseTrieu(vals[`${dept}:${p.id}`] ?? ''), 0);
   return (
     <ChartCard id="kpi-bo-phan-pos" icon={Target} title="KPI bộ phận × POS" info={`KPI tháng của Sale / CSKH / MKT trên từng POS, nhập theo triệu đồng. Tổng quan chia đều cho ${days} ngày của tháng (Chủ nhật, lễ cũng tính) và báo thiếu / dư so với phải đạt tới hết hôm qua. Đã chốt là chốt: đơn hoàn / hủy về sau không trừ. MKT tính trên DT New.`}
-      action={<div className="flex items-center gap-2"><Input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="h-8 w-36" aria-label="Tháng" />{canEdit && <Button size="sm" onClick={save} disabled={busy}><Save size={14} />Lưu</Button>}</div>}>
+      action={<div className="flex items-center gap-2"><ChonThang value={month} onChange={setMonth} className="h-8 w-36" nhan="Tháng" />{canEdit && <Button size="sm" onClick={save} disabled={busy}><Save size={14} />Lưu</Button>}</div>}>
       <TableWrap><table className="tbl compact"><thead><tr><Th>Bộ phận</Th>{POS.map((p) => <Th key={p.id} className="n" title={p.name}>{posShortName(p.id, p.name)}</Th>)}<Th className="n">Tổng</Th><Th className="n" hint={`Tổng ÷ ${days} ngày`}>/ngày</Th></tr></thead>
         <tbody>{DEPTS.map((d) => (
           <tr key={d.id}>

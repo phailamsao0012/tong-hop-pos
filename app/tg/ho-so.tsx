@@ -194,8 +194,8 @@ function TungThang({ p, chot, today }: { p: StaffProfile; chot: boolean; today: 
   const co30 = qua.filter((m) => m.rate !== null && m.orders >= 30);
   const them: [string, string][] = [
     ...(uoc !== null ? [['Ước cả tháng này', short(uoc)] as [string, string]] : []),
-    ...(qua.length >= 3 ? [['Trung bình một tháng', short(qua.reduce((a, m) => a + m.net, 0) / qua.length)] as [string, string]] : []),
-    ...(chot && co30.length ? [['Chốt trung bình', pct(co30.reduce((a, m) => a + (m.rate ?? 0), 0) / co30.length)] as [string, string]] : []),
+    ...(qua.length >= 3 ? [['Trung bình, tháng đã xong', short(qua.reduce((a, m) => a + m.net, 0) / qua.length)] as [string, string]] : []),
+    ...(chot && co30.length ? [['Chốt trung bình, tháng đã xong', pct(co30.reduce((a, m) => a + (m.rate ?? 0), 0) / co30.length)] as [string, string]] : []),
   ];
   return <div className="tg-hs-thang">
     <table className="tbl"><thead><tr><th>Tháng</th><th><span className="sr-only">Mức</span></th><th className="n">Doanh thu</th><th className="n">Đơn</th>{chot && <th className="n">Tỷ lệ chốt</th>}<th className="n">Hạng</th></tr></thead>

@@ -2,6 +2,7 @@
 
 // Báo cáo cuối tháng: tổng kết một tháng (so với tháng trước) từ báo cáo tổng quan theo tuần.
 // Mọi khoản trong thác nước tính theo ngày TẠO đơn (trạng thái lúc đồng bộ) nên cộng dồn khớp nhau.
+import { ChonThang } from './tg/chon-thang';
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { locPos, usePosIds } from './pos-store';
 import { ICON } from './icons';
@@ -13,7 +14,6 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, XAxis, YAxis } from 'rec
 import { BarChart3, CheckCircle2, ClipboardCheck, Coins, PackageCheck, RotateCcw, Truck, Undo2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Input } from '@/components/ui/input';
 import { POS } from '@/lib/shared/report-model';
 import { addDays, todayVn } from '@/lib/shared/report-time';
 import { GoalCell, PosChips, type OverviewReport } from './overview-view';
@@ -209,7 +209,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
         actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={exportSlides} disabled={!report}>Xuất slide</Button><Button onClick={exportExcel} disabled={!report}>Xuất Excel</Button></>} />
       <Toolbar>
         <span className="px-1 text-[12.5px] font-semibold text-ink-2">Tháng</span>
-        <Input type="month" aria-label="Chọn tháng" className="w-auto" value={month} max={today.slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+        <ChonThang nhan="Chọn tháng" value={month} max={today.slice(0, 7)} onChange={setMonth} />
         <SegmentedControl<string> ariaLabel="Chọn nhanh tháng" value={month} onChange={setMonth} options={quickMonths} />
         <Button className="ml-auto" variant="outline" onClick={reload} disabled={loading} aria-busy={loading || undefined}>
           <RotateCcw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />{loading ? 'Đang tải…' : 'Tải lại'}

@@ -745,3 +745,18 @@
 /* Bảng nhiều cột của Theo team: thu lề ô để vừa màn 1440. */
 :where(.tg) table.tg-hep :is(th, td) { padding-inline: 4px; }
 :where(.tg) table.tg-hep :is(th, td).r { text-align: right; }
+
+/* Chọn tháng */
+:where(.tg) .tg-lich-thang { width: 248px; gap: 6px; padding: 10px; }
+:where(.tg) .tg-lich-thang > div:first-child { display: flex; align-items: center; justify-content: space-between; }
+:where(.tg) .tg-lich-thang > div:last-child { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+:where(.tg) .tg-lich-thang button { display: grid; place-items: center; min-width: 34px; height: 34px; border-radius: 10px; font-size: var(--tg-chu); color: var(--ink); }
+:where(.tg) .tg-lich-thang button:hover:not(:disabled) { background: var(--bg); }
+:where(.tg) .tg-lich-thang button:disabled { opacity: .35; }
+:where(.tg) .tg-lich-thang button[aria-pressed='true'] { background: #186932; color: #fff; font-weight: 600; }
+/* Bảng Đặt KPI vừa khung, không cần giữ cột tên; cột giữ chỗ che mất đường kẻ ở vài dòng. */
+.tg .tg-dat-kpi table.tbl.sticky-first tbody td:first-child { position: static; }
+/* Thanh ghi chú khách: xanh là đã chăm, đỏ nhạt là quá hạn. */
+:where(.tg) .tg-note-nhan { display: flex; gap: 12px; font-size: 11px; font-weight: 400; color: var(--ink-3); white-space: nowrap; }
+:where(.tg) .tg-note-nhan > span { display: inline-flex; align-items: center; gap: 5px; }
+:where(.tg) .tg-note-nhan i { width: 8px; height: 8px; border-radius: 3px; }

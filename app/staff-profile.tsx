@@ -277,7 +277,7 @@ export function StaffProfileBody({ data, today, onPick }: { data: StaffProfile; 
 
 /** Trang Hồ sơ nhân sự (anh Vũ 09/11/2026: trang riêng, tách bạch, chỉ anh và anh Nghĩa xem). Trái: tìm tên + lọc bộ phận + danh sách;
  *  phải: hồ sơ người đang chọn. Điện thoại: một cột, chọn người thì hiện hồ sơ, nút "Danh sách" để quay lại. Mã người ghi lên địa chỉ (?id=) để F5 giữ nguyên. */
-export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
+export function StaffProfilePage({ onBack, onDept }: { onBack?: () => void; /** Bộ phận của người đang xem, để đầu trang và hàng tab theo đúng bộ phận đó. */ onDept?: (dept: string) => void }) {
   const [today] = useState(() => todayVn());
   const target = useSyncExternalStore(subscribeStaffProfile, currentStaffProfile, () => null);
   const status = useStaffStatus();
@@ -334,6 +334,9 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
   const loading = state?.id === id && state?.key !== key;
   const shown = useMemo(() => (people ? filterPeople(people, q, dept, (pid) => status[pid] === 'left') : []), [people, q, dept, status]);
   const name = (state?.id === id ? state?.data?.name : undefined) || target?.name || people?.find((p) => p.id === id)?.name;
+
+  const deptNguoi = (state?.id === id ? state?.data?.dept : undefined) ?? people?.find((p) => p.id === id)?.dept;
+  useEffect(() => { if (TOI_GIAN && id && deptNguoi) onDept?.(deptNguoi); }, [id, deptNguoi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (TOI_GIAN) return <TrangHoSo id={id} name={name} data={state?.id === id ? state?.data ?? null : null} loi={state?.id === id ? state?.error : undefined} dangTai={loading} dangTinh={refreshing}
     tinhLai={() => { if (id) setAgain((a) => ({ id, n: a.n + 1 })); }} today={today} people={people} loiDs={listError} status={status as unknown as Record<string, StaffStatus | undefined>} onBack={onBack} gioTinh={(at) => cacheTime(at, today)} />;

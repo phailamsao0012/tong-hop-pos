@@ -232,7 +232,7 @@ export function CareView() {
   const bangNv = (
               <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 446px))' : '18rem'} minWidth={720}>
                 <table className="tbl">
-                  <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><Th className="text-left">Tình trạng note</Th><SortTh k="need" label="Cần note" sort={staffSort} /><Th className="n">Chưa note lần nào</Th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label="DT tự chốt" sort={staffSort} /></tr></thead>
+                  <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><Th className="text-left">{TOI_GIAN ? <span className="tg-note-nhan">{NOTE_TG.map((m) => <span key={m.chu}><i style={{ background: m.mau }} />{m.chu}</span>)}</span> : 'Tình trạng note'}</Th><SortTh k="need" label="Cần note" sort={staffSort} /><Th className="n">Chưa note lần nào</Th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label={TOI_GIAN ? 'Doanh thu tự chốt' : 'DT tự chốt'} sort={staffSort} /></tr></thead>
                   <tbody>
                     {staffRows.map((s) => {
                       const on = assigned === s.id; const pick = () => { setAssigned(on ? 'all' : s.id); if (!on) veKhach(); };
@@ -513,6 +513,9 @@ function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: s
   );
 }
 
+/** Ba đoạn của thanh ghi chú ở giao diện tối giản: tông xanh, chỉ phần quá hạn (quá 20 ngày hoặc chưa note, đúng số cột Cần note) màu đỏ nhạt. */
+const NOTE_TG = [{ chu: 'Trong 7 ngày', mau: '#186932' }, { chu: '7 đến 20 ngày', mau: '#8fb69a' }, { chu: 'Cần note', mau: '#e9a9a3' }];
+
 /** Tình trạng note của một nhân viên gộp vào một thanh (yêu cầu 01/10/2026): trong hạn (≤ 7 ngày) · 7–20 ngày · quá 20 ngày · chưa note. */
 function NoteBar({ s }: { s: Staff }) {
   const ok7 = Math.max(0, s.assigned - s.neverNoted - s.over7), mid = Math.max(0, s.over7 - s.over20);
@@ -523,10 +526,11 @@ function NoteBar({ s }: { s: Staff }) {
     { n: s.neverNoted, label: 'Chưa note lần nào', color: 'var(--ink-4)' },
   ];
   const total = Math.max(1, s.assigned);
+  const doan = TOI_GIAN ? [ok7, mid, s.over20 + s.neverNoted].map((n, i) => ({ n, label: NOTE_TG[i].chu, color: NOTE_TG[i].mau })) : parts;
   return (
     <Tooltip content={<TipContent title={`Note · ${s.name}`} rows={parts.map((p) => [p.label, `${vi.format(p.n)} khách · ${pct(p.n / total * 100, 0)}`] as [string, string])} />}>
       <span tabIndex={0} className="block min-w-48 cursor-help">
-        <span className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3" aria-hidden="true">{parts.map((p) => p.n ? <span key={p.label} style={{ width: `${p.n / total * 100}%`, background: p.color }} /> : null)}</span>
+        <span className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3" aria-hidden="true">{doan.map((p) => p.n ? <span key={p.label} style={{ width: `${p.n / total * 100}%`, background: p.color }} /> : null)}</span>
         {!TOI_GIAN && <span className="mt-1 block text-[11px] text-ink-3"><span className="num text-good">{vi.format(ok7)}</span> trong 7 ngày · <span className="num text-warn">{vi.format(mid)}</span> 7–20 ngày · <span className="num text-bad">{vi.format(s.over20)}</span> quá 20 · <span className="num">{vi.format(s.neverNoted)}</span> chưa note</span>}
       </span>
     </Tooltip>

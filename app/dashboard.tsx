@@ -1913,7 +1913,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && canView(user, view) && view === 'growth' && <GrowthView key={activeDept} navDept={activeDept} />}
           {!gated && canView(user, view) && view === 'luong' && <LuongView duocSua={isOwner(user) && !user.actingAs} />}
           {!gated && canView(user, view) && view === 'voucher' && <VoucherView />}
-          {!gated && canView(user, view) && view === 'ho-so' && <StaffProfilePage onBack={profileBack ? () => { setView(profileBack); setProfileBack(null); } : undefined} />}
+          {!gated && canView(user, view) && view === 'ho-so' && <StaffProfilePage onDept={setOpenDept} onBack={profileBack ? () => { setView(profileBack); setProfileBack(null); } : undefined} />}
           {!gated && view === 'batches' && <BatchesView />}
           {!gated && view === 'raw-orders' && <RawOrdersView onSyncNow={() => { void syncRecentAll(true); }} syncing={autoSyncing} />}
           {!gated && view === 'customers' && <CustomersPage key={searchQuery} initialQ={searchQuery} canExport={canExport(user)} />}

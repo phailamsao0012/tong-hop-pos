@@ -3,6 +3,7 @@
 // KPI CSKH / KPI Sale: mục tiêu tháng theo ĐẦU NGƯỜI cho một bộ phận (không theo POS), kèm tiến độ tháng và KPI ngày.
 // Chủ hệ thống xem và đặt. Mentor / Leader đã gán team chỉ XEM KPI team mình và từng người trong team (anh Vũ 07/12/2026 "Chỉ xem,
 // không sửa"): ô nhập, Áp cho tất cả, Sao chép, Lưu đều ẩn; API ghi KPI vẫn chặn ở máy chủ (scopeApi, canWriteTarget).
+import { ChonThang } from './tg/chon-thang';
 import { ICON } from './icons';
 import { TOI_GIAN } from './tg/co';
 import { CongDon, ONho, TheLon, TheTab, tenGon } from './tg/manh';
@@ -364,7 +365,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
             </table>
           </TableWrap>
         )}
-        <ChuThich rieng className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</ChuThich>
+        {!TOI_GIAN && <ChuThich rieng className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</ChuThich>}
       </ChartCard>
   );
   const hoiThang = (
@@ -397,12 +398,12 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
         <PosChips posIds={posIds} onChange={setPosIds} />
         {readOnly && <VaoKhe ten="cau">Team của bạn</VaoKhe>}
         <VaoKhe ten="hanh-dong">
+          <ChonThang id={`${team}-kpi-month`} nhan="Tháng KPI" value={month} onChange={requestMonth} />
+        </VaoKhe>
+        <VaoKhe ten="cuoi">
           {team === 'cskh' && <NutChon icon={Split} ten="Nguồn đơn CSKH" value={marketerId ? `mkt:${marketerId}` : orderOrigin} macDinh="all" i="Theo cột Marketer trên đơn Pancake: trống là tự ups, có người phụ trách là từ Marketing." options={nguon}
             onChange={(v) => v.startsWith('mkt:') ? setOrderOrigin('mkt', v.slice(4)) : setOrderOrigin(v as typeof orderOrigin)} />}
-          <Input id={`${team}-kpi-month`} type="month" className="w-auto" aria-label="Tháng KPI" value={month} onChange={(e) => requestMonth(e.target.value)} />
-          {!readOnly && <Button size="sm" onClick={() => setMoDat(true)}><SlidersHorizontal size={14} />{dirty ? 'Đặt KPI (chưa lưu)' : 'Đặt KPI'}</Button>}
-        </VaoKhe>
-        <VaoKhe ten="cuoi">{!futureMonth && <StaleChip stale={progress.stale} at={progress.at} loading={progress.loading} error={report ? progress.error : null} onRetry={progress.reload} />}</VaoKhe>
+          {!futureMonth && <StaleChip stale={progress.stale} at={progress.at} loading={progress.loading} error={report ? progress.error : null} onRetry={progress.reload} />}</VaoKhe>
         {error && !moDat && <ErrorBox error={error} onRetry={() => void load()} />}
         <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
           <TheLon icon={Wallet} ten="Đã đạt" so={report ? short(totalDone) : '…'} kem={report && coKpi ? `${pct(totalDone / totalGoal * 100, 0)} KPI` : undefined}
@@ -420,7 +421,9 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
               <span>{TEN_MUC_DAT[m]}</span><b className="num">{n?.co.length ? <>{vi.format(n.dat.length)}<i>/{vi.format(n.co.length)}</i></> : '—'}</b><span className="tg-thanh dam"><i style={{ width: `${n?.co.length ? n.dat.length / n.co.length * 100 : 0}%` }} /></span></button>; })}
           </section>
         </div></div>
-        <TheTab cuoi={loc ? <button type="button" className="btn sm ml-auto" onClick={() => setLoc(null)}>{TEN_MUC_DAT[loc]}<X size={13} aria-label="Bỏ lọc" /></button> : undefined} tabs={[
+        <TheTab cuoi={loc || !readOnly ? <span className="ml-auto flex items-center gap-2">
+          {loc && <button type="button" className="btn sm" onClick={() => setLoc(null)}>{TEN_MUC_DAT[loc]}<X size={13} aria-label="Bỏ lọc" /></button>}
+          {!readOnly && <Button size="sm" onClick={() => setMoDat(true)}><SlidersHorizontal size={14} />{dirty ? 'Đặt KPI (chưa lưu)' : 'Đặt KPI'}</Button>}</span> : undefined} tabs={[
           { id: 'nguoi', ten: 'Từng người', so: hien.length, noi: !loaded ? <SkeletonTable rows={6} cols={7} /> : (
             <TableWrap minWidth={760}><table className="tbl">
               <thead><tr><Th>Nhân viên</Th><Th className="n">KPI</Th><Th className="n">Đã đạt</Th><Th>% KPI</Th>{isSale && <Th className="n">Tỷ lệ chốt</Th>}<Th className="n">Hôm nay</Th><Th className="n">So tiến độ</Th>{!isSale && <Th className="n">Cần mỗi ngày</Th>}</tr></thead>
@@ -443,7 +446,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
         ]} />
         {!readOnly && <Sheet open={moDat} onOpenChange={setMoDat}>
           <SheetContent initialFocus={dauDat} className="tg-dat-kpi sm:max-w-[1180px]">
-            <SheetHeader><SheetTitle ref={dauDat} tabIndex={-1} className="outline-none">Đặt KPI {label}</SheetTitle><SheetDescription>Tháng {monthLabel}</SheetDescription></SheetHeader>
+            <SheetHeader><SheetTitle ref={dauDat} tabIndex={-1} className="flex items-center gap-1 outline-none">Đặt KPI {label}<InfoTip text="Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó." /></SheetTitle><SheetDescription>Tháng {monthLabel}</SheetDescription></SheetHeader>
             <div className="tg-dat-dau"><span className="tg-cong-tac">{([['nguoi', 'Từng người'], ['cong-ty', 'Công ty'], ['team', 'Team']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mucDat === k} onClick={() => setMucDat(k)}>{l}</button>)}</span>{mucDat === 'nguoi' && <span className="ml-auto flex flex-wrap gap-2">{nutDat}</span>}</div>
             {error && <ErrorBox error={error} onRetry={() => void load()} />}
             {message && <output className="notice info">{message}<button type="button" className="x" aria-label="Đóng" onClick={() => setMessage(null)}><X size={14} /></button></output>}
@@ -468,7 +471,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
         badge={!futureMonth ? <StaleChip stale={progress.stale} at={progress.at} loading={progress.loading} error={report ? progress.error : null} onRetry={progress.reload} /> : null}
         actions={
 <div className="flex flex-wrap items-center gap-2">
-          <Input id={`${team}-kpi-month`} type="month" className="w-auto" aria-label="Tháng KPI" value={month} onChange={(e) => requestMonth(e.target.value)} />
+          <ChonThang id={`${team}-kpi-month`} nhan="Tháng KPI" value={month} onChange={requestMonth} />
           {!readOnly && nutDat}
         </div>} />
       {error && <ErrorBox error={error} onRetry={() => void load()} />}

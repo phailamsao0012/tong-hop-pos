@@ -1,6 +1,7 @@
 'use client';
 
 // Cấu hình mục tiêu tháng: doanh thu đơn chốt và số đơn chốt cho từng POS và từng nhân viên.
+import { ChonThang } from './tg/chon-thang';
 import { phanSepDat, type ThemKpi } from '@/lib/kpi/kpi-ap-dung';
 import { hasMixedDept } from '@/lib/shared/mixed-dept';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
@@ -205,7 +206,7 @@ export function TargetsPanel({ canEdit }: { canEdit: boolean }) {
     <ChartCard id="muc-tieu" icon={Target} title="Mục tiêu tháng" subtitle="KPI tháng cho từng POS và nhân viên. KPI ngày = mục tiêu ÷ số ngày của tháng (Chủ nhật, lễ cũng tính). Ca làm việc theo giờ, đổi được bất kỳ lúc nào."
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Input type="month" className="w-auto" aria-label="Tháng mục tiêu" value={month} onChange={(e) => requestMonth(e.target.value)} />
+          <ChonThang nhan="Tháng mục tiêu" value={month} onChange={requestMonth} />
           {canEdit && (
             <Tooltip content={previous?.items.length ? `Chép mục tiêu của tháng ${mmyyyy(previous.month)} sang tháng này` : 'Tháng trước chưa có mục tiêu'}>
               <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
