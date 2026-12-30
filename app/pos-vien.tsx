@@ -7,6 +7,7 @@ import type React from 'react';
 import { isUnconnectedNewPos } from '@/lib/shared/report-model';
 import { scopedPos, useScope } from './access-store';
 import { TOI_GIAN } from './tg/co';
+import { bamVien } from './tg/chon-vien';
 import { Tooltip, dt, posVar } from './ui-kit';
 
 export type PosInfo = { id: string; name: string; status: string; syncedAt: string | null; backfillDone: boolean; backfillMonth: string | null; lastError: string | null };
@@ -42,7 +43,7 @@ export function PosVien({ posIds, onChange, info, wrap = false, label = 'POS:' }
           return (
             <Tooltip key={p.id} content={tip}>
               <button type="button" aria-pressed={on}
-                onClick={() => onChange(on ? (posIds.length > 1 ? posIds.filter((id) => id !== p.id) : posIds) : [...posIds, p.id])}
+                onClick={() => onChange(bamVien(p.id, posIds, TOI_GIAN && tatCa))}
                 className={`poschip ${on ? '' : 'is-off'}`} style={{ '--c': posVar(p.id) } as React.CSSProperties}>
                 <span className="pdot" aria-hidden="true" />
                 <span className="pn-f">{p.name}</span>
