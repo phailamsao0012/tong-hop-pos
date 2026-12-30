@@ -22,3 +22,13 @@ export const cotGio = (g: HaiNgay, homNay: boolean, bayGio = gioVn()) => {
   const v = lay(g.nay, 'net'), don = lay(g.nay, 'don'), truoc = lay(g.truoc, 'net');
   return v.map((x, i) => ({ day: String(t.dau + i).padStart(2, '0'), v: x, don: don[i], truoc: truoc[i], chua: t.dau + i > t.den }));
 };
+
+/** Cộng từng ngày thành từng tháng, cho kỳ dài. Ngày của mỗi cột là mồng một. */
+export function gopThang(ngay: { day: string; v: number; don?: number }[]): { day: string; v: number; don: number }[] {
+  const m = new Map<string, { day: string; v: number; don: number }>();
+  for (const r of ngay) {
+    const k = `${r.day.slice(0, 7)}-01`, x = m.get(k) ?? { day: k, v: 0, don: 0 };
+    x.v += r.v; x.don += r.don ?? 0; m.set(k, x);
+  }
+  return [...m.values()];
+}

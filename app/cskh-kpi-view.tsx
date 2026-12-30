@@ -4,13 +4,20 @@
 // Chủ hệ thống xem và đặt. Mentor / Leader đã gán team chỉ XEM KPI team mình và từng người trong team (anh Vũ 07/12/2026 "Chỉ xem,
 // không sửa"): ô nhập, Áp cho tất cả, Sao chép, Lưu đều ẩn; API ghi KPI vẫn chặn ở máy chủ (scopeApi, canWriteTarget).
 import { ICON } from './icons';
+import { TOI_GIAN } from './tg/co';
+import { CongDon, ONho, TheLon, TheTab, tenGon } from './tg/manh';
+import { NutChon } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
+import { PhangCtx } from './tg/phang';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { ORDER_ORIGINS } from '@/lib/pancake/order-segments';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, RotateCcw, RotateCw, Save, Target, Undo2, Users, Wallet, Wand2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarClock, Copy, Gauge, Percent, RotateCcw, RotateCw, Save, SlidersHorizontal, Split, Target, Undo2, Users, Wallet, Wand2, X } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
+import { OrderOriginFilter, setOrderOrigin, useOrderOrigin } from './order-origin-filter';
 import type { Team } from '@/lib/teams/team';
 import { todayVn } from '@/lib/shared/report-time';
 import { kpiActual, kpiPace, paceDays, parseRate, signedShort } from '@/lib/kpi/kpi-pace';
@@ -74,6 +81,9 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
   const [dirty, setDirty] = useState(false);
   // Bấm một dòng ở ô "Số người đạt" thì bảng chỉ còn những người đó (sếp, 30/12/2026).
   const [loc, setLoc] = useState<MucDat | null>(null);
+  // Giao diện tối giản: phần đặt KPI nằm trong khung mở bằng nút "Đặt KPI" (anh Vũ 30/12/2026).
+  const [moDat, setMoDat] = useState(false), [mucDat, setMucDat] = useState<'nguoi' | 'cong-ty' | 'team'>('nguoi');
+  const dauDat = useRef<HTMLHeadingElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -220,7 +230,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
     if (n.state !== 'need') return <span className="text-xs text-ink-4">—</span>;
     return (
       <Tooltip content={<><b>Cần/ngày · {name}</b><span className="r"><span>KPI doanh thu</span><span className="num">{money(n.goal)}</span></span><span className="r"><span>Đã đạt</span><span className="num">{money(n.done)}</span></span><span className="r"><span>Còn thiếu</span><span className="num">{money(n.remaining)}</span></span><span className="r"><span>Ngày còn lại ({dm(n.from)}–{dm(n.to)})</span><span className="num">{n.daysLeft}</span></span><span className="r"><span>{short(n.remaining)} ÷ {n.daysLeft}</span><span className="num">{money(n.perDay)}/ngày</span></span></>}>
-        <button type="button" className="num cursor-help text-xs font-semibold">{short(n.perDay)} ₫</button>
+        <button type="button" className="num cursor-help text-xs font-semibold">{short(n.perDay)}{TOI_GIAN ? '' : ' ₫'}</button>
       </Tooltip>
     );
   };
@@ -274,6 +284,181 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
       onBlur={(e) => { set(id, 'revenue', parseMoney(e.target.value)); setDraft((d) => { const n = { ...d }; delete n[id]; return n; }); }} />;
   };
 
+  const nutDat = <>
+          <Tooltip content={previous?.items.length ? `Chép KPI của tháng ${mmyyyy(previous.month)} sang tháng này` : 'Tháng trước chưa có KPI'}>
+            <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
+          </Tooltip>
+          {coLuiSep && !dirty && <Tooltip content={`Trả KPI sếp đặt của lần lưu lúc ${new Date(coLuiSep.at).toLocaleString('vi-VN')} (${coLuiSep.by}) về như trước`}><Button variant="outline" size="sm" onClick={() => void hoanTacSep()} disabled={saving}><Undo2 size={14} />Hoàn tác lần lưu trước</Button></Tooltip>}
+          {dirty && <Button variant="ghost" size="sm" onClick={discard} disabled={saving}><RotateCcw size={14} />Hủy thay đổi</Button>}
+          <Button size="sm" onClick={save} disabled={!dirty || saving}>{saving ? <RotateCw size={14} className="animate-spin" /> : <Save size={14} />}{saving ? 'Đang lưu…' : 'Lưu KPI'}</Button>
+  </>;
+  const bangDat = (
+      <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={readOnly ? `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng người trong team bạn · KPI do chủ hệ thống đặt` : `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
+        action={loc && !TOI_GIAN ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLoc(null)}>{TEN_MUC_DAT[loc]} · {vi.format(hien.length)} người<X size={13} aria-label="Bỏ lọc" /></Button> : readOnly ? undefined : <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
+          <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">KPI sếp đặt cho tất cả:</span>
+          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
+          {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
+        </div>}>
+        {!loaded ? <SkeletonTable rows={6} cols={isSale ? 10 : 9} /> : (
+          <TableWrap maxHeight={TOI_GIAN ? '56vh' : '36rem'} sticky minWidth={TOI_GIAN ? 720 : isSale ? 1240 : 1120}>
+            <table className="tbl sticky-first">
+              <thead><tr>
+                <Th>Nhân viên</Th><Th className="n"><span className="inline-flex items-center gap-0.5">KPI công ty<InfoTip text="Số đặt chung cho nhóm của người này (bộ phận và dự án chính), chưa đặt thì hiện —." /></span></Th><Th className="n">KPI sếp đặt</Th>{isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">KPI tỉ lệ chốt<InfoTip text="Mục tiêu tỉ lệ chốt của tháng (%). Tỉ lệ thật tính theo Cách tính đang chọn (đơn lên hoặc data được chia)." /></span></Th>}
+                
+                <Th><span className="inline-flex items-center gap-0.5">Đang tính theo<InfoTip text="Có KPI sếp đặt thì tính theo số đó. Để trống thì theo KPI công ty. KPI thực tế, % tháng, KPI ngày, So tiến độ, Cần/ngày đều tính theo số này." /></span></Th>
+                {isSale && !readOnly && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
+                {!TOI_GIAN && <><Th className="n"><span className="inline-flex items-center gap-0.5">KPI thực tế<InfoTip text="Phần KPI tháng phải có đến hôm nay: KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng." /></span></Th>
+                <Th className="n"><span className="inline-flex items-center gap-0.5">Đã đạt<InfoTip text="Doanh thu đơn chốt trong tháng. Chữ xanh: đã đủ KPI công ty." /></span></Th><Th>% tháng</Th><Th className="n">KPI ngày</Th>
+                <Th className="n"><span className="inline-flex items-center gap-0.5">Hôm nay<InfoTip text="Doanh thu chốt hôm nay trừ KPI ngày: +3tr là vượt 3 triệu, −2tr là còn thiếu 2 triệu. Trang tự tải lại mỗi giờ." /></span></Th>
+                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày tính cả hôm nay)." /></span></Th>
+                {!isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">Cần/ngày<InfoTip text="KPI doanh thu còn thiếu chia cho số ngày còn lại của tháng, tính cả hôm nay. Đạt = đã đủ KPI. Bấm vào số để xem phép tính." /></span></Th>}</>}
+              </tr></thead>
+              <tbody>
+                {(TOI_GIAN ? staff : hien).map((e) => {
+                  const t = items[e.id]; const d = done(e.id); const net = d?.closedNet ?? 0;
+                  const days = dim; const g = goalOf(e.id); const daily = g ? g / days : 0;
+                  const p = g ? net / g * 100 : null; const tn = todayNet(e.id); const dp = daily ? tn / daily * 100 : null;
+                  return (
+                    <tr key={e.id}>
+                      <td className="font-medium">{e.name}{!e.active && <span className="ml-1.5 rounded-[4px] bg-t-gray-bg px-1 py-px text-[11px] font-semibold text-t-gray">nghỉ</span>}</td>
+                      <td className="n">{!seesKpi(seen, e.id) ? <span className="text-xs text-ink-4">–</span> : t?.congTy ? <><span className="num">{money(t.congTy)}</span>{t.nhomKpi && <span className="block text-[11px] text-ink-3">{TEN_DU_AN[DU_AN_CO_CHE[t.nhomKpi]]}{isSale && t.congTyChot ? ` · chốt ${pct(t.congTyChot, 1)}` : ''}</span>}</> : <span className="text-xs text-ink-4">—</span>}</td>
+                      <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{sepCua(e.id)?.revenue ? money(sepCua(e.id)!.revenue) : '—'}</span> : moneyInput(e.id, e.name)) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
+                      {isSale && <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.closeRate ? pct(t.closeRate, 1) : '—'}</span> : rateInput(e.id, e.name)) : <span className="text-xs text-ink-4">–</span>}</td>}
+                      
+                      <td className="text-xs">{seesKpi(seen, e.id) ? <span className={t?.nguon === 'cong-ty' ? 'font-semibold text-primary' : t?.khongTinh || !t?.revenue ? 'text-ink-3' : 'font-semibold text-ink'}>{dangTheo(e.id)}</span> : '–'}
+                        {!readOnly && <button type="button" className="link mt-0.5 block text-[11px]" disabled={dirty || congTy.dangLuu || !congTy.data} title={dirty ? 'Lưu hoặc hủy phần đang sửa trước' : undefined} onClick={() => tatKpi(e.id, e.name)}>{t?.khongTinh ? 'Tính KPI lại' : 'Không tính KPI'}</button>}</td>
+                      {isSale && !readOnly && <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>}
+                      {!TOI_GIAN && <><td className="n">{(() => { const a = seesKpi(seen, e.id) ? kpiActual(g, month, today, dim) : null; return a === null ? <span className="text-xs text-ink-4">—</span> : (
+                        <Tooltip content={<><b>KPI thực tế · {e.name}</b><span className="r"><span>KPI tháng</span><span className="num">{money(g)}</span></span><span className="how block">= {short(g)} × {Math.min(daysElapsed, days)} ÷ {days} ngày (tính cả hôm nay)</span></>}>
+                          <span className="num cursor-help">{money(a)}</span>
+                        </Tooltip>
+                      ); })()}</td>
+                      <td className="n">{report ? <span className={duCongTy(goc[e.id], net, (v) => share.scale(v, [e.id])) && seesKpi(seen, e.id) ? 'font-semibold text-good' : undefined}>{money(net)}</span> : '—'}{d ? <span className="ml-1 text-[11px] font-normal text-ink-3">{vi.format(d.closedOrders)} đơn</span> : null}{isSale && d ? (() => { const r = closeRateOf(d, ms.rateBase); return <span className={`block text-[11px] font-semibold ${rateTone(r, t?.closeRate)}`}>chốt {r === null ? '—' : pct(r, 1)}{t?.closeRate ? <span className="font-normal text-ink-3"> / {pct(t.closeRate, 1)}</span> : null}</span>; })() : null}</td>
+                      <td>{p === null ? <span className="text-xs text-ink-4">—</span> : <span className="inline-flex items-center gap-2"><ProgressBar value={Math.min(100, p)} max={100} width={80} color={progressColor(p)} /><span className="num text-xs">{pct(p, 0)}</span></span>}</td>
+                      <td className="n mut text-xs">{daily ? `${short(daily)} ₫` : '—'}</td>
+                      <td className="n">{dp === null || !isCurrent ? <span className="text-xs text-ink-4">—</span> : (
+                        <Tooltip content={<><b>Hôm nay · {e.name}</b><span className="r"><span>Doanh thu chốt</span><span className="num">{money(tn)}</span></span><span className="r"><span>KPI ngày</span><span className="num">{money(daily)}</span></span><span className="how block">KPI ngày = {money(t.revenue)} ÷ {days} ngày</span></>}>
+                          <span className={`num cursor-help text-xs font-semibold ${diffTone(tn - daily)}`}>{signedShort(tn - daily)}<span className={`ml-1 font-normal ${dayTone(dp)}`}>{pct(dp, 0)}</span></span>
+                        </Tooltip>
+                      )}</td>
+                      <td className="n">{(() => { const pc = report ? paceOf(e.id) : null; return pc ? (
+                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= KPI ngày {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày (tính cả hôm nay)</span></>}>
+                          <span className={`num cursor-help text-xs font-semibold ${diffTone(pc.paceDiff)}`}>{signedShort(pc.paceDiff)}</span>
+                        </Tooltip>
+                      ) : <span className="text-xs text-ink-4">—</span>; })()}</td>
+                      {!isSale && <td className="n">{needCell(e.name, seesKpi(seen, e.id) ? g : null, net)}</td>}</>}
+                    </tr>
+                  );
+                })}
+                {!TOI_GIAN && !!staff.length && !hien.length && <tr><td colSpan={13} className="py-6 text-center text-xs text-ink-3">Chưa có ai.</td></tr>}
+                {!staff.length && <tr><td colSpan={13} className="py-6 text-center text-xs text-ink-3">Chưa có nhân viên {label} (danh sách lấy từ bộ phận trên Pancake sau khi đồng bộ).</td></tr>}
+              </tbody>
+              {hien.length > 0 && !TOI_GIAN && <tfoot><tr>
+                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(hien.length)}</span> người</td><td className="n text-xs font-normal text-ink-3" colSpan={2}>KPI đang áp dụng<b className="num block text-[13px] text-ink">{duoi.hiddenKpi ? '–' : money(duoi.totalGoal)}</b></td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}<td className="n">—</td>{isSale && !readOnly && <td />}
+                <td className="n">{duoi.hiddenKpi || !duoi.totalGoal ? '–' : money(duoi.totalActual)}</td>
+                <td className="n">{report ? money(duoi.totalDone) : '—'}</td><td className="num text-xs">{duoi.totalGoal ? pct(duoi.totalDone / duoi.totalGoal * 100, 0) : '—'}</td><td className="n text-xs">{duoi.totalGoal ? `${short(duoi.totalDaily)} ₫` : '—'}</td><td className={`n text-xs font-semibold ${diffTone(duoi.totalTodayNet - duoi.totalDaily)}`}>{isCurrent && duoi.totalGoal ? <>{signedShort(duoi.totalTodayNet - duoi.totalDaily)} <span className="font-normal text-ink-3">{pct(duoi.totalTodayNet / duoi.totalDaily * 100, 0)}</span></> : '—'}</td>
+                <td className={`n text-xs font-semibold ${diffTone(duoi.totalPaceDiff)}`}>{report && duoi.totalGoal ? signedShort(duoi.totalPaceDiff) : '—'}</td>
+                {!isSale && <td className="n">{needTotalCell()}</td>}
+              </tr></tfoot>}
+            </table>
+          </TableWrap>
+        )}
+        <ChuThich rieng className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</ChuThich>
+      </ChartCard>
+  );
+  const hoiThang = (
+      <AlertDialog open={pendingMonth !== null} onOpenChange={(o) => { if (!o) setPendingMonth(null); }}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Bỏ thay đổi chưa lưu?</AlertDialogTitle>
+            <AlertDialogDescription>Bạn đang sửa KPI tháng {monthLabel} nhưng chưa bấm Lưu. Đổi sang tháng {pendingMonth ? mmyyyy(pendingMonth) : ''} sẽ mất các thay đổi này.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Ở lại</AlertDialogCancel>
+            <AlertDialogAction variant="danger" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+  );
+
+  if (TOI_GIAN) {
+    const ngayDay = Array.from({ length: futureMonth ? 0 : Math.min(daysElapsed, dim) }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+    const trong = new Set(staff.map((e) => e.id)), theoNgay = new Map<string, number>();
+    for (const d of report?.current.byEmployeeDay ?? []) if (trong.has(d.sellerId)) theoNgay.set(d.day, (theoNgay.get(d.day) ?? 0) + d.closedNet);
+    const ca = cong(staff), coKpi = !hiddenKpi && totalGoal > 0, tenCsk = (n: string) => <span title={n}>{tenGon(n)}</span>;
+    const canCa = kpiNeedTotal(staff.map((e) => ({ goal: seesKpi(seen, e.id) ? goalOf(e.id) : null, done: done(e.id)?.closedNet ?? 0 })), month, today);
+    const xep = [...hien].sort((a, b) => { const f = (id: string) => { const g = seesKpi(seen, id) ? goalOf(id) : 0; return g ? (done(id)?.closedNet ?? 0) / g : -1; }; return f(b.id) - f(a.id); });
+    const mkt = [...new Map((report?.origins ?? []).filter((m) => m.marketerId).map((m) => [m.marketerId, m])).values()];
+    const nguon: { value: string; label: string }[] = [...Object.entries(ORDER_ORIGINS).map(([value, label]) => ({ value, label })), ...mkt.map((m) => ({ value: `mkt:${m.marketerId}`, label: m.marketerName }))];
+    return (
+      <div className="tg-kpi">
+        {team === 'cskh' && <CskhFocusBar />}
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {readOnly && <VaoKhe ten="cau">Team của bạn</VaoKhe>}
+        <VaoKhe ten="hanh-dong">
+          {team === 'cskh' && <NutChon icon={Split} ten="Nguồn đơn CSKH" value={marketerId ? `mkt:${marketerId}` : orderOrigin} macDinh="all" i="Theo cột Marketer trên đơn Pancake: trống là tự ups, có người phụ trách là từ Marketing." options={nguon}
+            onChange={(v) => v.startsWith('mkt:') ? setOrderOrigin('mkt', v.slice(4)) : setOrderOrigin(v as typeof orderOrigin)} />}
+          <Input id={`${team}-kpi-month`} type="month" className="w-auto" aria-label="Tháng KPI" value={month} onChange={(e) => requestMonth(e.target.value)} />
+          {!readOnly && <Button size="sm" onClick={() => setMoDat(true)}><SlidersHorizontal size={14} />{dirty ? 'Đặt KPI (chưa lưu)' : 'Đặt KPI'}</Button>}
+        </VaoKhe>
+        <VaoKhe ten="cuoi">{!futureMonth && <StaleChip stale={progress.stale} at={progress.at} loading={progress.loading} error={report ? progress.error : null} onRetry={progress.reload} />}</VaoKhe>
+        {error && !moDat && <ErrorBox error={error} onRetry={() => void load()} />}
+        <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+          <TheLon icon={Wallet} ten="Đã đạt" so={report ? short(totalDone) : '…'} kem={report && coKpi ? `${pct(totalDone / totalGoal * 100, 0)} KPI` : undefined}
+            i={`Doanh thu đơn chốt (đơn đã xác nhận, sau giảm giá) của ${readOnly ? 'team bạn' : `nhân viên ${label}`} từ đầu tháng ${monthLabel}. Đường nét đứt là KPI cả tháng.${share.note ? ` Dùng ${share.note}.` : ''}`}>
+            {ngayDay.length > 0 && report && <CongDon day={ngayDay.map((d) => theoNgay.get(d) ?? 0)} soNgay={dim} dau={dm(ngayDay[0])} cuoi={dm(lastDay(month))} muc={coKpi ? { chu: 'KPI', so: totalGoal } : null} />}
+          </TheLon>
+          <ONho icon={ICON.kpi} ten="KPI tháng" so={hiddenKpi ? '–' : short(totalGoal)} phu={hiddenKpi ? `Ẩn KPI ${hiddenKpi} người` : withGoal.length ? `${short(totalGoal / withGoal.length)} một người` : 'Chưa đặt'} />
+          <ONho icon={Target} ten="Hôm nay" so={isCurrent && report ? short(ca.totalTodayNet) : '—'} phu={isCurrent && coKpi ? `${pct(ca.totalTodayNet / ca.totalDaily * 100, 0)} KPI ngày` : undefined} goi={isCurrent && coKpi ? <><b>KPI ngày {money(ca.totalDaily)}</b><span className="how block">KPI tháng chia {dim} ngày.</span></> : undefined} />
+          <ONho icon={Gauge} ten="So tiến độ" so={report && coKpi ? signedShort(ca.totalPaceDiff) : '—'} lop={report && coKpi ? diffTone(ca.totalPaceDiff) : ''} phu={coKpi ? `ngày ${Math.min(daysElapsed, dim)}/${dim}` : undefined} goi={coKpi ? <><b>Phải có đến hôm nay {money(ca.totalActual)}</b><span className="how block">Đã đạt trừ phần này.</span></> : undefined} />
+          {isSale ? <ONho icon={Percent} ten="Tỷ lệ chốt" so={teamRate === null ? '—' : pct(teamRate, 1)} lop={rateTone(teamRate, avgGoalRate)} phu={avgGoalRate ? `KPI ${pct(avgGoalRate, 1)}` : undefined} goi="Cả đội, theo Cách tính đang chọn." />
+            : <ONho icon={CalendarClock} ten="Cần mỗi ngày" so={!report || hiddenKpi || canCa.perDay === null ? '—' : canCa.people ? short(canCa.perDay) : 'Đạt'} phu={report && canCa.people ? `${canCa.people} người chưa đạt` : undefined} goi={report && canCa.perDay !== null ? <><b>Còn thiếu {money(canCa.remaining)}</b><span className="how block">Chia {canCa.daysLeft} ngày còn lại, tính cả hôm nay.</span></> : undefined} />}
+          <section className="tg-the tg-viec tg-dat" aria-label="Người đạt" data-metric="kpi-so-nguoi-dat">
+            <h2>Người đạt<InfoTip text={`Đủ KPI công ty: đã đạt từ KPI công ty cả tháng. Đúng tiến độ: đã đạt từ ${Math.min(daysElapsed, dim)}/${dim} KPI tháng, tính cả hôm nay. Số sau dấu / là số người có KPI đó. Bấm một dòng để bảng chỉ còn những người đó.`} /></h2>
+            {MUC_DAT.map((m) => { const n = dem?.[m]; return <button key={m} type="button" aria-pressed={loc === m} disabled={!n?.co.length} onClick={() => setLoc(loc === m ? null : m)}>
+              <span>{TEN_MUC_DAT[m]}</span><b className="num">{n?.co.length ? <>{vi.format(n.dat.length)}<i>/{vi.format(n.co.length)}</i></> : '—'}</b><span className="tg-thanh dam"><i style={{ width: `${n?.co.length ? n.dat.length / n.co.length * 100 : 0}%` }} /></span></button>; })}
+          </section>
+        </div></div>
+        <TheTab cuoi={loc ? <button type="button" className="btn sm ml-auto" onClick={() => setLoc(null)}>{TEN_MUC_DAT[loc]}<X size={13} aria-label="Bỏ lọc" /></button> : undefined} tabs={[
+          { id: 'nguoi', ten: 'Từng người', so: hien.length, noi: !loaded ? <SkeletonTable rows={6} cols={7} /> : (
+            <TableWrap minWidth={760}><table className="tbl">
+              <thead><tr><Th>Nhân viên</Th><Th className="n">KPI</Th><Th className="n">Đã đạt</Th><Th>% KPI</Th>{isSale && <Th className="n">Tỷ lệ chốt</Th>}<Th className="n">Hôm nay</Th><Th className="n">So tiến độ</Th>{!isSale && <Th className="n">Cần mỗi ngày</Th>}</tr></thead>
+              <tbody>{xep.map((e) => {
+                const t = items[e.id], thay = seesKpi(seen, e.id), d = done(e.id), net = d?.closedNet ?? 0, g = thay ? goalOf(e.id) : 0, daily = g / dim, tn = todayNet(e.id), pc = report && g ? paceOf(e.id) : null, rate = d ? closeRateOf(d, ms.rateBase) : null;
+                return <tr key={e.id}>
+                  <td className="font-medium">{tenCsk(e.name)}{!e.active && <span className="tg-nho-xam">nghỉ</span>}</td>
+                  <td className="n">{!thay ? '–' : !g ? <span className="text-ink-3">{t?.khongTinh ? 'Không tính' : 'Chưa đặt'}</span> : <Tooltip content={<><b>{tenGon(e.name)}</b>{t?.congTy ? <span className="r"><span>KPI công ty{t.nhomKpi ? ` (${TEN_DU_AN[DU_AN_CO_CHE[t.nhomKpi]]})` : ''}</span><span className="num">{money(t.congTy)}</span></span> : null}{sepCua(e.id)?.revenue ? <span className="r"><span>KPI sếp đặt</span><span className="num">{money(sepCua(e.id)!.revenue)}</span></span> : null}<span className="r"><span>KPI ngày</span><span className="num">{money(daily)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(kpiActual(g, month, today, dim) ?? 0)}</span></span></>}>
+                    <span className="cursor-help"><span className="num">{short(g)}</span><small className="tg-nho-xam">{t?.nguon === 'cong-ty' ? 'công ty' : 'sếp đặt'}</small></span></Tooltip>}</td>
+                  <td className="n">{report ? <><b className={`num ${thay && duCongTy(goc[e.id], net, (v) => share.scale(v, [e.id])) ? 'text-good' : ''}`} title={money(net)}>{short(net)}</b><small className="tg-nho-xam num">{vi.format(d?.closedOrders ?? 0)} đơn</small></> : '—'}</td>
+                  <td>{g && report ? <span className="tg-kpi-t"><span className="tg-thanh dam"><i style={{ width: `${Math.min(100, net / g * 100)}%` }} /></span><b className="num">{pct(net / g * 100, 0)}</b></span> : '—'}</td>
+                  {isSale && <td className="n"><b className={`num ${rateTone(rate, thay ? t?.closeRate : null)}`}>{rate === null ? '—' : pct(rate, 1)}</b>{thay && t?.closeRate ? <small className="tg-nho-xam num">KPI {pct(t.closeRate, 0)}</small> : null}</td>}
+                  <td className="n">{isCurrent && report ? <span className="num" title={g ? `${pct(tn / daily * 100, 0)} KPI ngày` : undefined}>{tn ? short(tn) : '0'}{g ? <small className={`tg-nho-xam num ${diffTone(tn - daily)}`}>{signedShort(tn - daily)}</small> : null}</span> : '—'}</td>
+                  <td className="n">{pc ? <span className={`num ${diffTone(pc.paceDiff)}`}>{signedShort(pc.paceDiff)}</span> : '—'}</td>
+                  {!isSale && <td className="n">{needCell(e.name, thay ? g : null, net)}</td>}
+                </tr>; })}
+                {!xep.length && <tr><td colSpan={7} className="py-6 text-center text-ink-3">Chưa có ai.</td></tr>}</tbody>
+            </table></TableWrap>) },
+          { id: 'team', ten: 'Theo team', noi: <div className="tg-bo-ten"><TeamKpiPanel team={team} readOnly thang={month} /></div> },
+        ]} />
+        {!readOnly && <Sheet open={moDat} onOpenChange={setMoDat}>
+          <SheetContent initialFocus={dauDat} className="tg-dat-kpi sm:max-w-[1180px]">
+            <SheetHeader><SheetTitle ref={dauDat} tabIndex={-1} className="outline-none">Đặt KPI {label}</SheetTitle><SheetDescription>Tháng {monthLabel}</SheetDescription></SheetHeader>
+            <div className="tg-dat-dau"><span className="tg-cong-tac">{([['nguoi', 'Từng người'], ['cong-ty', 'Công ty'], ['team', 'Team']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={mucDat === k} onClick={() => setMucDat(k)}>{l}</button>)}</span>{mucDat === 'nguoi' && <span className="ml-auto flex flex-wrap gap-2">{nutDat}</span>}</div>
+            {error && <ErrorBox error={error} onRetry={() => void load()} />}
+            {message && <output className="notice info">{message}<button type="button" className="x" aria-label="Đóng" onClick={() => setMessage(null)}><X size={14} /></button></output>}
+            <PhangCtx value={true}>
+              <div className="tg-bo-ten" hidden={mucDat !== 'nguoi'}>{bangDat}</div>
+              <div className="tg-bo-ten" hidden={mucDat !== 'cong-ty'}><KpiCongTyPanel team={team} month={month} kho={congTy} khoa={dirty} /></div>
+              <div className="tg-bo-ten" hidden={mucDat !== 'team'}><TeamKpiPanel team={team} thang={month} /></div>
+            </PhangCtx>
+          </SheetContent>
+        </Sheet>}
+        {hoiThang}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {team === 'cskh' && <CskhFocusBar />}
@@ -284,14 +469,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
         actions={
 <div className="flex flex-wrap items-center gap-2">
           <Input id={`${team}-kpi-month`} type="month" className="w-auto" aria-label="Tháng KPI" value={month} onChange={(e) => requestMonth(e.target.value)} />
-          {!readOnly && <>
-          <Tooltip content={previous?.items.length ? `Chép KPI của tháng ${mmyyyy(previous.month)} sang tháng này` : 'Tháng trước chưa có KPI'}>
-            <span className="inline-flex" tabIndex={previous?.items.length ? -1 : 0}><Button variant="outline" size="sm" onClick={copyPrevious} disabled={!previous?.items.length}><Copy size={14} />Sao chép tháng trước</Button></span>
-          </Tooltip>
-          {coLuiSep && !dirty && <Tooltip content={`Trả KPI sếp đặt của lần lưu lúc ${new Date(coLuiSep.at).toLocaleString('vi-VN')} (${coLuiSep.by}) về như trước`}><Button variant="outline" size="sm" onClick={() => void hoanTacSep()} disabled={saving}><Undo2 size={14} />Hoàn tác lần lưu trước</Button></Tooltip>}
-          {dirty && <Button variant="ghost" size="sm" onClick={discard} disabled={saving}><RotateCcw size={14} />Hủy thay đổi</Button>}
-          <Button size="sm" onClick={save} disabled={!dirty || saving}>{saving ? <RotateCw size={14} className="animate-spin" /> : <Save size={14} />}{saving ? 'Đang lưu…' : 'Lưu KPI'}</Button>
-          </>}
+          {!readOnly && nutDat}
         </div>} />
       {error && <ErrorBox error={error} onRetry={() => void load()} />}
       {message && <p className="notice info" role="status">{message}<button type="button" className="x" aria-label="Đóng" onClick={() => setMessage(null)}><X size={14} /></button></p>}
@@ -316,92 +494,9 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
 
       <TeamKpiPanel team={team} readOnly={readOnly} />
 
-      <ChartCard icon={Target} title={`KPI theo đầu người · ${monthLabel}`} subtitle={readOnly ? `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng người trong team bạn · KPI do chủ hệ thống đặt` : `Doanh thu đơn chốt (đơn đã xác nhận, như Pancake) của từng nhân viên ${label} · nhập số thường (3000000) hoặc 3tr, 1.5 tỷ`} loading={!loaded}
-        action={loc ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setLoc(null)}>{TEN_MUC_DAT[loc]} · {vi.format(hien.length)} người<X size={13} aria-label="Bỏ lọc" /></Button> : readOnly ? undefined : <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2 py-1.5">
-          <Wand2 size={14} className="text-primary" aria-hidden="true" /><span className="text-xs font-medium text-ink-2">KPI sếp đặt cho tất cả:</span>
-          <Input id={`${team}-bulk-revenue`} inputMode="numeric" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Doanh thu" aria-label="KPI doanh thu áp cho tất cả" value={bulk.revenue} onChange={(e) => setBulk((b) => ({ ...b, revenue: moneyChange(e) }))} />
-          {isSale && <Input id={`${team}-bulk-rate`} inputMode="decimal" className={`${NUM_INPUT} tap h-7 w-24 text-xs`} placeholder="Tỉ lệ chốt %" aria-label="KPI tỉ lệ chốt áp cho tất cả" value={bulk.rate} onChange={(e) => setBulk((b) => ({ ...b, rate: e.target.value }))} />}
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={applyBulk} disabled={!bulk.revenue && !bulk.rate && !bulk.days}>Áp dụng</Button>
-        </div>}>
-        {!loaded ? <SkeletonTable rows={6} cols={isSale ? 10 : 9} /> : (
-          <TableWrap maxHeight="36rem" sticky minWidth={isSale ? 1240 : 1120}>
-            <table className="tbl sticky-first">
-              <thead><tr>
-                <Th>Nhân viên</Th><Th className="n"><span className="inline-flex items-center gap-0.5">KPI công ty<InfoTip text="Số đặt chung cho nhóm của người này (bộ phận và dự án chính), chưa đặt thì hiện —." /></span></Th><Th className="n">KPI sếp đặt</Th>{isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">KPI tỉ lệ chốt<InfoTip text="Mục tiêu tỉ lệ chốt của tháng (%). Tỉ lệ thật tính theo Cách tính đang chọn (đơn lên hoặc data được chia)." /></span></Th>}
-                
-                <Th><span className="inline-flex items-center gap-0.5">Đang tính theo<InfoTip text="Có KPI sếp đặt thì tính theo số đó. Để trống thì theo KPI công ty. KPI thực tế, % tháng, KPI ngày, So tiến độ, Cần/ngày đều tính theo số này." /></span></Th>
-                {isSale && !readOnly && <Th><span className="inline-flex items-center gap-0.5">Ca (giờ)<InfoTip text="Ca làm việc: giờ bắt đầu – giờ kết thúc (0–24). Dùng ở Trong ngày · chốt nóng, chế độ Ca cá nhân." /></span></Th>}
-                <Th className="n"><span className="inline-flex items-center gap-0.5">KPI thực tế<InfoTip text="Phần KPI tháng phải có đến hôm nay: KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng." /></span></Th>
-                <Th className="n"><span className="inline-flex items-center gap-0.5">Đã đạt<InfoTip text="Doanh thu đơn chốt trong tháng. Chữ xanh: đã đủ KPI công ty." /></span></Th><Th>% tháng</Th><Th className="n">KPI ngày</Th>
-                <Th className="n"><span className="inline-flex items-center gap-0.5">Hôm nay<InfoTip text="Doanh thu chốt hôm nay trừ KPI ngày: +3tr là vượt 3 triệu, −2tr là còn thiếu 2 triệu. Trang tự tải lại mỗi giờ." /></span></Th>
-                <Th className="n"><span className="inline-flex items-center gap-0.5">So tiến độ<InfoTip text="Đã đạt trong tháng trừ phần KPI phải có đến hôm nay (KPI ngày × số ngày tính cả hôm nay)." /></span></Th>
-                {!isSale && <Th className="n"><span className="inline-flex items-center gap-0.5">Cần/ngày<InfoTip text="KPI doanh thu còn thiếu chia cho số ngày còn lại của tháng, tính cả hôm nay. Đạt = đã đủ KPI. Bấm vào số để xem phép tính." /></span></Th>}
-              </tr></thead>
-              <tbody>
-                {hien.map((e) => {
-                  const t = items[e.id]; const d = done(e.id); const net = d?.closedNet ?? 0;
-                  const days = dim; const g = goalOf(e.id); const daily = g ? g / days : 0;
-                  const p = g ? net / g * 100 : null; const tn = todayNet(e.id); const dp = daily ? tn / daily * 100 : null;
-                  return (
-                    <tr key={e.id}>
-                      <td className="font-medium">{e.name}{!e.active && <span className="ml-1.5 rounded-[4px] bg-t-gray-bg px-1 py-px text-[11px] font-semibold text-t-gray">nghỉ</span>}</td>
-                      <td className="n">{!seesKpi(seen, e.id) ? <span className="text-xs text-ink-4">–</span> : t?.congTy ? <><span className="num">{money(t.congTy)}</span>{t.nhomKpi && <span className="block text-[11px] text-ink-3">{TEN_DU_AN[DU_AN_CO_CHE[t.nhomKpi]]}{isSale && t.congTyChot ? ` · chốt ${pct(t.congTyChot, 1)}` : ''}</span>}</> : <span className="text-xs text-ink-4">—</span>}</td>
-                      <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{sepCua(e.id)?.revenue ? money(sepCua(e.id)!.revenue) : '—'}</span> : moneyInput(e.id, e.name)) : <span className="text-xs text-ink-4" title="Không có quyền xem KPI người này">–</span>}</td>
-                      {isSale && <td className="n">{seesKpi(seen, e.id) ? (readOnly ? <span className="num">{t?.closeRate ? pct(t.closeRate, 1) : '—'}</span> : rateInput(e.id, e.name)) : <span className="text-xs text-ink-4">–</span>}</td>}
-                      
-                      <td className="text-xs">{seesKpi(seen, e.id) ? <span className={t?.nguon === 'cong-ty' ? 'font-semibold text-primary' : t?.khongTinh || !t?.revenue ? 'text-ink-3' : 'font-semibold text-ink'}>{dangTheo(e.id)}</span> : '–'}
-                        {!readOnly && <button type="button" className="link mt-0.5 block text-[11px]" disabled={dirty || congTy.dangLuu || !congTy.data} title={dirty ? 'Lưu hoặc hủy phần đang sửa trước' : undefined} onClick={() => tatKpi(e.id, e.name)}>{t?.khongTinh ? 'Tính KPI lại' : 'Không tính KPI'}</button>}</td>
-                      {isSale && !readOnly && <td><span className="inline-flex items-center gap-1"><Input type="number" min={0} max={23} className={`${NUM_INPUT} w-14`} placeholder="8" aria-label={`Giờ bắt đầu ca ${e.name}`} value={shifts[e.id]?.shiftStart ?? ''} onChange={(ev) => setShift(e.id, 'shiftStart', ev.target.value)} /><span className="text-xs text-ink-3">–</span><Input type="number" min={1} max={24} className={`${NUM_INPUT} w-14`} placeholder="17" aria-label={`Giờ kết thúc ca ${e.name}`} value={shifts[e.id]?.shiftEnd ?? ''} onChange={(ev) => setShift(e.id, 'shiftEnd', ev.target.value)} /></span></td>}
-                      <td className="n">{(() => { const a = seesKpi(seen, e.id) ? kpiActual(g, month, today, dim) : null; return a === null ? <span className="text-xs text-ink-4">—</span> : (
-                        <Tooltip content={<><b>KPI thực tế · {e.name}</b><span className="r"><span>KPI tháng</span><span className="num">{money(g)}</span></span><span className="how block">= {short(g)} × {Math.min(daysElapsed, days)} ÷ {days} ngày (tính cả hôm nay)</span></>}>
-                          <span className="num cursor-help">{money(a)}</span>
-                        </Tooltip>
-                      ); })()}</td>
-                      <td className="n">{report ? <span className={duCongTy(goc[e.id], net, (v) => share.scale(v, [e.id])) && seesKpi(seen, e.id) ? 'font-semibold text-good' : undefined}>{money(net)}</span> : '—'}{d ? <span className="ml-1 text-[11px] font-normal text-ink-3">{vi.format(d.closedOrders)} đơn</span> : null}{isSale && d ? (() => { const r = closeRateOf(d, ms.rateBase); return <span className={`block text-[11px] font-semibold ${rateTone(r, t?.closeRate)}`}>chốt {r === null ? '—' : pct(r, 1)}{t?.closeRate ? <span className="font-normal text-ink-3"> / {pct(t.closeRate, 1)}</span> : null}</span>; })() : null}</td>
-                      <td>{p === null ? <span className="text-xs text-ink-4">—</span> : <span className="inline-flex items-center gap-2"><ProgressBar value={Math.min(100, p)} max={100} width={80} color={progressColor(p)} /><span className="num text-xs">{pct(p, 0)}</span></span>}</td>
-                      <td className="n mut text-xs">{daily ? `${short(daily)} ₫` : '—'}</td>
-                      <td className="n">{dp === null || !isCurrent ? <span className="text-xs text-ink-4">—</span> : (
-                        <Tooltip content={<><b>Hôm nay · {e.name}</b><span className="r"><span>Doanh thu chốt</span><span className="num">{money(tn)}</span></span><span className="r"><span>KPI ngày</span><span className="num">{money(daily)}</span></span><span className="how block">KPI ngày = {money(t.revenue)} ÷ {days} ngày</span></>}>
-                          <span className={`num cursor-help text-xs font-semibold ${diffTone(tn - daily)}`}>{signedShort(tn - daily)}<span className={`ml-1 font-normal ${dayTone(dp)}`}>{pct(dp, 0)}</span></span>
-                        </Tooltip>
-                      )}</td>
-                      <td className="n">{(() => { const pc = report ? paceOf(e.id) : null; return pc ? (
-                        <Tooltip content={<><b>So tiến độ · {e.name}</b><span className="r"><span>Đã đạt</span><span className="num">{money(net)}</span></span><span className="r"><span>Phải có đến hôm nay</span><span className="num">{money(pc.paceTarget)}</span></span><span className="how block">= KPI ngày {money(pc.daily)} × {Math.min(daysElapsed, days)} ngày (tính cả hôm nay)</span></>}>
-                          <span className={`num cursor-help text-xs font-semibold ${diffTone(pc.paceDiff)}`}>{signedShort(pc.paceDiff)}</span>
-                        </Tooltip>
-                      ) : <span className="text-xs text-ink-4">—</span>; })()}</td>
-                      {!isSale && <td className="n">{needCell(e.name, seesKpi(seen, e.id) ? g : null, net)}</td>}
-                    </tr>
-                  );
-                })}
-                {!!staff.length && !hien.length && <tr><td colSpan={13} className="py-6 text-center text-xs text-ink-3">Chưa có ai.</td></tr>}
-                {!staff.length && <tr><td colSpan={13} className="py-6 text-center text-xs text-ink-3">Chưa có nhân viên {label} (danh sách lấy từ bộ phận trên Pancake sau khi đồng bộ).</td></tr>}
-              </tbody>
-              {hien.length > 0 && <tfoot><tr>
-                <td className="bg-surface-2">Tổng · <span className="num">{vi.format(hien.length)}</span> người</td><td className="n text-xs font-normal text-ink-3" colSpan={2}>KPI đang áp dụng<b className="num block text-[13px] text-ink">{duoi.hiddenKpi ? '–' : money(duoi.totalGoal)}</b></td>{isSale && <td className="n text-xs">{teamRate === null ? '—' : <span className={`font-semibold ${rateTone(teamRate, avgGoalRate)}`}>{pct(teamRate, 1)}</span>}{avgGoalRate ? <span className="block font-normal text-ink-3">KPI TB {pct(avgGoalRate, 1)}</span> : null}</td>}<td className="n">—</td>{isSale && !readOnly && <td />}
-                <td className="n">{duoi.hiddenKpi || !duoi.totalGoal ? '–' : money(duoi.totalActual)}</td>
-                <td className="n">{report ? money(duoi.totalDone) : '—'}</td><td className="num text-xs">{duoi.totalGoal ? pct(duoi.totalDone / duoi.totalGoal * 100, 0) : '—'}</td><td className="n text-xs">{duoi.totalGoal ? `${short(duoi.totalDaily)} ₫` : '—'}</td><td className={`n text-xs font-semibold ${diffTone(duoi.totalTodayNet - duoi.totalDaily)}`}>{isCurrent && duoi.totalGoal ? <>{signedShort(duoi.totalTodayNet - duoi.totalDaily)} <span className="font-normal text-ink-3">{pct(duoi.totalTodayNet / duoi.totalDaily * 100, 0)}</span></> : '—'}</td>
-                <td className={`n text-xs font-semibold ${diffTone(duoi.totalPaceDiff)}`}>{report && duoi.totalGoal ? signedShort(duoi.totalPaceDiff) : '—'}</td>
-                {!isSale && <td className="n">{needTotalCell()}</td>}
-              </tr></tfoot>}
-            </table>
-          </TableWrap>
-        )}
-        <ChuThich rieng className="mt-3 text-[11.5px] leading-relaxed text-ink-3">{isCurrent && <span suppressHydrationWarning>Số tải lúc {refreshedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}, tự tải lại mỗi giờ. </span>}Mỗi người tính theo KPI sếp đặt; để trống thì theo KPI công ty của nhóm. Chọn POS thì bảng chỉ còn người có tài khoản trên POS đó; Đã đạt vẫn cộng mọi POS của người đó. Đã đạt = doanh thu đơn chốt của nhân viên trong tháng (đơn đã xác nhận, không tính hủy). KPI thực tế = KPI tháng × số ngày đã qua (tính cả hôm nay) ÷ số ngày của tháng, là phần KPI phải có đến hôm nay; So tiến độ = Đã đạt − KPI thực tế.{isSale ? ' Tỉ lệ chốt tính theo Cách tính đang chọn; dòng Tổng là tỉ lệ cả đội so với KPI trung bình.' : ''} Hôm nay = doanh thu chốt hôm nay ÷ KPI ngày; ngày 300% hay 0% đều bình thường, chấm theo % tháng.{isSale && !readOnly ? ' Ca làm việc dùng ở Trong ngày · chốt nóng (chọn "Ca cá nhân").' : ''}{readOnly ? ' Trang chỉ xem: chỉ có người trong team bạn cầm; KPI do chủ hệ thống đặt.' : ''}{isSale ? '' : ' Cần/ngày = KPI còn thiếu ÷ số ngày còn lại của tháng (tính cả hôm nay); dòng Tổng cộng phần thiếu của những người chưa đạt.'}</ChuThich>
-      </ChartCard>
+      {bangDat}
 
-      <AlertDialog open={pendingMonth !== null} onOpenChange={(o) => { if (!o) setPendingMonth(null); }}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Bỏ thay đổi chưa lưu?</AlertDialogTitle>
-            <AlertDialogDescription>Bạn đang sửa KPI tháng {monthLabel} nhưng chưa bấm Lưu. Đổi sang tháng {pendingMonth ? mmyyyy(pendingMonth) : ''} sẽ mất các thay đổi này.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Ở lại</AlertDialogCancel>
-            <AlertDialogAction variant="danger" onClick={() => { if (pendingMonth) setMonth(pendingMonth); setPendingMonth(null); }}>Bỏ và đổi tháng</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {hoiThang}
     </div>
   );
 }

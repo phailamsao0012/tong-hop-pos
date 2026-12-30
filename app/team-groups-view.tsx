@@ -324,20 +324,20 @@ type KpiTeam = { id: string; name: string; mentor?: string | null; leader: strin
 
 /** KPI team đặt ngay ở trang KPI (anh Vũ 21/10/2026: "set kpi cho team đâu chưa thấy nhỉ"); cùng khối với trang Theo team. */
 /** readOnly: Mentor / Leader đã gán team chỉ xem KPI team mình (anh Vũ 07/12/2026); /api/teams chỉ trả team họ cầm. */
-export function TeamKpiPanel({ team, readOnly = false }: { team: Dept; readOnly?: boolean }) {
+export function TeamKpiPanel({ team, readOnly = false, thang }: { team: Dept; readOnly?: boolean; /** Tháng do trang quyết: bỏ ô chọn tháng riêng. */ thang?: string }) {
   const api = useApi<{ teams: HrTeamGroup[] }>(`/api/teams?team=${team}`);
   const inPos = usePosStaffFilter();
   const teams = useMemo<KpiTeam[]>(() => (api.data?.teams ?? []).filter((t) => t.id !== 'none' && t.id !== UNLINKED)
     .map((t) => ({ id: t.id, name: t.name, mentor: t.mentor ?? null, leader: t.leader, people: t.members.filter((m) => !inPos || inPos(m.posUserId)).map((m) => ({ id: m.posUserId, name: m.name, active: m.active })) })).filter((t) => !inPos || t.people.length), [api.data, inPos]);
   if (!teams.length) return null;
-  return <TeamKpi team={team} teams={teams} readOnly={readOnly} />;
+  return <TeamKpi key={thang} team={team} teams={teams} readOnly={readOnly} thang={thang} />;
 }
 
-function TeamKpi({ team, teams, readOnly }: { team: Dept; teams: KpiTeam[]; readOnly: boolean }) {
+function TeamKpi({ team, teams, readOnly, thang }: { team: Dept; teams: KpiTeam[]; readOnly: boolean; thang?: string }) {
   // Quy tắc POS (anh Vũ 12/11/2026): số đã đạt / thực đạt tính trên POS đang chọn.
   const [kpiPos] = usePosIds();
   const today = todayVn();
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState(thang ?? today.slice(0, 7));
   const managed = useMemo(() => {
     const names = (t: KpiTeam) => t.people.filter((p) => p.active).map((p) => p.name);
     return { mentor: managedBy(teams, (t) => t.mentor, names), leader: managedBy(teams, (t) => t.leader, names) };
@@ -388,9 +388,9 @@ function TeamKpi({ team, teams, readOnly }: { team: Dept; teams: KpiTeam[]; read
   const dirty = Object.keys(draft).length > 0;
 
   return (
-    <ChartCard icon={Target} title={`KPI tháng theo team ${LABEL[team]}`} subtitle={readOnly ? 'Team bạn cầm · chỉ xem, KPI do chủ hệ thống đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người' : 'Chỉ chủ hệ thống xem và đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người · chọn POS thì chỉ còn người của POS đó'}
+    <ChartCard icon={Target} title={`KPI tháng theo team ${LABEL[team]}`} subtitle={readOnly && !thang ? 'Team bạn cầm · chỉ xem, KPI do chủ hệ thống đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người' : 'Chỉ chủ hệ thống xem và đặt · tiến độ từ đầu tháng, cộng mọi POS của từng người · chọn POS thì chỉ còn người của POS đó'}
       action={<span className="flex items-center gap-2">
-        <Input type="month" className="h-8 w-40 text-[13px]" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Tháng" />
+        {!thang && <Input type="month" className="h-8 w-40 text-[13px]" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="Tháng" />}
         {!readOnly && <Button size="sm" disabled={!dirty || saving} onClick={() => void save()}><Save size={14} />{saving ? 'Đang lưu…' : 'Lưu'}</Button>}
       </span>}>
       {err && <ErrorBox error={err} />}

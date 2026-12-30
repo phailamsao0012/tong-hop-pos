@@ -7,9 +7,12 @@
 import { StaffName } from './staff-name';
 import { locPos, usePosIds, useStaffInPos } from './pos-store';
 import { ICON } from './icons';
+import { TOI_GIAN } from './tg/co';
+import { ONho, TheTab, tenGon } from './tg/manh';
+import { Nut } from './tg/nut-loc';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileDown, MessageSquareText, RefreshCw, Search, Sprout, Users, Wallet } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, FileDown, ListFilter, MapPin, MessageSquareText, RefreshCw, Search, Sprout, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -56,6 +59,9 @@ const rowKeys = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => {
   if (e.target !== e.currentTarget) return;
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
 };
+
+/** Giao diện tối giản: danh sách đã nằm trong thẻ có tab nên không vẽ thêm khung và tiêu đề. */
+const Khung = (p: ComponentProps<typeof ChartCard>) => TOI_GIAN ? <div className={p.bodyClassName}>{p.children}</div> : <ChartCard {...p} />;
 
 export function CareView() {
   const laNhanVien = useLaNhanVien();
@@ -163,106 +169,78 @@ export function CareView() {
     if (report?.nguoiChon && !map.has(report.nguoiChon.id)) map.set(report.nguoiChon.id, report.nguoiChon.name);
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
   }, [posEmployees, report]);
+  const [moTab, setMoTab] = useState({ id: 'khach', lan: 0 }); // chọn một người ở bảng nhân viên thì quay về danh sách khách
   const searching = loading && q.trim() !== '' && q.trim() === query;
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow="CSKH" title="Khách theo nhân viên" subtitle="Khách được phân công và ghi chú trao đổi, như mục Khách hàng Pancake"
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!report || exporting}><FileDown size={14} />{exporting ? 'Đang xuất…' : 'Xuất Excel danh sách'}</Button></>} />
-      <CskhFocusBar />
-      <Toolbar>
-        {!laNhanVien && <>
-        <span className="px-1 text-sm font-semibold text-ink-2">Phân công</span>
+  const veKhach = () => setMoTab((m) => ({ id: 'khach', lan: m.lan + 1 }));
+  const oNguoi = (
         <Select value={assigned} items={{ all: 'Tất cả nhân viên', ...Object.fromEntries(staffOptions), __none: 'Chưa phân công' }} onValueChange={(v) => setAssigned(String(v))}>
           <SelectTrigger className="min-w-44" aria-label="Nhân viên phân công"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Tất cả nhân viên</SelectItem>{staffOptions.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}<SelectItem value="__none">Chưa phân công</SelectItem></SelectContent>
-        </Select></>}
-        <span className="px-1 text-sm font-semibold text-ink-2">Chưa note từ</span>
-        <Select value={DAY_OPTIONS.includes(String(minDays)) ? String(minDays) : 'custom'} items={{ ...Object.fromEntries(DAY_OPTIONS.map((d) => [d, dayLabel(d)])), custom: `${minDays} ngày` }} onValueChange={(v) => { if (v !== 'custom') setMinDays(Number(v)); }}>
-          <SelectTrigger className="min-w-28" aria-label="Số ngày chưa note"><SelectValue /></SelectTrigger>
-          <SelectContent>{DAY_OPTIONS.map((d) => <SelectItem key={d} value={d}>{dayLabel(d)}</SelectItem>)}</SelectContent>
         </Select>
+  );
+  const oSoNgay = (
         <Input type="number" min={0} className="w-24" placeholder="Số ngày" aria-label="Số ngày khác" value={minDays > 0 ? minDays : ''} onChange={(e) => setMinDays(Math.max(0, Number(e.target.value) || 0))} />
-        <span className="px-1 text-sm font-semibold text-ink-2">Đã mua</span>
+  );
+  const oMua = (
         <Select value={basket} items={CARE_BASKETS} onValueChange={(v) => setBasket(parseCareBasket(String(v)))}>
           <SelectTrigger className="min-w-44" aria-label="Lọc theo hàng khách đã mua"><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(CARE_BASKETS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
         </Select>
-        <span className="px-1 text-sm font-semibold text-ink-2">Sắp xếp</span>
+  );
+  const oXep = (
         <Select value={sort} items={SORT_LABELS} onValueChange={(v) => setSort(String(v))}>
           <SelectTrigger className="min-w-40" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(SORT_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
         </Select>
+  );
+  const oTim = (
         <form className="relative min-w-52 flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
           <Input className="pl-8 pr-20" placeholder="Tìm tên hoặc SĐT" aria-label="Tìm tên hoặc SĐT" value={q} onChange={(e) => setQ(e.target.value)} />
           {searching && <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-3">Đang tìm…</span>}
         </form>
-        <Button variant="ghost" size="sm" onClick={reload} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />Tải lại</Button>
-        {report?.coDiaChi && <div className="flex w-full flex-wrap items-center gap-2">
-          <span className="px-1 text-sm font-semibold text-ink-2">Địa chỉ</span>
-          <Select value={mien} items={MIEN_LOC} onValueChange={(v) => { const m = String(v); setMien(m); if (m && TINH.find((t) => t.ten === tinh)?.mien !== m) { setTinh(''); setXa(''); } }}>
+  );
+  const oMien = (
+        <Select value={mien} items={MIEN_LOC} onValueChange={(v) => { const m = String(v); setMien(m); if (m && TINH.find((t) => t.ten === tinh)?.mien !== m) { setTinh(''); setXa(''); } }}>
             <SelectTrigger className="min-w-36" aria-label="Miền"><SelectValue /></SelectTrigger>
             <SelectContent>{['', 'bac', 'trung', 'nam', 'chua_ro', 'chua_co'].map((k) => <SelectItem key={k} value={k}>{MIEN_LOC[k]}</SelectItem>)}</SelectContent>
           </Select>
-          <Select value={tinh} items={{ '': 'Mọi tỉnh', ...Object.fromEntries(TINH.map((t) => [t.ten, t.ten])) }} onValueChange={(v) => { setTinh(String(v)); setXa(''); }} disabled={!tinhChon.length}>
+  );
+  const oTinh = (
+        <Select value={tinh} items={{ '': 'Mọi tỉnh', ...Object.fromEntries(TINH.map((t) => [t.ten, t.ten])) }} onValueChange={(v) => { setTinh(String(v)); setXa(''); }} disabled={!tinhChon.length}>
             <SelectTrigger className="min-w-40" aria-label="Tỉnh"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="">Mọi tỉnh</SelectItem>{tinhChon.map((t) => <SelectItem key={t.ten} value={t.ten}>{t.ten}</SelectItem>)}</SelectContent>
           </Select>
-          <Select value={xa} items={{ '': tinh ? 'Mọi xã' : 'Chọn tỉnh trước', ...(xa ? { [xa]: xa } : {}) }} onValueChange={(v) => setXa(String(v))} disabled={!tinh}>
+  );
+  const oXa = (
+        <Select value={xa} items={{ '': tinh ? 'Mọi xã' : 'Chọn tỉnh trước', ...(xa ? { [xa]: xa } : {}) }} onValueChange={(v) => setXa(String(v))} disabled={!tinh}>
             <SelectTrigger className="min-w-44" aria-label="Xã"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="">Mọi xã</SelectItem>{report.xa.map((x) => <SelectItem key={x.ten} value={x.ten}>{x.ten} <span className="num text-ink-3">{vi.format(x.n)}</span></SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value="">Mọi xã</SelectItem>{(report?.xa ?? []).map((x) => <SelectItem key={x.ten} value={x.ten}>{x.ten} <span className="num text-ink-3">{vi.format(x.n)}</span></SelectItem>)}</SelectContent>
           </Select>
-          <div className="relative min-w-52 flex-1">
+  );
+  const oDc = (
+        <div className="relative min-w-52 flex-1">
             <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
             <Input className="pl-8" placeholder="Tìm trong địa chỉ" aria-label="Tìm trong địa chỉ" value={dcGo} disabled={mien === 'chua_co'} onChange={(e) => setDcGo(e.target.value)} />
           </div>
-          {locDiaChi && <Button variant="ghost" size="sm" onClick={boDiaChi}>Bỏ lọc địa chỉ</Button>}
-        </div>}
-      </Toolbar>
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {error && !report && <ErrorBox error={error} onRetry={reload} />}
-      {exportError && <ErrorBox error={exportError} onRetry={() => void exportExcel()} />}
-      {!report && !error && (
-        <>
-          <SkeletonKpis count={5} className="sm:grid-cols-3 xl:grid-cols-5" />
-          <ChartCard icon={MessageSquareText} title="Danh sách khách" subtitle="Đang tải…"><SkeletonTable rows={8} cols={7} /></ChartCard>
-        </>
-      )}
-      {report && (
-        <>
-          <BackfillNotice backfill={report.backfill} />
-          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-busy={loading}>
-            <KpiCard icon={Users} tone="green" label="Khách theo bộ lọc" value={vi.format(report.summary.total)} countUp rawValue={report.summary.total} note={assignedLabel}
-              tooltip={tip('Khách theo bộ lọc', [['Số khách', `${vi.format(report.summary.total)} khách`], ['Phân công', assignedLabel]], 'Số khách được phân công khớp bộ lọc hiện tại (nhân viên, ngày chưa note, POS, từ khoá).')} />
-            <KpiCard icon={MessageSquareText} tone={report.summary.neverNoted + report.summary.over20 ? 'red' : 'green'} label="Cần note" value={vi.format(report.summary.neverNoted + report.summary.over20)} countUp rawValue={report.summary.neverNoted + report.summary.over20}
-              note={`Chưa note ${vi.format(report.summary.neverNoted)} · quá 20 ngày ${vi.format(report.summary.over20)}${report.summary.total ? ` · ${Math.round((report.summary.neverNoted + report.summary.over20) / report.summary.total * 100)}% khách` : ''}`}
-              onClick={() => setMinDays(minDays === 20 ? 0 : 20)} active={minDays === 20}
-              tooltip={tip('Cần note', [['Chưa note lần nào', `${vi.format(report.summary.neverNoted)} khách`], ['Quá 20 ngày chưa note', `${vi.format(report.summary.over20)} khách`], ['Tỷ lệ', pct(report.summary.total ? (report.summary.neverNoted + report.summary.over20) / report.summary.total * 100 : null)]], `Khách chưa có ghi chú nào, cộng khách có ghi chú mới nhất cách đây hơn 20 ngày. ${report.definitions.days} Bấm để lọc danh sách.`)} />
-            <KpiCard icon={Wallet} tone="teal" label="Khách đã từng mua" value={vi.format(report.summary.buyers)} countUp rawValue={report.summary.buyers} note={report.summary.total ? `${Math.round(report.summary.buyers / report.summary.total * 100)}% khách` : '—'}
-              tooltip={tip('Khách đã từng mua', [['Số khách', `${vi.format(report.summary.buyers)} khách`], ['Doanh số theo hồ sơ', money(report.summary.purchased)]], `Trong số khách được phân công (Data cầm), bao nhiêu khách đã từng có đơn thành công theo hồ sơ khách Pancake — ai bán cũng tính (thường là Sale bán đơn đầu rồi chuyển khách cho CSKH). Khác ô "Khách NV đã bán thành công" ở trang Mua lại & Upsell: ô đó chỉ đếm đơn do chính nhân viên đứng tên bán. ${report.definitions.source}`)} />
-            <KpiCard icon={ICON.revenue} tone="blue" label="Doanh thu đơn chốt" value={report.summary.closedNet === null ? '—' : shortMoney(report.summary.closedNet)} note={report.summary.closedNet === null ? 'Bộ lọc quá rộng để tính' : `${vi.format(report.summary.closedOrders ?? 0)} đơn chốt · sau giảm giá · doanh số ${shortMoney(report.summary.purchased)} theo hồ sơ`}
-              tooltip={tip('Doanh thu đơn chốt', [['Đơn chốt', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)], ['Số đơn', vi.format(report.summary.closedOrders ?? 0)], ['Doanh số theo hồ sơ', money(report.summary.purchased)]], 'Tổng tiền đơn chốt (sau giảm giá và quà) của các khách trong bộ lọc, theo định nghĩa "Phân công cho NV" của Pancake. Doanh số theo hồ sơ = số tiền đã chi Pancake ghi trên hồ sơ khách. Ai bán cũng tính; xem ô "Doanh thu tự chốt" để chỉ tính đơn của chính nhân viên.')} />
-            <KpiCard icon={ICON.revenue} tone="purple" label="Doanh thu tự chốt" value={shortMoney(report.summary.ownNet ?? 0)} note={`${vi.format(report.summary.ownOrders ?? 0)} đơn do chính người cầm data bán${report.summary.closedNet ? ` · ${pct((report.summary.ownNet ?? 0) / report.summary.closedNet * 100, 0)} doanh thu đơn chốt` : ''}`}
-              tooltip={tip('Doanh thu tự chốt', [['Tự chốt', money(report.summary.ownNet ?? 0)], ['Số đơn', vi.format(report.summary.ownOrders ?? 0)], ['Doanh thu đơn chốt (ai bán cũng tính)', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)]], 'Chỉ đơn chốt (sau giảm giá) mà chính nhân viên đang cầm khách đứng tên bán trên Pancake. Không tính đơn người khác bán cho cùng khách, kể cả người cầm trước đã nghỉ hoặc chuyển data.')} />
-          </div>
-          {staffRows.length > 0 && (
-            <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người${locDiaChi ? ` · ${locDiaChi}` : ''}`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
-              <TableWrap maxHeight="18rem" minWidth={720}>
+  );
+  const bangNv = (
+              <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 446px))' : '18rem'} minWidth={720}>
                 <table className="tbl">
                   <thead><tr><SortTh k="name" label="Nhân viên" sort={staffSort} align="left" /><SortTh k="assigned" label="Data cầm" sort={staffSort} /><Th className="text-left">Tình trạng note</Th><SortTh k="need" label="Cần note" sort={staffSort} /><Th className="n">Chưa note lần nào</Th><SortTh k="notedToday" label="Note hôm nay" sort={staffSort} /><SortTh k="ownNet" label="DT tự chốt" sort={staffSort} /></tr></thead>
                   <tbody>
                     {staffRows.map((s) => {
-                      const on = assigned === s.id; const pick = () => setAssigned(on ? 'all' : s.id);
+                      const on = assigned === s.id; const pick = () => { setAssigned(on ? 'all' : s.id); if (!on) veKhach(); };
                       return (
                         <tr key={s.id} tabIndex={0} aria-selected={on} onClick={pick} onKeyDown={rowKeys(pick)} className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
-                          <td className="font-medium text-ink"><span className="inline-flex items-center gap-2"><StaffName id={s.id} name={s.name} /><HoverReveal><span className="btn sm">{on ? 'Bỏ lọc' : 'Lọc'}<ChevronRight size={12} /></span></HoverReveal></span></td>
+                          <td className="font-medium text-ink"><span className="inline-flex items-center gap-2"><StaffName id={s.id} name={TOI_GIAN ? tenGon(s.name) : s.name} /><HoverReveal><span className="btn sm">{on ? 'Bỏ lọc' : 'Lọc'}<ChevronRight size={12} /></span></HoverReveal></span></td>
                           <td className="n">{vi.format(s.assigned)}</td>
                           <td><NoteBar s={s} /></td>
                           <td className={`n ${s.neverNoted + s.over20 ? 'text-bad' : ''}`}>{vi.format(s.neverNoted + s.over20)}</td>
                           <td className="n">{s.neverNoted
                             ? <button type="button" className="num text-primary underline" title="Xem danh sách khách chưa note lần nào của nhân viên này"
-                                onClick={(e) => { e.stopPropagation(); setAssigned(s.id); setMinDays(-1); }}>{vi.format(s.neverNoted)}</button>
+                                onClick={(e) => { e.stopPropagation(); setAssigned(s.id); setMinDays(-1); veKhach(); }}>{vi.format(s.neverNoted)}</button>
                             : <span className="mut">0</span>}</td>
                           <td className="n">{vi.format(s.notedToday)}</td>
                           <td className="n" title={`${vi.format(s.ownOrders)} đơn tự chốt`}>{shortMoney(s.ownNet)}</td>
@@ -272,17 +250,16 @@ export function CareView() {
                   </tbody>
                 </table>
               </TableWrap>
-            </ChartCard>
-          )}
-          {oneStaff && <CareLadderBlock assigned={assigned} name={assignedLabel} posIds={posIds} />}
+  );
+  const dsKhach = report && (
           <div className={`grid gap-4 ${selected ? '2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
-            <ChartCard icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
+            <Khung icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
               action={<span className="num text-xs text-ink-3">{viewAll ? 'Toàn bộ' : `Trang ${report.page}/${pages}`}</span>} bodyClassName="transition-opacity duration-[var(--dur)]">
               {report.rows.length ? (
-                <TableWrap maxHeight="42rem" minWidth={600}>
+                <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 496px))' : '42rem'} minWidth={600}>
                   {/* 5 cột để vừa màn hình, không phải kéo ngang: Khách (tên · POS · SĐT) · Ghi chú (kèm thẻ) · Phân công · Mua hàng · Chưa note. */}
                   <table className="tbl table-fixed">
-                    <colgroup><col className="w-[22%]" /><col />{report.coDiaChi && <col className="w-[18%]" />}<col className={oneStaff ? 'w-0' : 'w-[13%]'} /><col className="w-[15%]" /><col className="w-[11%]" /></colgroup>
+                    <colgroup><col className="w-[22%]" /><col />{report.coDiaChi && <col className="w-[18%]" />}{!oneStaff && <col className="w-[13%]" />}<col className="w-[15%]" /><col className="w-[11%]" /></colgroup>
                     <thead><tr><SortTh k="name" label="Khách hàng" sort={listSort} align="left" /><Th>Ghi chú trao đổi</Th>{report.coDiaChi && <Th>Địa chỉ</Th>}{!oneStaff && <Th>Phân công</Th>}<SortTh k="purchased" label="Mua hàng" sort={listSort} /><SortTh k="note" label="Chưa note" sort={listSort} /></tr></thead>
                     <tbody>
                       {report.rows.map((r) => {
@@ -316,7 +293,7 @@ export function CareView() {
                             {report.coDiaChi && <td className="whitespace-normal text-xs" title={r.diaChi ?? undefined}>
                               {r.tinh || r.xa || r.diaChi ? <><div className="text-ink">{[r.xa, r.tinh].filter(Boolean).join(', ') || 'Chưa rõ tỉnh'}</div><div className="line-clamp-2 text-ink-3">{diaChiChiTiet(r.diaChi, r.xa, r.tinh)}</div></> : <span className="text-ink-4">—</span>}
                             </td>}
-                            {!oneStaff && <td className="whitespace-normal text-xs">{r.assignedName ?? <span className="text-ink-3">Chưa phân công</span>}</td>}
+                            {!oneStaff && <td className="whitespace-normal text-xs">{r.assignedName ? <span title={r.assignedName}>{TOI_GIAN ? tenGon(r.assignedName) : r.assignedName}</span> : <span className="text-ink-3">Chưa phân công</span>}</td>}
                             <td className="n whitespace-normal">
                               <div>{r.purchased ? money(r.purchased) : <span className="font-normal text-ink-4">—</span>}</div>
                               <div className="text-[11px] font-normal text-ink-3"><span className="num">{vi.format(r.succeedOrders)}</span> đơn{r.lastOrderAt ? <> · <span className="num">{dmy(r.lastOrderAt)}</span></> : null}</div>
@@ -339,7 +316,7 @@ export function CareView() {
                   <Button size="sm" variant={viewAll ? 'default' : 'outline'} aria-pressed={viewAll} onClick={() => { setViewAll(!viewAll); setPage(1); }}>{viewAll ? 'Theo trang' : 'Xem toàn bộ'}</Button>
                 </div>
               </div>
-            </ChartCard>
+            </Khung>
             {selected && (
               <div id="care-detail" className="scroll-mt-16">
                 <ChartCard icon={MessageSquareText} title={selected.name || selected.phone || 'Khách hàng'} subtitle={`${selected.posName} · ${selected.phone ?? 'không có SĐT'} · ${selected.assignedName ? `phân công: ${selected.assignedName}` : 'chưa phân công'}`}
@@ -373,6 +350,113 @@ export function CareView() {
               </div>
             )}
           </div>
+  );
+
+  if (TOI_GIAN) {
+    const sm = report?.summary, can = sm ? sm.neverNoted + sm.over20 : 0, phan = (n: number) => sm?.total ? `${Math.round(n / sm.total * 100)}% khách` : undefined;
+    const soDc = [mien, tinh, xa, mien !== 'chua_co' && dcTim].filter(Boolean).length;
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow="CSKH" title="Khách theo nhân viên" subtitle="Khách được phân công và ghi chú trao đổi, như mục Khách hàng Pancake"
+          actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!report || exporting}><FileDown size={14} />{exporting ? 'Đang xuất…' : 'Xuất'}</Button></>} />
+        {focus && <CskhFocusBar />}
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        <search className="tg-loc-hang">
+          {oTim}
+          {!laNhanVien && !focus && oNguoi}
+          <Nut icon={ListFilter} ten="Chưa note từ" chu={minDays === 0 ? 'Mọi ghi chú' : minDays === -1 ? 'Chưa note lần nào' : `Chưa note ${minDays} ngày`} bat={minDays !== 0}>{(dong) => <>
+            {DAY_OPTIONS.map((d) => <button key={d} type="button" className="tg-muc" aria-pressed={String(minDays) === d} onClick={() => { setMinDays(Number(d)); dong(); }}><Check size={14} aria-hidden="true" />{d === '0' ? 'Mọi ghi chú' : d === '-1' ? 'Chưa note lần nào' : `Chưa note ${d} ngày`}</button>)}
+            <div className="p-2">{oSoNgay}</div></>}</Nut>
+          {oMua}
+          {oXep}
+          {report?.coDiaChi && <Nut icon={MapPin} ten="Địa chỉ" chu={locDiaChi || 'Địa chỉ'} bat={soDc > 0}>{(dong) => <div className="tg-loc-don">{oMien}{oTinh}{oXa}{oDc}{soDc > 0 && <button type="button" className="tg-muc tron" onClick={() => { boDiaChi(); dong(); }}>Bỏ lọc địa chỉ</button>}</div>}</Nut>}
+        </search>
+        {error && !report && <ErrorBox error={error} onRetry={reload} />}
+        {exportError && <ErrorBox error={exportError} onRetry={() => void exportExcel()} />}
+        {!report ? !error && <SkeletonTable rows={10} cols={6} /> : sm && <>
+          <BackfillNotice backfill={report.backfill} />
+          <div className="tg-o5" aria-busy={loading}>
+            <ONho icon={Users} ten="Khách" so={vi.format(sm.total)} phu={assigned === 'all' ? 'theo bộ lọc' : tenGon(assignedLabel)} goi="Số khách được phân công khớp bộ lọc hiện tại." />
+            <ONho icon={MessageSquareText} ten="Cần note" so={vi.format(can)} lop={can ? 'text-bad' : ''} nhan={minDays === 20 ? { chu: 'đang lọc' } : undefined} phu={phan(can)} onClick={() => setMinDays(minDays === 20 ? 0 : 20)}
+              goi={tip('Cần note', [['Chưa note lần nào', vi.format(sm.neverNoted)], ['Quá 20 ngày chưa note', vi.format(sm.over20)]], `${report.definitions.days} Bấm để lọc danh sách.`)} />
+            <ONho icon={Wallet} ten="Đã từng mua" so={vi.format(sm.buyers)} phu={phan(sm.buyers)} goi="Khách đã có đơn thành công theo hồ sơ khách Pancake, ai bán cũng tính." />
+            <ONho icon={ICON.revenue} ten="Doanh thu đơn chốt" so={sm.closedNet === null ? '—' : short(sm.closedNet)} phu={sm.closedNet === null ? 'Lọc hẹp hơn để tính' : `${vi.format(sm.closedOrders ?? 0)} đơn`}
+              goi={tip('Doanh thu đơn chốt', [['Doanh số theo hồ sơ', money(sm.purchased)]], 'Đơn chốt (sau giảm giá và quà) của các khách trong bộ lọc, ai bán cũng tính. Doanh số theo hồ sơ là số tiền đã chi Pancake ghi trên hồ sơ khách.')} />
+            <ONho icon={ICON.revenue} ten="Tự chốt" so={short(sm.ownNet ?? 0)} phu={`${vi.format(sm.ownOrders ?? 0)} đơn${sm.closedNet ? ` · ${pct((sm.ownNet ?? 0) / sm.closedNet * 100, 0)}` : ''}`} goi="Đơn chốt do chính người đang cầm khách đứng tên bán. Phần trăm tính trên Doanh thu đơn chốt." />
+          </div>
+          <TheTab mo={moTab} tabs={[
+            { id: 'khach', ten: 'Khách', so: report.total, noi: dsKhach },
+            staffRows.length > 0 && { id: 'nhan-vien', ten: 'Theo nhân viên', so: staffRows.length, noi: bangNv },
+            oneStaff && { id: 'mua-tiep', ten: 'Mua tiếp', noi: <CareLadderBlock assigned={assigned} name={assignedLabel} posIds={posIds} /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow="CSKH" title="Khách theo nhân viên" subtitle="Khách được phân công và ghi chú trao đổi, như mục Khách hàng Pancake"
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!report || exporting}><FileDown size={14} />{exporting ? 'Đang xuất…' : 'Xuất Excel danh sách'}</Button></>} />
+      <CskhFocusBar />
+      <Toolbar>
+        {!laNhanVien && <>
+        <span className="px-1 text-sm font-semibold text-ink-2">Phân công</span>
+        {oNguoi}</>}
+        <span className="px-1 text-sm font-semibold text-ink-2">Chưa note từ</span>
+        <Select value={DAY_OPTIONS.includes(String(minDays)) ? String(minDays) : 'custom'} items={{ ...Object.fromEntries(DAY_OPTIONS.map((d) => [d, dayLabel(d)])), custom: `${minDays} ngày` }} onValueChange={(v) => { if (v !== 'custom') setMinDays(Number(v)); }}>
+          <SelectTrigger className="min-w-28" aria-label="Số ngày chưa note"><SelectValue /></SelectTrigger>
+          <SelectContent>{DAY_OPTIONS.map((d) => <SelectItem key={d} value={d}>{dayLabel(d)}</SelectItem>)}</SelectContent>
+        </Select>
+        {oSoNgay}
+        <span className="px-1 text-sm font-semibold text-ink-2">Đã mua</span>
+        {oMua}
+        <span className="px-1 text-sm font-semibold text-ink-2">Sắp xếp</span>
+        {oXep}
+        {oTim}
+        <Button variant="ghost" size="sm" onClick={reload} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />Tải lại</Button>
+        {report?.coDiaChi && <div className="flex w-full flex-wrap items-center gap-2">
+          <span className="px-1 text-sm font-semibold text-ink-2">Địa chỉ</span>
+          {oMien}
+          {oTinh}
+          {oXa}
+          {oDc}
+          {locDiaChi && <Button variant="ghost" size="sm" onClick={boDiaChi}>Bỏ lọc địa chỉ</Button>}
+        </div>}
+      </Toolbar>
+      <PosChips posIds={posIds} onChange={setPosIds} />
+      {error && !report && <ErrorBox error={error} onRetry={reload} />}
+      {exportError && <ErrorBox error={exportError} onRetry={() => void exportExcel()} />}
+      {!report && !error && (
+        <>
+          <SkeletonKpis count={5} className="sm:grid-cols-3 xl:grid-cols-5" />
+          <ChartCard icon={MessageSquareText} title="Danh sách khách" subtitle="Đang tải…"><SkeletonTable rows={8} cols={7} /></ChartCard>
+        </>
+      )}
+      {report && (
+        <>
+          <BackfillNotice backfill={report.backfill} />
+          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-busy={loading}>
+            <KpiCard icon={Users} tone="green" label="Khách theo bộ lọc" value={vi.format(report.summary.total)} countUp rawValue={report.summary.total} note={assignedLabel}
+              tooltip={tip('Khách theo bộ lọc', [['Số khách', `${vi.format(report.summary.total)} khách`], ['Phân công', assignedLabel]], 'Số khách được phân công khớp bộ lọc hiện tại (nhân viên, ngày chưa note, POS, từ khoá).')} />
+            <KpiCard icon={MessageSquareText} tone={report.summary.neverNoted + report.summary.over20 ? 'red' : 'green'} label="Cần note" value={vi.format(report.summary.neverNoted + report.summary.over20)} countUp rawValue={report.summary.neverNoted + report.summary.over20}
+              note={`Chưa note ${vi.format(report.summary.neverNoted)} · quá 20 ngày ${vi.format(report.summary.over20)}${report.summary.total ? ` · ${Math.round((report.summary.neverNoted + report.summary.over20) / report.summary.total * 100)}% khách` : ''}`}
+              onClick={() => setMinDays(minDays === 20 ? 0 : 20)} active={minDays === 20}
+              tooltip={tip('Cần note', [['Chưa note lần nào', `${vi.format(report.summary.neverNoted)} khách`], ['Quá 20 ngày chưa note', `${vi.format(report.summary.over20)} khách`], ['Tỷ lệ', pct(report.summary.total ? (report.summary.neverNoted + report.summary.over20) / report.summary.total * 100 : null)]], `Khách chưa có ghi chú nào, cộng khách có ghi chú mới nhất cách đây hơn 20 ngày. ${report.definitions.days} Bấm để lọc danh sách.`)} />
+            <KpiCard icon={Wallet} tone="teal" label="Khách đã từng mua" value={vi.format(report.summary.buyers)} countUp rawValue={report.summary.buyers} note={report.summary.total ? `${Math.round(report.summary.buyers / report.summary.total * 100)}% khách` : '—'}
+              tooltip={tip('Khách đã từng mua', [['Số khách', `${vi.format(report.summary.buyers)} khách`], ['Doanh số theo hồ sơ', money(report.summary.purchased)]], `Trong số khách được phân công (Data cầm), bao nhiêu khách đã từng có đơn thành công theo hồ sơ khách Pancake — ai bán cũng tính (thường là Sale bán đơn đầu rồi chuyển khách cho CSKH). Khác ô "Khách NV đã bán thành công" ở trang Mua lại & Upsell: ô đó chỉ đếm đơn do chính nhân viên đứng tên bán. ${report.definitions.source}`)} />
+            <KpiCard icon={ICON.revenue} tone="blue" label="Doanh thu đơn chốt" value={report.summary.closedNet === null ? '—' : shortMoney(report.summary.closedNet)} note={report.summary.closedNet === null ? 'Bộ lọc quá rộng để tính' : `${vi.format(report.summary.closedOrders ?? 0)} đơn chốt · sau giảm giá · doanh số ${shortMoney(report.summary.purchased)} theo hồ sơ`}
+              tooltip={tip('Doanh thu đơn chốt', [['Đơn chốt', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)], ['Số đơn', vi.format(report.summary.closedOrders ?? 0)], ['Doanh số theo hồ sơ', money(report.summary.purchased)]], 'Tổng tiền đơn chốt (sau giảm giá và quà) của các khách trong bộ lọc, theo định nghĩa "Phân công cho NV" của Pancake. Doanh số theo hồ sơ = số tiền đã chi Pancake ghi trên hồ sơ khách. Ai bán cũng tính; xem ô "Doanh thu tự chốt" để chỉ tính đơn của chính nhân viên.')} />
+            <KpiCard icon={ICON.revenue} tone="purple" label="Doanh thu tự chốt" value={shortMoney(report.summary.ownNet ?? 0)} note={`${vi.format(report.summary.ownOrders ?? 0)} đơn do chính người cầm data bán${report.summary.closedNet ? ` · ${pct((report.summary.ownNet ?? 0) / report.summary.closedNet * 100, 0)} doanh thu đơn chốt` : ''}`}
+              tooltip={tip('Doanh thu tự chốt', [['Tự chốt', money(report.summary.ownNet ?? 0)], ['Số đơn', vi.format(report.summary.ownOrders ?? 0)], ['Doanh thu đơn chốt (ai bán cũng tính)', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)]], 'Chỉ đơn chốt (sau giảm giá) mà chính nhân viên đang cầm khách đứng tên bán trên Pancake. Không tính đơn người khác bán cho cùng khách, kể cả người cầm trước đã nghỉ hoặc chuyển data.')} />
+          </div>
+          {staffRows.length > 0 && (
+            <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người${locDiaChi ? ` · ${locDiaChi}` : ''}`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
+              {bangNv}
+            </ChartCard>
+          )}
+          {oneStaff && <CareLadderBlock assigned={assigned} name={assignedLabel} posIds={posIds} />}
+          {dsKhach}
           <Definitions items={report.definitions} />
         </>
       )}
@@ -425,7 +509,7 @@ function NoteBar({ s }: { s: Staff }) {
     <Tooltip content={<TipContent title={`Note · ${s.name}`} rows={parts.map((p) => [p.label, `${vi.format(p.n)} khách · ${pct(p.n / total * 100, 0)}`] as [string, string])} />}>
       <span tabIndex={0} className="block min-w-48 cursor-help">
         <span className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3" aria-hidden="true">{parts.map((p) => p.n ? <span key={p.label} style={{ width: `${p.n / total * 100}%`, background: p.color }} /> : null)}</span>
-        <span className="mt-1 block text-[11px] text-ink-3"><span className="num text-good">{vi.format(ok7)}</span> trong 7 ngày · <span className="num text-warn">{vi.format(mid)}</span> 7–20 ngày · <span className="num text-bad">{vi.format(s.over20)}</span> quá 20 · <span className="num">{vi.format(s.neverNoted)}</span> chưa note</span>
+        {!TOI_GIAN && <span className="mt-1 block text-[11px] text-ink-3"><span className="num text-good">{vi.format(ok7)}</span> trong 7 ngày · <span className="num text-warn">{vi.format(mid)}</span> 7–20 ngày · <span className="num text-bad">{vi.format(s.over20)}</span> quá 20 · <span className="num">{vi.format(s.neverNoted)}</span> chưa note</span>}
       </span>
     </Tooltip>
   );

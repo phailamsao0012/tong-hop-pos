@@ -13,11 +13,12 @@ import { JOIN_SOURCE_LABELS } from '@/lib/reports/growth-calc';
 import { RATE_THRESHOLDS } from '@/lib/reports/metrics';
 import type { MonthRow, StaffProfile } from '@/lib/reports/staff-profile';
 import { RECORD_UNITS, type PeriodRecord, type RecordUnit, type StaffRecords } from '@/lib/reports/staff-records';
-import { STAFF_STATUSES } from '@/lib/teams/staff-status';
+import { STAFF_STATUSES, type StaffStatus } from '@/lib/teams/staff-status';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { useStaffStatus, STATUS_CLASS } from './staff-name';
 import { ChuThich, SegmentedControl, money, pct, shortMoney, vi } from './ui-kit';
 import { TOI_GIAN } from './tg/co';
+import { TrangHoSo } from './tg/ho-so';
 import { BadgeShelf } from './staff-badges';
 import { apiJson } from './api-fetch';
 import { usePosIds } from './pos-store';
@@ -333,6 +334,9 @@ export function StaffProfilePage({ onBack }: { onBack?: () => void }) {
   const loading = state?.id === id && state?.key !== key;
   const shown = useMemo(() => (people ? filterPeople(people, q, dept, (pid) => status[pid] === 'left') : []), [people, q, dept, status]);
   const name = (state?.id === id ? state?.data?.name : undefined) || target?.name || people?.find((p) => p.id === id)?.name;
+
+  if (TOI_GIAN) return <TrangHoSo id={id} name={name} data={state?.id === id ? state?.data ?? null : null} loi={state?.id === id ? state?.error : undefined} dangTai={loading} dangTinh={refreshing}
+    tinhLai={() => { if (id) setAgain((a) => ({ id, n: a.n + 1 })); }} today={today} people={people} loiDs={listError} status={status as unknown as Record<string, StaffStatus | undefined>} onBack={onBack} gioTinh={(at) => cacheTime(at, today)} />;
 
   const list = (
     <aside aria-label="Danh sách nhân sự" className={`min-w-0 flex-col gap-2 lg:sticky lg:top-[calc(env(safe-area-inset-top,0px)+4.5rem)] lg:flex lg:max-h-[calc(100dvh-6rem)] ${id && !showList ? 'hidden' : 'flex'}`}>

@@ -50,5 +50,15 @@ void test('hồ sơ theo kỳ chạy trên dữ liệu demo: khớp tổng theo 
   const october = profile.months.find((m) => m.month === '2026-10');
   assert.equal(period.cards.length, 4);
   assert.equal(period.days.length, 31);
+  // Từng ngày của kỳ liền trước (đường so sánh ở hồ sơ): đủ ngày và cộng lại đúng số kỳ trước trên ô doanh thu.
+  assert.equal(period.prevDays.length, 31);
+  assert.equal(period.prevDays[0].day, period.previous.start);
+  assert.equal(period.prevDays.reduce((a, d) => a + d.net, 0), period.cards[0].prev ?? 0);
   if (profile.dept !== 'mkt') assert.equal(period.cards[0].value, october?.net ?? 0, 'DT chốt cả tháng = cột tháng của hồ sơ');
+});
+
+void test('kỳ dài gộp cột theo tháng, tổng không đổi', async () => {
+  const { gopThang } = await import('../app/tg/gio');
+  assert.deepEqual(gopThang([{ day: '2026-10-30', v: 2, don: 1 }, { day: '2026-10-31', v: 3 }, { day: '2026-11-01', v: 4, don: 2 }]),
+    [{ day: '2026-10-01', v: 5, don: 1 }, { day: '2026-11-01', v: 4, don: 2 }]);
 });

@@ -127,7 +127,7 @@ export const COLUMN_LABELS: Record<string, { full: string; short: string; hint: 
   },
   "Ghi chú trao đổi": {
     "full": "Ghi chú trao đổi",
-    "short": "GC trao đổi",
+    "short": "Ghi chú",
     "hint": "Nội dung trao đổi đã ghi cho khách hàng."
   },
   "Đường đi nhiều nhất": {

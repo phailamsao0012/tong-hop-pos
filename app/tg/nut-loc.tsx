@@ -6,7 +6,7 @@ import { ArrowLeftRight, Check, Download, ListFilter, type LucideIcon } from 'lu
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { InfoTip } from '../ui-kit';
 
-function Nut({ icon: Icon, chu, ten, bat, disabled, children }: { icon: LucideIcon; chu: string; ten: string; /** Đang khác mặc định. */ bat?: boolean; disabled?: boolean; children: (dong: () => void) => ReactNode }) {
+export function Nut({ icon: Icon, chu, ten, bat, disabled, children }: { icon: LucideIcon; chu: string; ten: string; /** Đang khác mặc định. */ bat?: boolean; disabled?: boolean; children: (dong: () => void) => ReactNode }) {
   const [mo, setMo] = useState(false);
   return (
     <Popover open={mo} onOpenChange={setMo}>

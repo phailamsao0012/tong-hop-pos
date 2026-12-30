@@ -468,6 +468,7 @@ export function BackfillNotice({ backfill }: { backfill?: { posId: string; compl
   // Chỉ báo khi POS chưa từng duyệt xong lần nào (số liệu còn thiếu thật); vòng duyệt lại định kỳ chạy ngầm, không báo.
   const pending = (backfill ?? []).filter((b) => !b.completed && b.initial !== false);
   if (!pending.length) return null;
+  if (TOI_GIAN) return <p className="tg-gom">Đang gom khách từ Pancake, số còn tăng<InfoTip text={pending.map((b) => `${posName(b.posId)} ${b.percent !== null ? `${b.percent}%` : `${vi.format(b.done)} khách`}`).join(', ')} /></p>;
   return (
     <p className="notice warn">
       <span>Đang gom danh sách khách từ Pancake, số liệu còn tăng: {pending.map((b) => `${posName(b.posId)} ${b.percent !== null ? `${b.percent}%` : `${vi.format(b.done)} khách`}`).join(' · ')}. Khách và ghi chú của nhân viên chưa duyệt tới sẽ xuất hiện dần trong vài giờ.</span>

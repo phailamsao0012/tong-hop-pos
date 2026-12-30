@@ -66,14 +66,16 @@ function Duong({ diem, nhat }: { diem: [number, number][]; nhat?: boolean }) {
   return cuoi ? <><svg className={`tg-duong ${nhat ? 'nhat' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={diem.map(([a, b]) => `${a},${100 - b}`).join(' ')} /></svg>{!nhat && <i className="tg-cuoi" style={{ left: `${cuoi[0]}%`, bottom: `${cuoi[1]}%` }} />}</> : null;
 }
 
-export function CongDon({ day, soNgay, dau, cuoi, muc, dinhDang = short }: { day: number[]; soNgay: number; dau: string; cuoi: string; muc?: { chu: string; so: number } | null; dinhDang?: (n: number) => string }) {
+export function CongDon({ day, soNgay, dau, cuoi, muc, truoc, tenTruoc = 'Kỳ trước', dinhDang = short }: { day: number[]; soNgay: number; dau: string; cuoi: string; muc?: { chu: string; so: number } | null; /** Kỳ đem so, vẽ đường nhạt. */ truoc?: number[]; tenTruoc?: string; dinhDang?: (n: number) => string }) {
   const don: number[] = [];
   for (const v of day) don.push((don[don.length - 1] ?? 0) + v);
-  const dinh = Math.max(muc?.so ?? 0, don[don.length - 1] ?? 0, 1), giua = Math.floor(don.length / 2);
+  const donTruoc = donLai(truoc ?? []), coTruoc = donTruoc[donTruoc.length - 1] > 0;
+  const dinh = Math.max(muc?.so ?? 0, don[don.length - 1] ?? 0, donTruoc[donTruoc.length - 1] ?? 0, 1), giua = Math.floor(don.length / 2);
   return <>
-    <span className="tg-xu" aria-hidden="true">
+    <span className={`tg-xu ${coTruoc ? 'tg-xu-gio' : ''}`} aria-hidden="true">
+      {coTruoc && <><Duong nhat diem={donTruoc.map((v, i) => [(i + 0.5) / Math.max(soNgay, donTruoc.length) * 100, v / dinh * 100])} /><em className="tg-truoc">{tenTruoc}</em></>}
       {!!muc?.so && <span className="tg-xu-kpi" style={{ bottom: `${muc.so / dinh * 100}%` }}><em>{muc.chu} {dinhDang(muc.so)}</em></span>}
-      {don.length <= 8 ? <Duong diem={don.map((v, i) => [(i + 0.5) / soNgay * 100, v / dinh * 100])} /> : don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / soNgay * 100}%`, height: `${v / dinh * 100}%` }}>
+      {coTruoc || don.length <= 8 || don.length > 45 ? <Duong diem={don.map((v, i) => [(i + 0.5) / soNgay * 100, v / dinh * 100])} /> : don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / soNgay * 100}%`, height: `${v / dinh * 100}%` }}>
         {i === giua && don.length > 8 && <em>{dinhDang(v)}</em>}</span>)}
     </span>
     <span className="tg-xu-truc" aria-hidden="true"><span>{dau}</span><b>{cuoi}</b></span>
@@ -169,7 +171,7 @@ export type Tab = { id: string; ten: string; noi: ReactNode; so?: number };
  * Mọi bảng còn lại của trang nằm trong một thẻ, mỗi bảng một tab. Tab chưa mở thì chưa dựng nên không gọi API; đã mở thì giữ nguyên.
  * Ctrl K hoặc link trỏ vào khối nằm trong tab chưa mở: `ids` cho biết khối ở tab nào, cái neo rỗng nhận sự kiện 'thp-gap-open' rồi tự mở (nav-focus.ts).
  */
-export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null | undefined)[]; ids?: Record<string, string>; cuoi?: ReactNode; id?: string }) {
+export function TheTab({ tabs, ids = {}, cuoi, id, mo }: { /** Trang mở tab giúp người dùng: đổi `lan` thì chuyển sang tab `id`. */ mo?: { id: string; lan: number }; tabs: (Tab | false | null | undefined)[]; ids?: Record<string, string>; cuoi?: ReactNode; id?: string }) {
   const co = tabs.filter((t): t is Tab => !!t);
   const [chon, setChon] = useState(co[0]?.id);
   const [daMo, setDaMo] = useState<Record<string, boolean>>({});
@@ -181,11 +183,13 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
     el.addEventListener('thp-gap-open', mo, true);
     return () => el.removeEventListener('thp-gap-open', mo, true);
   }, []);
+  const [lan, setLan] = useState(mo?.lan ?? 0);
+  if (mo && mo.lan !== lan) { setLan(mo.lan); setChon(mo.id); }
   if (!co.length) return null;
   const coTab = (t: string) => co.some((x) => x.id === t);
   return (
     <section ref={ref} id={id} className="tg-the tg-tab">
-      {(co.length > 1 || cuoi) && <header><span className="tg-cong-tac" role="tablist" hidden={co.length < 2}>{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so}</em> : null}</button>)}</span>{cuoi}</header>}
+      {(co.length > 1 || cuoi) && <header><span className="tg-cong-tac" role="tablist" hidden={co.length < 2}>{co.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === dang} onClick={() => { setChon(t.id); setDaMo((m) => ({ ...m, [t.id]: true })); }}>{t.ten}{t.so ? <em className="num">{t.so.toLocaleString('vi-VN')}</em> : null}</button>)}</span>{cuoi}</header>}
       <PhangCtx value={true}>
         {co.map((t) => t.id === dang || daMo[t.id] ? <div key={t.id} role="tabpanel" aria-label={t.ten} hidden={t.id !== dang} data-tab={t.id} data-gap-closed={t.id === dang ? undefined : ''} className="tg-tab-noi">{t.noi}</div> : null)}
       </PhangCtx>

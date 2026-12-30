@@ -90,6 +90,7 @@ export function periodBody(who: { id: string; name: string; dept: ProfileDept; p
     id, name, dept, posSel, period: { start, end }, previous: { start: prev.start, end: prev.end },
     cards: periodCards(dept, cur, before, { cur: active(days), prev: active(prevDays) }),
     days: fillDays(start, end, days),
+    /** Từng ngày của kỳ liền trước, để vẽ đường so sánh. */ prevDays: fillDays(prev.start, prev.end, prevDays),
     products,
     definitions: {
       scope: `Số của đúng người này, ${posSel.length ? 'các POS đang chọn' : 'mọi POS có tài khoản'}, từ bảng tính sẵn theo ngày (cùng nguồn phần theo tháng bên dưới). So với ${prev.days} ngày liền trước.`,
