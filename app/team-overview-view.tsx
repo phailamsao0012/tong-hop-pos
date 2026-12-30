@@ -488,6 +488,7 @@ export function TeamOverviewView({
               // nên một dòng có Tiền khách trả lớn hơn Doanh thu). Muốn quay về NV chăm sóc: đặt lại by="care" và bỏ common.
               by="seller"
               focusId={focusId}
+              donCu={!segment && !mktLens}
               rates={staffRates}
               common={overviewStaffCommon(report.current.byEmployee, undefined, ms.rateBase, cur?.closedNet ?? 0)}
               deptNet={cur?.closedNet ?? 0}

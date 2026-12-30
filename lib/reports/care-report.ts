@@ -98,8 +98,9 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
         COALESCE(SUM(cs.closed_orders),0) AS closed_o, COALESCE(SUM(cs.closed_net),0) AS closed_n, ${ownCols}
       FROM pos_customers c LEFT JOIN customer_stats cs ON cs.id=c.pos_id||':'||c.phone ${ownJoin} ${whereSql}`).bind(cutoff(20), ...binds),
     // Theo nhân viên được phân công (không phụ thuộc bộ lọc nhân viên/tìm kiếm/N ngày, chỉ theo POS + nhóm + địa chỉ).
-    env.DB.prepare(`SELECT c.assigned_user_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today, ${ownCols}
-      FROM pos_customers c ${ownJoin} WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${dcNv}${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1 ORDER BY n DESC`).bind(cutoff(7), cutoff(20), cutoff(1), ...posIds, ...bindsNv),
+    // Tách theo POS (30/12/2026, sếp: "nó vẫn gộp nhiều pos"): cộng lại ở dưới ra đúng số của người đó.
+    env.DB.prepare(`SELECT c.assigned_user_id, c.pos_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today, ${ownCols}
+      FROM pos_customers c ${ownJoin} WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${dcNv}${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1, 2`).bind(cutoff(7), cutoff(20), cutoff(1), ...posIds, ...bindsNv),
     env.DB.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id"),
     env.DB.prepare('SELECT id, shop_id, customer_cursor FROM pos_shops'),
   ]);
@@ -137,11 +138,7 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
     nguoiChon: assigned !== 'all' && assigned !== '__none' ? { id: assigned, name: nameMap.get(assigned)?.name ?? 'Nhân viên' } : null,
     xa: (xaRows?.results ?? []).map((x) => ({ ten: x.xa, n: Number(x.n) })).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')),
     summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: Number(sum?.closed_o ?? 0), closedNet: Number(sum?.closed_n ?? 0), ownOrders: Number(sum?.own_o ?? 0), ownNet: Number(sum?.own_n ?? 0) },
-    staff: (staff.results as { assigned_user_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number; own_o: number; own_n: number }[]).map((s) => ({
-      id: s.assigned_user_id, name: nameMap.get(s.assigned_user_id)?.name ?? s.assigned_user_id, department: nameMap.get(s.assigned_user_id)?.department ?? null,
-      assigned: Number(s.n), neverNoted: Number(s.never_noted), over7: Number(s.over7), over20: Number(s.over20), notedToday: Number(s.noted_today),
-      ownOrders: Number(s.own_o), ownNet: Number(s.own_n),
-    })),
+    staff: gopNhanVien(staff.results as DongNv[]).map(({ id, ...so }) => ({ id, name: nameMap.get(id)?.name ?? id, department: nameMap.get(id)?.department ?? null, ...so })),
     rows: rows.map((r) => ({
       id: r.id, posId: r.pos_id, posName: POS.find((x) => x.id === r.pos_id)?.name ?? r.pos_id, shopId: shopMap.get(r.pos_id) ?? null, customerId: r.customer_id, name: r.name, phone: r.phone,
       assignedId: r.assigned_user_id, assignedName: r.assigned_user_id ? nameMap.get(r.assigned_user_id)?.name ?? r.assigned_user_id : null,
@@ -157,6 +154,22 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       source: 'Đã nhận, số tiền đã chi, lần mua cuối, thẻ và người phân công lấy đúng theo hồ sơ khách Pancake (cập nhật theo đồng bộ khách hàng, vài phút một lần).',
     },
   };
+}
+
+type DongNv = { assigned_user_id: string; pos_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number; own_o: number; own_n: number };
+export type SoNv = { assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
+/** Cộng các dòng (người, POS) thành từng người, xếp theo số khách; theoPos giữ số riêng từng POS. */
+export function gopNhanVien(ds: DongNv[]): (SoNv & { id: string; theoPos: (SoNv & { posId: string })[] })[] {
+  const m = new Map<string, SoNv & { id: string; theoPos: (SoNv & { posId: string })[] }>();
+  for (const r of ds) {
+    const so: SoNv = { assigned: Number(r.n), neverNoted: Number(r.never_noted), over7: Number(r.over7), over20: Number(r.over20), notedToday: Number(r.noted_today), ownOrders: Number(r.own_o), ownNet: Number(r.own_n) };
+    const x = m.get(r.assigned_user_id);
+    if (!x) { m.set(r.assigned_user_id, { id: r.assigned_user_id, ...so, theoPos: [{ posId: r.pos_id, ...so }] }); continue; }
+    for (const k of Object.keys(so) as (keyof SoNv)[]) x[k] += so[k];
+    x.theoPos.push({ posId: r.pos_id, ...so });
+  }
+  const nhieu = (a: SoNv, b: SoNv) => b.assigned - a.assigned;
+  return [...m.values()].sort(nhieu).map((x) => ({ ...x, theoPos: x.theoPos.sort(nhieu) }));
 }
 
 type DiaChiRow = { id: string; tinh: string | null; xa: string | null; dia_chi: string | null };

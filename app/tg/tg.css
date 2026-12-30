@@ -97,13 +97,14 @@
 :where(.tg) .tg-loc-them > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--ink-3); font-size: var(--tg-chu); }
 :where(.tg) .tg-cua { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 28px; }
 :where(.tg) .tg-cua .poschips { width: auto; flex: 0 1 auto; container-type: normal; }
-.tg .tg-cua .posrow { flex-wrap: nowrap; gap: 0; padding: 2px; margin: 0; border-radius: 999px; background: var(--tg-ray); overflow-x: auto; }
+.tg .tg-cua .posrow { flex-wrap: nowrap; gap: 3px; padding: 2px; margin: 0; border-radius: 999px; background: var(--tg-ray); overflow-x: auto; }
 .tg .tg-cua .posrow > span { display: none; }
 .tg .tg-cua .poschip, .tg .tg-cua .posrow .tg-tat-ca { height: 24px; padding: 0 9px; border: 0; border-radius: 999px; background: none; box-shadow: none; font-size: 12px; font-weight: 500; color: var(--ink-2); text-decoration: none; }
 .tg .tg-cua .poschip :is(.pdot, .ck) { display: none; }
 .tg .tg-cua .posrow .tg-tat-ca { order: -1; }
 .tg .tg-cua .poschip:hover { color: var(--ink); }
-.tg .tg-cua .poschips:not(.tg-du) .poschip:not(.is-off), .tg .tg-cua .poschips.tg-du .tg-tat-ca { background: var(--c-card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,35,48,.09); }
+/* Viên đang chọn nền xanh chữ trắng ở mọi trang (sếp 30/12/2026: "để biết đang xem pos nào"). */
+.tg .poschips:not(.tg-du) .poschip:not(.is-off), .tg .poschips.tg-du .tg-tat-ca { background: #186932; border-color: #186932; color: #fff; font-weight: 600; box-shadow: none; }
 .tg .tg-cua .poschip.is-off { color: var(--ink-3); }
 :where(.tg) .tg-cua-cuoi { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: var(--tg-nhan); color: var(--ink-3); white-space: nowrap; flex: none; }
 :where(.tg) .tg-tai { display: inline-flex; align-items: center; gap: 5px; height: 28px; color: var(--ink-3); font-size: var(--tg-nhan); }
@@ -733,3 +734,14 @@
 :where(.tg) .tg-dat-kpi > .tg-bo-ten { margin-bottom: 20px; min-height: min(440px, 50vh); }
 .tg .tg-hs-luoi .tg-dss > * { max-height: none; }
 :where(.tg) .tg-cho { opacity: .5; transition: opacity .15s .25s; }
+
+/* Khách theo nhân viên: mở số từng POS của một người (30/12/2026). */
+:where(.tg) .tg-mo-pos { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -4px; border-radius: 7px; color: var(--ink-3); }
+.tg .tg-mo-pos:hover { background: var(--tg-ray); color: var(--ink); }
+.tg .tg-mo-pos[aria-expanded="true"] svg { transform: rotate(90deg); }
+.tg .tg-dong-pos > td { background: var(--tg-ray); font-weight: 400; color: var(--ink-2); }
+.tg .tg-dong-pos > td:first-child { padding-left: 34px; }
+
+/* Bảng nhiều cột của Theo team: thu lề ô để vừa màn 1440. */
+:where(.tg) table.tg-hep :is(th, td) { padding-inline: 4px; }
+:where(.tg) table.tg-hep :is(th, td).r { text-align: right; }

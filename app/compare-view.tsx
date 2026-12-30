@@ -24,6 +24,7 @@ import { daysInMonth, fetchTargets, type TargetItem } from './targets-panel';
 import { OrderOriginFilter, useOrderOrigin } from './order-origin-filter';
 import { useTeam } from './team-store';
 import { useApi, useUrlLoc } from './use-api';
+import { DonCuTd, DonCuTh, HangDonCu, congChotCu, useDonCu } from './don-cu-cot';
 import { useOrderStatus } from './status-store';
 import { parseStatus } from '@/lib/pancake/order-status';
 import { NutXuatTheoNgay } from './xuat-theo-ngay';
@@ -90,6 +91,8 @@ export function CompareView() {
     if (!error) toast(`Đã cập nhật số liệu từ ${posIds.length} POS`);
   }, [loading, error, report, posIds.length]);
   const splitPos = posIds.length > 1;
+  const cotCu = useDonCu({ bat: team === 'cskh' && orderOrigin === 'all' && (!marketerId || marketerId === 'all'), start, end, posIds });
+  const cuCua = (r: Emp) => splitPos ? cotCu?.d?.pos[r.posId]?.[r.sellerId] : cotCu?.d?.nguoi[r.sellerId];
   const cmpPeriod = report?.comparePeriod ? compareText(report.comparePeriod) : null;
   const cmpLabel = cmpPeriod ? `so với ${cmpPeriod}` : 'so kỳ trước';
   const prevLabel = cmpPeriod ? `Kỳ so sánh ${cmpPeriod}` : 'Kỳ trước';
@@ -192,7 +195,7 @@ export function CompareView() {
   // Ô tìm tên chỉ lọc bảng chi tiết và file xuất (anh Vũ 29/12/2026: file theo đúng bảng đang xem); KPI, biểu đồ vẫn theo lựa chọn so sánh.
   const q = norm(query);
   const rows = q ? active.filter((r) => norm(r.name).includes(q)) : active;
-  const colCount = 2 + (splitPos ? 1 : 0) + (compact ? 3 : 4) + 4 + 1 + (compact ? 0 : (splitPos ? 1 : 2));
+  const colCount = (cotCu ? 1 : 0) + 2 + (splitPos ? 1 : 0) + (compact ? 3 : 4) + 4 + 1 + (compact ? 0 : (splitPos ? 1 : 2));
 
   const exportSlides = async () => {
     if (!report) return;
@@ -400,6 +403,7 @@ export function CompareView() {
                   </>}
                   <SortTh k="aov" label="GTTB (AOV)" sort={sort} />
                   <SortTh k="net" label="Doanh thu đơn chốt" sort={sort} />
+                  {cotCu && <DonCuTh />}
                   <SortTh k="delivered" label="Giao TC" sort={sort} />
                   <SortTh k="returned" label="Hoàn / Hủy" sort={sort} />
                   <Th>7 ngày</Th>
@@ -445,6 +449,7 @@ export function CompareView() {
                         </>}
                         <td className="n">{r.averageOrder ? money(r.averageOrder) : '—'}</td>
                         <td className="n">{money(r.closedNet)}</td>
+                        {cotCu && <DonCuTd c={cotCu} v={cuCua(r)} net={r.closedNet} />}
                         <td className="n">{vi.format(r.groups.delivered.orders)}</td>
                         <td className="n">{vi.format(r.groups.returned.orders)} / {vi.format(r.groups.cancelled.orders)}</td>
                         <td><Sparkline data={r.spark} width={72} height={22} reveal color={rate >= RATE_THRESHOLDS.good ? 'var(--primary)' : 'var(--t-orange)'} /></td>
@@ -470,6 +475,7 @@ export function CompareView() {
                       </tr>
                     );
                   })}
+                  {cotCu && !q && department === 'all' && <HangDonCu c={cotCu} da={new Set(rows.map((r) => splitPos ? `${r.posId}:${r.sellerId}` : r.sellerId))} tenPos={splitPos ? (id) => POS.find((x) => x.id === id)?.name ?? id : undefined} truoc={3 + (compact ? 3 : 4)} sau={colCount - 6 - (splitPos ? 1 : 0) - (compact ? 3 : 4) + 1} />}
                   {!rows.length && <tr><td colSpan={colCount} className="py-6 text-center text-xs text-ink-3">{q ? `Không có nhân viên tên "${query.trim()}".` : 'Không có nhân viên có đơn trong kỳ.'}</td></tr>}
                 </tbody>
                 {rows.length > 0 && (() => {
@@ -482,6 +488,7 @@ export function CompareView() {
                         : <><td className="n">{hidden ? '—' : vi.format(T.assigned)}</td><td className="n">{vi.format(T.closed)}</td><td className="n">{hidden || !T.den ? '—' : pct(T.top / T.den * 100)}</td><td /></>}
                       <td className="n">{T.closed ? money(T.net / T.closed) : '—'}</td>
                       <td className="n">{money(T.net)}</td>
+                      {cotCu && <DonCuTd c={cotCu} v={!q && department === 'all' ? cotCu.d?.tong : congChotCu(rows.map(cuCua))} net={T.net} />}
                       <td className="n">{vi.format(T.delivered)}</td>
                       <td className="n">{vi.format(T.returned)} / {vi.format(T.cancelled)}</td>
                       <td />{!compact && <>{!splitPos && <td />}<td /></>}

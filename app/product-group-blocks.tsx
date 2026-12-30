@@ -2,6 +2,7 @@
 
 // Khối theo nhóm sản phẩm (25/09/2026): "Khách bắt nguồn từ đâu" (Tổng quan CSKH) và "Chốt theo nhóm sản phẩm" (Tổng quan Sale).
 // Người xem chọn cách chia: nhóm chính (Kháng sinh · Combo · Khác, nhận diện theo nhãn / sản phẩm / cả hai), từng nhãn, từng sản phẩm.
+import { DonCuTd, DonCuTh, HangDonCu, congDonCu, useDonCu } from './don-cu-cot';
 import { CANCEL_RATE_RED, chuNguong, RETURN_RATE_RED } from '@/lib/shared/close-rate';
 import { StaffName } from './staff-name';
 import type { ReactNode } from 'react';
@@ -582,6 +583,7 @@ export function SaleGroupBlock({
   renderPacked,
   onCompare,
   id,
+  donCu = false,
   subtitle = 'Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%); theo nhóm = số chia đã chốt thuộc nhóm ÷ tổng số chia · một đơn có cả hai loại tính ở cả hai nhóm · bấm số để xem từng đơn',
 }: Params & {
   /** Có thì thêm cột Hoàn, Hủy tô màu (anh Vũ 21/10/2026: đỏ từ 7%, vàng từ 5%, xanh dưới 5%). */
@@ -600,6 +602,7 @@ export function SaleGroupBlock({
   /** Ô DT đóng hàng trở đi (Sale): sellerId null = dòng Tổng. */ renderPacked?: (sellerId: string | null, net: number | undefined) => ReactNode;
   /** Nút So sánh nhân viên ở đầu bảng. */ onCompare?: () => void;
   /** id DOM để ô Tìm mọi thứ cuộn tới. */ id?: string;
+  /** CSKH: cột Chốt đơn cũ (30/12/2026). */ donCu?: boolean;
 }) {
   const [oldPref, setOldPref] = useTagPref(team), [mergedPref, setMergedPref] = useMergedTagPref(team);
   const [tagPref, setTagPref] = common ? [mergedPref, setMergedPref] : [oldPref, setOldPref];
@@ -630,6 +633,7 @@ export function SaleGroupBlock({
     [start, end, posIds, team, dim, basis, by, tag, unit],
   );
   const api = useApi<GroupReport>(`/api/reports/product-groups?${q}`);
+  const cotCu = useDonCu({ bat: donCu && !tag, start, end, posIds, hrTeam: unit?.id });
   const [tagList, setTagList] = useState<{ tag: string; orders: number }[]>([]);
   useEffect(() => {
     if (api.data?.tags && !tag) setTagList(api.data.tags);
@@ -1066,6 +1070,7 @@ export function SaleGroupBlock({
                   />
                   {rates && <><SortTh k="__ret" label="Hoàn" sort={sort} title={`Tỷ lệ hoàn, cùng cách tính ô Hoàn đầu trang · đỏ từ ${chuNguong(RETURN_RATE_RED)}%, vàng từ ${chuNguong(vangHoanTu())}%`} /><SortTh k="__cancel" label="Hủy" sort={sort} title={`Đơn hủy ÷ đơn lên, cùng cách tính ô Hủy đầu trang · đỏ từ ${chuNguong(CANCEL_RATE_RED)}%`} /></>}
                   <SortTh k="closedNet" label="Doanh thu" sort={sort} title="Dòng nhỏ: giá trị một đơn (doanh thu ÷ đơn chốt) · phần trong doanh thu bộ phận" />
+                  {cotCu && <DonCuTh />}
                   <SortTh k="delivered" label={TOI_GIAN ? 'Đơn nhận' : 'Đơn đã nhận'} sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
                   <SortTh k="deliveredNet" label="DT đã nhận" sort={sort} title="Doanh thu đã nhận: trong các đơn chốt của kỳ (theo ngày tạo đơn), tổng giá trị đơn nay ở Đã nhận / Đã thu tiền · dòng nhỏ: % trên doanh thu và phần Pancake đã thu tiền từ hãng vận chuyển" />
                   <SortTh k="__cmp" label="So cùng kỳ" sort={sort} />
@@ -1228,6 +1233,7 @@ export function SaleGroupBlock({
                         </span>
                       </Why>
                     </td>
+                    {cotCu && <DonCuTd c={cotCu} v={cotCu.d?.nguoi[s.sellerId]} net={v.closedNet} />}
 <DeliveredCells name={s.name} c={s} definition={r.definitions.delivered} />
                     <td className="n">
                       <button
@@ -1322,6 +1328,7 @@ export function SaleGroupBlock({
                     ))}
                   </tr>
                 ); })}
+                <HangDonCu c={cotCu} da={new Set(r.staff.map((x) => x.sellerId))} chi={staffIds} truoc={4 + (noRate ? 0 : 1) + (rates ? 2 : 0)} sau={3 + labels.length} />
               </tbody>
               {rows.length > 1 &&
                 (() => {
@@ -1416,6 +1423,7 @@ export function SaleGroupBlock({
                         </td>
                         {rates && <RateCells v={rates.get('')} />}
                         <td className="n">{shortMoney(C ? C.closedNet : T.closedNet)}<span className="block text-[11px] font-normal text-ink-3">{shortMoney(C ? C.averageOrder : T.closed ? T.closedNet / T.closed : null)}/đơn{deptNet ? ` · ${pct((C ? C.closedNet : T.closedNet) / deptNet * 100, 0)}` : ''}</span></td>
+                        {cotCu && <DonCuTd c={cotCu} v={staffIds.length ? congDonCu(cotCu.d, staffIds) : cotCu.d?.tong} net={C ? C.closedNet : T.closedNet} />}
                         <DeliveredCells c={T} />
                         <td className="n">
                           {cmp.api.data

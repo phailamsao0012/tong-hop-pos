@@ -162,6 +162,8 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/sale-nguon', ['sale-overview']],
   ['/api/reports/staff-detail', ['overview', 'center', 'compare', 'cskh-overview', 'sale-overview']],
   ['/api/reports/cskh-origin', ['cskh-overview']],
+  // Cột Chốt đơn cũ của các bảng CSKH (30/12/2026): cùng các trang có bảng đó.
+  ['/api/reports/don-cu', ['cskh-overview', 'cskh-teams', 'compare']],
   ['/api/reports/care', ['care']],
   ['/api/reports/repurchase', ['repurchase']],
   ['/api/reports/marketing', ['marketing']],

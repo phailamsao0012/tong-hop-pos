@@ -11,7 +11,7 @@ import { TOI_GIAN } from './tg/co';
 import { ONho, TheTab, tenGon } from './tg/manh';
 import { Nut } from './tg/nut-loc';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, FileDown, ListFilter, MapPin, MessageSquareText, RefreshCw, Search, Sprout, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +33,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 
 type Note = { id: string; author: string; message: string; createdAt: string };
 type Row = { tinh: string | null; xa: string | null; diaChi: string | null; id: string; posId: string; posName: string; shopId: string | null; customerId: string; name: string; phone: string | null; assignedId: string | null; assignedName: string | null; level: string | null; orderCount: number; succeedOrders: number; purchased: number; lastOrderAt: string | null; insertedAt: string | null; tags: string[]; noteCount: number; lastNoteAt: string | null; daysSinceNote: number | null; notes: Note[] };
-type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
+type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number; theoPos?: (Pick<Staff, 'assigned' | 'neverNoted' | 'over7' | 'over20' | 'notedToday' | 'ownOrders' | 'ownNet'> & { posId: string })[] };
 type Report = { nguoiChon: { id: string; name: string } | null; coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
 type Employee = { id: string; name: string; department: string | null; posIds?: string[] };
 type FullNote = Note & { orderId: string | null; source: string };
@@ -62,6 +62,9 @@ const rowKeys = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => {
 
 /** Giao diện tối giản: danh sách đã nằm trong thẻ có tab nên không vẽ thêm khung và tiêu đề. */
 const Khung = (p: ComponentProps<typeof ChartCard>) => TOI_GIAN ? <div className={p.bodyClassName}>{p.children}</div> : <ChartCard {...p} />;
+
+/** Tên POS đang xem, ghi cạnh tên trang (sếp 30/12/2026). */
+const posDangXem = (ids: string[]) => ids.length >= POS.length ? 'Tất cả POS' : ids.length > 2 ? `${ids.length} POS` : POS.filter((p) => ids.includes(p.id)).map((p) => p.name).join(', ');
 
 export function CareView() {
   const laNhanVien = useLaNhanVien();
@@ -172,6 +175,7 @@ export function CareView() {
   const [moTab, setMoTab] = useState({ id: 'khach', lan: 0 }); // chọn một người ở bảng nhân viên thì quay về danh sách khách
   const searching = loading && q.trim() !== '' && q.trim() === query;
 
+  const [moPos, setMoPos] = useState<string | null>(null); // nhân viên đang mở số từng POS
   const veKhach = () => setMoTab((m) => ({ id: 'khach', lan: m.lan + 1 }));
   const oNguoi = (
         <Select value={assigned} items={{ all: 'Tất cả nhân viên', ...Object.fromEntries(staffOptions), __none: 'Chưa phân công' }} onValueChange={(v) => setAssigned(String(v))}>
@@ -232,9 +236,11 @@ export function CareView() {
                   <tbody>
                     {staffRows.map((s) => {
                       const on = assigned === s.id; const pick = () => { setAssigned(on ? 'all' : s.id); if (!on) veKhach(); };
+                      const nhieuPos = TOI_GIAN && posIds.length > 1 && !!s.theoPos?.length, mo = nhieuPos && moPos === s.id;
                       return (
-                        <tr key={s.id} tabIndex={0} aria-selected={on} onClick={pick} onKeyDown={rowKeys(pick)} className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
-                          <td className="font-medium text-ink"><span className="inline-flex items-center gap-2"><StaffName id={s.id} name={TOI_GIAN ? tenGon(s.name) : s.name} /><HoverReveal><span className="btn sm">{on ? 'Bỏ lọc' : 'Lọc'}<ChevronRight size={12} /></span></HoverReveal></span></td>
+                        <Fragment key={s.id}>
+                        <tr tabIndex={0} aria-selected={on} onClick={pick} onKeyDown={rowKeys(pick)} className={`cursor-pointer focus-visible:-outline-offset-2 ${on ? '[&>td]:bg-tint-2' : ''}`}>
+                          <td className="font-medium text-ink"><span className="inline-flex items-center gap-2">{nhieuPos && <button type="button" className="tg-mo-pos" aria-expanded={mo} aria-label={`Số từng POS của ${s.name}`} onClick={(e) => { e.stopPropagation(); setMoPos(mo ? null : s.id); }}><ChevronRight size={14} aria-hidden="true" /></button>}<StaffName id={s.id} name={TOI_GIAN ? tenGon(s.name) : s.name} /><HoverReveal><span className="btn sm">{on ? 'Bỏ lọc' : 'Lọc'}<ChevronRight size={12} /></span></HoverReveal></span></td>
                           <td className="n">{vi.format(s.assigned)}</td>
                           <td><NoteBar s={s} /></td>
                           <td className={`n ${s.neverNoted + s.over20 ? 'text-bad' : ''}`}>{vi.format(s.neverNoted + s.over20)}</td>
@@ -245,6 +251,18 @@ export function CareView() {
                           <td className="n">{vi.format(s.notedToday)}</td>
                           <td className="n" title={`${vi.format(s.ownOrders)} đơn tự chốt`}>{shortMoney(s.ownNet)}</td>
                         </tr>
+                        {mo && s.theoPos!.map((x) => (
+                          <tr key={x.posId} className="tg-dong-pos">
+                            <td>{POS.find((p) => p.id === x.posId)?.name ?? x.posId}</td>
+                            <td className="n">{vi.format(x.assigned)}</td>
+                            <td><NoteBar s={{ ...s, ...x }} /></td>
+                            <td className="n">{vi.format(x.neverNoted + x.over20)}</td>
+                            <td className="n">{vi.format(x.neverNoted)}</td>
+                            <td className="n">{vi.format(x.notedToday)}</td>
+                            <td className="n" title={`${vi.format(x.ownOrders)} đơn tự chốt`}>{shortMoney(x.ownNet)}</td>
+                          </tr>
+                        ))}
+                        </Fragment>
                       );
                     })}
                   </tbody>
@@ -357,7 +375,7 @@ export function CareView() {
     const soDc = [mien, tinh, xa, mien !== 'chua_co' && dcTim].filter(Boolean).length;
     return (
       <div className="tg-kpi">
-        <PageHeader eyebrow="CSKH" title="Khách theo nhân viên" subtitle="Khách được phân công và ghi chú trao đổi, như mục Khách hàng Pancake"
+        <PageHeader eyebrow={posDangXem(posIds)} title="Khách theo nhân viên" subtitle="Khách được phân công và ghi chú trao đổi, như mục Khách hàng Pancake"
           actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={() => void exportExcel()} disabled={!report || exporting}><FileDown size={14} />{exporting ? 'Đang xuất…' : 'Xuất'}</Button></>} />
         {focus && <CskhFocusBar />}
         <PosChips posIds={posIds} onChange={setPosIds} />

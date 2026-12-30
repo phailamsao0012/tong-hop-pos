@@ -24,6 +24,8 @@ import { PeriodToolbar, PosChips, type OverviewReport } from './overview-view';
 import { GlobalStatusFilter } from './status-filter';
 import { useBarOwns } from './dang-xem-bar';
 import { useApi } from './use-api';
+import { DonCuTd, DonCuTh, congDonCu, useDonCu } from './don-cu-cot';
+import { TOI_GIAN } from './tg/co';
 import { unitFor, useHrUnit } from './team-store';
 import { StaleChip } from './stale-chip';
 import { phanSepDat } from '@/lib/kpi/kpi-ap-dung';
@@ -134,6 +136,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
   // CSKH: tình trạng chăm sóc hiện tại theo người cầm khách (cùng nguồn trang Khách theo nhân viên), chỉ lấy phần tổng theo nhân viên.
   const careApi = useApi<{ staff: CareStaff[] }>(team === 'cskh' ? `/api/reports/care?${new URLSearchParams({ posIds: posIds.join(','), size: '1' })}` : null);
   const isCare = team === 'cskh';
+  const cotCu = useDonCu({ bat: isCare, start, end, posIds });
   const report = api.data;
   const inPos = usePosStaffFilter();
   const allRows = useMemo(() => teamsApi.data && report ? buildRows(teamsApi.data.teams, report.current.byEmployee, report.compare?.byEmployee ?? null, careApi.data?.staff ?? null, inPos) : null, [teamsApi.data, report, careApi.data, inPos]);
@@ -242,16 +245,16 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
           <ChartCard icon={UsersRound} title="So sánh các team" subtitle={`Bấm vào team để xem từng người · ${dmy(start)} – ${dmy(end)}`}>
             {shown.length ? (
               <TableWrap minWidth={isCare ? 1180 : 860} stickyFirst>
-                <table className="tbl w-full">
+                <table className="tbl w-full tg-hep">
                   <thead><tr>
                     <SortTh k="name" label="Team" sort={sort} align="left" />
                     <SortTh k="people" label={<span title="Người có đơn / người trong team · dòng từng người: thâm niên">Người có đơn</span>} sort={sort} />
-                    <SortTh k="revenue" label="Doanh thu" sort={sort} />
+                    <SortTh k="revenue" label="Doanh thu" sort={sort} />{cotCu && <DonCuTh />}
                     <SortTh k="share" label="% bộ phận" sort={sort} />
                     <SortTh k="closed" label="Đơn chốt" sort={sort} />
                     <SortTh k="aov" label="GTTB" sort={sort} />
                     <SortTh k="rate" label="Tỷ lệ chốt" sort={sort} />
-                    <SortTh k="perHead" label="DT / người" sort={sort} /><Th className="r" full={`KPI cá nhân tháng ${kpiMonth}`} hint="KPI của cá nhân trong tháng hiển thị.">KPI NV {kpiMonth}</Th>
+                    <SortTh k="perHead" label="DT / người" sort={sort} /><Th className="r" full={`KPI cá nhân tháng ${kpiMonth}`} hint="KPI của cá nhân trong tháng hiển thị.">KPI {TOI_GIAN ? `T${Number(kpiMonth.slice(5))}` : `NV ${kpiMonth}`}</Th>
                     {isCare && <>
                       <SortTh k="data" label={<span title="Số khách đang được phân công cho người trong team (hiện tại, không theo kỳ)">Data cầm</span>} sort={sort} />
                       <SortTh k="need" label={<span title="Khách chưa note lần nào + khách quá 20 ngày chưa note (hiện tại)">Cần note</span>} sort={sort} />
@@ -280,8 +283,9 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
                               </span>
                             </td>
                             <td className="r num">{vi.format(r.selling)}<span className="text-ink-3">/{vi.format(r.people.filter((p) => p.active).length)}</span></td>
-                            <td className="r num"><b>{shortMoney(r.cur.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} so kỳ trước</span>}</td>
-                            <td className="r num"><span className="flex items-center justify-end gap-2">{total ? pct(r.cur.revenue / total * 100, 0) : '—'}<ProgressBar value={r.cur.revenue} max={total || 1} width={56} size="sm" /></span></td>
+                            <td className="r num"><b>{shortMoney(r.cur.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} {TOI_GIAN ? '' : 'so kỳ trước'}</span>}</td>
+                            {cotCu && <DonCuTd c={cotCu} v={congDonCu(cotCu.d, r.people.map((p) => p.id))} net={r.cur.revenue} />}
+                            <td className="r num"><span className="flex items-center justify-end gap-2">{total ? pct(r.cur.revenue / total * 100, 0) : '—'}<ProgressBar value={r.cur.revenue} max={total || 1} width={TOI_GIAN ? 30 : 56} size="sm" /></span></td>
                             <td className="r num">{vi.format(r.cur.closed)}</td>
                             <td className="r num">{shortMoney(aov(r.cur))}</td>
                             <td className="r num">{pct(rate(r.cur, ms.rateBase))}</td>
@@ -293,6 +297,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
                               <td className="pl-8"><span className="flex items-center gap-1.5">{p.isLeader && <Crown size={13} className="text-warn" aria-label="Leader" />}<StaffName id={p.id} name={p.name} tenure={false} />{!p.active && <span className="text-[11px] text-ink-3">(đã nghỉ)</span>}{p.level && <span className="text-[11px] text-ink-3">· {p.level}</span>}</span></td>
                               <td className="r num text-ink-3" title={p.joinedOn ? `Vào làm ${p.joinedOn.split('-').reverse().join('/')}` : 'Chưa có ngày vào trên web nhân sự'}>{tenure(p.joinedOn)}</td>
                               <td className="r num">{shortMoney(p.cur.revenue)}</td>
+                              {cotCu && <DonCuTd c={cotCu} v={cotCu.d?.nguoi[p.id]} net={p.cur.revenue} />}
                               <td className="r num">{r.cur.revenue ? `${pct(p.cur.revenue / r.cur.revenue * 100, 0)} team` : '—'}</td>
                               <td className="r num">{vi.format(p.cur.closed)}</td>
                               <td className="r num">{shortMoney(aov(p.cur))}</td>

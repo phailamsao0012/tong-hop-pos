@@ -21,6 +21,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'data-moi': '/api/reports/data-moi?posIds={P}',
   'customer-detail': '/api/reports/customer-detail?posIds={P}&phone={PHONE}',
   'customer360': '/api/reports/customer360?posIds={P}&phone={PHONE}',
+  'don-cu': '/api/reports/don-cu?start={S}&end={E}&posIds={P}',
   'customers': '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=spend&sellerId=&team=all&group=all',
   'customers-ky': '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=recent&team=all&group=all&start={S}&end={E}',
   'delivered-products': '/api/reports/delivered-products?start={S}&end={E}&posIds={P}',

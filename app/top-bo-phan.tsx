@@ -14,6 +14,7 @@ import { apiJson } from './api-fetch';
 import { StaffName } from './staff-name';
 import { ChartCard, EmptyState, ErrorBox, InfoTip, SegmentedControl, SkeletonTable, TableWrap, Th, dmy, money, pct, short, shortMoney, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
+import { DonCuTd, DonCuTh, HangDonCu, useDonCu } from './don-cu-cot';
 
 const COT: Record<ChiSoTop, (d: DongTop) => number | null> = {
   doanh_thu: (d) => d.so.doanhThu, so_don: (d) => d.so.don, gia_tri_don: (d) => d.so.giaTriDon, ti_le_chot: (d) => d.so.tiLeChot, so_ve: (d) => d.so.soVe,
@@ -31,6 +32,7 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
   const url = useMemo(() => `/api/top?${new URLSearchParams({ boPhan: dept, start, end, posIds: posIds.join(',') })}`, [dept, start, end, posIds]);
   const api = useApi<TraLoiTop>(url), d = api.data;
   const [moBang, setMoBang] = useState(false);
+  const cotCu = useDonCu({ bat: dept === 'cskh' && moBang, start, end, posIds });
   const ky = start === end ? dmy(start) : `${dmy(start)} – ${dmy(end)}`;
   const top = d?.dong.filter((r) => r.hang !== null && r.hang <= 3) ?? [];
   // Các chỉ số còn lại của ba người đầu, để biết vì sao đứng Top.
@@ -39,14 +41,15 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
   const kBang = d?.caBang ? (
         <TableWrap>
           <table className="tbl compact">
-            <thead><tr><Th>Hạng</Th><Th>Người</Th>{(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <Th key={k} className="n">{moTaChiSo(dept, k).ten}</Th>)}</tr></thead>
+            <thead><tr><Th>Hạng</Th><Th>Người</Th>{(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <Th key={k} className="n">{moTaChiSo(dept, k).ten}</Th>)}{cotCu && <DonCuTh />}</tr></thead>
             <tbody>{d.dong.map((r) => (
               <tr key={r.id ?? r.ten} className={r.minh ? 'bg-tint' : ''}>
                 <td className="num">{r.hang ?? <span className="text-xs text-ink-3">{LY_DO(r, d.toiThieu)}</span>}</td>
                 <td><StaffName id={r.id} name={r.ten} tenure={false} /></td>
                 {(Object.keys(CHI_SO[dept]) as ChiSoTop[]).map((k) => <td key={k} className={`n ${k === d.chiSo ? 'font-semibold' : ''}`}>{hien(dept, k, r)}</td>)}
+                {cotCu && <DonCuTd c={r.id ? cotCu : { d: null, loi: true }} v={r.id ? cotCu.d?.nguoi[r.id] : undefined} net={r.so.doanhThu ?? 0} />}
               </tr>
-            ))}</tbody>
+            ))}<HangDonCu c={cotCu} hang da={new Set(d.dong.flatMap((r) => r.id ? [r.id] : []))} truoc={Object.keys(CHI_SO[dept]).length} sau={0} /></tbody>
           </table>
         </TableWrap>
   ) : null;
