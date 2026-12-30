@@ -145,8 +145,9 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
   // closedBefore: khi báo cáo cắt giờ, chỉ tính đơn đã xác nhận trước mốc để chạy lúc nào cũng ra cùng số.
   const closedWhere = (from: string, to: string, closedBefore: string | null) => [`o.pos_id IN (${ph}) AND o.created_at>=? AND o.created_at<? AND o.first_confirmed_at IS NOT NULL${closedBefore ? ' AND o.first_confirmed_at<?' : ''} AND ${mktClosedStatus('o.status_code')} AND ${mk} IS NOT NULL AND o.marketer_id IN ${MKT_STAFF}${notSan('o.marketer_id')}${st ? ` AND ${st.closer}` : ''}`, [...opts.posIds, from, to, ...(closedBefore ? [closedBefore] : [])]] as const;
   const closedCut = opts.closedUntilUtc ?? opts.untilUtc ?? null;
+  // Chỉ marketer thuộc MKT_STAFF như bảng Xếp hạng (anh Vũ 30/12/2026 "Bỏ người ghi sai hậu tố").
   // Số về: đơn chia Sale là số Sale, chia CSKH là số CSKH, chưa chia / người khác không tính; theo nút Sale / CSKH (anh Vũ 04/11/2026, ý sếp).
-  const leadWhere = (from: string, to: string) => [`o.pos_id IN (${ph}) AND o.created_at>=? AND o.created_at<? AND o.status_code<>7 AND ${mk} IS NOT NULL ${leadSellerFilter('o.seller_id', team)}${notSan('o.marketer_id')}${st ? ` AND ${st.lead}` : ''}`, [...opts.posIds, from, to]] as const;
+  const leadWhere = (from: string, to: string) => [`o.pos_id IN (${ph}) AND o.created_at>=? AND o.created_at<? AND o.status_code<>7 AND ${mk} IS NOT NULL AND o.marketer_id IN ${MKT_STAFF}${leadSellerFilter('o.seller_id', team)}${notSan('o.marketer_id')}${st ? ` AND ${st.lead}` : ''}`, [...opts.posIds, from, to]] as const;
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
   const [cw, cb] = closedWhere(cur.startUtc, cur.endUtc, closedCut), [lw, lb] = leadWhere(cur.startUtc, cur.endUtc);
   const [pcw, pcb] = closedWhere(win.startUtc, win.endUtc, closedCut ? win.endUtc : null), [plw, plb] = leadWhere(win.startUtc, win.endUtc);

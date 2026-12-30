@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import type { Role } from '@/lib/auth/access';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
+import { originMarketer } from '@/lib/pancake/order-segments';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
@@ -10,7 +11,7 @@ import { parseStatus, statusSql } from '@/lib/pancake/order-status';
 import { teamFilter } from '@/lib/teams/team';
 import { MAIN_GROUPS, MAIN_LABELS, mainGroupSql, productTags } from '@/lib/reports/product-groups';
 
-// Nguồn đơn của từng nhân viên CSKH: đơn tự ups (cột Marketer trên đơn Pancake trống) và đơn từ MKT (có marketer).
+// Nguồn đơn của từng nhân viên CSKH: đơn tự ups (cột Marketer trên đơn Pancake trống hoặc ghi người không thuộc MKT) và đơn từ MKT (ghi nhân viên MKT, 30/12/2026).
 // Nhân viên = NV chăm sóc trên đơn (trống thì người bán) — như bộ lọc "NV chăm sóc" trên Pancake.
 // Mặc định đếm MỌI đơn lên (yêu cầu 24/09/2026: "lọc theo lên đơn luôn, hoàn hủy tính sau"), chọn được trạng thái bất kỳ.
 // ?sellerId=&origin=self|mkt|all[&group=Kháng sinh|Combo|Khác] → trả thêm danh sách đơn cấu thành (tối đa 300), kèm sản phẩm từng đơn
@@ -40,7 +41,7 @@ export async function originReport(user: { role: Role }, p: URLSearchParams, pos
   // Trang chỉ dành cho CSKH (như Khách theo nhân viên): luôn lọc nhân viên thuộc đội CSKH.
   const where = `pos_id IN (${ph}) AND ${basis}>=? AND ${basis}<? AND ${statusSql(status)}${teamFilter(staffCol, 'cskh')}`;
   const binds = [...posIds, startUtc, endUtc];
-  const mk = `NULLIF(TRIM(marketer_id),'')`;
+  const mk = originMarketer('raw_pos_orders'); // chỉ nhân viên MKT mới là nguồn MKT (30/12/2026)
   // Nhóm sản phẩm chính của đơn (cùng quy tắc với Tổng quan CSKH / Sale, nhận diện theo nhãn hoặc sản phẩm).
   const flags = MAIN_GROUPS.map((g) => mainGroupSql(g, 'both'));
   const groupSql = (label: string) => {
@@ -79,10 +80,10 @@ export async function originReport(user: { role: Role }, p: URLSearchParams, pos
   let products: { name: string; orders: number; qty: number }[] | null = null;
   const sellerId = p.get('sellerId'); const origin = p.get('origin');
   if (sellerId !== null && (origin === 'self' || origin === 'mkt' || origin === 'all')) {
-    const originSql = origin === 'self' ? ` AND ${mk} IS NULL` : origin === 'mkt' ? ` AND ${mk} IS NOT NULL` : '';
+    const originSql = origin === 'self' ? ` AND ${originMarketer('o')} IS NULL` : origin === 'mkt' ? ` AND ${originMarketer('o')} IS NOT NULL` : '';
     const pickGroup = MAIN_LABELS.includes(p.get('group') ?? '') ? p.get('group')! : null;
     const gf = pickGroup ? groupSql(pickGroup) : { sql: '1=1', binds: [] as string[] };
-    const list = await env.DB.prepare(`SELECT id, source_order_id, pos_id, phone, customer_name, created_at, first_closed_at AS first_confirmed_at, care_assigned_at, updated_at, status_code, ${mk} AS marketer_id, seller_id, NULLIF(care_id,'') AS care_id, tags_json, ${NET} AS net
+    const list = await env.DB.prepare(`SELECT id, source_order_id, pos_id, phone, customer_name, created_at, first_closed_at AS first_confirmed_at, care_assigned_at, updated_at, status_code, ${originMarketer('o')} AS marketer_id, seller_id, NULLIF(care_id,'') AS care_id, tags_json, ${NET} AS net
       FROM raw_pos_orders o WHERE ${gf.sql} AND ${where} AND ${sellerId ? `${staffCol}=?` : `${staffCol} IS NULL`}${originSql} ORDER BY ${basis} DESC LIMIT 300`).bind(...gf.binds, ...binds, ...(sellerId ? [sellerId] : []))
       .all<{ id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null; created_at: string; first_confirmed_at: string | null; care_assigned_at: string | null; updated_at: string | null; status_code: number; marketer_id: string | null; seller_id: string | null; care_id: string | null; tags_json: string | null; net: number }>();
     // Sản phẩm từng đơn (kể cả quà tặng, đánh dấu riêng).
@@ -111,7 +112,7 @@ export async function originReport(user: { role: Role }, p: URLSearchParams, pos
     bys: Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, v.label])),
     total, staff: rows, orders, products, groupLabels: MAIN_LABELS,
     definitions: {
-      origin: 'Tự ups = đơn có cột Marketer trống trên Pancake (CSKH tự lên đơn). Từ MKT = đơn có marketer phụ trách (số do Marketing đưa về).',
+      origin: 'Từ MKT = đơn có ô Marketer ghi nhân viên MKT (số do Marketing đưa về). Tự ups = ô Marketer trống hoặc ghi người không thuộc MKT.',
       status: 'Trạng thái là trạng thái hiện tại của đơn lúc đồng bộ. Mặc định đếm mọi đơn đã lên (kể cả mới, hủy, hoàn; trừ đơn đã xóa); chọn trạng thái để xem riêng.',
       basis: 'Ngày lên đơn: đơn tạo trong kỳ. Ngày chốt: lần đầu vào Chờ xác nhận hoặc sau đó trong kỳ. Ngày gán NV chăm sóc: lúc đơn được giao cho NV chăm sóc (đơn cũ được giao chăm sóc hôm nay cũng tính). Ngày cập nhật: đơn có thay đổi trong kỳ.',
       groups: 'Kháng sinh = BIO NANO SHIELD, GENTADOX, OXY + BỔ HUYẾT (kể cả thẻ BIO NANO); Combo = BIO NANO CLEAN, GODKILL, SK + GK (mua lẻ hay combo đều tính); nhận diện theo nhãn đơn hoặc tên sản phẩm. Đơn có cả hai loại tính ở cả hai cột.',

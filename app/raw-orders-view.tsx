@@ -203,7 +203,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
                         <td className="text-xs"><div>{o.customer || '—'}</div><div className="num text-ink-3">{o.phone ?? ''}</div></td>
                         <td className="num text-xs font-medium text-ink-2">{dt(o.createdAt, true)}</td>
                         <td className="text-xs">{o.sellerName ?? '—'}</td>
-                        {team === 'cskh' && <td><StatusChip tone={o.orderOrigin === 'mkt' ? 'blue' : 'green'}>{o.marketerName || 'Tự ups'}</StatusChip></td>}
+                        {team === 'cskh' && <td><StatusChip tone={o.orderOrigin === 'mkt' ? 'blue' : 'green'}>{(o.orderOrigin === 'mkt' && o.marketerName) || 'Tự ups'}</StatusChip></td>}
                         <td className="num text-xs font-medium text-ink-2">{o.firstConfirmedAt ? dt(o.firstConfirmedAt, true) : '—'}</td>
                         <td><StatusChip tone={statusTone(o.statusCode)}>{o.statusName}</StatusChip></td>
                         <td className="n">{money(o.net)}</td>

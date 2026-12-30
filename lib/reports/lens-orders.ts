@@ -9,7 +9,7 @@ import { parseCursor } from '@/lib/pancake/sync';
 import { HIDDEN_STAFF_SQL, countedFilter, khoaPhamVi, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 
 import { readDoiChieuDem } from '@/lib/reports/so-dem-doi-chieu';
-import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
+import { SEGMENT_RULE_TEXT, segmentsFor, EMPTY_ORDER_FILTERS, closedDate, closedWhere, orderFilterSql, originMarketer, segmentedStats, type OrderFilters } from '@/lib/pancake/order-segments';
 
 type Row = Record<string, number | string | null>;
 const sumColumns = STAT_COLUMNS.map((c) => `SUM(${c}) AS ${c}`).join(',');
@@ -190,12 +190,12 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
   const summaryReady = false; // Bộ lọc lens có thể chứa điều kiện trên đơn gốc.
   const querySummary = (f: OrderFilters, team = options.team ?? 'all', group = '') => {
     const v = segmentedStats(posIds, startUtc, endUtc, team, f, employeeIds, null, unit, { start, end, ready: summaryReady, withProducts: false });
-    return db.prepare(v.sql + `SELECT ${group ? 'marketer_id,' : ''}${sumColumns} FROM stats_daily ${group}`).bind(...v.binds);
+    return db.prepare(v.sql + `SELECT ${group ? `COALESCE(${originMarketer('stats_daily')},'') AS marketer_id,` : ''}${sumColumns} FROM stats_daily ${group}`).bind(...v.binds);
   };
   const segs = segmentsFor(posIds);
   const [productSummaries, originSummary] = await Promise.all([
     options.team === 'sale' ? db.batch(segs.map(productSegment => querySummary({ ...filters, productSegment }))) : null,
-    options.team === 'cskh' ? querySummary({ ...filters, orderOrigin: 'all', marketerId: '' }, 'cskh', 'GROUP BY marketer_id').all<Row>() : null,
+    options.team === 'cskh' ? querySummary({ ...filters, orderOrigin: 'all', marketerId: '' }, 'cskh', 'GROUP BY 1').all<Row>() : null,
   ]);
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));
   const deptMap = new Map(names.results.filter((r) => r.department).map((r) => [r.user_id, r.department!]));
@@ -249,7 +249,7 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
       revenue: 'Doanh thu = tổng tiền đơn chốt sau khi trừ giảm giá / quà tặng (chưa gồm phí vận chuyển). GTTB = doanh thu ÷ đơn chốt.',
       quantity: 'SL bán thực = tổng số lượng sản phẩm trong đơn chốt. Số khách = số SĐT khác nhau có đơn chốt.',
       segments: SEGMENT_RULE_TEXT,
-      origin: 'Chỉ áp dụng CSKH: không có Marketer = tự ups; có Marketer = từ MKT. Lọc nguồn và người MKT áp dụng đồng thời cho mọi chỉ số, bảng, biểu đồ và kỳ so sánh trong báo cáo.',
+      origin: 'Chỉ áp dụng CSKH: ô Marketer ghi nhân viên MKT = từ MKT; để trống hoặc ghi người khác = tự ups. Lọc nguồn và người MKT áp dụng đồng thời cho mọi chỉ số, bảng, biểu đồ và kỳ so sánh trong báo cáo.',
       overviewRate: 'Tỷ lệ chốt tổng quan = đơn tạo trong kỳ đã chốt ÷ đơn tạo mới trong kỳ (cả hai theo ngày tạo đơn, không vượt 100%). Không có đơn tạo mới thì tỷ lệ để trống.',
       rate: 'Tỷ lệ chốt nhân viên = đơn chốt trong kỳ ÷ đơn chia trong kỳ (đơn được giao cho nhân viên đó theo thời điểm giao người bán).',
       groups: 'Mới: 0,17 · Đã xác nhận/đang xử lý: 1,8,9,11,12,13,20 · Đang giao: 2 · Giao thành công: 3,16 · Hoàn: 4,5,15 · Hủy: 6 · Xóa: 7.',

@@ -17,7 +17,7 @@ const sums = STAT_COLUMNS.map(c => `COALESCE(SUM(${c}),0) AS ${c}`).join(',');
 async function fixture() {
   resetSegmentReadyMemo();
   const { raw, db } = emptyDb();
-  for (const [id, name, department] of [['sale', 'Demo SALE', 'Sale'], ['care', 'Demo CSKH', 'CSKH'], ['excluded', 'Demo kho', 'Kho']])
+  for (const [id, name, department] of [['sale', 'Demo SALE', 'Sale'], ['care', 'Demo CSKH', 'CSKH'], ['excluded', 'Demo kho', 'Kho'], ['demo-mkt', 'Demo MKT', 'MKT']])
     raw.prepare('INSERT INTO pos_users(id,pos_id,user_id,name,department,fetched_at) VALUES (?,?,?,?,?,?)').run(id, POS[0], id, name, department, START);
   const names = ['gentadox', 'detox', 'oxy bo huyet', 'nano shield', 'SK', 'GK', 'godkill', 'god kill', 'khac'];
   let n = 0;
