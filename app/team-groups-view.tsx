@@ -27,6 +27,9 @@ import { useBarOwns } from './dang-xem-bar';
 import { useApi } from './use-api';
 import { DonCuTd, DonCuTh, congDonCu, useDonCu } from './don-cu-cot';
 import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { ICON } from './icons';
 import { unitFor, useHrUnit } from './team-store';
 import { StaleChip } from './stale-chip';
 import { phanSepDat } from '@/lib/kpi/kpi-ap-dung';
@@ -137,6 +140,8 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
   // CSKH: tình trạng chăm sóc hiện tại theo người cầm khách (cùng nguồn trang Khách theo nhân viên), chỉ lấy phần tổng theo nhân viên.
   const careApi = useApi<{ staff: CareStaff[] }>(team === 'cskh' ? `/api/reports/care?${new URLSearchParams({ posIds: posIds.join(','), size: '1' })}` : null);
   const isCare = team === 'cskh';
+  // CSKH không xem tỷ lệ chốt (anh Vũ 31/10 và 29/12/2026).
+  const coChot = !(TOI_GIAN && isCare);
   const cotCu = useDonCu({ bat: isCare, start, end, posIds });
   const report = api.data;
   const inPos = usePosStaffFilter();
@@ -179,6 +184,145 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
     <td className="r num">{shortMoney(c.ownNet)}{of?.ownNet ? <span className="block text-[11px] text-ink-3">{pct(c.ownNet / of.ownNet * 100, 0)} team</span> : null}</td>
   </> : null;
 
+  const bangChiNhanh = (
+            <ChartCard icon={Building2} title="So sánh chi nhánh" subtitle="Cộng các team thuộc từng chi nhánh (văn phòng của team bên web nhân sự) · bấm để lọc">
+              <TableWrap minWidth={isCare ? 860 : 620}>
+                <table className="tbl w-full">
+                  <thead><tr><Th className="text-left">Chi nhánh</Th><Th className="r">Team</Th><Th className="r">Người có đơn</Th><Th className="r">Doanh thu</Th><Th className="r">% bộ phận</Th><Th className="r">Đơn chốt</Th><Th className="r">DT / người</Th>
+                    {isCare && <><Th className="r">Data cầm</Th><Th className="r">Cần note</Th><Th className="r">Note hôm nay</Th><Th className="r">DT tự chốt</Th></>}</tr></thead>
+                  <tbody>
+                    {branches.map((b) => {
+                      const d = b.prev ? delta(b.revenue, b.prev) : null;
+                      return (
+                        <tr key={b.office} className="cursor-pointer" onClick={() => setBranch(b.office)}>
+                          <td><b className="font-semibold">{b.office}</b></td>
+                          <td className="r num">{vi.format(b.teams)}</td>
+                          <td className="r num">{vi.format(b.selling)}<span className="text-ink-3">/{vi.format(b.people)}</span></td>
+                          <td className="r num"><b>{shortMoney(b.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} so kỳ trước</span>}</td>
+                          <td className="r num">{total ? pct(b.revenue / total * 100, 0) : '—'}</td>
+                          <td className="r num">{vi.format(b.closed)}</td>
+                          <td className="r num">{b.selling ? shortMoney(b.revenue / b.selling) : '—'}</td>
+                          {careCells(b.care, null)}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableWrap>
+            </ChartCard>
+  );
+  const bangTeam = (
+          <ChartCard icon={UsersRound} title="So sánh các team" subtitle={`Bấm vào team để xem từng người · ${dmy(start)} – ${dmy(end)}`}>
+            {shown.length ? (
+              <TableWrap minWidth={isCare ? 1180 : 860} stickyFirst>
+                <table className="tbl w-full tg-hep">
+                  <thead><tr>
+                    <SortTh k="name" label="Team" sort={sort} align="left" />
+                    <SortTh k="people" label={<span title="Người có đơn / người trong team · dòng từng người: thâm niên">Người có đơn</span>} sort={sort} />
+                    <SortTh k="revenue" label="Doanh thu" sort={sort} />{cotCu && <DonCuTh />}
+                    <SortTh k="share" label="% bộ phận" sort={sort} />
+                    <SortTh k="closed" label="Đơn chốt" sort={sort} />
+                    <SortTh k="aov" label="GTTB" sort={sort} />
+                    {coChot && <SortTh k="rate" label="Tỷ lệ chốt" sort={sort} />}
+                    <SortTh k="perHead" label="DT / người" sort={sort} /><Th className="r" full={`KPI cá nhân tháng ${kpiMonth}`} hint="KPI của cá nhân trong tháng hiển thị.">KPI {TOI_GIAN ? `T${Number(kpiMonth.slice(5))}` : `NV ${kpiMonth}`}</Th>
+                    {isCare && <>
+                      <SortTh k="data" label={<span title="Số khách đang được phân công cho người trong team (hiện tại, không theo kỳ)">Data cầm</span>} sort={sort} />
+                      <SortTh k="need" label={<span title="Khách chưa note lần nào + khách quá 20 ngày chưa note (hiện tại)">Cần note</span>} sort={sort} />
+                      <SortTh k="today" label={<span title="Khách được note trong 24 giờ qua">Note hôm nay</span>} sort={sort} />
+                      <SortTh k="own" label={<span title="Doanh thu đơn chốt do chính người đang cầm khách bán, cộng dồn mọi thời gian">DT tự chốt</span>} sort={sort} />
+                    </>}
+                  </tr></thead>
+                  <tbody>
+                    {shown.map((r) => {
+                      const d = r.prev ? delta(r.cur.revenue, r.prev.revenue) : null;
+                      const isOpen = open === r.id;
+                      return (
+                        <Fragment key={r.id}>
+                          <tr className="cursor-pointer" onClick={() => setOpen(isOpen ? null : r.id)} aria-expanded={isOpen}>
+                            <td>
+                              <span className="flex items-start gap-1.5">
+                                {isOpen ? <ChevronDown size={15} className="mt-0.5 shrink-0" /> : <ChevronRight size={15} className="mt-0.5 shrink-0" />}
+                                <span className="min-w-0">
+                                  <b className={`block font-semibold ${r.id === 'none' || r.id === UNLINKED ? 'text-bad' : ''}`}>{r.name}</b>
+                                  <span className="flex flex-wrap items-center gap-x-1 text-[11px] text-ink-3">{[officeLabel(r.office) || null,
+                                    r.mentor ? <ManagerChip key="m" label="Mentor" name={r.mentor} people={managed.mentor.get(r.mentor) ?? []} /> : null,
+                                    r.leader ? <ManagerChip key="l" label="Leader" name={r.leader} people={managed.leader.get(r.leader) ?? []} /> : null,
+                                    r.head ? `TP ${r.head}` : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])}
+                                  {!officeLabel(r.office) && !r.mentor && !r.leader && !r.head && (r.id === 'none' ? 'Đang nằm thẳng ở phòng, chưa xếp team' : r.id === UNLINKED ? 'Tài khoản POS chưa gắn với hồ sơ bên web nhân sự' : '—')}</span>
+                                </span>
+                              </span>
+                            </td>
+                            <td className="r num">{vi.format(r.selling)}<span className="text-ink-3">/{vi.format(r.people.filter((p) => p.active).length)}</span></td>
+                            <td className="r num"><b>{shortMoney(r.cur.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} {TOI_GIAN ? '' : 'so kỳ trước'}</span>}</td>
+                            {cotCu && <DonCuTd c={cotCu} v={congDonCu(cotCu.d, r.people.map((p) => p.id))} net={r.cur.revenue} />}
+                            <td className="r num"><span className="flex items-center justify-end gap-2">{total ? pct(r.cur.revenue / total * 100, 0) : '—'}<ProgressBar value={r.cur.revenue} max={total || 1} width={TOI_GIAN ? 30 : 56} size="sm" /></span></td>
+                            <td className="r num">{vi.format(r.cur.closed)}</td>
+                            <td className="r num">{shortMoney(aov(r.cur))}</td>
+                            {coChot && <td className="r num">{pct(rate(r.cur, ms.rateBase))}</td>}
+                            <td className="r num">{r.selling ? shortMoney(r.cur.revenue / r.selling) : '—'}</td>
+                            <td className="r">—</td>{careCells(r.care, null)}
+                          </tr>
+                          {isOpen && r.people.filter((p) => p.active || p.cur.closed || p.cur.orders).sort((a, b) => b.cur.revenue - a.cur.revenue).map((p) => (
+                            <tr key={p.id} className="bg-surface-2/60 text-[13px]">
+                              <td className="pl-8"><span className="flex items-center gap-1.5">{p.isLeader && <Crown size={13} className="text-warn" aria-label="Leader" />}<StaffName id={p.id} name={p.name} tenure={false} />{!p.active && <span className="text-[11px] text-ink-3">(đã nghỉ)</span>}{p.level && <span className="text-[11px] text-ink-3">· {p.level}</span>}</span></td>
+                              <td className="r num text-ink-3" title={p.joinedOn ? `Vào làm ${p.joinedOn.split('-').reverse().join('/')}` : 'Chưa có ngày vào trên web nhân sự'}>{tenure(p.joinedOn)}</td>
+                              <td className="r num">{shortMoney(p.cur.revenue)}</td>
+                              {cotCu && <DonCuTd c={cotCu} v={cotCu.d?.nguoi[p.id]} net={p.cur.revenue} />}
+                              <td className="r num">{r.cur.revenue ? `${pct(p.cur.revenue / r.cur.revenue * 100, 0)} team` : '—'}</td>
+                              <td className="r num">{vi.format(p.cur.closed)}</td>
+                              <td className="r num">{shortMoney(aov(p.cur))}</td>
+                              {coChot && <td className="r num">{pct(rate(p.cur, ms.rateBase))}</td>}
+                              <td>—</td><td className="r" title={`Cách tính: doanh thu đơn chốt tháng hiện tại ở POS đang chọn ÷ KPI doanh thu tháng${kpiShare.note ? ` (${kpiShare.note})` : ''}`}><span>{personalProgress(p.id)}</span> {owner && (kpiEditing === p.id
+                                ? <KpiInlineEditor withRate={team === 'sale'} initialRevenue={sepCua(p.id)?.revenue} initialRate={sepCua(p.id)?.closeRate}
+                                  onSave={(revenue, rate) => editPersonal(p.id, revenue, rate)} onCancel={() => setKpiEditing(null)} />
+                                : <button type="button" className="link" onClick={() => setKpiEditing(p.id)}>Đặt KPI</button>)}</td>
+                              {careCells(p.care, r.care)}
+                            </tr>
+                          ))}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableWrap>
+            ) : <EmptyState text="Chưa có team nào có số liệu trong kỳ này." />}
+          </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const cong = (rows ?? []).reduce((s, r) => { for (const k of ['revenue', 'closed', 'orders', 'assigned', 'assignedClosed', 'createdClosed'] as const) s[k] += r.cur[k]; s.assignedHidden ||= r.cur.assignedHidden; return s; }, empty());
+    const ban = (rows ?? []).reduce((n, r) => n + r.selling, 0), can = (rows ?? []).reduce((n, r) => n + r.care.need, 0), cam = (rows ?? []).reduce((n, r) => n + r.care.assigned, 0);
+    const truoc = rows?.every((r) => r.prev) ? rows.reduce((s, r) => s + (r.prev?.revenue ?? 0), 0) : null;
+    const chuaGan = allRows?.find((r) => r.id === UNLINKED);
+    const ngan = (ten: string) => ten.replace(/^.*·\s*/, '');
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title={`${LABEL[team]} theo team`} subtitle="Team và người trong team lấy từ web nhân sự." badge={<StaleChip stale={api.stale} at={api.at} loading={api.loading} error={report ? api.error : null} onRetry={api.reload} />} />
+        <VaoKhe ten="hanh-dong"><a href={`${CRM_URL}/?view=org`} target="_blank" rel="noreferrer" className="btn sm" title="Mở sơ đồ tổ chức bên web nhân sự để tạo team, xếp người"><UsersRound size={14} />Xếp team</a></VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} info={report?.pos} />
+        {error && !rows && <ErrorBox error={error} onRetry={() => { api.reload(); teamsApi.reload(); }} />}
+        {teamsApi.data && !teamsApi.data.linked && <ErrorBox error="Chưa có dữ liệu team từ web nhân sự. Kiểm tra Cấu hình → Liên kết web nhân sự." />}
+        {!rows ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+            <TheLon icon={Wallet} ten={`Doanh thu ${LABEL[team]}`} so={shortMoney(total)} d={truoc === null ? null : delta(total, truoc)} kem={`${vi.format(teamsOnly.length)} team`} i="Cộng doanh thu đơn chốt của các team trong kỳ.">
+              <div className="tg-mot rong mt-auto"><DsThanh ds={[...teamsOnly].sort((a, b) => b.cur.revenue - a.cur.revenue).slice(0, 4).map((r) => ({ key: r.id, ten: <span title={r.name}>{ngan(r.name)}</span>, so: shortMoney(r.cur.revenue), ti: best?.cur.revenue ? r.cur.revenue / best.cur.revenue * 100 : 0, phu: total ? pct(r.cur.revenue / total * 100, 0) : '—' }))} /></div>
+            </TheLon>
+            <ONho icon={ICON.closed} ten="Đơn chốt" so={vi.format(cong.closed)} phu={`${shortMoney(aov(cong))} một đơn`} goi="Đơn chốt trong kỳ của người trong các team." />
+            {coChot ? <ONho icon={ICON.rate} ten="Tỷ lệ chốt" so={pct(rate(cong, ms.rateBase))} phanTram={rate(cong, ms.rateBase)} goi="Tính chung mọi team, cùng cách tính với bảng dưới." />
+              : <ONho icon={ICON.calls} ten="Cần ghi chú" so={vi.format(can)} lop={can ? 'text-bad' : ''} phu={cam ? `${pct(can / cam * 100, 0)} data` : undefined} goi="Khách chưa ghi chú lần nào và khách quá 20 ngày chưa ghi chú, tính hiện tại." />}
+            <ONho icon={Wallet} ten="Mỗi người" so={ban ? shortMoney(total / ban) : '—'} phu={`${vi.format(ban)} người`} goi="Doanh thu chia số người có đơn trong kỳ." />
+            <ONho icon={Users} ten="Chưa vào team" so={vi.format(loose)} lop={loose ? 'text-bad' : ''} phu={chuaGan ? shortMoney(chuaGan.cur.revenue) : undefined} goi={chuaGan ? `${vi.format(chuaGan.people.length)} tài khoản POS có đơn nhưng chưa gắn hồ sơ bên web nhân sự. Gắn ở mục Nhập dữ liệu, Từ POS.` : 'Người chưa xếp team bên web nhân sự.'} />
+            <The lop="tg-viec" ten="Chi nhánh"><DsSo ds={branches.map((b) => ({ ten: b.office, so: shortMoney(b.revenue), phu: total ? pct(b.revenue / branches.reduce((s, x) => s + x.revenue, 0) * 100, 0) : undefined, goi: `${vi.format(b.teams)} team, ${vi.format(b.selling)}/${vi.format(b.people)} người có đơn`, onClick: () => setBranch(curBranch === b.office ? ALL : b.office) }))} /></The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'team', ten: 'Team', so: teamsOnly.length, noi: bangTeam },
+            curBranch === ALL && branches.length > 1 && { id: 'chi-nhanh', ten: 'Chi nhánh', noi: bangChiNhanh },
+            owner && { id: 'kpi', ten: 'KPI tháng', noi: <TeamKpi team={team} teams={teamsOnly} readOnly={false} /> },
+          ]} cuoi={offices.length > 1 ? <div className="tg-loc-hang"><SegmentedControl ariaLabel="Chi nhánh" size="sm" value={curBranch} onChange={setBranch} options={[{ value: ALL, label: 'Mọi chi nhánh' }, ...offices.map((o) => ({ value: o, label: o }))]} /></div> : undefined} />
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title={`${LABEL[team]} theo team`}
@@ -216,108 +360,10 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
           </div>
 
           {curBranch === ALL && branches.length > 1 && (
-            <ChartCard icon={Building2} title="So sánh chi nhánh" subtitle="Cộng các team thuộc từng chi nhánh (văn phòng của team bên web nhân sự) · bấm để lọc">
-              <TableWrap minWidth={isCare ? 860 : 620}>
-                <table className="tbl w-full">
-                  <thead><tr><Th className="text-left">Chi nhánh</Th><Th className="r">Team</Th><Th className="r">Người có đơn</Th><Th className="r">Doanh thu</Th><Th className="r">% bộ phận</Th><Th className="r">Đơn chốt</Th><Th className="r">DT / người</Th>
-                    {isCare && <><Th className="r">Data cầm</Th><Th className="r">Cần note</Th><Th className="r">Note hôm nay</Th><Th className="r">DT tự chốt</Th></>}</tr></thead>
-                  <tbody>
-                    {branches.map((b) => {
-                      const d = b.prev ? delta(b.revenue, b.prev) : null;
-                      return (
-                        <tr key={b.office} className="cursor-pointer" onClick={() => setBranch(b.office)}>
-                          <td><b className="font-semibold">{b.office}</b></td>
-                          <td className="r num">{vi.format(b.teams)}</td>
-                          <td className="r num">{vi.format(b.selling)}<span className="text-ink-3">/{vi.format(b.people)}</span></td>
-                          <td className="r num"><b>{shortMoney(b.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} so kỳ trước</span>}</td>
-                          <td className="r num">{total ? pct(b.revenue / total * 100, 0) : '—'}</td>
-                          <td className="r num">{vi.format(b.closed)}</td>
-                          <td className="r num">{b.selling ? shortMoney(b.revenue / b.selling) : '—'}</td>
-                          {careCells(b.care, null)}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableWrap>
-            </ChartCard>
+            {bangChiNhanh}
           )}
 
-          <ChartCard icon={UsersRound} title="So sánh các team" subtitle={`Bấm vào team để xem từng người · ${dmy(start)} – ${dmy(end)}`}>
-            {shown.length ? (
-              <TableWrap minWidth={isCare ? 1180 : 860} stickyFirst>
-                <table className="tbl w-full tg-hep">
-                  <thead><tr>
-                    <SortTh k="name" label="Team" sort={sort} align="left" />
-                    <SortTh k="people" label={<span title="Người có đơn / người trong team · dòng từng người: thâm niên">Người có đơn</span>} sort={sort} />
-                    <SortTh k="revenue" label="Doanh thu" sort={sort} />{cotCu && <DonCuTh />}
-                    <SortTh k="share" label="% bộ phận" sort={sort} />
-                    <SortTh k="closed" label="Đơn chốt" sort={sort} />
-                    <SortTh k="aov" label="GTTB" sort={sort} />
-                    <SortTh k="rate" label="Tỷ lệ chốt" sort={sort} />
-                    <SortTh k="perHead" label="DT / người" sort={sort} /><Th className="r" full={`KPI cá nhân tháng ${kpiMonth}`} hint="KPI của cá nhân trong tháng hiển thị.">KPI {TOI_GIAN ? `T${Number(kpiMonth.slice(5))}` : `NV ${kpiMonth}`}</Th>
-                    {isCare && <>
-                      <SortTh k="data" label={<span title="Số khách đang được phân công cho người trong team (hiện tại, không theo kỳ)">Data cầm</span>} sort={sort} />
-                      <SortTh k="need" label={<span title="Khách chưa note lần nào + khách quá 20 ngày chưa note (hiện tại)">Cần note</span>} sort={sort} />
-                      <SortTh k="today" label={<span title="Khách được note trong 24 giờ qua">Note hôm nay</span>} sort={sort} />
-                      <SortTh k="own" label={<span title="Doanh thu đơn chốt do chính người đang cầm khách bán, cộng dồn mọi thời gian">DT tự chốt</span>} sort={sort} />
-                    </>}
-                  </tr></thead>
-                  <tbody>
-                    {shown.map((r) => {
-                      const d = r.prev ? delta(r.cur.revenue, r.prev.revenue) : null;
-                      const isOpen = open === r.id;
-                      return (
-                        <Fragment key={r.id}>
-                          <tr className="cursor-pointer" onClick={() => setOpen(isOpen ? null : r.id)} aria-expanded={isOpen}>
-                            <td>
-                              <span className="flex items-start gap-1.5">
-                                {isOpen ? <ChevronDown size={15} className="mt-0.5 shrink-0" /> : <ChevronRight size={15} className="mt-0.5 shrink-0" />}
-                                <span className="min-w-0">
-                                  <b className={`block font-semibold ${r.id === 'none' || r.id === UNLINKED ? 'text-bad' : ''}`}>{r.name}</b>
-                                  <span className="flex flex-wrap items-center gap-x-1 text-[11px] text-ink-3">{[officeLabel(r.office) || null,
-                                    r.mentor ? <ManagerChip key="m" label="Mentor" name={r.mentor} people={managed.mentor.get(r.mentor) ?? []} /> : null,
-                                    r.leader ? <ManagerChip key="l" label="Leader" name={r.leader} people={managed.leader.get(r.leader) ?? []} /> : null,
-                                    r.head ? `TP ${r.head}` : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x])}
-                                  {!officeLabel(r.office) && !r.mentor && !r.leader && !r.head && (r.id === 'none' ? 'Đang nằm thẳng ở phòng, chưa xếp team' : r.id === UNLINKED ? 'Tài khoản POS chưa gắn với hồ sơ bên web nhân sự' : '—')}</span>
-                                </span>
-                              </span>
-                            </td>
-                            <td className="r num">{vi.format(r.selling)}<span className="text-ink-3">/{vi.format(r.people.filter((p) => p.active).length)}</span></td>
-                            <td className="r num"><b>{shortMoney(r.cur.revenue)}</b>{d !== null && Number.isFinite(d) && <span className={`block text-[11px] ${d >= 0 ? 'text-good' : 'text-bad'}`}>{d >= 0 ? '+' : ''}{pct(d, 0)} {TOI_GIAN ? '' : 'so kỳ trước'}</span>}</td>
-                            {cotCu && <DonCuTd c={cotCu} v={congDonCu(cotCu.d, r.people.map((p) => p.id))} net={r.cur.revenue} />}
-                            <td className="r num"><span className="flex items-center justify-end gap-2">{total ? pct(r.cur.revenue / total * 100, 0) : '—'}<ProgressBar value={r.cur.revenue} max={total || 1} width={TOI_GIAN ? 30 : 56} size="sm" /></span></td>
-                            <td className="r num">{vi.format(r.cur.closed)}</td>
-                            <td className="r num">{shortMoney(aov(r.cur))}</td>
-                            <td className="r num">{pct(rate(r.cur, ms.rateBase))}</td>
-                            <td className="r num">{r.selling ? shortMoney(r.cur.revenue / r.selling) : '—'}</td>
-                            <td className="r">—</td>{careCells(r.care, null)}
-                          </tr>
-                          {isOpen && r.people.filter((p) => p.active || p.cur.closed || p.cur.orders).sort((a, b) => b.cur.revenue - a.cur.revenue).map((p) => (
-                            <tr key={p.id} className="bg-surface-2/60 text-[13px]">
-                              <td className="pl-8"><span className="flex items-center gap-1.5">{p.isLeader && <Crown size={13} className="text-warn" aria-label="Leader" />}<StaffName id={p.id} name={p.name} tenure={false} />{!p.active && <span className="text-[11px] text-ink-3">(đã nghỉ)</span>}{p.level && <span className="text-[11px] text-ink-3">· {p.level}</span>}</span></td>
-                              <td className="r num text-ink-3" title={p.joinedOn ? `Vào làm ${p.joinedOn.split('-').reverse().join('/')}` : 'Chưa có ngày vào trên web nhân sự'}>{tenure(p.joinedOn)}</td>
-                              <td className="r num">{shortMoney(p.cur.revenue)}</td>
-                              {cotCu && <DonCuTd c={cotCu} v={cotCu.d?.nguoi[p.id]} net={p.cur.revenue} />}
-                              <td className="r num">{r.cur.revenue ? `${pct(p.cur.revenue / r.cur.revenue * 100, 0)} team` : '—'}</td>
-                              <td className="r num">{vi.format(p.cur.closed)}</td>
-                              <td className="r num">{shortMoney(aov(p.cur))}</td>
-                              <td className="r num">{pct(rate(p.cur, ms.rateBase))}</td>
-                              <td>—</td><td className="r" title={`Cách tính: doanh thu đơn chốt tháng hiện tại ở POS đang chọn ÷ KPI doanh thu tháng${kpiShare.note ? ` (${kpiShare.note})` : ''}`}><span>{personalProgress(p.id)}</span> {owner && (kpiEditing === p.id
-                                ? <KpiInlineEditor withRate={team === 'sale'} initialRevenue={sepCua(p.id)?.revenue} initialRate={sepCua(p.id)?.closeRate}
-                                  onSave={(revenue, rate) => editPersonal(p.id, revenue, rate)} onCancel={() => setKpiEditing(null)} />
-                                : <button type="button" className="link" onClick={() => setKpiEditing(p.id)}>Đặt KPI</button>)}</td>
-                              {careCells(p.care, r.care)}
-                            </tr>
-                          ))}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableWrap>
-            ) : <EmptyState text="Chưa có team nào có số liệu trong kỳ này." />}
-          </ChartCard>
+          {bangTeam}
           {owner && <TeamKpi team={team} teams={teamsOnly} readOnly={false} />}
         </>
       )}

@@ -368,7 +368,7 @@ export function CompareView() {
                         </> : <>
                           <td className="n">{r.assignedHidden ? '—' : vi.format(r.assignedOrders)}</td>
                           <td className="n">{vi.format(r.closedOrders)}</td>
-                          <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày tạo đơn nên có thể khác số đơn chia)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))} đã chốt</span>}</td>
+                          <td className={`n ${r.assignedHidden ? '' : rateTextClass(closeRateOf(r, ms.rateBase))}`} title="Trong số chia, bao nhiêu đơn đã chốt (cột Đơn chốt đếm theo ngày tạo đơn nên có thể khác số đơn chia)">{r.assignedHidden ? '—' : pct(closeRateOf(r, ms.rateBase))}{!r.assignedHidden && closeRateBase(r, ms.rateBase) > 0 && <span className="block text-[11px] font-normal text-ink-3">{vi.format(closeRateTop(r, ms.rateBase))}/{vi.format(closeRateBase(r, ms.rateBase))}{!TOI_GIAN && ' đã chốt'}</span>}</td>
                           <td className="n mut text-xs"><span className="inline-flex items-center gap-1.5">{pct(r.prevRate)}{closeRateOf(r, ms.rateBase) !== null && r.prevRate !== null && <DeltaPill value={(closeRateOf(r, ms.rateBase) ?? 0) - r.prevRate} suffix={TOI_GIAN ? '' : ' điểm'} />}</span></td>
                         </>}
                         <td className="n">{r.averageOrder ? tien(r.averageOrder) : '—'}</td>

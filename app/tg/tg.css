@@ -784,6 +784,9 @@
 :where(.tg) .tg-cot-ngay i { position: relative; }
 :where(.tg) .tg-mot .tg-dst-d { grid-template-columns: 96px minmax(0,1fr) minmax(44px,auto); padding-block: 2px; flex: 0 1 32px; }
 :where(.tg) .tg-mot .tg-dst-d:has(small) { grid-template-columns: 96px minmax(0,1fr) 44px 38px; }
+:where(.tg) .tg-mot .tg-dst:has(> :nth-child(4)) { gap: 0; }
+:where(.tg) .tg-mot .tg-dst:has(> :nth-child(4)) > .tg-dst-d { flex: 0 0 23px; min-height: 0; padding-block: 0; }
+:where(.tg) .tg-mot.rong .tg-dst-d:has(small) { grid-template-columns: 124px minmax(0,1fr) 64px 34px; }
 :where(.tg) .tg-mot .tg-dst-d .t { font-weight: 400; color: var(--ink-2); }
 .tg .tg-mot .tg-dst-d .tg-thanh { grid-column: auto; order: 1; }
 :where(.tg) .tg-mot .tg-dst-d b { order: 2; text-align: right; }

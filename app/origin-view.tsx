@@ -7,7 +7,7 @@ import { usePeriod } from './period-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ExternalLink, FileDown, UserCheck, Users, Wallet } from 'lucide-react';
+import { CalendarDays, ExternalLink, FileDown, UserCheck, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { POS } from '@/lib/shared/report-model';
@@ -16,6 +16,11 @@ import { useApi } from './use-api';
 import { StatusFilter } from './status-filter';
 import { StaffPicker } from './staff-picker';
 import { parseStatus } from '@/lib/pancake/order-status';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab, tenGon } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { NutChon, NutXuat } from './tg/nut-loc';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { StaleChip } from './stale-chip';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, dt, money, pct, scrollToEl, shortMoney, vi, type SortState } from './ui-kit';
 import { GoiKhach } from './quyen-xem';
@@ -57,7 +62,7 @@ export function OriginView() {
   const openList = async (p: Pick) => {
     ctrl.current?.abort(); const ac = new AbortController(); ctrl.current = ac;
     setPick(p); setList(null); setListState('loading');
-    if (window.innerWidth < 1536) setTimeout(() => scrollToEl(document.getElementById('origin-orders')), 50);
+    if (!TOI_GIAN && window.innerWidth < 1536) setTimeout(() => scrollToEl(document.getElementById('origin-orders')), 50);
     try {
       const r = await fetch(`/api/reports/origin?${new URLSearchParams({ ...params, sellerId: p.sellerId, origin: p.origin, ...(p.group ? { group: p.group } : {}) })}`, { cache: 'no-store', signal: ac.signal });
       const body = await r.json() as Report & { error?: string };
@@ -120,55 +125,7 @@ export function OriginView() {
     );
   };
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Tự ups & từ MKT"
-        subtitle="Mỗi nhân viên CSKH: bao nhiêu đơn tự lên, bao nhiêu đơn do Marketing đưa về"
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={exportExcel} disabled={!report}><FileDown size={14} />Xuất Excel</Button></>} />
-      <CskhFocusBar />
-      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
-        onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
-        extra={
-          <>
-            <StatusFilter value={status} onChange={setStatus} defaultValue="closed" presets={['created', 'valid', 'closed', 'processing', 'shipped', 'delivered', 'returned', 'new', 'cancelled']} />
-            <Select value={basis} items={BASES} onValueChange={(v) => setBasis(v as Basis)}>
-              <SelectTrigger className="min-w-40" aria-label="Tính theo ngày"><SelectValue /></SelectTrigger>
-              <SelectContent>{(Object.keys(BASES) as Basis[]).map((k) => <SelectItem key={k} value={k}>{BASES[k]}</SelectItem>)}</SelectContent>
-            </Select>
-            <Select value={by} items={BYS} onValueChange={(v) => setBy(v as 'care' | 'seller')}>
-              <SelectTrigger className="min-w-40" aria-label="Tính cho nhân viên nào trên đơn"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="care">Theo NV chăm sóc</SelectItem><SelectItem value="seller">Theo người bán</SelectItem></SelectContent>
-            </Select>
-            {!focus && <StaffPicker staff={report?.staff ?? []} value={picked} onChange={setPicked} />}
-            {departments.length > 1 && (
-              <Select value={department} items={{ all: 'Mọi bộ phận', ...Object.fromEntries(departments.map((d) => [d, d])) }} onValueChange={(v) => setDepartment(String(v))}>
-                <SelectTrigger className="min-w-32" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="all">Mọi bộ phận</SelectItem>{departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
-              </Select>
-            )}
-          </>
-        } />
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {error && !report && <ErrorBox error={error} onRetry={reload} />}
-      {!report && !error && (
-        <>
-          <SkeletonKpis count={4} className="xl:grid-cols-4" />
-          <ChartCard icon={Users} title="Theo nhân viên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={7} /></ChartCard>
-        </>
-      )}
-      {report && (
-        <>
-          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-4" aria-busy={loading}>
-            <KpiCard icon={UserCheck} tone="green" label="Đơn tự ups" value={vi.format(tot.self)} countUp rawValue={tot.self} note={`${shortMoney(tot.selfNet)} · ${pct(all ? tot.self / all * 100 : null, 0)} tổng`}
-              tooltip={{ period: periodLabel, current: `${vi.format(tot.self)} đơn · ${money(tot.selfNet)}`, definition: report.definitions.origin }} />
-            <KpiCard icon={ICON.marketing} tone="blue" label="Đơn từ MKT" value={vi.format(tot.mkt)} countUp rawValue={tot.mkt} note={`${shortMoney(tot.mktNet)} · ${pct(all ? tot.mkt / all * 100 : null, 0)} tổng`}
-              tooltip={{ period: periodLabel, current: `${vi.format(tot.mkt)} đơn · ${money(tot.mktNet)}`, definition: report.definitions.origin }} />
-            <KpiCard icon={Wallet} tone="teal" label={`Tổng đơn · ${statusLabel.toLowerCase()}`} value={vi.format(all)} countUp rawValue={all} note={`${shortMoney(tot.selfNet + tot.mktNet)} · ${rows.length} nhân viên`}
-              tooltip={{ period: periodLabel, current: `${vi.format(all)} đơn`, definition: report.definitions.status }} />
-            <KpiCard icon={Users} tone="purple" label="Tỷ lệ tự ups" value={pct(all ? tot.self / all * 100 : null)} note={BASES[basis]} progress={all ? { value: tot.self, max: all } : undefined}
-              tooltip={{ period: periodLabel, current: `${vi.format(tot.self)} / ${vi.format(all)} đơn`, definition: 'Đơn tự ups ÷ tổng đơn (tự ups + từ MKT) của nhóm đang lọc.' }} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+  const bangNguoi = report && (
             <ChartCard icon={Users} title={`${BYS[by]} · ${rows.length} người`} subtitle="Bấm số Tự ups / Từ MKT / Tổng để xem đúng các đơn đó · bấm tiêu đề cột để sắp xếp" info={report.definitions.staff}>
               {rows.length ? (
                 <TableWrap maxHeight="40rem" minWidth={760 + labels.length * 90} stickyFirst>
@@ -192,7 +149,7 @@ export function OriginView() {
                           onKeyDown={rowKeys(() => void openList({ sellerId: s.sellerId, name: s.name, origin: 'all' }))}
                           className={`cursor-pointer ${pick?.sellerId === s.sellerId ? '[&>td]:bg-tint-2' : ''}`}>
                           <td className="num text-[11px] text-ink-4">{i + 1}</td>
-                          <td className="font-medium text-ink">{s.name}{s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
+                          <td className="font-medium text-ink">{TOI_GIAN ? tenGon(s.name) : s.name}{!TOI_GIAN && s.department && <span className="block text-[11px] font-normal text-ink-3">{s.department}</span>}</td>
                           <td className="n">{cell(s, 'self', s.self, s.selfNet)}</td>
                           <td className="n">{cell(s, 'mkt', s.mkt, s.mktNet)}</td>
                           <td className="n">{cell(s, 'all', s.total, s.selfNet + s.mktNet)}</td>
@@ -227,7 +184,8 @@ export function OriginView() {
                 <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full bg-[var(--st-confirmed)]" />Từ MKT</span>
               </p>
             </ChartCard>
-            <div id="origin-orders">
+  );
+  const khungDon = (
               <ChartCard icon={ExternalLink} title={pick ? `${pick.name} · ${pick.group ?? (pick.origin === 'self' ? 'Tự ups' : pick.origin === 'mkt' ? 'Từ MKT' : 'Tất cả')}` : 'Danh sách đơn'}
                 subtitle={pick ? `${statusLabel} · ${periodLabel}${list ? ` · ${vi.format(list.length)} đơn` : ''}` : 'Bấm một con số trong bảng để xem các đơn cấu thành'}>
                 {!pick && <EmptyState text="Chưa chọn nhân viên." />}
@@ -278,6 +236,97 @@ export function OriginView() {
                   </ul>
                 ) : <EmptyState text="Không có đơn." />)}
               </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const mk = new Map<string, { ten: string; n: number; net: number }>();
+    for (const s of rows) for (const m of s.marketers) { const x = mk.get(m.marketerId) ?? { ten: m.marketerName, n: 0, net: 0 }; x.n += m.orders; x.net += m.net; mk.set(m.marketerId, x); }
+    const topMkt = [...mk].sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+    const nhom = labels.map((l) => ({ l, n: rows.reduce((t, r) => t + (r.groups?.[l]?.n ?? 0), 0) }));
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={`${dmy(start)} – ${dmy(end)}`} title="Tự ups & từ MKT" subtitle={`${report?.definitions.origin ?? ''} Đang tính ${statusLabel.toLowerCase()}, ${BASES[basis].toLowerCase()}, ${BYS[by].toLowerCase()}.`} badge={<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />} />
+        <VaoKhe ten="hanh-dong"><NutXuat disabled={!report} ds={[{ ten: 'Tự ups và từ MKT (Excel)', chay: () => void exportExcel() }]} /></VaoKhe>
+        <CskhFocusBar />
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !report && <ErrorBox error={error} onRetry={reload} />}
+        {!report ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={UserCheck} ten="Đơn tự ups" so={vi.format(tot.self)} kem={shortMoney(tot.selfNet)} i={report.definitions.origin}>
+              <div className="tg-mot mt-auto"><DsThanh ds={nhom.map(({ l, n }) => ({ key: l, ten: l, so: vi.format(n), ti: all ? n / all * 100 : 0, dam: true, phu: pct(all ? n / all * 100 : null, 0), goi: `Đơn có sản phẩm nhóm ${l}, gồm cả đơn từ Marketing.` }))} /></div>
+            </TheLon>
+            <ONho icon={ICON.marketing} ten="Đơn từ MKT" so={vi.format(tot.mkt)} phu={shortMoney(tot.mktNet)} goi={report.definitions.origin} />
+            <ONho icon={Wallet} ten="Tổng đơn" so={vi.format(all)} phu={shortMoney(tot.selfNet + tot.mktNet)} goi={report.definitions.status} />
+            <ONho icon={ICON.rate} ten="Tỷ lệ tự ups" so={pct(all ? tot.self / all * 100 : null)} phanTram={all ? tot.self / all * 100 : null} goi="Đơn tự ups chia tổng đơn của nhóm đang lọc." />
+            <ONho icon={Users} ten="Đơn mỗi người" so={rows.length ? vi.format(Math.round(all / rows.length)) : '—'} phu={`${vi.format(rows.length)} người`} goi="Tổng đơn chia số nhân viên trong bảng." />
+            <The lop="tg-viec" ten="MKT đưa về" i="Đơn của CSKH do marketer nào đưa về.">{topMkt.length ? <DsSo ds={topMkt.map(([, m]) => ({ ten: tenGon(m.ten), so: vi.format(m.n), goi: money(m.net) }))} /> : <p className="tg-trong">Chưa có đơn.</p>}</The>
+          </div></div>
+          <TheTab tabs={[{ id: 'nguoi', ten: 'Nhân viên', so: rows.length, noi: bangNguoi }]} cuoi={<div className="tg-loc-hang">
+            <StatusFilter value={status} onChange={setStatus} defaultValue="closed" presets={['created', 'valid', 'closed', 'processing', 'shipped', 'delivered', 'returned', 'new', 'cancelled']} />
+            <NutChon icon={CalendarDays} ten="Tính theo ngày" value={basis} macDinh="confirmed" options={(Object.keys(BASES) as Basis[]).map((value) => ({ value, label: BASES[value] }))} onChange={setBasis} />
+            <NutChon icon={UserCheck} ten="Tính cho" value={by} macDinh="seller" options={[{ value: 'seller', label: BYS.seller }, { value: 'care', label: BYS.care }]} onChange={setBy} />
+            {departments.length > 1 && <NutChon icon={Users} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...departments.map((d) => ({ value: d, label: d }))]} onChange={setDepartment} />}
+            {!focus && <StaffPicker staff={report?.staff ?? []} value={picked} onChange={setPicked} />}
+          </div>} />
+          <Dialog open={!!pick} onOpenChange={(o) => { if (!o) { ctrl.current?.abort(); setPick(null); setList(null); } }}>
+            <DialogContent className="max-h-[85vh] w-full max-w-[min(760px,calc(100%-2rem))] overflow-y-auto sm:max-w-[min(760px,calc(100%-2rem))]"><DialogTitle className="sr-only">Danh sách đơn</DialogTitle>{khungDon}</DialogContent>
+          </Dialog>
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`} title="Tự ups & từ MKT"
+        subtitle="Mỗi nhân viên CSKH: bao nhiêu đơn tự lên, bao nhiêu đơn do Marketing đưa về"
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /><Button variant="outline" onClick={exportExcel} disabled={!report}><FileDown size={14} />Xuất Excel</Button></>} />
+      <CskhFocusBar />
+      <PeriodToolbar preset={preset} start={start} end={end} onPreset={setPreset}
+        onStart={setStart} onEnd={setEnd} loading={loading} onReload={reload}
+        extra={
+          <>
+            <StatusFilter value={status} onChange={setStatus} defaultValue="closed" presets={['created', 'valid', 'closed', 'processing', 'shipped', 'delivered', 'returned', 'new', 'cancelled']} />
+            <Select value={basis} items={BASES} onValueChange={(v) => setBasis(v as Basis)}>
+              <SelectTrigger className="min-w-40" aria-label="Tính theo ngày"><SelectValue /></SelectTrigger>
+              <SelectContent>{(Object.keys(BASES) as Basis[]).map((k) => <SelectItem key={k} value={k}>{BASES[k]}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={by} items={BYS} onValueChange={(v) => setBy(v as 'care' | 'seller')}>
+              <SelectTrigger className="min-w-40" aria-label="Tính cho nhân viên nào trên đơn"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="care">Theo NV chăm sóc</SelectItem><SelectItem value="seller">Theo người bán</SelectItem></SelectContent>
+            </Select>
+            {!focus && <StaffPicker staff={report?.staff ?? []} value={picked} onChange={setPicked} />}
+            {departments.length > 1 && (
+              <Select value={department} items={{ all: 'Mọi bộ phận', ...Object.fromEntries(departments.map((d) => [d, d])) }} onValueChange={(v) => setDepartment(String(v))}>
+                <SelectTrigger className="min-w-32" aria-label="Bộ phận"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Mọi bộ phận</SelectItem>{departments.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+              </Select>
+            )}
+          </>
+        } />
+      <PosChips posIds={posIds} onChange={setPosIds} />
+      {error && !report && <ErrorBox error={error} onRetry={reload} />}
+      {!report && !error && (
+        <>
+          <SkeletonKpis count={4} className="xl:grid-cols-4" />
+          <ChartCard icon={Users} title="Theo nhân viên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={7} /></ChartCard>
+        </>
+      )}
+      {report && (
+        <>
+          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-4" aria-busy={loading}>
+            <KpiCard icon={UserCheck} tone="green" label="Đơn tự ups" value={vi.format(tot.self)} countUp rawValue={tot.self} note={`${shortMoney(tot.selfNet)} · ${pct(all ? tot.self / all * 100 : null, 0)} tổng`}
+              tooltip={{ period: periodLabel, current: `${vi.format(tot.self)} đơn · ${money(tot.selfNet)}`, definition: report.definitions.origin }} />
+            <KpiCard icon={ICON.marketing} tone="blue" label="Đơn từ MKT" value={vi.format(tot.mkt)} countUp rawValue={tot.mkt} note={`${shortMoney(tot.mktNet)} · ${pct(all ? tot.mkt / all * 100 : null, 0)} tổng`}
+              tooltip={{ period: periodLabel, current: `${vi.format(tot.mkt)} đơn · ${money(tot.mktNet)}`, definition: report.definitions.origin }} />
+            <KpiCard icon={Wallet} tone="teal" label={`Tổng đơn · ${statusLabel.toLowerCase()}`} value={vi.format(all)} countUp rawValue={all} note={`${shortMoney(tot.selfNet + tot.mktNet)} · ${rows.length} nhân viên`}
+              tooltip={{ period: periodLabel, current: `${vi.format(all)} đơn`, definition: report.definitions.status }} />
+            <KpiCard icon={Users} tone="purple" label="Tỷ lệ tự ups" value={pct(all ? tot.self / all * 100 : null)} note={BASES[basis]} progress={all ? { value: tot.self, max: all } : undefined}
+              tooltip={{ period: periodLabel, current: `${vi.format(tot.self)} / ${vi.format(all)} đơn`, definition: 'Đơn tự ups ÷ tổng đơn (tự ups + từ MKT) của nhóm đang lọc.' }} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_28rem]">
+            {bangNguoi}
+            <div id="origin-orders">
+              {khungDon}
             </div>
           </div>
           <Definitions items={report.definitions} />

@@ -408,7 +408,6 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
       <div className="tg-kpi">
         <PageHeader eyebrow={periodLabel} title="Cuộc gọi CSKH" subtitle={SCOPE_LINE} badge={<>{report?.coverage.duToi && <DuToiChip duToi={report.coverage.duToi} />}<StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /></>} />
         <VaoKhe ten="hanh-dong">
-          <NutChon icon={Layers} ten="Đếm theo" value={metric} macDinh="customers" options={[{ value: 'customers', label: 'Khách đã gọi' }, { value: 'calls', label: 'Cuộc gọi' }]} onChange={setMetric} />
           {departments.length > 1 && <NutChon icon={Users} ten="Bộ phận" value={department} macDinh="all" options={[{ value: 'all', label: 'Mọi bộ phận' }, ...departments.map((d) => ({ value: d, label: d })), { value: '__none', label: 'Chưa có bộ phận' }]} onChange={setDepartment} />}
           {canExport && <NutXuat disabled={!report} ds={[{ ten: 'Cuộc gọi từng người (Excel)', chay: () => void exportStaff() }]} />}
         </VaoKhe>
@@ -416,7 +415,6 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
         <PosChips posIds={posIds} onChange={setPosIds} />
         {error && !report && <ErrorBox error={error} onRetry={reload} />}
         {!report ? !error && <ChoTai /> : <>
-          <BackfillNotice backfill={report.coverage.backfill} />
           <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
             <TheLon icon={ICON.calls} ten={metric === 'calls' ? 'Cuộc gọi' : 'Khách đã gọi'} so={vi.format(metric === 'calls' ? totals.calls : totals.customers)} kem={metric === 'calls' ? `${vi.format(totals.customers)} khách` : `${vi.format(totals.calls)} cuộc`} i={`${[report.definitions.call, report.definitions.knm].filter(Boolean).join(' ')} ${vi.format(totals.notes)} ghi chú trong kỳ.${report.coverage.rieng ? '' : ` Đã gom ${vi.format(report.coverage.notes)} ghi chú của ${vi.format(report.coverage.customers)} khách, mới nhất lúc ${dt(report.coverage.lastFetch, true)}.`}`}>
               <CotNgay nhan="Theo ngày" ds={days.map((d) => ({ key: d, v: metric === 'calls' ? moi(d).calls : moi(d).customers, goi: `${dmy(d)}: ${vi.format(moi(d).customers)} khách, ${vi.format(moi(d).calls)} cuộc` }))} dau={dmy(start)} cuoi={dmy(end)} />
@@ -425,14 +423,16 @@ export function CallsView({ canExport = false }: { canExport?: boolean }) {
             <ONho icon={History} ten="Không nghe" so={vi.format(totals.knm)} phu={totals.flags ? `${vi.format(totals.flags)} cần soi` : undefined} goi={[report.definitions.knm, report.definitions.flags].filter(Boolean).join(' ')} />
             <ONho icon={Gauge} ten="Mỗi người một ngày" so={vi.format(avgCalls)} phu={`${vi.format(avgCustomers)} khách`} goi="Tổng cuộc, gồm không nghe máy, chia số nhân viên đang hiện rồi chia số ngày trong kỳ." />
             <ONho icon={Clock} ten="Trống từ 2 giờ" so={vi.format(redPeople)} phu={`${rows.length} người`} goi={report.definitions.hours} />
-            <The lop="tg-viec" ten="Gọi ít nhất" i={`${metricLabel} mỗi ngày có gọi.`}><DsSo ds={it.map((s) => ({ ten: tenGon(s.name), so: vi.format(Math.round(perDay(s))), phu: `${s.activeDays} ngày`, onClick: () => void openHistory(s) }))} /></The>
+            <The lop="tg-viec" ten="Gọi ít nhất" i={`${metricLabel} mỗi ngày có gọi.`}><DsSo ds={it.map((s) => ({ ten: tenGon(s.name), so: vi.format(Math.round(perDay(s))), goi: `${s.activeDays} ngày có gọi, bấm để xem từng ghi chú`, onClick: () => void openHistory(s) }))} /></The>
           </div></div>
           <TheTab tabs={[{ id: 'nguoi', ten: groupView === 'team' ? 'Team' : 'Nhân viên', so: rows.length, noi: bangNguoi }]} cuoi={<div className="tg-loc-hang">
+            <NutChon icon={Layers} ten="Đếm theo" value={metric} macDinh="customers" options={[{ value: 'customers', label: 'Khách đã gọi' }, { value: 'calls', label: 'Cuộc gọi' }]} onChange={setMetric} />
             <SegmentedControl<'person' | 'team'> size="sm" ariaLabel="Xem theo" value={groupView} onChange={setGroupView} options={[{ value: 'person', label: 'Cá nhân' }, { value: 'team', label: 'Theo team' }]} />
             <Input type="number" min={0} className="w-28" placeholder="Dưới mức…" title={`Chỉ hiện người dưới bao nhiêu ${metric === 'calls' ? 'cuộc' : 'khách'} mỗi ngày`} aria-label="Chỉ hiện người dưới mức này mỗi ngày" value={threshold || ''} onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
             {groupView === 'person' && <Button size="sm" className="hidden min-[100rem]:inline-flex" variant={hideData ? 'default' : 'outline'} onClick={toggleHideData} aria-pressed={hideData}><Database size={13} />{hideData ? 'Hiện data' : 'Ẩn data'}</Button>}
           </div>} />
           {hopLichSu}
+          <BackfillNotice backfill={report.coverage.backfill} />
           {!report.coverage.rieng && !report.coverage.notes && <p className="notice warn"><span>Chưa có ghi chú nào được đồng bộ.</span></p>}
           {team !== 'all' && (report.coverage.unknownAuthorNotes ?? 0) > 0 && <p className="text-xs text-ink-3" title="Người viết không khớp nhân viên nào trong danh sách Pancake nên không hiện khi lọc riêng Sale hoặc CSKH.">{vi.format(report.coverage.unknownAuthorNotes ?? 0)} ghi chú chưa rõ người viết</p>}
           {(report.coverage.pendingCustomers ?? 0) > 0 && <p className="text-xs text-ink-3" title="Hệ thống tự lấy bù ở nền.">{vi.format(report.coverage.pendingCustomers ?? 0)} khách đang chờ lấy đủ ghi chú</p>}

@@ -185,7 +185,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
                       <td className="n">{pct(x.returnRate)}</td>
                     </tr>
                   ))}</tbody>
-                  <tfoot><tr><th>Tổng</th><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
+                  <tfoot><tr className="[&>td]:text-right"><th>Tổng</th><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
                 </table>
               </TableWrap>
             ) : <EmptyState text="Chưa có đơn nào có marketer trong kỳ." />}
@@ -229,7 +229,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
             <ONho icon={ICON.revenue} ten="Doanh thu MKT" so={shortMoney(r.total.net)} phu={`${vi.format(r.total.closed)} đơn`} goi={<><b>Doanh thu từ số Marketing</b><span className="r"><span>New</span><span className="num">{shortMoney(r.total.newNet)}</span></span><span className="r"><span>CSKH</span><span className="num">{shortMoney(r.total.cskhNet)}</span></span><span className="r"><span>Khác</span><span className="num">{shortMoney(r.total.otherNet)}</span></span></>} />
             <ONho icon={ICON.rate} ten="ROAS" so={roasText(r.total.roas)} phu={`${r.total.covered.marketers} người chạy`} goi={`${r.definitions.roas}${team === 'cskh' ? ' Chi phí quảng cáo tính cho đơn New, xem ở nút Sale.' : ''}`} />
             <ONho icon={ICON.customers} ten="Chi phí mỗi số" so={shortMoney(r.total.costPerLead)} phu={`${vi.format(r.total.covered.phones)} số`} goi={r.definitions.leads} />
-            <ONho icon={ICON.closed} ten="Chi phí mỗi đơn" so={shortMoney(r.total.costPerClosed)} phu={`${vi.format(r.total.covered.closed)} đơn New`} goi={r.definitions.roas} />
+            <ONho icon={ICON.closed} ten="Chi phí mỗi đơn" so={shortMoney(r.total.costPerClosed)} phu={`${vi.format(r.total.covered.closed)} đơn`} goi={r.definitions.roas} />
             <The lop="tg-viec" ten="ROAS cao nhất">{top.length ? <DsSo ds={top.map((x) => ({ ten: tenGon(x.name), so: roasText(x.roas), phu: shortMoney(x.cost) }))} /> : <p className="tg-trong">Chưa nhập chi phí.</p>}</The>
           </div></div>
           <TheTab tabs={[{ id: 'nguoi', ten: 'Marketer', so: rows.length, noi: bangRoas }, { id: 'dong', ten: 'Dòng chi phí', so: r.entries.length, noi: cacDong }, { id: 'sheet', ten: 'Google Sheet', noi: <SheetCostLink owner={owner} onChanged={reload} /> }]} />
