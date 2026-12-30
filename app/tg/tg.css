@@ -760,3 +760,16 @@
 :where(.tg) .tg-note-nhan { display: flex; gap: 12px; font-size: 11px; font-weight: 400; color: var(--ink-3); white-space: nowrap; }
 :where(.tg) .tg-note-nhan > span { display: inline-flex; align-items: center; gap: 5px; }
 :where(.tg) .tg-note-nhan i { width: 8px; height: 8px; border-radius: 3px; }
+
+/* KPI team: một thẻ cho mỗi bộ phận, vạch đứng là mức đúng tiến độ */
+:where(.tg) .tg-bo-kpi { display: grid; gap: var(--tg-ho); }
+@media (min-width: 900px) { :where(.tg) .tg-bo-kpi.hai { grid-template-columns: 1fr 1fr; } }
+:where(.tg) .tg-bo-kpi h2 { display: flex; align-items: center; gap: 4px; }
+:where(.tg) .tg-bo-so { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 14px; color: var(--ink-3); }
+:where(.tg) .tg-bo-so b { font-size: 34px; line-height: 38px; letter-spacing: -.04em; color: var(--ink); }
+:where(.tg) .tg-bo-so .tg-nhan { margin-left: auto; }
+:where(.tg) .tg-bo-kpi dl { display: flex; gap: 32px; margin: 16px 0 0; }
+:where(.tg) .tg-bo-kpi dt { color: var(--ink-3); font-size: var(--tg-nhan); }
+:where(.tg) .tg-bo-kpi dd { margin: 2px 0 0; font-weight: 600; font-size: 16px; color: var(--ink); }
+.tg .tg-co-vach { position: relative; overflow: visible; }
+.tg .tg-co-vach u { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--ink-2); }

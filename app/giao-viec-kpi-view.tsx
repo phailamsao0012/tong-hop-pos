@@ -6,8 +6,14 @@
 // API /api/targets trả dòng team và danh sách team của người xem).
 // Bộ phận, chi nhánh, team: dùng nút Tất cả / Sale / CSKH và chi nhánh ở thanh trên cùng (team-store), không vẽ nút riêng.
 // Mở phần tổng quan trước, ô đặt KPI sau, chữ giải thích cuối trang. Cách quy KPI tháng về kỳ: lib/kpi/team-kpi.ts.
+import { TOI_GIAN } from './tg/co';
+import { VaoKhe } from './tg/khe';
+import { PhangCtx } from './tg/phang';
+import { TheTab, tenGon } from './tg/manh';
+import { Nut, NutChon } from './tg/nut-loc';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Pencil, Save, Target } from 'lucide-react';
+import { CalendarDays, CalendarRange, Pencil, Save, Target } from 'lucide-react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import { parseRate } from '@/lib/kpi/kpi-pace';
 import {
@@ -25,7 +31,7 @@ import { setPosIds, usePosIds } from './pos-store';
 import { useGoalShare } from './goal-share-store';
 import { moneyChange, parseMoney, type TargetItem } from './targets-panel';
 import { setHrUnit, useBranch, useHrUnit, useTeamChoice } from './team-store';
-import { ChartCard, Definitions, EmptyState, ErrorBox, SkeletonTable, pct, shortMoney, toast, vi } from './ui-kit';
+import { ChartCard, Definitions, EmptyState, ErrorBox, InfoTip, SkeletonTable, TableWrap, Th, pct, short, shortMoney, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { Kpi2Panel, ProductQtyCard } from './kpi2-panel';
 import { seesAllKpi, type KpiSeen } from '@/lib/kpi/kpi-seen';
@@ -192,6 +198,7 @@ export function GiaoViecKpiView({ owner, onOpen }: { owner: boolean; onOpen?: (v
   const editMonth = pickMonth && months.includes(pickMonth) ? pickMonth : months.includes(today.slice(0, 7)) ? today.slice(0, 7) : months[0];
   const [draft, setDraft] = useState<Record<string, Partial<Record<Field, string>>>>({});
   const [busy, setBusy] = useState<Dept | null>(null);
+  const [moDat, setMoDat] = useState(false);
   const shown = (t: Team, f: Field) => {
     const v = draft[`${editMonth}:${t.id}`]?.[f];
     if (v !== undefined) return v;
@@ -226,6 +233,88 @@ export function GiaoViecKpiView({ owner, onOpen }: { owner: boolean; onOpen?: (v
   } : undefined);
 
   const quick = matchQuick(period, today);
+  const datKpi = owner && ok && targetsReady && scopeReady && editMonth && depts.map((d) => {
+        const sale = d.dept === 'sale', label = LABEL[d.dept], teams = teamsOf(d);
+        if (!teams.length) return null;
+        const dirty = teams.some((t) => draft[`${editMonth}:${t.id}`]);
+        return (
+          <ChartCard key={`edit-${d.dept}`} icon={Pencil} title={`Đặt KPI team ${label} tháng ${mmyyyy(editMonth)}`} subtitle="KPI cả team; leader tự chia cho từng người"
+            action={months.length > 1 ? (
+              <fieldset className="flex flex-wrap gap-1.5">
+                <legend className="sr-only">Tháng đặt KPI</legend>
+                {months.map((m) => <button key={m} type="button" aria-pressed={m === editMonth} className={`btn sm tap ${m === editMonth ? 'primary' : ''}`} onClick={() => setPickMonth(m)}>{mmyyyy(m)}</button>)}
+              </fieldset>
+            ) : undefined}>
+            <div className="divide-y divide-line">
+              {teams.map((t) => (
+                <div key={t.id} className={`grid grid-cols-2 gap-2 py-2.5 ${sale ? 'sm:grid-cols-[minmax(0,1fr)_10rem_9rem_7rem]' : 'sm:grid-cols-[minmax(0,1fr)_10rem_9rem]'} sm:items-end`}>
+                  <div className="col-span-2 self-center text-sm font-semibold text-ink sm:col-span-1">{t.name}</div>
+                  <AmountField id={`${uid}-${t.id}-rev`} label="Doanh thu tháng" value={shown(t, 'revenue')} placeholder="vd 500tr" onChange={(v) => edit(t, 'revenue', v)} />
+                  <AmountField id={`${uid}-${t.id}-aov`} label="TB đơn" value={shown(t, 'aov')} placeholder="vd 450k" onChange={(v) => edit(t, 'aov', v)} />
+                  {sale && <AmountField id={`${uid}-${t.id}-rate`} label="Tỉ lệ chốt %" value={shown(t, 'rate')} placeholder="vd 35" inputMode="decimal" onChange={(v) => edit(t, 'rate', v)} />}
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" className="btn primary" disabled={!dirty || busy !== null} onClick={() => void save(d.dept, teams)}>
+                <Save size={14} />{busy === d.dept ? 'Đang lưu…' : `Lưu KPI ${label} tháng ${mmyyyy(editMonth)}`}
+              </button>
+              {dirty && <button type="button" className="btn" disabled={busy !== null} onClick={() => dropDraft(teams)}>Bỏ thay đổi</button>}
+            </div>
+          </ChartCard>
+        );
+  });
+  if (TOI_GIAN) {
+    const loi = targetError || depts.flatMap((d) => [d.teams.data ? '' : d.teams.error, d.report.data ? '' : d.report.error]).find(Boolean) || '';
+    const san = ok && targetsReady && scopeReady && depts.every((d) => d.teams.data && (future || d.report.data));
+    const bo = depts.map((d) => {
+      const teams = teamsOf(d), rows = ok && !future ? d.report.data?.current.byEmployee : undefined, soCua = (ids: string[]) => (rows ? teamActual(rows, ids, ms.rateBase) : null);
+      const goals = teams.map((t) => goalOfTeam(t).revenue);
+      return { d, teams, sale: d.dept === 'sale', soCua, tong: soCua(teams.flatMap((t) => t.ids)), kpi: goals.length && goals.every((g) => g !== null) ? goals.reduce<number>((a, g) => a + (g ?? 0), 0) : null, coKpi: goals.filter((g) => g !== null).length };
+    }).filter((x) => x.teams.length);
+    const phanTramCua = (x: number | null, tien: boolean) => x === null ? '—' : <b className={`num ${x >= (tien ? pace * 100 : 100) ? 'text-good' : 'text-bad'}`}>{pct(x, 0)}</b>;
+    return (
+      <section className="tg-kpi min-w-0">
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={CalendarDays} ten="Kỳ KPI" value={quick ?? 'tay'} options={[...QUICK_PERIODS.map((q) => ({ value: q.value as string, label: q.label })), ...(quick ? [] : [{ value: 'tay', label: ok ? periodLabel(period) : 'Chọn ngày' }])]} onChange={(v) => { if (v !== 'tay') setPeriod(quickPeriod(v as (typeof QUICK_PERIODS)[number]['value'], today)); }} />
+          <Nut icon={CalendarRange} ten="Chọn ngày" chu="Chọn ngày">{() => <div className="flex gap-2 p-2"><input type="date" className="field" aria-label="Từ ngày" value={period.start} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, start: e.target.value }))} /><input type="date" className="field" aria-label="Đến ngày" value={period.end} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, end: e.target.value }))} /></div>}</Nut>
+          {owner && <button type="button" className="btn sm primary" onClick={() => setMoDat(true)}><Pencil size={14} />Đặt KPI</button>}
+        </VaoKhe>
+        {!ok && <ErrorBox error="Kỳ không hợp lệ: ngày bắt đầu phải trước ngày kết thúc, dài tối đa một năm." />}
+        {loi ? <ErrorBox error={loi} onRetry={() => { setTargetError(''); setReloadKey((k) => k + 1); for (const d of depts) { d.teams.reload(); d.report.reload(); } }} /> : ok && !san ? <SkeletonTable rows={6} cols={7} /> : ok && (bo.length ? <>
+          <div className={`tg-bo-kpi ${bo.length > 1 ? 'hai' : ''}`}>{bo.map(({ d, tong, kpi, sale, teams, coKpi }) => {
+            const p = tong ? percentOf(tong.revenue, kpi) : null;
+            return <section key={d.dept} className="tg-the" aria-label={LABEL[d.dept]}>
+              <h2>{LABEL[d.dept]}<InfoTip text={`Doanh thu đơn chốt của người trong ${scopeName || 'các team'}, ${future ? 'kỳ chưa tới' : `số tới ${dmy(end)}`}, ${share.note ?? 'mọi cửa hàng'}. Vạch đứng là mức đúng tiến độ.`} /></h2>
+              <div className="tg-bo-so"><b className="num">{tong ? short(tong.revenue) : '—'}</b><span className="num">{kpi === null ? `${coKpi}/${teams.length} team có KPI` : `/ ${short(kpi)}`}</span>{p !== null && <span className={`tg-nhan ${p >= pace * 100 ? '' : 'giam'}`}>{pct(p, 0)}</span>}</div>
+              {p !== null && <span className="tg-thanh dam tg-co-vach"><i style={{ width: `${Math.min(100, p)}%` }} />{pace > 0 && pace < 1 && <u style={{ left: `${pace * 100}%` }} />}</span>}
+              <dl><div><dt>Đơn chốt</dt><dd className="num">{tong ? vi.format(tong.orders) : '—'}</dd></div><div><dt>Một đơn</dt><dd className="num">{tong?.aov == null ? '—' : short(tong.aov)}</dd></div>{sale && <div><dt>Tỷ lệ chốt</dt><dd className="num">{tong ? pct(tong.closeRate, 1) : '—'}</dd></div>}</dl>
+            </section>; })}</div>
+          <TheTab tabs={[
+            ...bo.map(({ d, teams, sale, soCua }) => ({ id: `team-${d.dept}`, ten: `Team ${LABEL[d.dept]}`, so: teams.length, noi: (
+              <TableWrap minWidth={860}><table className="tbl"><thead><tr><Th>Team</Th><Th className="n">Doanh thu</Th><Th className="n">KPI</Th><Th>% KPI</Th><Th className="n">Một đơn</Th><Th className="n">KPI một đơn</Th>{sale && <Th className="n">Tỷ lệ chốt</Th>}{sale && <Th className="n">KPI chốt</Th>}<Th className="n">Đơn chốt</Th><Th className="n">Người có đơn</Th></tr></thead>
+                <tbody>{teams.map((t) => {
+                  const a = soCua(t.ids), g = goalOfTeam(t), an = !seesAllKpi(seen, t.ids), p = a ? percentOf(a.revenue, g.revenue) : null, mo = a ? open(d.dept, t) : undefined;
+                  return <tr key={t.id}><td className="font-medium text-ink">{t.name}{t.leader && <small className="tg-nho-xam">{tenGon(t.leader)}</small>}</td>
+                    <td className="n">{mo ? <button type="button" className="num font-semibold hover:underline" title="Mở Tổng quan của team này" onClick={mo}>{short(a!.revenue)}</button> : a ? short(a.revenue) : '—'}</td>
+                    <td className="n">{g.revenue === null ? <span className="text-ink-3">Chưa đặt</span> : short(g.revenue)}</td>
+                    <td>{p === null ? '—' : <span className="tg-kpi-t"><span className="tg-thanh dam tg-co-vach"><i style={{ width: `${Math.min(100, p)}%` }} />{pace > 0 && pace < 1 && <u style={{ left: `${pace * 100}%` }} />}</span>{phanTramCua(p, true)}</span>}</td>
+                    <td className="n">{a?.aov == null ? '—' : short(a.aov)}</td><td className="n">{an ? '–' : g.aov === null ? '—' : short(g.aov)}</td>
+                    {sale && <td className="n">{a ? pct(a.closeRate, 1) : '—'}</td>}{sale && <td className="n">{g.closeRate === null ? '—' : pct(g.closeRate, 1)}</td>}
+                    <td className="n">{a ? vi.format(a.orders) : '—'}</td><td className="n">{a ? `${a.people}/${t.ids.length}` : '—'}</td></tr>; })}</tbody></table></TableWrap>) })),
+            ...(!future && editMonth ? bo.map(({ d, teams }) => ({ id: `nguoi-${d.dept}`, ten: `Từng người ${LABEL[d.dept]}`, noi: <Kpi2Panel seen={seen} dept={d.dept} teams={teams} rows={d.report.data?.current.byEmployee} period={period} end={end} editMonth={editMonth} owner={owner} targets={targets} onTargets={(m, items) => setTargets((x) => ({ ...x, [m]: items }))} /> })) : []),
+            ...(!future ? bo.map(({ d, teams }) => ({ id: `sp-${d.dept}`, ten: `Sản phẩm ${LABEL[d.dept]}`, noi: <ProductQtyCard dept={d.dept} teams={teams} period={period} end={end} /> })) : []),
+            !future && !!editMonth && owner && { id: 'mkt', ten: 'Số Marketing', noi: <MktLeadsKpiPanel month={editMonth} owner={owner} /> },
+          ]} />
+        </> : <EmptyState text={owner ? 'Chưa có team trong phạm vi đang chọn.' : 'Chưa có team nào bạn cầm.'} />)}
+        {owner && <Sheet open={moDat} onOpenChange={setMoDat}><SheetContent className="tg-dat-kpi sm:max-w-[860px]">
+          <SheetHeader><SheetTitle>Đặt KPI team</SheetTitle><SheetDescription>{editMonth ? `Tháng ${mmyyyy(editMonth)}` : ''}</SheetDescription></SheetHeader>
+          <PhangCtx value={true}><div className="tg-bo-ten space-y-6">{datKpi || <EmptyState text="Chưa có team." />}</div></PhangCtx>
+        </SheetContent></Sheet>}
+      </section>
+    );
+  }
+
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -299,37 +388,7 @@ export function GiaoViecKpiView({ owner, onOpen }: { owner: boolean; onOpen?: (v
       {/* KPI số đưa về của Marketing (anh Vũ 14/11/2026), báo cáo sếp qua Zalo đọc số này. */}
       {ok && !future && editMonth && owner && <MktLeadsKpiPanel month={editMonth} owner={owner} />}
 
-      {owner && ok && targetsReady && scopeReady && editMonth && depts.map((d) => {
-        const sale = d.dept === 'sale', label = LABEL[d.dept], teams = teamsOf(d);
-        if (!teams.length) return null;
-        const dirty = teams.some((t) => draft[`${editMonth}:${t.id}`]);
-        return (
-          <ChartCard key={`edit-${d.dept}`} icon={Pencil} title={`Đặt KPI team ${label} tháng ${mmyyyy(editMonth)}`} subtitle="KPI cả team; leader tự chia cho từng người"
-            action={months.length > 1 ? (
-              <fieldset className="flex flex-wrap gap-1.5">
-                <legend className="sr-only">Tháng đặt KPI</legend>
-                {months.map((m) => <button key={m} type="button" aria-pressed={m === editMonth} className={`btn sm tap ${m === editMonth ? 'primary' : ''}`} onClick={() => setPickMonth(m)}>{mmyyyy(m)}</button>)}
-              </fieldset>
-            ) : undefined}>
-            <div className="divide-y divide-line">
-              {teams.map((t) => (
-                <div key={t.id} className={`grid grid-cols-2 gap-2 py-2.5 ${sale ? 'sm:grid-cols-[minmax(0,1fr)_10rem_9rem_7rem]' : 'sm:grid-cols-[minmax(0,1fr)_10rem_9rem]'} sm:items-end`}>
-                  <div className="col-span-2 self-center text-sm font-semibold text-ink sm:col-span-1">{t.name}</div>
-                  <AmountField id={`${uid}-${t.id}-rev`} label="Doanh thu tháng" value={shown(t, 'revenue')} placeholder="vd 500tr" onChange={(v) => edit(t, 'revenue', v)} />
-                  <AmountField id={`${uid}-${t.id}-aov`} label="TB đơn" value={shown(t, 'aov')} placeholder="vd 450k" onChange={(v) => edit(t, 'aov', v)} />
-                  {sale && <AmountField id={`${uid}-${t.id}-rate`} label="Tỉ lệ chốt %" value={shown(t, 'rate')} placeholder="vd 35" inputMode="decimal" onChange={(v) => edit(t, 'rate', v)} />}
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button type="button" className="btn primary" disabled={!dirty || busy !== null} onClick={() => void save(d.dept, teams)}>
-                <Save size={14} />{busy === d.dept ? 'Đang lưu…' : `Lưu KPI ${label} tháng ${mmyyyy(editMonth)}`}
-              </button>
-              {dirty && <button type="button" className="btn" disabled={busy !== null} onClick={() => dropDraft(teams)}>Bỏ thay đổi</button>}
-            </div>
-          </ChartCard>
-        );
-      })}
+      {datKpi}
 
       <Definitions items={[
         'KPI đặt theo tháng cho cả team (doanh thu, trung bình đơn, tỉ lệ chốt); leader tự chia cho từng người, web không chia.',

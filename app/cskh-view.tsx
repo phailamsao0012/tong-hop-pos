@@ -7,11 +7,16 @@ import { customerDetailQuery, customerKeyOf } from './customer-ref';
 import { locPos, usePosIds, useStaffInPos } from './pos-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
+import { TOI_GIAN } from './tg/co';
+import { tenGon } from './tg/manh';
+import { ChiaPhan, ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { NutChon, NutXuat } from './tg/nut-loc';
+import { VaoKhe } from './tg/khe';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PosBadge } from './pos-badge';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
-  AlertTriangle, BadgePercent, ChevronLeft, ChevronRight, Clock, Database, Layers, Phone, Repeat, ShoppingBag, Sparkles, Tag, TrendingUp, UserCheck, Users, Wallet,
+  AlertTriangle, ArrowDownUp, BadgePercent, ChevronLeft, ChevronRight, Clock, Database, Layers, Phone, Repeat, ShoppingBag, Sparkles, Tag, TrendingUp, UserCheck, Users, Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -34,7 +39,7 @@ import { StaleChip } from './stale-chip';
 import { GoiKhach } from './quyen-xem';
 import { Th,
   ChartCard, ContextLine, Definitions, Donut, ErrorBox, EmptyState, Funnel, HoverReveal, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar, Tooltip, heat,
-  dmy, dt, money, pct, posName, posVar, shortMoney, toast, useMotionOK, useSort, vi, type SortState,
+  dmy, dt, money, pct, posName, posVar, short, shortMoney, toast, useMotionOK, useSort, vi, type SortState,
 } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 
@@ -423,10 +428,7 @@ function DormantView({ canExport }: { canExport: boolean }) {
   const listSort = customerSort(sort, (v) => { reset(); setSort(v); });
   const searching = loading && q.trim() !== '' && q.trim() === query;
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất"
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />{canExport && <Button variant="outline" disabled={!data || exporting} onClick={async () => {
+  const xuatLau = async () => {
           if (!data) return;
           setExporting(true);
           // Xuất toàn bộ nhóm đang chọn theo bộ lọc (tối đa 20.000 khách).
@@ -436,65 +438,8 @@ function DormantView({ canExport }: { canExport: boolean }) {
           title: 'Khách lâu chưa mua', rows: [['POS', 'SĐT', 'Tên', 'Phụ trách', 'Mua TC', 'Tổng tiền mua', 'Mua gần nhất', 'Ngày chưa mua', 'Sản phẩm hay mua', 'Ưu tiên'],
             ...rows.map((c) => [c.posName, c.phone, c.name, c.sellerName, c.successOrders, c.successNet, dt(c.lastSuccessAt), c.daysSinceSuccess, c.products[0]?.name ?? '', priority(c).label])],
         }]); } finally { setExporting(false); }
-        }}>{exporting ? 'Đang xuất…' : 'Xuất Excel toàn bộ'}</Button>}</>} />
-      {!data && !error && <SkeletonKpis count={6} className="xl:grid-cols-6" />}
-      {g && nets && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
-          <KpiCard icon={Users} tone="green" label="Tổng khách cần chăm sóc" value={vi.format(dormantTotal)} countUp rawValue={dormantTotal} note={`${pct(g.total ? dormantTotal / g.total * 100 : null)} tổng khách đã mua`}
-            tooltip={tip('Tổng khách cần chăm sóc', [['Số khách', `${vi.format(dormantTotal)} khách`], ['Tỷ lệ trên khách đã mua', pct(g.total ? dormantTotal / g.total * 100 : null)]], data?.definitions.dormant)} />
-          {DORMANT_KEYS.map((k) => (
-            <KpiCard key={k} icon={Clock} tone={DORMANT_TONES[k]} label={GROUP_LABELS[k]} value={vi.format(g[k] ?? 0)} countUp rawValue={g[k] ?? 0}
-              note={`${pct(dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : null)} · ${shortMoney(nets[k] ?? 0)} đã mua`} onClick={() => { reset(); setGroup(k); }} active={group === k}
-              tooltip={tip(GROUP_LABELS[k], [['Số khách', `${vi.format(g[k] ?? 0)} khách`], ['Tỷ trọng nhóm chăm sóc', pct(dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : null)], ['Giá trị đã mua', money(nets[k] ?? 0)]], 'Khách có lần mua thành công gần nhất cách đây trong khoảng ngày này. Bấm để xem danh sách.')} />
-          ))}
-          <KpiCard icon={Wallet} tone="purple" label="Giá trị đã mua của nhóm" value={shortMoney(dormantNet)} note="Tổng tiền các khách này từng mua thành công"
-            tooltip={tip('Giá trị đã mua của nhóm', [['Tổng', money(dormantNet)], ...DORMANT_KEYS.map((k) => [GROUP_LABELS[k], money(nets[k] ?? 0)] as [string, string])], 'Cộng dồn doanh thu đơn thành công của mọi khách trong 4 nhóm lâu chưa mua.')} />
-        </div>
-      )}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <ChartCard icon={Layers} title="Phân bổ khách theo thời gian chưa mua" subtitle="Tỷ trọng khách theo nhóm ngày chưa mua lại · bấm một cung để lọc danh sách" loading={!g}>
-          {g ? <Donut centerValue={vi.format(dormantTotal)} centerRaw={dormantTotal} centerLabel="khách" slices={DORMANT_KEYS.map((k) => ({ key: k, label: GROUP_LABELS[k], value: g[k] ?? 0, color: DORMANT_COLORS[k] }))} onSelect={(s) => { reset(); setGroup(s.key); }} /> : <div className="h-44" />}
-        </ChartCard>
-        <ChartCard icon={Phone} title="Khách cần liên hệ trước" subtitle={`Top khách có giá trị cao nhất trong nhóm ${GROUP_LABELS[group]}`} loading={!data}>
-          {data ? (
-            data.customers.length ? (
-              <ol className="space-y-0.5">
-                {data.customers.slice(0, 5).map((c, i) => (
-                  <li key={`${c.posId}:${c.phone}`}>
-                    <button type="button" onClick={() => void open(c)}
-                      className="ctx-row grid w-full grid-cols-[28px_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2 text-left transition-colors duration-[var(--dur)] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                      <span className={`num grid size-7 place-items-center rounded-full text-xs ${i === 0 ? 'bg-t-orange-bg text-t-orange' : i === 1 ? 'bg-warn-bg text-warn' : 'bg-tint text-primary'}`}>{i + 1}</span>
-                      <span className="min-w-0"><span className="block truncate text-[13px] font-medium text-ink">{c.name || 'Khách chưa có tên'} <span className="num text-xs text-ink-3">{c.phone}</span></span><span className="block truncate text-xs text-ink-3">{c.posName} · {c.sellerName}</span></span>
-                      <span className="text-right"><span className="num block text-[13px] text-bad">{c.daysSinceSuccess ?? '—'} ngày</span><span className="block text-[11px] text-ink-3">chưa mua</span></span>
-                      <span className="text-right"><span className="num block text-[13px] text-ink">{money(c.successNet)}</span><span className="block text-[11px] text-ink-3">giá trị đã mua</span></span>
-                      <ContextLine className="col-span-full" indent={40}>Mua gần nhất {dt(c.lastSuccessAt)} · {vi.format(c.successOrders)} đơn thành công{c.products[0] ? ` · hay mua ${c.products[0].name}` : ''} · {priority(c).label}</ContextLine>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : <EmptyState text="Không có khách trong nhóm này." />
-          ) : <div className="h-44" />}
-        </ChartCard>
-      </div>
-      <CskhFocusBar />
-      <Toolbar>
-        <SearchBox value={q} onChange={setQ} onSubmit={applyNow} searching={searching} />
-        <div className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 py-0.5">
-          <SegmentedControl ariaLabel="Nhóm ngày chưa mua" size="sm" value={group} onChange={(k) => { reset(); setGroup(k); }}
-            options={[...DORMANT_KEYS, 'never'].map((k) => ({ value: k, label: <>{GROUP_LABELS[k]}{g ? <span className="num ml-1 text-[10.5px] opacity-80">{vi.format(g[k] ?? 0)}</span> : null}</> }))} />
-        </div>
-        <span className="pl-2 text-sm font-semibold text-ink-2">Sắp xếp</span>
-        <Select value={sort} items={SORTS} onValueChange={(v) => { reset(); setSort(String(v)); }}>
-          <SelectTrigger className="min-w-52" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(SORTS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
-        </Select>
-        <span className="pl-2 text-sm font-semibold text-ink-2">Phụ trách</span>
-        <EmployeeSelect value={sellerId} onChange={(v) => { reset(); setSellerId(v); }} employees={employees} />
-      </Toolbar>
-      <PosChips posIds={posIds} onChange={(v) => { reset(); setPosIds(v); }} />
-      {error && !data && <ErrorBox error={error} onRetry={reload} />}
-      {loading && !data && <ChartCard icon={Users} title="Danh sách khách" subtitle="Đang tải…"><SkeletonTable rows={8} cols={8} /></ChartCard>}
-      {data && (
+  };
+  const bangKhach = data && (
         <ChartCard icon={Users} title={`Danh sách ${GROUP_LABELS[group].toLowerCase()}${data.total === g?.[group] ? '' : ` · ${vi.format(data.total)} khách`}`} subtitle={`${data.definitions.dormant} Bấm tiêu đề cột để sắp xếp.`} bodyClassName="transition-opacity duration-[var(--dur)]"
           action={<div className="flex items-center gap-2">{!viewAll && <Pager page={page} hasMore={data.hasMore} disabled={loading} onPage={setPage} />}<Button size="sm" variant={viewAll ? 'default' : 'outline'} aria-pressed={viewAll} onClick={() => { setViewAll(!viewAll); setPage(1); }} title="Tải một lượt tới 5.000 khách theo bộ lọc hiện tại">{viewAll ? 'Theo trang' : 'Xem toàn bộ'}</Button></div>}>
           {data.customers.length ? (
@@ -535,7 +480,109 @@ function DormantView({ canExport }: { canExport: boolean }) {
           ) : <EmptyState text={query ? `Không có khách nào khớp "${query}".` : 'Không có khách phù hợp bộ lọc.'} />}
           <p className="mt-3 text-xs text-ink-3">Ưu tiên: Nguy cơ cao = trên 90 ngày và đã mua ≥ 1 triệu; Cần chú ý = trên 60 ngày hoặc đã mua ≥ 2 triệu. Bấm vào khách để xem lịch sử mua.</p>
         </ChartCard>
+  );
+  const theGoi = (
+        <ChartCard icon={Phone} title="Khách cần liên hệ trước" subtitle={`Top khách có giá trị cao nhất trong nhóm ${GROUP_LABELS[group]}`} loading={!data}>
+          {data ? (
+            data.customers.length ? (
+              <ol className="space-y-0.5">
+                {data.customers.slice(0, 5).map((c, i) => (
+                  <li key={`${c.posId}:${c.phone}`}>
+                    <button type="button" onClick={() => void open(c)}
+                      className="ctx-row grid w-full grid-cols-[28px_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2 text-left transition-colors duration-[var(--dur)] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                      <span className={`num grid size-7 place-items-center rounded-full text-xs ${i === 0 ? 'bg-t-orange-bg text-t-orange' : i === 1 ? 'bg-warn-bg text-warn' : 'bg-tint text-primary'}`}>{i + 1}</span>
+                      <span className="min-w-0"><span className="block truncate text-[13px] font-medium text-ink">{c.name || 'Khách chưa có tên'} <span className="num text-xs text-ink-3">{c.phone}</span></span><span className="block truncate text-xs text-ink-3">{c.posName} · {c.sellerName}</span></span>
+                      <span className="text-right"><span className="num block text-[13px] text-bad">{c.daysSinceSuccess ?? '—'} ngày</span><span className="block text-[11px] text-ink-3">chưa mua</span></span>
+                      <span className="text-right"><span className="num block text-[13px] text-ink">{money(c.successNet)}</span><span className="block text-[11px] text-ink-3">giá trị đã mua</span></span>
+                      <ContextLine className="col-span-full" indent={40}>Mua gần nhất {dt(c.lastSuccessAt)} · {vi.format(c.successOrders)} đơn thành công{c.products[0] ? ` · hay mua ${c.products[0].name}` : ''} · {priority(c).label}</ContextLine>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : <EmptyState text="Không có khách trong nhóm này." />
+          ) : <div className="h-44" />}
+        </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const mau = ['#8fb69a', '#5d9470', '#186932', '#e9a9a3'];
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất"
+          actions={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
+        <VaoKhe ten="hanh-dong">
+          {!focus && <NutChon icon={UserCheck} ten="Phụ trách" value={sellerId} macDinh="" options={[{ value: '', label: 'Mọi nhân viên' }, ...employees.map((e) => ({ value: e.id, label: tenGon(e.name) }))]} onChange={(v) => { reset(); setSellerId(v); }} />}
+          {canExport && <NutXuat disabled={!data || exporting} ds={[{ ten: 'Khách của nhóm đang chọn', chay: () => void xuatLau() }]} />}
+        </VaoKhe>
+        <CskhFocusBar />
+        <PosChips posIds={posIds} onChange={(v) => { reset(); setPosIds(v); }} />
+        {error && !data && <ErrorBox error={error} onRetry={reload} />}
+        {!data ? !error && <ChoTai /> : g && nets && <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={Users} ten="Khách lâu chưa mua" so={vi.format(dormantTotal)} kem={`${pct(g.total ? dormantTotal / g.total * 100 : null, 0)} khách đã mua`} i={data.definitions.dormant}>
+              <span className="tg-chia tg-chia-lau" aria-hidden="true">{DORMANT_KEYS.map((k, i) => <i key={k} style={{ width: `${dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : 0}%`, background: mau[i] }} />)}</span>
+              <div className="tg-hs-dat"><b className="num">{short(dormantNet)}</b><span>đã từng mua</span></div>
+            </TheLon>
+            {DORMANT_KEYS.map((k) => <ONho key={k} icon={Clock} ten={GROUP_LABELS[k]} so={vi.format(g[k] ?? 0)} nhan={group === k ? { chu: 'đang xem' } : undefined} phu={`${short(nets[k] ?? 0)} đã mua`} onClick={() => { reset(); setGroup(k); }}
+              goi={tip(GROUP_LABELS[k], [['Khách', vi.format(g[k] ?? 0)], ['Đã từng mua', money(nets[k] ?? 0)]], 'Bấm để xem danh sách bên dưới.')} />)}
+            <The lop="tg-viec" ten="Gọi trước" i={`Khách từng mua nhiều nhất trong nhóm ${GROUP_LABELS[group]}, theo cách sắp xếp đang chọn.`}>
+              {data.customers.length ? <DsSo ds={data.customers.slice(0, 4).map((c) => ({ ten: c.name || c.phone, so: short(c.successNet), phu: `${c.daysSinceSuccess ?? '—'} ngày`, onClick: () => void open(c), goi: tip(c.name || 'Khách chưa có tên', [['Cửa hàng', c.posName], ['Phụ trách', c.sellerName], ['Đã từng mua', money(c.successNet)]]) }))} /> : <p className="tg-trong">Không có khách.</p>}
+            </The>
+          </div></div>
+          <div className="tg-loc-hang mt-4">
+            <SearchBox value={q} onChange={setQ} onSubmit={applyNow} searching={searching} className="min-w-52 flex-1" />
+            <NutChon icon={Layers} ten="Nhóm" value={group} options={[...DORMANT_KEYS, 'never'].map((k) => ({ value: k as string, label: GROUP_LABELS[k] }))} onChange={(k) => { reset(); setGroup(k); }} />
+            <NutChon icon={ArrowDownUp} ten="Sắp xếp" value={sort} options={Object.entries(SORTS).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setSort(v); }} />
+          </div>
+          <TheTab tabs={[{ id: 'khach', ten: GROUP_LABELS[group], noi: bangKhach }]} />
+        </>}
+        <CustomerDialog detail={detail} loading={detailLoading} error={detailError} onClose={close} onRetry={retry} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Khách lâu chưa mua" subtitle="Theo số ngày từ lần mua thành công gần nhất"
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />{canExport && <Button variant="outline" disabled={!data || exporting} onClick={() => void xuatLau()}>{exporting ? 'Đang xuất…' : 'Xuất Excel toàn bộ'}</Button>}</>} />
+      {!data && !error && <SkeletonKpis count={6} className="xl:grid-cols-6" />}
+      {g && nets && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+          <KpiCard icon={Users} tone="green" label="Tổng khách cần chăm sóc" value={vi.format(dormantTotal)} countUp rawValue={dormantTotal} note={`${pct(g.total ? dormantTotal / g.total * 100 : null)} tổng khách đã mua`}
+            tooltip={tip('Tổng khách cần chăm sóc', [['Số khách', `${vi.format(dormantTotal)} khách`], ['Tỷ lệ trên khách đã mua', pct(g.total ? dormantTotal / g.total * 100 : null)]], data?.definitions.dormant)} />
+          {DORMANT_KEYS.map((k) => (
+            <KpiCard key={k} icon={Clock} tone={DORMANT_TONES[k]} label={GROUP_LABELS[k]} value={vi.format(g[k] ?? 0)} countUp rawValue={g[k] ?? 0}
+              note={`${pct(dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : null)} · ${shortMoney(nets[k] ?? 0)} đã mua`} onClick={() => { reset(); setGroup(k); }} active={group === k}
+              tooltip={tip(GROUP_LABELS[k], [['Số khách', `${vi.format(g[k] ?? 0)} khách`], ['Tỷ trọng nhóm chăm sóc', pct(dormantTotal ? (g[k] ?? 0) / dormantTotal * 100 : null)], ['Giá trị đã mua', money(nets[k] ?? 0)]], 'Khách có lần mua thành công gần nhất cách đây trong khoảng ngày này. Bấm để xem danh sách.')} />
+          ))}
+          <KpiCard icon={Wallet} tone="purple" label="Giá trị đã mua của nhóm" value={shortMoney(dormantNet)} note="Tổng tiền các khách này từng mua thành công"
+            tooltip={tip('Giá trị đã mua của nhóm', [['Tổng', money(dormantNet)], ...DORMANT_KEYS.map((k) => [GROUP_LABELS[k], money(nets[k] ?? 0)] as [string, string])], 'Cộng dồn doanh thu đơn thành công của mọi khách trong 4 nhóm lâu chưa mua.')} />
+        </div>
       )}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <ChartCard icon={Layers} title="Phân bổ khách theo thời gian chưa mua" subtitle="Tỷ trọng khách theo nhóm ngày chưa mua lại · bấm một cung để lọc danh sách" loading={!g}>
+          {g ? <Donut centerValue={vi.format(dormantTotal)} centerRaw={dormantTotal} centerLabel="khách" slices={DORMANT_KEYS.map((k) => ({ key: k, label: GROUP_LABELS[k], value: g[k] ?? 0, color: DORMANT_COLORS[k] }))} onSelect={(s) => { reset(); setGroup(s.key); }} /> : <div className="h-44" />}
+        </ChartCard>
+        {theGoi}
+      </div>
+      <CskhFocusBar />
+      <Toolbar>
+        <SearchBox value={q} onChange={setQ} onSubmit={applyNow} searching={searching} />
+        <div className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 py-0.5">
+          <SegmentedControl ariaLabel="Nhóm ngày chưa mua" size="sm" value={group} onChange={(k) => { reset(); setGroup(k); }}
+            options={[...DORMANT_KEYS, 'never'].map((k) => ({ value: k, label: <>{GROUP_LABELS[k]}{g ? <span className="num ml-1 text-[10.5px] opacity-80">{vi.format(g[k] ?? 0)}</span> : null}</> }))} />
+        </div>
+        <span className="pl-2 text-sm font-semibold text-ink-2">Sắp xếp</span>
+        <Select value={sort} items={SORTS} onValueChange={(v) => { reset(); setSort(String(v)); }}>
+          <SelectTrigger className="min-w-52" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
+          <SelectContent>{Object.entries(SORTS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+        </Select>
+        <span className="pl-2 text-sm font-semibold text-ink-2">Phụ trách</span>
+        <EmployeeSelect value={sellerId} onChange={(v) => { reset(); setSellerId(v); }} employees={employees} />
+      </Toolbar>
+      <PosChips posIds={posIds} onChange={(v) => { reset(); setPosIds(v); }} />
+      {error && !data && <ErrorBox error={error} onRetry={reload} />}
+      {loading && !data && <ChartCard icon={Users} title="Danh sách khách" subtitle="Đang tải…"><SkeletonTable rows={8} cols={8} /></ChartCard>}
+      {bangKhach}
       {data && <Definitions items={data.definitions} />}
       <CustomerDialog detail={detail} loading={detailLoading} error={detailError} onClose={close} onRetry={retry} />
     </div>
@@ -615,54 +662,18 @@ export function RepurchaseView() {
   const recSellers = useMemo(() => [...new Set((data?.recent ?? []).map((r) => r.sellerName).filter((n) => n && n !== '—'))].sort((a, b) => a.localeCompare(b, 'vi')), [data]);
   const recRows = useMemo(() => recSort.apply((data?.recent ?? []).filter((r) => (recPos === 'all' || r.posId === recPos) && (recLevel === 'all' || (recLevel === '3' ? r.prior >= 3 : r.prior === Number(recLevel))) && (recSeller === 'all' || r.sellerName === recSeller) && (!recQ || r.phone.includes(recQ))),
     (r, k) => k === 'time' ? r.createdAt : k === 'net' ? r.net : r.prior), [data, recQ, recPos, recLevel, recSeller, recSort.key, recSort.desc]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}${scopeLabel ? ` · ${scopeLabel}` : ''}`} title="Mua lại & Upsell" subtitle={tag ? `Đang xem thẻ "${tag}": mua lại = khách đã có đơn thành công CÙNG thẻ này trước đó; đơn thẻ khác không tính` : 'Đơn mua lại = đơn thành công thứ 2 trở đi của cùng SĐT'}
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} /><Button disabled={!data} onClick={() => data && exportRows('Mua lại và Upsell', locPos(), `mua-lai_${start}_${end}`, [
+  const xuatMuaLai = () => {
+    if (!data) return;
+    return exportRows('Mua lại và Upsell', locPos(), `mua-lai_${start}_${end}`, [
           { title: 'Tổng hợp', rows: [['Mức', 'Khách', 'Đơn', 'Doanh thu'], ...data.summary.levels.map((l) => [l.label, l.customers, l.orders, l.net])] },
           { title: 'Cohort', rows: [['Tháng mua đầu', 'Số khách', ...Array.from({ length: maxT }, (_, i) => `T${i}`)], ...data.cohorts.map((c) => [c.month, c.size, ...c.retention.map((v) => v ?? '')])] },
           { title: 'Theo POS', rows: [['POS', ...data.summary.levels.flatMap((l) => [`${l.label} - khách`, `${l.label} - đơn`, `${l.label} - tiền`])], ...data.byPos.map((p) => [p.posName, ...p.levels.flatMap((l) => [l.customers, l.orders, l.net])])] },
           { title: 'Theo nhân viên', rows: [['Nhân viên', 'Khách mua lại', 'Đơn mua lại', 'Doanh thu mua lại', ...data.summary.levels.flatMap((l) => [`${l.label} - khách`, `${l.label} - đơn`, `${l.label} - tiền`])], ...data.byEmployee.map((p) => [p.name, p.repurchase.customers, p.repurchase.orders, p.repurchase.net, ...p.levels.flatMap((l) => [l.customers, l.orders, l.net])])] },
           { title: 'Theo thẻ', rows: [['Thẻ', 'Đơn có thẻ', 'Khách', 'Doanh thu', 'Đơn mua lại', 'Khách mua lại', 'Tỷ lệ mua lại %', 'Doanh thu mua lại'], ...tagRows.map((t) => [t.tag, t.orders, t.customers, t.net, t.resaleOrders, t.resaleCustomers, t.resaleRate ?? '', t.resaleNet])] },
           { title: 'Đơn mua lại gần đây', rows: [['POS', 'SĐT', 'Ngày tạo', 'Lần mua lại', 'Tiền', 'Người bán', 'Thẻ'], ...data.recent.map((r) => [r.posName, r.phone, dt(r.createdAt, true), `Upsell ${r.prior}`, r.net, r.sellerName, (r.tags ?? []).join(', ')])] },
-        ])}>Xuất Excel</Button></>} />
-      <CskhFocusBar />
-      <Toolbar>
-        <PeriodFields preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} />
-        <span className="pl-2 text-sm font-semibold text-ink-2">Thẻ</span>
-        <Select value={tag || '__all'} items={{ __all: 'Tất cả thẻ', ...Object.fromEntries(tagOptions.map((t) => [t, t])) }} onValueChange={(v) => setTag(v === '__all' ? '' : String(v))}>
-          <SelectTrigger className="min-w-44" aria-label="Lọc theo thẻ dòng sản phẩm"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="__all">Tất cả thẻ</SelectItem>{tagOptions.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-        </Select>
-        <span className="pl-2 text-sm font-semibold text-ink-2">Nhân viên</span>
-        <EmployeeSelect value={sellerId} onChange={setSellerId} employees={employees} />
-        <Button className="ml-auto" variant="outline" onClick={reload} disabled={loading}>{loading ? 'Đang tải…' : 'Tải lại'}</Button>
-      </Toolbar>
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {error && !data && <ErrorBox error={error} onRetry={reload} />}
-      {loading && !data && (
-        <>
-          <SkeletonKpis count={5} className="xl:grid-cols-5" />
-          <ChartCard icon={TrendingUp} title="Tỷ lệ mua lại theo tháng mua đầu tiên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={8} /></ChartCard>
-        </>
-      )}
-      {data && (
-        <>
-          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-5" aria-busy={loading}>
-            <KpiCard icon={Users} tone="green" label={sellerName ? 'Khách NV đã bán thành công' : 'Khách đã mua (trọn đời)'} value={vi.format(data.funnel.once)} countUp rawValue={data.funnel.once}
-              note={sellerName ? `Đơn đã nhận do ${sellerName} đứng tên bán${tag ? ` · thẻ ${tag}` : ''}` : `Đã mua thành công ≥ 1 lần${scopeLabel ? ` · ${scopeLabel}` : ''}`}
-              tooltip={tip(sellerName ? 'Khách NV đã bán thành công' : 'Khách đã mua (trọn đời)', [['Số khách', `${vi.format(data.funnel.once)} khách`]],
-                sellerName ? `Số khách có ít nhất 1 đơn giao thành công (Đã nhận / Đã thu tiền) mà ${sellerName} là NGƯỜI BÁN trên đơn, trọn đời. Khác ô "Khách đã từng mua" ở trang Khách theo nhân viên: ô đó đếm khách được PHÂN CÔNG cho nhân viên trên hồ sơ Pancake, ai bán cũng tính. ${data.definitions.funnel}` : data.definitions.funnel)} />
-            <KpiCard icon={ICON.upsell} tone="teal" label="Khách mua lại (trọn đời)" value={vi.format(data.funnel.twice)} countUp rawValue={data.funnel.twice} note={`Mua từ lần 2 trở lên${scopeLabel ? ` · ${scopeLabel}` : ''}`}
-              tooltip={tip('Khách mua lại (trọn đời)', [['Mua ≥ 2 lần', `${vi.format(data.funnel.twice)} khách`], ['Mua ≥ 3 lần', `${vi.format(data.funnel.thrice)} khách`]], data.definitions.funnel)} />
-            <KpiCard icon={BadgePercent} tone="blue" label="Tỷ lệ mua lại" value={pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)} note={`${vi.format(data.funnel.thrice)} khách mua ≥ 3 lần`}
-              tooltip={tip('Tỷ lệ mua lại', [['Mua lại ÷ đã mua', `${vi.format(data.funnel.twice)} / ${vi.format(data.funnel.once)}`], ['Tỷ lệ', pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)]], 'Số khách mua thành công từ 2 lần ÷ số khách đã mua thành công ít nhất 1 lần (trọn đời, các POS đã chọn).')} />
-            <KpiCard icon={ICON.revenue} tone="orange" label="Doanh thu mua lại trong kỳ" value={shortMoney(data.summary.repurchase.net)} countUp rawValue={data.summary.repurchase.net} format={shortMoney} note={`${pct(totalNet ? data.summary.repurchase.net / totalNet * 100 : null)} doanh thu đơn thành công trong kỳ`}
-              tooltip={{ period: periodLabel, current: money(data.summary.repurchase.net), previous: money(totalNet), previousLabel: 'Tổng đơn thành công', diff: pct(totalNet ? data.summary.repurchase.net / totalNet * 100 : null), definition: `${data.definitions.basis} ${data.definitions.upsell}` }} />
-            <KpiCard icon={ICON.upsell} tone="purple" label="Đơn mua lại trong kỳ" value={vi.format(data.summary.repurchase.orders)} countUp rawValue={data.summary.repurchase.orders} note={`${vi.format(data.summary.repurchase.customers)} khách · ${vi.format(data.summary.successOrders)} đơn thành công trong kỳ`}
-              tooltip={{ period: periodLabel, current: `${vi.format(data.summary.repurchase.orders)} đơn · ${vi.format(data.summary.repurchase.customers)} khách`, previous: `${vi.format(data.summary.successOrders)} đơn`, previousLabel: 'Đơn thành công trong kỳ', definition: data.definitions.basis }} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        ]);
+  };
+  const bangThang = data && (
             <ChartCard icon={TrendingUp} title="Tỷ lệ mua lại theo tháng mua đầu tiên" subtitle={`Cohort từ 03/2025${scopeLabel ? ` · ${scopeLabel}` : ''}: % khách của mỗi nhóm có đơn thành công ở tháng thứ n kể từ tháng mua đầu (T0)`} info={data.definitions.cohort}>
               {data.cohorts.length ? (
                 <TableWrap minWidth={Math.max(420, 150 + maxT * 52)} stickyFirst>
@@ -687,23 +698,8 @@ export function RepurchaseView() {
               ) : <EmptyState text="Chưa đủ lịch sử để dựng cohort." />}
               {cohortTip.node}
             </ChartCard>
-            <ChartCard icon={Layers} title="Mua lần 1 → lần 2 → lần 3+" subtitle={`Hành trình mua lại của khách (trọn đời, các POS đã chọn${scopeLabel ? ` · ${scopeLabel}` : ''})`} info={data.definitions.funnel}>
-              <Funnel steps={[
-                { label: 'Đã mua lần 1', value: data.funnel.once, note: 'khách đã mua thành công', tip: tip('Đã mua lần 1', [['Khách có ≥ 1 đơn thành công', `${vi.format(data.funnel.once)} khách`]], data.definitions.funnel) },
-                { label: 'Mua lần 2', value: data.funnel.twice, note: `${pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)} chuyển đổi`,
-                  tip: tip('Mua lần 2', [['Khách có ≥ 2 đơn thành công', `${vi.format(data.funnel.twice)} khách`], ['Trên số khách đã mua lần 1', `${vi.format(data.funnel.once)} khách`], ['Tỷ lệ', `${vi.format(data.funnel.twice)} / ${vi.format(data.funnel.once)} = ${pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)}`]], `Cứ 100 khách đã mua thì ${Math.round(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : 0)} khách quay lại mua lần 2${scopeLabel ? ` (${scopeLabel})` : ''}.`) },
-                { label: 'Mua lần 3+', value: data.funnel.thrice, note: `${pct(data.funnel.twice ? data.funnel.thrice / data.funnel.twice * 100 : null)} chuyển đổi`,
-                  tip: tip('Mua lần 3 trở lên', [['Khách có ≥ 3 đơn thành công', `${vi.format(data.funnel.thrice)} khách`], ['Trên số khách đã mua lần 2', `${vi.format(data.funnel.twice)} khách`], ['Tỷ lệ so bước trước', `${vi.format(data.funnel.thrice)} / ${vi.format(data.funnel.twice)} = ${pct(data.funnel.twice ? data.funnel.thrice / data.funnel.twice * 100 : null)}`], ['Tỷ lệ so khách đã mua', `${vi.format(data.funnel.thrice)} / ${vi.format(data.funnel.once)} = ${pct(data.funnel.once ? data.funnel.thrice / data.funnel.once * 100 : null)}`]]) },
-              ]} />
-              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                {data.summary.levels.map((l) => (
-                  <Tooltip key={l.level} content={tip(`${l.label} · trong kỳ`, [['Khách', `${vi.format(l.customers)} khách`], ['Đơn', `${vi.format(l.orders)} đơn`], ['Doanh thu', money(l.net)], ['Tỷ trọng đơn trong kỳ', `${vi.format(l.orders)} / ${vi.format(data.summary.successOrders)} = ${pct(data.summary.successOrders ? l.orders / data.summary.successOrders * 100 : null)}`]], l.level === 0 ? `Đơn thành công đầu tiên của SĐT${tag ? ' với thẻ này' : ''} (chưa từng có đơn thành công${tag ? ' cùng thẻ' : ''} trước đó).` : `Đơn thành công thứ ${l.level + 1}${l.level === 3 ? ' trở lên' : ''} của cùng SĐT${tag ? ' với cùng thẻ' : ''}, tạo trong kỳ.`)}>
-                  <div tabIndex={0} className="rounded-[10px] bg-surface-2 p-2.5 outline-none transition-colors duration-[var(--dur)] hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring"><div className="truncate text-ink-3">{l.label} (kỳ)</div><div className="num whitespace-nowrap text-base text-ink">{vi.format(l.customers)} <span className="text-xs font-normal tracking-normal text-ink-3">khách</span></div><div className="text-ink-2"><span className="num">{vi.format(l.orders)}</span> đơn · <span className="num">{shortMoney(l.net)}</span></div></div>
-                  </Tooltip>
-                ))}
-              </div>
-            </ChartCard>
-          </div>
+  );
+  const bangThe = data && (
           <ChartCard icon={Tag} title={`Theo thẻ · ${tagRows.length} dòng sản phẩm`} subtitle={`${data.definitions.tag ?? ''} Bấm một dòng để lọc cả trang theo thẻ đó.`}
             action={tag ? <Button size="sm" variant="ghost" onClick={() => setTag('')}>Bỏ lọc thẻ</Button> : undefined}>
             {tagRows.length ? (
@@ -733,6 +729,8 @@ export function RepurchaseView() {
             ) : <EmptyState text="Đơn trong kỳ chưa gắn thẻ dòng sản phẩm nào." />}
             <p className="mt-2 text-xs text-ink-3">Một đơn có nhiều thẻ được tính ở từng thẻ, nên dòng Tổng có thể lớn hơn số đơn thành công trong kỳ.</p>
           </ChartCard>
+  );
+  const bangPos = data && (
           <ChartCard icon={Layers} title="Theo POS" subtitle={data.definitions.upsell}>
             <TableWrap minWidth={720}>
               <table className="tbl">
@@ -741,6 +739,8 @@ export function RepurchaseView() {
               </table>
             </TableWrap>
           </ChartCard>
+  );
+  const bangNguoi = data && (
           <ChartCard icon={UserCheck} title={`Theo nhân viên · ${empRows.length}`} subtitle={`${data.definitions.employee} Bấm tiêu đề cột để sắp xếp.`}
             action={<div className="flex flex-wrap items-center gap-2">
               <Input className="w-40" placeholder="Tìm tên nhân viên" aria-label="Tìm tên nhân viên" value={empQ} onChange={(e) => setEmpQ(e.target.value)} />
@@ -759,7 +759,8 @@ export function RepurchaseView() {
               </TableWrap>
             ) : <EmptyState text="Không có nhân viên khớp bộ lọc." />}
           </ChartCard>
-          <StartFlowCard flow={data.startFlow} dim={dim} basis={basis} onDim={setDim} onBasis={setBasis} />
+  );
+  const bangDon = data && (
           <ChartCard icon={ShoppingBag} title={`Đơn mua lại gần đây · ${recRows.length}`} subtitle={`${data.definitions.basis} Bấm một dòng để mở hồ sơ khách.`}
             action={<div className="flex flex-wrap items-center gap-2">
               <Input className="w-36" placeholder="Tìm SĐT" aria-label="Tìm SĐT" value={recQ} onChange={(e) => setRecQ(e.target.value.trim())} />
@@ -777,6 +778,116 @@ export function RepurchaseView() {
             ) : <EmptyState text="Không có đơn khớp bộ lọc." />}
             <p className="mt-2 text-xs text-ink-3">Hiện tối đa 400 đơn mua lại mới nhất trong kỳ; bấm một dòng để mở hồ sơ khách.</p>
           </ChartCard>
+  );
+  const oThe = (
+        <Select value={tag || '__all'} items={{ __all: 'Tất cả thẻ', ...Object.fromEntries(tagOptions.map((t) => [t, t])) }} onValueChange={(v) => setTag(v === '__all' ? '' : String(v))}>
+          <SelectTrigger className="min-w-44" aria-label="Lọc theo thẻ dòng sản phẩm"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="__all">Tất cả thẻ</SelectItem>{tagOptions.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+        </Select>
+  );
+  if (TOI_GIAN) {
+    const f = data?.funnel, tiLe = f?.once ? f.twice / f.once * 100 : null, lai = data?.summary.repurchase, cap = data?.summary.levels.filter((l) => l.level > 0) ?? [];
+    const xuat = data ? [{ ten: 'Mua lại (Excel)', chay: () => void xuatMuaLai() }] : [];
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}${scopeLabel ? ` · ${scopeLabel}` : ''}`} title="Mua lại & Upsell" subtitle={tag ? `Thẻ "${tag}": mua lại là khách đã có đơn thành công cùng thẻ này trước đó` : 'Đơn mua lại là đơn thành công thứ 2 trở đi của cùng số điện thoại'}
+          actions={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
+        <VaoKhe ten="hanh-dong">
+          <NutChon icon={Tag} ten="Thẻ sản phẩm" value={tag} macDinh="" options={[{ value: '', label: 'Mọi thẻ' }, ...tagOptions.map((t) => ({ value: t, label: t }))]} onChange={setTag} />
+          {!focus && <NutChon icon={UserCheck} ten="Nhân viên" value={sellerId} macDinh="" options={[{ value: '', label: 'Mọi nhân viên' }, ...employees.map((e) => ({ value: e.id, label: tenGon(e.name) }))]} onChange={setSellerId} />}
+          <NutXuat ds={xuat} disabled={!data} />
+        </VaoKhe>
+        <CskhFocusBar />
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !data && <ErrorBox error={error} onRetry={reload} />}
+        {!data ? !error && <ChoTai /> : f && lai && <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={ICON.revenue} ten="Doanh thu mua lại" so={short(lai.net)} kem={`${pct(totalNet ? lai.net / totalNet * 100 : null, 0)} đơn thành công`} i={`${data.definitions.basis} ${data.definitions.upsell}`}>
+              <ChiaPhan ds={cap.map((l) => ({ ten: l.label, so: short(l.net), ti: lai.net ? l.net / lai.net * 100 : 0, goi: tip(l.label, [['Khách', vi.format(l.customers)], ['Đơn', vi.format(l.orders)], ['Doanh thu', money(l.net)]]) }))} />
+            </TheLon>
+            <ONho icon={ICON.upsell} ten="Đơn mua lại" so={vi.format(lai.orders)} phu={`trên ${vi.format(data.summary.successOrders)} đơn`} goi={data.definitions.basis} />
+            <ONho icon={Users} ten="Khách mua lại" so={vi.format(lai.customers)} phu="trong kỳ" goi={data.definitions.basis} />
+            <ONho icon={BadgePercent} ten="Tỷ lệ mua lại" so={pct(tiLe)} phanTram={tiLe} goi={tip('Tỷ lệ mua lại', [['Mua từ 2 lần', vi.format(f.twice)], ['Đã mua', vi.format(f.once)]], 'Tính trọn đời, không theo kỳ đang xem.')} />
+            <ONho icon={ShoppingBag} ten="Mua lần đầu" so={vi.format(data.summary.levels.find((l) => l.level === 0)?.customers ?? 0)} phu="khách trong kỳ" goi="Khách có đơn thành công đầu tiên trong kỳ." />
+            <The lop="tg-viec" ten="Số lần mua" i={`Trọn đời, theo cửa hàng đang chọn. ${data.definitions.funnel}`}>
+              <DsThanh ds={([['1', 'Từ 1 lần', f.once], ['2', 'Từ 2 lần', f.twice], ['3', 'Từ 3 lần', f.thrice]] as const).map(([key, ten, n]) => ({ key, ten, so: vi.format(n), ti: f.once ? n / f.once * 100 : 0, phu: key === '1' ? 'khách' : pct(f.once ? n / f.once * 100 : null, 0), dam: true }))} />
+            </The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'nguoi', ten: 'Nhân viên', noi: bangNguoi },
+            { id: 'the', ten: 'Sản phẩm', noi: bangThe },
+            { id: 'pos', ten: 'Cửa hàng', noi: bangPos },
+            { id: 'thang', ten: 'Theo tháng mua đầu', noi: bangThang },
+            { id: 'bat-dau', ten: 'Bắt đầu từ', noi: <StartFlowCard flow={data.startFlow} dim={dim} basis={basis} onDim={setDim} onBasis={setBasis} /> },
+            { id: 'don', ten: 'Đơn gần đây', noi: bangDon },
+          ]} />
+        </>}
+        <CustomerDialog detail={detail} loading={detailLoading} error={detailError} onClose={close} onRetry={retry} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}${scopeLabel ? ` · ${scopeLabel}` : ''}`} title="Mua lại & Upsell" subtitle={tag ? `Đang xem thẻ "${tag}": mua lại = khách đã có đơn thành công CÙNG thẻ này trước đó; đơn thẻ khác không tính` : 'Đơn mua lại = đơn thành công thứ 2 trở đi của cùng SĐT'}
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} /><Button disabled={!data} onClick={() => void xuatMuaLai()}>Xuất Excel</Button></>} />
+      <CskhFocusBar />
+      <Toolbar>
+        <PeriodFields preset={preset} start={start} end={end} onPreset={setPreset} onStart={setStart} onEnd={setEnd} />
+        <span className="pl-2 text-sm font-semibold text-ink-2">Thẻ</span>
+        {oThe}
+        <span className="pl-2 text-sm font-semibold text-ink-2">Nhân viên</span>
+        <EmployeeSelect value={sellerId} onChange={setSellerId} employees={employees} />
+        <Button className="ml-auto" variant="outline" onClick={reload} disabled={loading}>{loading ? 'Đang tải…' : 'Tải lại'}</Button>
+      </Toolbar>
+      <PosChips posIds={posIds} onChange={setPosIds} />
+      {error && !data && <ErrorBox error={error} onRetry={reload} />}
+      {loading && !data && (
+        <>
+          <SkeletonKpis count={5} className="xl:grid-cols-5" />
+          <ChartCard icon={TrendingUp} title="Tỷ lệ mua lại theo tháng mua đầu tiên" subtitle="Đang tải…"><SkeletonTable rows={6} cols={8} /></ChartCard>
+        </>
+      )}
+      {data && (
+        <>
+          <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 xl:grid-cols-5" aria-busy={loading}>
+            <KpiCard icon={Users} tone="green" label={sellerName ? 'Khách NV đã bán thành công' : 'Khách đã mua (trọn đời)'} value={vi.format(data.funnel.once)} countUp rawValue={data.funnel.once}
+              note={sellerName ? `Đơn đã nhận do ${sellerName} đứng tên bán${tag ? ` · thẻ ${tag}` : ''}` : `Đã mua thành công ≥ 1 lần${scopeLabel ? ` · ${scopeLabel}` : ''}`}
+              tooltip={tip(sellerName ? 'Khách NV đã bán thành công' : 'Khách đã mua (trọn đời)', [['Số khách', `${vi.format(data.funnel.once)} khách`]],
+                sellerName ? `Số khách có ít nhất 1 đơn giao thành công (Đã nhận / Đã thu tiền) mà ${sellerName} là NGƯỜI BÁN trên đơn, trọn đời. Khác ô "Khách đã từng mua" ở trang Khách theo nhân viên: ô đó đếm khách được PHÂN CÔNG cho nhân viên trên hồ sơ Pancake, ai bán cũng tính. ${data.definitions.funnel}` : data.definitions.funnel)} />
+            <KpiCard icon={ICON.upsell} tone="teal" label="Khách mua lại (trọn đời)" value={vi.format(data.funnel.twice)} countUp rawValue={data.funnel.twice} note={`Mua từ lần 2 trở lên${scopeLabel ? ` · ${scopeLabel}` : ''}`}
+              tooltip={tip('Khách mua lại (trọn đời)', [['Mua ≥ 2 lần', `${vi.format(data.funnel.twice)} khách`], ['Mua ≥ 3 lần', `${vi.format(data.funnel.thrice)} khách`]], data.definitions.funnel)} />
+            <KpiCard icon={BadgePercent} tone="blue" label="Tỷ lệ mua lại" value={pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)} note={`${vi.format(data.funnel.thrice)} khách mua ≥ 3 lần`}
+              tooltip={tip('Tỷ lệ mua lại', [['Mua lại ÷ đã mua', `${vi.format(data.funnel.twice)} / ${vi.format(data.funnel.once)}`], ['Tỷ lệ', pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)]], 'Số khách mua thành công từ 2 lần ÷ số khách đã mua thành công ít nhất 1 lần (trọn đời, các POS đã chọn).')} />
+            <KpiCard icon={ICON.revenue} tone="orange" label="Doanh thu mua lại trong kỳ" value={shortMoney(data.summary.repurchase.net)} countUp rawValue={data.summary.repurchase.net} format={shortMoney} note={`${pct(totalNet ? data.summary.repurchase.net / totalNet * 100 : null)} doanh thu đơn thành công trong kỳ`}
+              tooltip={{ period: periodLabel, current: money(data.summary.repurchase.net), previous: money(totalNet), previousLabel: 'Tổng đơn thành công', diff: pct(totalNet ? data.summary.repurchase.net / totalNet * 100 : null), definition: `${data.definitions.basis} ${data.definitions.upsell}` }} />
+            <KpiCard icon={ICON.upsell} tone="purple" label="Đơn mua lại trong kỳ" value={vi.format(data.summary.repurchase.orders)} countUp rawValue={data.summary.repurchase.orders} note={`${vi.format(data.summary.repurchase.customers)} khách · ${vi.format(data.summary.successOrders)} đơn thành công trong kỳ`}
+              tooltip={{ period: periodLabel, current: `${vi.format(data.summary.repurchase.orders)} đơn · ${vi.format(data.summary.repurchase.customers)} khách`, previous: `${vi.format(data.summary.successOrders)} đơn`, previousLabel: 'Đơn thành công trong kỳ', definition: data.definitions.basis }} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            {bangThang}
+            <ChartCard icon={Layers} title="Mua lần 1 → lần 2 → lần 3+" subtitle={`Hành trình mua lại của khách (trọn đời, các POS đã chọn${scopeLabel ? ` · ${scopeLabel}` : ''})`} info={data.definitions.funnel}>
+              <Funnel steps={[
+                { label: 'Đã mua lần 1', value: data.funnel.once, note: 'khách đã mua thành công', tip: tip('Đã mua lần 1', [['Khách có ≥ 1 đơn thành công', `${vi.format(data.funnel.once)} khách`]], data.definitions.funnel) },
+                { label: 'Mua lần 2', value: data.funnel.twice, note: `${pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)} chuyển đổi`,
+                  tip: tip('Mua lần 2', [['Khách có ≥ 2 đơn thành công', `${vi.format(data.funnel.twice)} khách`], ['Trên số khách đã mua lần 1', `${vi.format(data.funnel.once)} khách`], ['Tỷ lệ', `${vi.format(data.funnel.twice)} / ${vi.format(data.funnel.once)} = ${pct(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : null)}`]], `Cứ 100 khách đã mua thì ${Math.round(data.funnel.once ? data.funnel.twice / data.funnel.once * 100 : 0)} khách quay lại mua lần 2${scopeLabel ? ` (${scopeLabel})` : ''}.`) },
+                { label: 'Mua lần 3+', value: data.funnel.thrice, note: `${pct(data.funnel.twice ? data.funnel.thrice / data.funnel.twice * 100 : null)} chuyển đổi`,
+                  tip: tip('Mua lần 3 trở lên', [['Khách có ≥ 3 đơn thành công', `${vi.format(data.funnel.thrice)} khách`], ['Trên số khách đã mua lần 2', `${vi.format(data.funnel.twice)} khách`], ['Tỷ lệ so bước trước', `${vi.format(data.funnel.thrice)} / ${vi.format(data.funnel.twice)} = ${pct(data.funnel.twice ? data.funnel.thrice / data.funnel.twice * 100 : null)}`], ['Tỷ lệ so khách đã mua', `${vi.format(data.funnel.thrice)} / ${vi.format(data.funnel.once)} = ${pct(data.funnel.once ? data.funnel.thrice / data.funnel.once * 100 : null)}`]]) },
+              ]} />
+              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                {data.summary.levels.map((l) => (
+                  <Tooltip key={l.level} content={tip(`${l.label} · trong kỳ`, [['Khách', `${vi.format(l.customers)} khách`], ['Đơn', `${vi.format(l.orders)} đơn`], ['Doanh thu', money(l.net)], ['Tỷ trọng đơn trong kỳ', `${vi.format(l.orders)} / ${vi.format(data.summary.successOrders)} = ${pct(data.summary.successOrders ? l.orders / data.summary.successOrders * 100 : null)}`]], l.level === 0 ? `Đơn thành công đầu tiên của SĐT${tag ? ' với thẻ này' : ''} (chưa từng có đơn thành công${tag ? ' cùng thẻ' : ''} trước đó).` : `Đơn thành công thứ ${l.level + 1}${l.level === 3 ? ' trở lên' : ''} của cùng SĐT${tag ? ' với cùng thẻ' : ''}, tạo trong kỳ.`)}>
+                  <div tabIndex={0} className="rounded-[10px] bg-surface-2 p-2.5 outline-none transition-colors duration-[var(--dur)] hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring"><div className="truncate text-ink-3">{l.label} (kỳ)</div><div className="num whitespace-nowrap text-base text-ink">{vi.format(l.customers)} <span className="text-xs font-normal tracking-normal text-ink-3">khách</span></div><div className="text-ink-2"><span className="num">{vi.format(l.orders)}</span> đơn · <span className="num">{shortMoney(l.net)}</span></div></div>
+                  </Tooltip>
+                ))}
+              </div>
+            </ChartCard>
+          </div>
+          {bangThe}
+          {bangPos}
+          {bangNguoi}
+          <StartFlowCard flow={data.startFlow} dim={dim} basis={basis} onDim={setDim} onBasis={setBasis} />
+          {bangDon}
           <Definitions items={data.definitions} />
         </>
       )}

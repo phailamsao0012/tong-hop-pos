@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { usePosIds } from './pos-store';
 import { usePeriod } from './period-store';
 import { AiPackButton } from './ai-pack';
+import { TOI_GIAN } from './tg/co';
+import { CongDon, ChoTai, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
 import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Flame, Trophy } from 'lucide-react';
 import { RATE_THRESHOLDS, rateLevel } from '@/lib/reports/metrics';
@@ -16,7 +18,7 @@ import { WEEKDAYS, byWeekday, dayTotal, sumRows, vnDayHour, weekdayOf, type DayH
 import { ICON } from './icons';
 import { PeriodToolbar, PosChips } from './overview-view';
 import { useApi } from './use-api';
-import { Th, ChartCard, CountUp, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, ThinkingLine, TipContent, dmy, pct, shortMoney, useSort, useTip, vi } from './ui-kit';
+import { Th, ChartCard, CountUp, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, ThinkingLine, TipContent, dmy, pct, short, shortMoney, useSort, useTip, vi } from './ui-kit';
 
 const WEEKDAY_FULL = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 export const duration = (m: number | null | undefined) => m === null || m === undefined ? '—'
@@ -146,7 +148,7 @@ function HourBoard({ days, definition, asOf }: { days: DayHours[]; definition: s
         <div className="max-w-full overflow-x-auto"><SegmentedControl size="sm" ariaLabel="Chỉ số" value={metric} onChange={setMetric} options={METRICS} /></div>
       </div>}>
       <div className="space-y-4">
-        <div className="rounded-xl border border-line bg-surface-2/50 p-3 sm:p-4">
+        <div className={TOI_GIAN ? '' : 'rounded-xl border border-line bg-surface-2/50 p-3 sm:p-4'}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex items-center gap-1">
               {multi && <button type="button" className="btn sm ghost px-1.5" disabled={!prev} onClick={() => prev && setPicked(prev.key)} aria-label="Trước" title={prev ? `Xem ${prev.title}` : undefined}><ChevronLeft size={16} /></button>}
@@ -206,10 +208,10 @@ function HourBoard({ days, definition, asOf }: { days: DayHours[]; definition: s
             )}
           </table>
         </div>
-        <p className="m-0 text-[11.5px] text-ink-3">
+        {!TOI_GIAN && <p className="m-0 text-[11.5px] text-ink-3">
           Số trong ô = {METRICS.find((m) => m.value === metric)?.title.toLowerCase()}; màu càng đậm số càng cao{metric === 'rate' ? `, từ ô thấp nhất (${pct(scale.lo, 0)}) tới cao nhất (${pct(scale.hi, 0)}); ô ít hơn 5 số được làm mờ` : ''}.
           {(mode === 'day' || !multi) && days.some((d) => d.day === today) && ' Ô viền nét đứt là giờ chưa tới của hôm nay, ô viền đậm là giờ hiện tại.'}
-        </p>
+        </p>}
       </div>
       {tip.node}
     </ChartCard>
@@ -230,10 +232,8 @@ export function SaleAnalyticsView() {
   const staff = useMemo(() => sort.apply(r?.staff ?? [], (s, k) => s[k]), [r, sort]);
   const bucketMax = Math.max(1, ...(r?.buckets ?? []).map((b) => b.n));
   const periodLabel = `${dmy(start)}/${start.slice(0, 4)} – ${dmy(end)}/${end.slice(0, 4)}`;
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={periodLabel} title="Phân tích Sale" subtitle="Chốt nhanh, chốt đúng: tỷ lệ chốt data, thời gian chốt, giờ vàng, hoàn và hủy theo người chốt"
-        actions={<AiPackButton disabled={!r} pack={() => r && ({
+  const nutAi = (
+    <AiPackButton disabled={!r} pack={() => r && ({
           page: 'Phân tích Sale', period: periodLabel,
           facts: [['Số được chia', r.total.assigned], ['Chốt từ số được chia', r.total.closedFromAssigned], ['Tỷ lệ chốt data', pct(r.total.dataRate)], ['Thời gian chốt trung vị', duration(r.total.medianMinutes)],
             ['Đơn chốt', r.total.closed], ['Doanh thu', Math.round(r.total.net)], ['GTTB', r.total.aov === null ? null : Math.round(r.total.aov)], ['Tỷ lệ hoàn', pct(r.total.returnRate)], ['Hủy sau chốt', pct(r.total.cancelAfterClose)]],
@@ -245,36 +245,9 @@ export function SaleAnalyticsView() {
           ],
           definitions: r.definitions,
           questions: ['Ai chốt tốt nhất và vì sao (tỷ lệ, tốc độ, GTTB)? Ai cần hỗ trợ?', 'Giờ nào nên dồn người trực nhận số? Ngày nào khung giờ nào số nhảy bất thường?', 'Chốt nhanh có đi kèm hoàn / hủy cao không?', 'Nên đặt mục tiêu tỷ lệ chốt data bao nhiêu cho tháng tới?'],
-        })} />} />
-      <PeriodToolbar preset={preset} start={start} end={end} loading={loading} onReload={reload}
-        onPreset={setPreset}
-        onStart={setStart} onEnd={setEnd} />
-      <PosChips posIds={posIds} onChange={setPosIds} />
-      {error && !r && <ErrorBox error={error} onRetry={reload} />}
-      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Giờ vàng" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={5} cols={6} /></ChartCard></>}
-      {r && (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <KpiCard icon={ICON.rate} tone="green" label="Tỷ lệ chốt data" value={pct(r.total.dataRate)} note={`${vi.format(r.total.closedFromAssigned)} chốt / ${vi.format(r.total.assigned)} số được chia`}
-              progress={r.total.dataRate === null ? undefined : { value: r.total.dataRate, max: 100 }} tooltip={{ period: periodLabel, current: pct(r.total.dataRate), definition: r.definitions.dataRate }} />
-            <KpiCard icon={Clock} tone="blue" label="Thời gian chốt (trung vị)" value={duration(r.total.medianMinutes)} note="Từ lúc nhận số tới lúc xác nhận" tooltip={{ period: periodLabel, current: duration(r.total.medianMinutes), definition: r.definitions.time }} />
-            <KpiCard icon={ICON.aov} tone="teal" label="GTTB đơn chốt" value={shortMoney(r.total.aov)} note={`${vi.format(r.total.closed)} đơn · ${shortMoney(r.total.net)}`} tooltip={{ period: periodLabel, current: shortMoney(r.total.aov), definition: 'Doanh thu ÷ đơn chốt của người bán thuộc Sale.' }} />
-            <KpiCard icon={ICON.returned} tone="orange" invert label="Hoàn · hủy sau chốt" value={`${pct(r.total.returnRate, 1)}`} note={`Hủy sau chốt ${pct(r.total.cancelAfterClose, 1)}`} tooltip={{ period: periodLabel, current: `Hoàn ${pct(r.total.returnRate)} · hủy sau chốt ${pct(r.total.cancelAfterClose)}`, definition: r.definitions.quality }} />
-          </div>
-          {days ? <HourBoard days={days} definition={r.definitions.heat} asOf={at} /> : <ChartCard icon={Flame} title="Giờ vàng · 24 khung giờ mỗi ngày" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={5} cols={8} /></ChartCard>}
-          <div className="grid grid-cols-1 gap-4">
-            <ChartCard icon={Clock} title="Chốt sau bao lâu" subtitle="Số đơn chốt theo thời gian từ lúc nhận số" info={r.definitions.time}>
-              <ul className="m-0 list-none space-y-2.5 p-0">
-                {r.buckets.map((b, i) => (
-                  <li key={b.key} className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-[12.5px]">
-                    <span className="text-ink-2">{b.label}</span>
-                    <span className="h-3 overflow-hidden rounded-full bg-surface-2"><i className="block h-full rounded-full" style={{ width: `${b.n / bucketMax * 100}%`, background: i < 2 ? 'var(--good)' : i < 3 ? 'var(--primary)' : i < 4 ? 'var(--warn)' : 'var(--bad)' }} /></span>
-                    <span className="num text-right text-ink">{vi.format(b.n)} <span className="text-[11px] text-ink-3">{pct(r.total.closedFromAssigned ? b.n / r.total.closedFromAssigned * 100 : null, 0)}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </ChartCard>
-          </div>
+        })} />
+  );
+  const bangXep = r && (
           <ChartCard icon={Trophy} title={`Xếp hạng · ${staff.length} người`} subtitle={`Màu tỷ lệ chốt data: xanh từ ${RATE_THRESHOLDS.good}%, dưới là đỏ · bấm tiêu đề cột để sắp xếp`} info={r.definitions.scope}>
             {staff.length ? (
               <TableWrap minWidth={960} maxHeight="34rem" stickyFirst>
@@ -313,6 +286,71 @@ export function SaleAnalyticsView() {
               </TableWrap>
             ) : <EmptyState text="Chưa có số được chia hay đơn chốt của Sale trong kỳ." />}
           </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const motNgay = days?.length === 1, gioNay = days?.at(-1)?.day === todayVn() ? vnDayHour(at ? new Date(at).getTime() : 0).hour : 23;
+    const duong = motNgay ? days[0].net.slice(0, gioNay + 1) : (days ?? []).map((d) => dayTotal(d, 'net'));
+    return (
+      <div className="tg-kpi">
+        <PageHeader eyebrow={periodLabel} title="Phân tích Sale" subtitle="Tỷ lệ chốt, thời gian chốt, giờ vàng, hoàn và hủy theo người chốt" actions={nutAi} />
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !r && <ErrorBox error={error} onRetry={reload} />}
+        {!r ? !error && <ChoTai /> : <>
+          <div className="tg-luoi tg-hs-luoi" aria-busy={loading}><div className="tg-hang1">
+            <TheLon icon={ICON.revenue} ten="Doanh thu Sale" so={short(r.total.net)} kem={`${vi.format(r.total.closed)} đơn chốt`} i={r.definitions.scope}>
+              {duong.length > 1 && <CongDon day={duong} soNgay={motNgay ? 24 : duong.length} dau={motNgay ? '0h' : dmy(start)} cuoi={motNgay ? '24h' : dmy(end)} />}
+            </TheLon>
+            <ONho icon={ICON.rate} ten="Tỷ lệ chốt" so={pct(r.total.dataRate)} lop={r.total.dataRate === null ? '' : LEVEL_TEXT[rateLevel(r.total.dataRate)]} phu={`${vi.format(r.total.closedFromAssigned)} / ${vi.format(r.total.assigned)} số`} goi={r.definitions.dataRate} />
+            <ONho icon={Clock} ten="Chốt sau" so={duration(r.total.medianMinutes)} phu="một nửa số đơn" goi={r.definitions.time} />
+            <ONho icon={ICON.aov} ten="Một đơn" so={short(r.total.aov)} goi="Doanh thu chia số đơn chốt." />
+            <ONho icon={ICON.returned} ten="Tỷ lệ hoàn" so={pct(r.total.returnRate, 1)} phu={`Hủy sau chốt ${pct(r.total.cancelAfterClose, 1)}`} goi={r.definitions.quality} />
+            <The lop="tg-viec tg-dst-gon" ten="Chốt sau bao lâu" i={r.definitions.time}>
+              <DsThanh ds={r.buckets.map((b) => ({ key: b.key, ten: b.label, so: vi.format(b.n), ti: b.n / bucketMax * 100, dam: true, goi: `${pct(r.total.closedFromAssigned ? b.n / r.total.closedFromAssigned * 100 : null, 0)} đơn chốt từ số được chia` }))} />
+            </The>
+          </div></div>
+          <TheTab tabs={[
+            { id: 'nguoi', ten: 'Nhân viên', so: staff.length, noi: bangXep },
+            { id: 'gio', ten: 'Giờ vàng', noi: days ? <HourBoard days={days} definition={r.definitions.heat} asOf={at} /> : <SkeletonTable rows={5} cols={8} /> },
+          ]} />
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={periodLabel} title="Phân tích Sale" subtitle="Chốt nhanh, chốt đúng: tỷ lệ chốt data, thời gian chốt, giờ vàng, hoàn và hủy theo người chốt"
+        actions={nutAi} />
+      <PeriodToolbar preset={preset} start={start} end={end} loading={loading} onReload={reload}
+        onPreset={setPreset}
+        onStart={setStart} onEnd={setEnd} />
+      <PosChips posIds={posIds} onChange={setPosIds} />
+      {error && !r && <ErrorBox error={error} onRetry={reload} />}
+      {!r && !error && <><SkeletonKpis count={4} className="xl:grid-cols-4" /><ChartCard title="Giờ vàng" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={5} cols={6} /></ChartCard></>}
+      {r && (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <KpiCard icon={ICON.rate} tone="green" label="Tỷ lệ chốt data" value={pct(r.total.dataRate)} note={`${vi.format(r.total.closedFromAssigned)} chốt / ${vi.format(r.total.assigned)} số được chia`}
+              progress={r.total.dataRate === null ? undefined : { value: r.total.dataRate, max: 100 }} tooltip={{ period: periodLabel, current: pct(r.total.dataRate), definition: r.definitions.dataRate }} />
+            <KpiCard icon={Clock} tone="blue" label="Thời gian chốt (trung vị)" value={duration(r.total.medianMinutes)} note="Từ lúc nhận số tới lúc xác nhận" tooltip={{ period: periodLabel, current: duration(r.total.medianMinutes), definition: r.definitions.time }} />
+            <KpiCard icon={ICON.aov} tone="teal" label="GTTB đơn chốt" value={shortMoney(r.total.aov)} note={`${vi.format(r.total.closed)} đơn · ${shortMoney(r.total.net)}`} tooltip={{ period: periodLabel, current: shortMoney(r.total.aov), definition: 'Doanh thu ÷ đơn chốt của người bán thuộc Sale.' }} />
+            <KpiCard icon={ICON.returned} tone="orange" invert label="Hoàn · hủy sau chốt" value={`${pct(r.total.returnRate, 1)}`} note={`Hủy sau chốt ${pct(r.total.cancelAfterClose, 1)}`} tooltip={{ period: periodLabel, current: `Hoàn ${pct(r.total.returnRate)} · hủy sau chốt ${pct(r.total.cancelAfterClose)}`, definition: r.definitions.quality }} />
+          </div>
+          {days ? <HourBoard days={days} definition={r.definitions.heat} asOf={at} /> : <ChartCard icon={Flame} title="Giờ vàng · 24 khung giờ mỗi ngày" subtitle="Đang tải…"><ThinkingLine /><SkeletonTable rows={5} cols={8} /></ChartCard>}
+          <div className="grid grid-cols-1 gap-4">
+            <ChartCard icon={Clock} title="Chốt sau bao lâu" subtitle="Số đơn chốt theo thời gian từ lúc nhận số" info={r.definitions.time}>
+              <ul className="m-0 list-none space-y-2.5 p-0">
+                {r.buckets.map((b, i) => (
+                  <li key={b.key} className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-[12.5px]">
+                    <span className="text-ink-2">{b.label}</span>
+                    <span className="h-3 overflow-hidden rounded-full bg-surface-2"><i className="block h-full rounded-full" style={{ width: `${b.n / bucketMax * 100}%`, background: i < 2 ? 'var(--good)' : i < 3 ? 'var(--primary)' : i < 4 ? 'var(--warn)' : 'var(--bad)' }} /></span>
+                    <span className="num text-right text-ink">{vi.format(b.n)} <span className="text-[11px] text-ink-3">{pct(r.total.closedFromAssigned ? b.n / r.total.closedFromAssigned * 100 : null, 0)}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </ChartCard>
+          </div>
+          {bangXep}
           <Definitions items={r.definitions} />
         </>
       )}

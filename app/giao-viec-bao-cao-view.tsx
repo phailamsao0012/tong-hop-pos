@@ -3,8 +3,10 @@
 // Cài đặt báo cáo Zalo (Giao việc, anh Vũ 28/10/2026: "báo cáo lúc nào, báo cáo lặp lại hay k, báo cáo tùy chỉnh, báo cáo những gì").
 // Chỉnh lịch và nội dung của hai báo cáo đang chạy: báo cáo sáng và báo cáo ca (lib/zalo/zalo-tick.ts). Mở phần tổng quan trước,
 // chữ giải thích để cuối trang. Lưu ở app_settings (lib/zalo/report-schedule.ts), không gửi tin khi lưu.
+import { TOI_GIAN } from './tg/co';
+import { ONho, TheTab } from './tg/manh';
 import { useEffect, useState } from 'react';
-import { CalendarClock, Plus, Save, UserX, X } from 'lucide-react';
+import { AlarmClock, CalendarClock, Plus, Save, Sunrise, UserRound, Users, UserX, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -162,27 +164,7 @@ export function GiaoViecBaoCaoView() {
   const sortedSlots = [...s.times].sort();
   const windows = sortedSlots.map((t) => { const p = previousTime(schedule, t); return `${p ? timeLabel(p) : '0h'}–${timeLabel(t)}`; });
 
-  return (
-    <section className="min-w-0 space-y-4">
-      <GiaoViecBot />
-
-      <ChartCard icon={CalendarClock} title="Tổng quan lịch gửi" subtitle={data.customized ? 'Theo cài đặt đã lưu' : 'Chưa chỉnh: đang dùng lịch mặc định'}>
-        <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
-          <div className="rounded-lg bg-surface-2 p-3">
-            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo sáng <StatusChip tone={on.morning ? 'green' : 'gray'}>{on.morning ? 'Đang bật' : 'Đang tắt'}</StatusChip></dt>
-            <dd className="mt-1 text-ink-2">{m.time} · {repeatLabel(m.repeat)} · {m.sections.length}/{SECTION_KEYS.length} mục</dd>
-          </div>
-          <div className="rounded-lg bg-surface-2 p-3">
-            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo ca <StatusChip tone={on.slots ? 'green' : 'gray'}>{on.slots ? 'Đang bật' : 'Đang tắt'}</StatusChip></dt>
-            <dd className="mt-1 text-ink-2">{sortedSlots.join(', ')} · {repeatLabel(s.repeat)} · {s.sections.length}/{SECTION_KEYS.length} mục</dd>
-          </div>
-          <div className="rounded-lg bg-surface-2 p-3 sm:col-span-2">
-            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo cho sếp và nhắc nhở <StatusChip tone={b.send ? 'green' : 'gray'}>{b.send ? 'Sếp: đang bật' : 'Sếp: đang tắt'}</StatusChip></dt>
-            <dd className="mt-1 text-ink-2">{b.send ? `Sếp: ${b.times.map(timeLabel).join(', ')}${b.yesterdayTime ? ` · hôm qua lúc ${timeLabel(b.yesterdayTime)}` : ''}` : 'Không gửi sếp'} · Nhắc việc quá hạn {od.time} · Nhắc họp trước {remind} phút</dd>
-          </div>
-        </dl>
-      </ChartCard>
-
+  const haiBao = (
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard title="Báo cáo sáng" subtitle="Số của hôm qua, gửi leader từng team">
           <div className="space-y-4">
@@ -234,7 +216,8 @@ export function GiaoViecBaoCaoView() {
           </div>
         </ChartCard>
       </div>
-
+  );
+  const theSep = (
       <ChartCard title="Báo cáo cho sếp và nhắc nhở" subtitle="Lịch riêng của sếp, không theo giờ báo cáo leader">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3">
@@ -293,11 +276,60 @@ export function GiaoViecBaoCaoView() {
           </div>
         </div>
       </ChartCard>
-
+  );
+  const nutLuu = (
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><Save size={14} />{busy ? 'Đang lưu…' : 'Lưu cài đặt'}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => { setSchedule(DEFAULT_REPORT_SCHEDULE); setOn({ morning: true, slots: true }); setRemind(DEFAULT_REMIND); }}>Về lịch mặc định</button>
       </div>
+  );
+  if (TOI_GIAN) {
+    const tt = (bat: boolean) => ({ chu: bat ? 'Đang bật' : 'Đang tắt', xau: !bat });
+    return (
+      <section className="tg-kpi min-w-0">
+        <div className="tg-o5">
+          <ONho icon={Sunrise} ten="Báo cáo sáng" so={m.time} nhan={tt(on.morning)} phu={repeatLabel(m.repeat)} goi={`${m.sections.length}/${SECTION_KEYS.length} mục. Số của hôm qua, gửi leader từng team.`} />
+          <ONho icon={CalendarClock} ten="Báo cáo ca" so={`${sortedSlots.length} lần`} nhan={tt(on.slots)} phu={sortedSlots.map(timeLabel).join(', ')} goi={`${repeatLabel(s.repeat)}, ${s.sections.length}/${SECTION_KEYS.length} mục. Số từ 0h tới giờ gửi.`} />
+          <ONho icon={UserRound} ten="Báo cáo sếp" so={`${b.times.length} lần`} nhan={tt(b.send)} phu={b.times.length > 3 ? `${timeLabel(b.times[0])} đến ${timeLabel(b.times.at(-1)!)}` : b.times.map(timeLabel).join(', ')} goi={`Giờ gửi: ${b.times.map(timeLabel).join(', ')}.${b.yesterdayTime ? ` Số hôm qua lúc ${timeLabel(b.yesterdayTime)}.` : ''}`} />
+          <ONho icon={AlarmClock} ten="Nhắc việc" so={od.time} phu="quá hạn, tới hạn" />
+          <ONho icon={Users} ten="Nhắc họp" so={`${remind} phút`} phu="trước giờ họp" />
+        </div>
+        <TheTab tabs={[
+          { id: 'bot', ten: 'Bot báo cáo', noi: <GiaoViecBot /> },
+          { id: 'gio', ten: 'Giờ gửi', noi: <div className="space-y-4">{haiBao}{theSep}{nutLuu}</div> },
+          { id: 'goi', ten: 'Từng người', noi: <GiaoViecGoi /> },
+          data.owner && { id: 'nghi', ten: 'Không báo cáo', noi: <KhongBaoCao /> },
+        ]} />
+      </section>
+    );
+  }
+
+  return (
+    <section className="min-w-0 space-y-4">
+      <GiaoViecBot />
+
+      <ChartCard icon={CalendarClock} title="Tổng quan lịch gửi" subtitle={data.customized ? 'Theo cài đặt đã lưu' : 'Chưa chỉnh: đang dùng lịch mặc định'}>
+        <dl className="grid gap-2 text-[13px] sm:grid-cols-2">
+          <div className="rounded-lg bg-surface-2 p-3">
+            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo sáng <StatusChip tone={on.morning ? 'green' : 'gray'}>{on.morning ? 'Đang bật' : 'Đang tắt'}</StatusChip></dt>
+            <dd className="mt-1 text-ink-2">{m.time} · {repeatLabel(m.repeat)} · {m.sections.length}/{SECTION_KEYS.length} mục</dd>
+          </div>
+          <div className="rounded-lg bg-surface-2 p-3">
+            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo ca <StatusChip tone={on.slots ? 'green' : 'gray'}>{on.slots ? 'Đang bật' : 'Đang tắt'}</StatusChip></dt>
+            <dd className="mt-1 text-ink-2">{sortedSlots.join(', ')} · {repeatLabel(s.repeat)} · {s.sections.length}/{SECTION_KEYS.length} mục</dd>
+          </div>
+          <div className="rounded-lg bg-surface-2 p-3 sm:col-span-2">
+            <dt className="flex flex-wrap items-center gap-2 font-semibold text-ink">Báo cáo cho sếp và nhắc nhở <StatusChip tone={b.send ? 'green' : 'gray'}>{b.send ? 'Sếp: đang bật' : 'Sếp: đang tắt'}</StatusChip></dt>
+            <dd className="mt-1 text-ink-2">{b.send ? `Sếp: ${b.times.map(timeLabel).join(', ')}${b.yesterdayTime ? ` · hôm qua lúc ${timeLabel(b.yesterdayTime)}` : ''}` : 'Không gửi sếp'} · Nhắc việc quá hạn {od.time} · Nhắc họp trước {remind} phút</dd>
+          </div>
+        </dl>
+      </ChartCard>
+
+      {haiBao}
+
+      {theSep}
+
+      {nutLuu}
 
       {/* Gói báo cáo từng người (09/12/2026, thay bảng "Ai nhận báo cáo nào"): ai nhận gì chỉ theo gói anh tick. */}
       <GiaoViecGoi />
