@@ -79,3 +79,25 @@ void test('chê giá rồi mới tính chỗ khác thì giá là lý do chính',
   assert.deepEqual(r.phu, ['da_dung_khac']);
   dung([['tận 1tr2', 'gia_cao'], ['nghe giá ối trời', 'gia_cao'], ['để mượn tiền đã', 'gia_cao'], ['hỏi giá thôi', 'tham_khao']]);
 });
+
+void test('lượt hai: mỗi luật nhận câu của nó, nhóm cũ thành lý do phụ', () => {
+  const luat = (n: number, note: string, ra: LyDo, phu?: LyDo) => {
+    const r = xepLyDo(note);
+    assert.equal(r.chinh, ra, `"${note}" ra ${r.chinh}`);
+    assert.ok(r.khop[ra]?.includes(`lượt hai, luật ${n}`), `"${note}" không qua luật ${n}: ${JSON.stringify(r.khop)}`);
+    if (phu) assert.ok(r.phu.includes(phu), `"${note}" thiếu lý do phụ ${phu}`);
+    assert.ok(!r.phu.includes(ra) && !r.phu.includes('chua_ro'));
+  };
+  luat(1, 'khách khảo giá', 'tham_khao');
+  luat(2, 'tk, 250k/gói thì mới mua', 'lech_ky_vong', 'tham_khao');
+  luat(3, 'đợi cuối tháng mới có tiền', 'gia_cao');
+  luat(4, 'nuôi có 20 con', 'mua_le');
+  luat(5, 'khách k mua đâu', 'khac');
+  luat(6, 'đang kẹt tiền', 'gia_cao');
+  luat(7, 'thấy gà bình thường', 'da_dung_khac');
+  luat(8, 'nghe giá thôi', 'tham_khao', 'gia_cao');
+  luat(9, 'máy không có tin hiếu', 'khong_lien_he');
+  luat(10, 'gls hỏi thằng em', 'hoi_nguoi_quyet', 'dang_hen');
+  luat(11, 'không có nhu cầu, 450k thì thôi', 'gia_cao', 'khong_nhu_cau');
+  luat(12, 'khách nhận fb', 'dang_hen');
+});

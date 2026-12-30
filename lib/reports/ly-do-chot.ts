@@ -154,10 +154,40 @@ function xepDoan(note: string): KetQuaLyDo {
   return { chinh: xep[0] ?? 'chua_ro', phu: xep.slice(1), khop };
 }
 
-export function xepLyDo(note: string | null | undefined): KetQuaLyDo {
+function xepGoc(note: string | null | undefined): KetQuaLyDo {
   const s = (note ?? '').normalize('NFC').toLowerCase();
   // Dòng "xn ..." là bước gọi xác nhận, chỉ dùng khi các dòng khác không cho lý do nào.
   const dong = s.split(/\r?\n/), chinh = dong.filter((d) => !/^\s*xn(?!\p{L})/u.test(d));
   if (chinh.length < dong.length) { const r = xepDoan(chinh.join('\n')); if (r.chinh !== 'chua_ro') return r; }
   return xepDoan(s);
+}
+
+/**
+ * Lượt hai (30/12/2026): luật chỉnh theo ghi chú thật, chỉ xét khi lượt đầu cho ra một nhóm trong `khi`; luật đầu tiên khớp thì thắng, nhóm cũ thành lý do phụ.
+ * Mẫu so trên chữ thường, bỏ dấu, mọi ký tự ngoài [a-z0-9/.,%-] thành dấu cách.
+ */
+const AMT = String.raw`\d+(?:[.,]\d+)?\s*(?:k|nghin|ngan|tr|trieu|tram|d)?(?:\s*-\s*\d+\s*(?:k|tram)?)?`;
+const LUOT_HAI: { ra: LyDo; khi: LyDo[]; mau: RegExp; /** Ghi chú có chữ này thì bỏ qua luật. */ tru?: RegExp }[] = [
+  { ra: 'tham_khao', khi: ['chua_ro', 'khong_lien_he'], mau: /(?:khao gia|can doi|doi (?:\S+ ){0,4}(?:roi |r )?tinh|nao lay thi|xem quang|chi nghe (?:moi )?gia|tvbg bao ban|tv xong bao ban)/ },
+  { ra: 'lech_ky_vong', khi: ['chua_ro', 'tham_khao', 'khong_lien_he', 'khong_nhu_cau', 'mua_le', 'gia_cao'], mau: new RegExp(`${AMT}\\s*(?:/\\s*)?(?:1\\s*)?(?:goi|hop|h|kg|bo|cb)?\\s*(?:thi|moi)\\s*(?:moi\\s*)?(?:mua|lay)`) },
+  { ra: 'gia_cao', khi: ['dang_hen', 'chua_ro'], mau: /(?:nao|khi nao|bao gio|bao h|doi|tuan nua|it nua|may nua|cuoi thang|dau thang)\s(?:\S+\s){0,4}?co tien/ },
+  { ra: 'mua_le', khi: ['chua_ro', 'khong_lien_he'], mau: /(?:nuoi co \d+ con|chi mua \d+ goi|mua \d+ goi|mua 1 g |lay \d+ ?g |goi thoo?i|nua (?:lieu trinh|ltrinh|goi|hop)|\d+ ?c (?:lon|heo) (?:k|ko) lay|ca dan \d+ ?kg|chi mua hop)/ },
+  { ra: 'khac', khi: ['chua_ro'], mau: /(?:(?:k|ko|khong) (?:lay|mua) (?:dau|gi)|co mua dau|de (?:lai )?so (?:\S+ ){0,4}?(?:k|ko|khong) ?mua|kmua|van ben nay)/ },
+  { ra: 'gia_cao', khi: ['chua_ro', 'khong_lien_he', 'tham_khao'], mau: /(?:ket tien|muon tien|gom tien|chua du tien|nhie tien|nhieu tien|tien dau|cai qua|chee cao|gai cao|tlh cao|nhieu qua nhieu qua|\d+\s*k? nhieu qua)/ },
+  { ra: 'da_dung_khac', khi: ['chua_ro', 'tham_khao'], mau: /(?:chua thuoc|mua tiem|thuoc tiem|tin thu y|dung suot|chua bi sao|dnag dung|dag dung|dang dieu tri|dang cho uong|(?:k|ko|khong|cha) do (?:ty|ti|gi)|(?:k|ko|cha|khong) khoi|co thuoc|binh thuong|(?:k|ko|khong) co dau hieu|mua thuoc tren nay|thuoc khac)/ },
+  { ra: 'tham_khao', khi: ['gia_cao'], mau: /(?:^| )(?:chi )?(?:nghe|hoi) (?:moi |thu )?gia (?:the )?thoi(?: nhe| nha)?\s*$|chi nghe moi gia/, tru: /dat|cao|tien|mac/ },
+  { ra: 'khong_lien_he', khi: ['chua_ro'], mau: /(?:^| )knn(?: |$)|(?:k|ko|khong) (?:co )?tin hieu/ },
+  { ra: 'hoi_nguoi_quyet', khi: ['chua_ro', 'dang_hen'], mau: /(?:hoi (?:lai |ho )?(?:thang|ong|ba|co|chu|vo|chong|con|me|bo|chi dau|xung quanh|hx|hang xom|cai nha)|\sru (?:ae|anh em|nhau|ban|di|hxom|hang xom|them)|mua chung|mua cung|con no hieu|nch voi|bao vk|bao ck|nghe may ho|vk bao|ck bao)/, tru: /hoi (?:lai |ho )?con (?:ga|vit|heo|lon|bo|ngan|ngong|cho|cut|trau|de) / },
+  { ra: 'gia_cao', khi: ['khong_nhu_cau'], mau: /(?:dat|gia cao|cao qua|nhieu tien|\d{3}\s*k?\s*(?:\/\s*\S+\s*)?(?:thi|dau|e))/ },
+  { ra: 'dang_hen', khi: ['chua_ro'], mau: /(?:dat sau|nhan fb|gui dia chi|chat zalo|nhan zalo|nt cho)/ },
+];
+const boDau = (s: string) => ` ${s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/[^a-z0-9/.,%-]+/g, ' ').trim()} `;
+
+export function xepLyDo(note: string | null | undefined): KetQuaLyDo {
+  const r = xepGoc(note);
+  if (!note) return r;
+  const s = boDau(note.toLowerCase()), i = LUOT_HAI.findIndex((l) => l.khi.includes(r.chinh) && l.mau.test(s) && !l.tru?.test(s));
+  if (i < 0) return r;
+  const { ra } = LUOT_HAI[i];
+  return { chinh: ra, phu: [...(r.chinh === 'chua_ro' ? [] : [r.chinh]), ...r.phu].filter((n) => n !== ra), khop: { ...r.khop, [ra]: [...(r.khop[ra] ?? []), `lượt hai, luật ${i + 1}`] } };
 }
