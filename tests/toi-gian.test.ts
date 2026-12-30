@@ -97,3 +97,12 @@ void test('chữ Tốt, Ổn, Cần xem: số đếm so kỳ trước, tỷ lệ
   assert.deepEqual([mucDuBao(50, 15, 30, 100), mucDuBao(49, 15, 30, 100), mucDuBao(50, 15, 30, 0), mucDuBao(0, 0, 30, 100)], ['tot', 'xem', null, null]);
   assert.deepEqual([30, 30.1, 38].map((v) => thapXa(v, 40)), [true, false, false]);
 });
+
+void test('bấm viên POS: đang Tất cả thì xem riêng POS đó, đang lọc thì thêm bớt, luôn còn một', async () => {
+  const { bamVien } = await import('../app/tg/chon-vien');
+  assert.deepEqual(bamVien('b', ['a', 'b', 'c'], true), ['b']);
+  assert.deepEqual(bamVien('c', ['b'], false), ['b', 'c']);
+  assert.deepEqual(bamVien('b', ['b', 'c'], false), ['c']);
+  assert.deepEqual(bamVien('b', ['b'], false), ['b']);
+  assert.deepEqual(bamVien('b', ['a', 'b', 'c'], false), ['a', 'c'], 'giao diện cũ giữ cách bật tắt');
+});
