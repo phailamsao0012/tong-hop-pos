@@ -177,7 +177,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
                         <td className="num text-xs font-medium text-ink-2">{o.firstConfirmedAt ? dt(o.firstConfirmedAt, true) : '—'}</td>
                         <td><StatusChip tone={statusTone(o.statusCode)}>{o.statusName}</StatusChip></td>
                         <td className="n">{money(o.net)}</td>
-                        <td className="text-xs">{full ? <span className="inline-flex items-center gap-1 text-good"><CheckCircle2 size={13} />Đầy đủ</span> : <span className="inline-flex items-center gap-1 text-warn"><FileWarning size={13} />{!o.hasRaw ? 'Thiếu JSON gốc' : o.historyLimited ? 'Thiếu lịch sử' : !o.sellerAssignedAt ? 'Chưa giao người bán' : 'Thiếu mốc XN'}</span>}</td>
+                        <td className="text-xs">{full ? <span className="inline-flex items-center gap-1 text-good"><CheckCircle2 size={13} />Đầy đủ</span> : <span className="inline-flex items-center gap-1 text-warn"><FileWarning size={13} />{!o.hasRaw ? TOI_GIAN ? 'Thiếu gốc' : 'Thiếu JSON gốc' : o.historyLimited ? 'Thiếu lịch sử' : !o.sellerAssignedAt ? TOI_GIAN ? 'Chưa giao' : 'Chưa giao người bán' : TOI_GIAN ? 'Thiếu XN' : 'Thiếu mốc XN'}</span>}</td>
                       </tr>
                     );
                   }}</GroupedRows>}
@@ -280,6 +280,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   if (TOI_GIAN) {
     const phan = (n: number) => pct(tot.records ? n / tot.records * 100 : null);
     const loi = scoped.filter((s) => s.lastError);
+    const tuNgay = scoped.map((s) => s.earliestCreatedAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0];
     return (
       <div className="tg-kpi">
         <PageHeader title="Đơn nguồn Pancake POS" subtitle={`Đơn đã đồng bộ từ Pancake, chưa tính KPI. ${list?.note ?? ''}`} />
@@ -288,10 +289,10 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
         {error && <ErrorBox error={error} onRetry={() => void load()} />}
         {!syncDenied && <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
           <TheLon icon={Database} ten="Đơn đã lưu" so={vi.format(tot.records)} kem={`${scoped.length} POS`} i="Mọi đơn Pancake đã đồng bộ về máy chủ, mọi trạng thái, mọi thời điểm tạo.">
-            <div className="tg-mot mt-auto"><DsThanh ds={[['Có người bán', tot.assigned, 'Đơn có thời điểm giao cho nhân viên bán.'], ['Có xác nhận', tot.confirmed, 'Đơn có thời điểm xác nhận lần đầu. Đơn mới chưa xác nhận không tính.']].map(([ten, n, goi]) => ({ key: String(ten), ten: String(ten), so: phan(Number(n)), ti: tot.records ? Number(n) / tot.records * 100 : 0, dam: true, goi: String(goi) }))} /></div>
+            <div className="tg-mot mt-auto"><DsThanh ds={[['Có người bán', tot.assigned, 'Đơn có thời điểm giao cho nhân viên bán.'], ['Có xác nhận', tot.confirmed, 'Đơn có thời điểm xác nhận lần đầu. Đơn mới chưa xác nhận không tính.']].map(([ten, n, goi]) => ({ key: String(ten), ten: String(ten), so: vi.format(Number(n)), phu: phan(Number(n)), ti: tot.records ? Number(n) / tot.records * 100 : 0, dam: true, goi: String(goi) }))} /></div>
           </TheLon>
-          <ONho icon={Truck} ten="Có người bán" so={vi.format(tot.assigned)} goi="Đơn có thời điểm giao cho nhân viên bán, dùng để tính số nhận trong ca." />
-          <ONho icon={CheckCircle2} ten="Có xác nhận" so={vi.format(tot.confirmed)} goi="Đơn có thời điểm xác nhận lần đầu." />
+          <ONho icon={Truck} ten="Đơn cũ nhất" so={tuNgay ? tuNgay.slice(0, 7).split('-').reverse().join('/') : '—'} goi="Tháng tạo của đơn cũ nhất đã lưu ở các POS đang chọn." />
+          <ONho icon={CheckCircle2} ten="Đồng bộ lúc" so={lastSync ? dt(lastSync, true).slice(0, 5) : '—'} goi={`Lần đồng bộ gần nhất: ${dt(lastSync, true)}.`} />
           <ONho icon={History} ten="Đang lấy lịch sử" so={`${vi.format(pendingHistory.length)} POS`} goi={pendingHistory.length ? pendingHistory.map((s) => `${posName(s.posId)}: ${s.backfillCursor?.month}`).join(', ') : 'Đã đủ lịch sử. Bấm để lọc đơn thiếu lịch sử hoặc JSON gốc.'} onClick={() => { reset(); setGroup(group === 'limited' ? '' : 'limited'); }} />
           <ONho icon={AlertTriangle} ten="Lỗi 24 giờ" so={vi.format(tot.errors)} lop={tot.errors ? 'text-bad' : ''} goi={loi.length ? loi.map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 60)}`).join(', ') : 'Không có lỗi đang treo.'} />
           <The lop="tg-viec" ten="Đơn theo POS"><DsSo ds={[...scoped].sort((a, b) => b.records - a.records).slice(0, 5).map((s) => ({ ten: posName(s.posId), so: vi.format(s.records), lop: s.lastError ? 'text-bad' : '', goi: `Từ ${s.earliestCreatedAt?.slice(0, 10) ?? '—'}, đồng bộ ${dt(s.lastSyncAt, true)}${s.lastError ? `, lỗi: ${s.lastError.slice(0, 80)}` : ''}` }))} /></The>

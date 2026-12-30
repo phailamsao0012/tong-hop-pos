@@ -417,15 +417,15 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
         {error && !data && <ErrorBox error={error} onRetry={reload} />}
         {!data ? !error && <ChoTai /> : <>
           {seg && <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
-            <TheLon icon={Users} ten="Khách hàng" so={vi.format(data.groups?.total ?? 0)} kem={`${vi.format(seg.buyers)} đã mua`} i={`${data.definitions.identity} ${data.definitions.success}`} onClick={() => { reset(); setPeriodKey('all'); setSegment(''); }}>
-              <div className="tg-mot mt-auto"><DsThanh ds={([['Đang mua', seg.active, 'Mua trong 30 ngày qua'], ['Thân thiết', seg.loyal, 'Từ 3 lần mua, quay lại trong 90 ngày'], ['Nguy cơ', seg.risk, 'Từ 2 lần mua, hơn 60 ngày chưa quay lại']] as const).map(([ten, n, goi]) => ({ key: ten, ten, so: phanTren(n), ti: seg.buyers ? n / seg.buyers * 100 : 0, dam: true, goi: `${goi}. Tính trên khách đã mua.` }))} /></div>
+            <TheLon icon={Users} ten="Khách hàng" so={vi.format(data.groups?.total ?? 0)} i={`${data.definitions.identity} ${data.definitions.success}`} onClick={() => { reset(); setPeriodKey('all'); setSegment(''); }}>
+              <div className="tg-mot mt-auto"><DsThanh ds={([['Đã mua', seg.buyers, 'Có ít nhất một đơn thành công.', undefined], ['Chưa mua', seg.never, 'Có đơn nhưng chưa có đơn nào thành công. Bấm để lọc.', chon('never')]] as const).map(([ten, n, goi, onClick]) => { const ti = data.groups?.total ? n / data.groups.total * 100 : 0; return { key: ten, ten, so: vi.format(n), phu: pct(ti, 0), ti, dam: true, goi, onClick }; })} /></div>
             </TheLon>
             <ONho icon={Wallet} ten="Mua trung bình" so={shortMoney(seg.buyers ? seg.ltvTotal / seg.buyers : null)} phu="một khách" goi="Tổng doanh thu đơn thành công chia số khách đã mua." />
             <ONho icon={Star} ten="Khách VIP" so={vi.format(seg.vip)} phu={phanTren(seg.vip)} goi="Đã mua từ 5 triệu. Bấm để lọc." onClick={chon('vip')} />
             <ONho icon={UserCheck} ten="Đang mua" so={vi.format(seg.active)} phu={phanTren(seg.active)} goi="Mua trong 30 ngày qua. Bấm để lọc." onClick={chon('active')} />
-            <ONho icon={ICON.customers} ten="Chưa mua" so={vi.format(seg.never)} phu={pct(data.groups?.total ? seg.never / data.groups.total * 100 : null, 0)} goi="Có đơn nhưng chưa có đơn nào thành công. Bấm để lọc." onClick={chon('never')} />
+            <ONho icon={ICON.customers} ten="Thân thiết" so={vi.format(seg.loyal)} phu={phanTren(seg.loyal)} goi="Từ 3 lần mua, quay lại trong 90 ngày. Bấm để lọc." onClick={chon('loyal')} />
             <The lop="tg-viec" ten="Phân khúc" i="Bấm một nhóm để lọc danh sách bên dưới. Một khách có thể thuộc nhiều nhóm.">
-              <DsSo ds={([['Thân thiết', seg.loyal, 'loyal', ''], ['Có nguy cơ', seg.risk, 'risk', 'text-bad']] as const).map(([ten, n, k, lop]) => ({ ten, so: vi.format(n), lop, phu: phanTren(n), goi: SEGMENTS[k].hint, onClick: chon(k) }))} />
+              <DsSo ds={([['Khách mới', seg.new, 'new', ''], ['Tiềm năng', seg.potential, 'potential', ''], ['Ngủ đông', seg.dormant, 'dormant', ''], ['Nguy cơ rời bỏ', seg.risk, 'risk', seg.risk ? 'text-bad' : '']] as const).map(([ten, n, k, lop]) => ({ ten, so: vi.format(n), lop, phu: phanTren(n), goi: SEGMENTS[k].hint, onClick: chon(k) }))} />
             </The>
           </div></div>}
           <TheTab tabs={[{ id: 'khach', ten: 'Khách', noi: bangKhach }]} cuoi={<div className="tg-loc-hang">

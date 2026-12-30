@@ -185,7 +185,7 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
                       <td className="n">{pct(x.returnRate)}</td>
                     </tr>
                   ))}</tbody>
-                  <tfoot><tr className="[&>td]:text-right"><th>Tổng</th><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
+                  <tfoot><tr className="[&>td]:text-right"><td className="!text-left">Tổng</td><td>{shortMoney(r.total.cost)}</td><td>{shortMoney(r.total.net)}</td>{team === 'all' && <><td>{shortMoney(r.total.newNet)}</td><td className="text-ink-3">{shortMoney(r.total.cskhNet)}</td></>}<td>{roasText(r.total.roas)}</td><td>{vi.format(r.total.phones)}</td><td>{shortMoney(r.total.costPerLead)}</td><td>{vi.format(team === 'cskh' ? r.total.closed : r.total.newOrders)}</td><td>{pct(r.total.costShare === null ? null : r.total.costShare * 100)}</td><td>{shortMoney(r.total.costPerClosed)}</td><td colSpan={2}>—</td></tr></tfoot>
                 </table>
               </TableWrap>
             ) : <EmptyState text="Chưa có đơn nào có marketer trong kỳ." />}

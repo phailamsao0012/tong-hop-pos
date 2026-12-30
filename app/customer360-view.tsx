@@ -49,7 +49,7 @@ export function Customer360View() {
     saveXlsx(XLSX, wb, `khach-toi-han-goi-lai_${todayVn()}.xlsx`, { ten: 'Khách tới hạn gọi lại', loc: locPos(posIds) });
   };
   const nutAi = (
-    <AiPackButton disabled={!r} pack={() => r && ({
+    <AiPackButton disabled={!r} excel={TOI_GIAN && r?.due.length ? () => void exportDue() : undefined} pack={() => r && ({
           page: 'Khách hàng 360', period: 'toàn bộ lịch sử',
           facts: [['Khách (không trùng)', r.total.unique], ['Đếm riêng từng POS', r.total.perPosRows], ['Đã mua thành công', buyers], ['Mua ở nhiều POS', r.total.multiPos], ['Khoảng cách mua lại trung vị (ngày)', r.medianGap === null ? null : Math.round(r.medianGap)], ['Khách tới hạn gọi lại', r.due.length]],
           tables: [
@@ -96,7 +96,7 @@ export function Customer360View() {
       <div className="tg-kpi">
         <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : 'closed'} customer={customer} onClose={() => setCustomer(null)} />
         <PageHeader title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại, toàn bộ lịch sử.${r ? ` ${khach360Note(r.builtAt)}, không đổi theo đồng bộ trong ngày.` : ''}`} />
-        <VaoKhe ten="hanh-dong">{nutAi}<NutXuat disabled={!r?.due.length} ds={[{ ten: 'Khách tới hạn gọi (Excel)', chay: () => void exportDue() }]} /></VaoKhe>
+        <VaoKhe ten="hanh-dong">{nutAi}</VaoKhe>
         <PosChips posIds={posIds} onChange={setPosIds} />
         {error && !r && <ErrorBox error={error} onRetry={reload} />}
         {res?.status === 'scope' && <p className="tg-trong">Chỉ có khi xem tất cả POS hoặc một POS.</p>}
@@ -113,7 +113,7 @@ export function Customer360View() {
             <ONho icon={Repeat} ten="Mua nhiều POS" so={vi.format(r.total.multiPos)} phu={pct(r.total.unique ? r.total.multiPos / r.total.unique * 100 : null, 1)} goi="Khách có đơn ở từ 2 POS." />
             <The lop="tg-viec" ten="Vòng đời" i={r.definitions.stages}><DsSo ds={r.stages.map((s) => ({ ten: s.label, so: vi.format(s.n), phu: pct(r.total.unique ? s.n / r.total.unique * 100 : null, 0), goi: `${s.hint}. Đã mua ${shortMoney(s.net)}.` }))} /></The>
           </div></div>
-          <TheTab tabs={[{ id: 'goi', ten: 'Tới hạn gọi', so: due.length, noi: bangGoi }]} cuoi={<h2 className="text-[14px] font-semibold text-ink">Tới hạn gọi lại</h2>} />
+          <TheTab tabs={[{ id: 'goi', ten: 'Tới hạn gọi', so: due.length, noi: bangGoi }]} />
         </>}
       </div>
     );

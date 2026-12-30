@@ -98,7 +98,6 @@ export function GiaoViecView() {
     return (
       <div className="tg-kpi">
         <PageHeader title="Giao việc" subtitle="Quá hạn: đã qua Đến ngày (và giờ, nếu có) mà việc chưa xong, chưa huỷ. Tuần tính từ thứ Hai, kỳ lọc theo hạn của việc. Tối đa 500 việc, việc đóng giữ 45 ngày." />
-        <VaoKhe ten="hanh-dong"><ChonThang nhan="Tháng" value={month} onChange={(m) => { setMonth(m); setWeek(undefined); }} />{nutGiao}</VaoKhe>
         <WorkMessage text={message} />{loadError && <ErrorBox error={loadError} />}
         {loading ? <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
@@ -115,6 +114,7 @@ export function GiaoViecView() {
             {leader && <button type="button" className="btn sm is-warn" onClick={() => { setLeader(''); setPerson(''); }}>{name(leader)} ✕</button>}
             {filter !== 'all' && <button type="button" className="btn sm is-warn" onClick={() => setFilter('all')}>{{ open: 'Đang mở', overdue: 'Quá hạn', chua_xong: 'Chưa xong', xong: 'Đã xong' }[filter]} ✕</button>}
             <SegmentedControl size="sm" ariaLabel="Tuần trong tháng" value={week ? String(week) : 'all'} onChange={v => setWeek(v === 'all' ? undefined : Number(v))} options={[...weeks, { value: 'all', label: 'Cả tháng' }]} />
+            <ChonThang nhan="Tháng" value={month} onChange={(m) => { setMonth(m); setWeek(undefined); }} />{nutGiao}
           </div>} />
         </>}
         {cuaSo}

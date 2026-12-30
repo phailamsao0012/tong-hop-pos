@@ -161,7 +161,7 @@ export function OriginView() {
                               <i className="block h-full bg-[var(--st-confirmed)]" style={{ width: `${s.total ? s.mkt / s.total * 100 : 0}%` }} />
                             </span>
                           </td>
-                          <td className="text-left text-xs text-ink-2">{s.marketers.length ? s.marketers.slice(0, 3).map((m) => `${m.marketerName} ${m.orders}`).join(' · ') + (s.marketers.length > 3 ? ` · +${s.marketers.length - 3}` : '') : <span className="text-ink-4">—</span>}</td>
+                          <td className="text-left text-xs text-ink-2">{s.marketers.length ? (TOI_GIAN ? <span title={s.marketers.map((m) => `${m.marketerName} ${m.orders}`).join(', ')}>{s.marketers.slice(0, 2).map((m, k) => <span key={m.marketerName} className="block whitespace-nowrap">{tenGon(m.marketerName)} <b className="num font-medium">{m.orders}</b>{k === 1 && s.marketers.length > 2 ? `, +${s.marketers.length - 2}` : ''}</span>)}</span> : s.marketers.slice(0, 3).map((m) => `${m.marketerName} ${m.orders}`).join(' · ') + (s.marketers.length > 3 ? ` · +${s.marketers.length - 3}` : '')) : <span className="text-ink-4">—</span>}</td>
                         </tr>
                       ))}
                     </tbody>

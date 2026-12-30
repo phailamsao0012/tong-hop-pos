@@ -85,7 +85,7 @@ export function LyDoChotView() {
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
       {!r ? !error && <ChoTai /> : <>
-        <div className="tg-luoi tg-ly-do" aria-busy={loading}>
+        <div className="tg-ly-do" aria-busy={loading}>
           <The lop="tg-ld-nhom" ten="Lý do" i={CACH_XEP}>
             {!r.total ? <EmptyState text="Không có đơn chưa chốt trong kỳ." /> : <div className="tg-ld">{nhom.map((g) => (
               <button key={g.id} type="button" className={g.id === 'chua_ro' ? 'mo' : ''} disabled={!g.n} title={`${g.ten}: ${vi.format(g.n)} đơn, kỳ trước ${vi.format(g.prev)}`} onClick={() => setMo({ ten: g.ten, so: g.n, nhom: g.id })}>
@@ -93,7 +93,7 @@ export function LyDoChotView() {
               </button>
             ))}</div>}
           </The>
-          <div className="tg-ld-ben">
+          <div className="tg-ld-ben tg-hs-luoi">
             <TheLon icon={ClipboardList} ten="Đơn không chốt" so={vi.format(r.total)} kem={`trước ${vi.format(r.prevTotal)}`} i={`${PHAM_VI} So với ${dmy(r.cmp.start)} – ${dmy(r.cmp.end)}.`} onClick={r.total ? () => setMo({ ten: 'Mọi lý do', so: r.total }) : undefined} />
             <The lop="tg-viec" ten="Đổi nhiều nhất" i={`Số đơn thêm hoặc bớt so với ${dmy(r.cmp.start)} – ${dmy(r.cmp.end)}.`}>
               {doiNhieu.length ? <DsSo ds={doiNhieu.map((g) => ({ ten: g.ten, so: `${g.lech > 0 ? '+' : '−'}${vi.format(Math.abs(g.lech))}`, lop: g.lech > 0 ? 'text-bad' : 'text-good', goi: `Kỳ này ${vi.format(g.n)}, kỳ trước ${vi.format(g.prev)}.` }))} /> : <p className="tg-trong">Chưa có kỳ trước để so.</p>}
