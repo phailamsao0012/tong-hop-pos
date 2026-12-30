@@ -6,6 +6,7 @@ import { POS } from '@/lib/shared/report-model';
 import { teamFilter, type Team } from '@/lib/teams/team';
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
+import { BANG_DIA_CHI, dieuKienDiaChi, docLocDiaChi, kiemBangDiaChi, LOC_TRONG, type LocDiaChi } from '@/lib/khach/dia-chi';
 import { careBasketSql, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 
 type Row = { id: string; pos_id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null; level: string | null; order_count: number; succeed_order_count: number; purchased_amount: number; last_order_at: string | null; inserted_at: string | null; tags_json: string; note_count: number; last_note_at: string | null; days_since_note: number | null };
@@ -34,7 +35,7 @@ export function ensureCareIndex(db: D1Database): Promise<boolean> {
   return p;
 }
 
-export type CareOpts = { posIds: string[]; assigned: string; q: string; minDays: number; size: number; page: number; sort: string; basket?: CareBasket };
+export type CareOpts = { posIds: string[]; assigned: string; q: string; minDays: number; size: number; page: number; sort: string; basket?: CareBasket; diaChi?: LocDiaChi };
 
 /** Đọc bộ lọc từ URL (route và lượt làm nóng cache dùng chung); POS sai thì trả câu báo lỗi. */
 export function parseCareParams(p: URLSearchParams): CareOpts | { error: string } {
@@ -51,10 +52,10 @@ export function parseCareParams(p: URLSearchParams): CareOpts | { error: string 
   const page = Math.max(1, Number(p.get('page') ?? 1) || 1);
   // Object.hasOwn: chặn sort=constructor / __proto__ (thuộc tính kế thừa) lọt vào ORDER BY gây lỗi 500.
   const sort = Object.hasOwn(CARE_SORTS, p.get('sort') ?? '') ? (p.get('sort') as string) : 'note_old';
-  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')) };
+  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')), diaChi: docLocDiaChi(p) };
 }
 
-export async function careReport({ posIds, assigned, q, minDays, size, page, sort, basket = 'all' }: CareOpts) {
+export async function careReport({ posIds, assigned, q, minDays, size, page, sort, basket = 'all', diaChi = LOC_TRONG }: CareOpts) {
   // Trang Khách theo nhân viên chỉ dành cho CSKH (yêu cầu 21/09/2026): bỏ qua nút Tất cả/Sale, luôn lọc nhân viên CSKH.
   const team: Team = 'cskh';
   const never = minDays === -1;
@@ -71,6 +72,11 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
   else if (minDays > 0) { where.push('(c.last_note_at IS NULL OR c.last_note_at<?)'); binds.push(cutoff(minDays)); }
   // Lọc theo hàng đã mua: nối customer_stats theo khoá pos:phone (một dòng mỗi khách), chỉ khi có chọn.
   if (basket !== 'all') where.push(`c.phone IS NOT NULL AND EXISTS (SELECT 1 FROM customer_stats cs WHERE cs.id=c.pos_id||':'||c.phone${careBasketSql(basket)})`);
+  // Lọc theo địa chỉ (30/12/2026): bảng địa chỉ khách, khoá pos:phone. Danh sách xã chỉ lấy khi đã chọn tỉnh, trong đúng bộ lọc còn lại.
+  const coDiaChi = await kiemBangDiaChi(env.DB);
+  const whereXa = [...where], bindsXa = [...binds];
+  const dc = coDiaChi ? dieuKienDiaChi(diaChi) : null;
+  if (dc) { where.push(dc.sql); binds.push(...dc.binds); }
   const whereSql = `WHERE ${where.join(' AND ')}${tf}`;
   await ensureCareIndex(env.DB);
 
@@ -90,6 +96,12 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
     env.DB.prepare('SELECT id, shop_id, customer_cursor FROM pos_shops'),
   ]);
   const rows = list.results as Row[];
+  const [diaChiRows, xaRows] = await Promise.all([
+    coDiaChi ? docDiaChiTrang(rows) : new Map<string, DiaChiRow>(),
+    // CROSS JOIN: bắt SQLite đi từ khách sang địa chỉ theo khoá; để nó tự chọn thì đi ngược lại, đo 85 giây.
+    dc && diaChi.tinh ? env.DB.prepare(`SELECT a.xa AS xa, COUNT(*) AS n FROM pos_customers c CROSS JOIN ${BANG_DIA_CHI} a ON a.id=c.pos_id||':'||c.phone
+      WHERE ${whereXa.join(' AND ')}${tf} AND a.tinh=? AND a.xa IS NOT NULL GROUP BY a.xa`).bind(...bindsXa, diaChi.tinh).all<{ xa: string; n: number }>() : null,
+  ]);
   const nameMap = new Map((names.results as { user_id: string; name: string; department: string | null }[]).map((r) => [r.user_id, r]));
   const shopMap = new Map((shops.results as { id: string; shop_id: string | null }[]).map((r) => [r.id, r.shop_id]));
   const backfill = customerBackfillProgress((shops.results as { id: string; customer_cursor: string | null }[]).filter((r) => posIds.includes(r.id)));
@@ -123,7 +135,8 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
   const ownByStaff = new Map(ownStaff.results.map((r) => [r.id, r]));
   const closed = { orders: Number(closedRow?.o ?? 0), net: Number(closedRow?.n ?? 0) };
   return {
-    page, size, total: Number(sum?.total ?? 0), minDays, sort, basket, backfill,
+    page, size, total: Number(sum?.total ?? 0), minDays, sort, basket, backfill, coDiaChi,
+    xa: (xaRows?.results ?? []).map((x) => ({ ten: x.xa, n: Number(x.n) })).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')),
     summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: closed.orders, closedNet: closed.net, ownOrders: Number(ownRow?.o ?? 0), ownNet: Number(ownRow?.n ?? 0) },
     staff: (staff.results as { assigned_user_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number }[]).map((s) => ({
       id: s.assigned_user_id, name: nameMap.get(s.assigned_user_id)?.name ?? s.assigned_user_id, department: nameMap.get(s.assigned_user_id)?.department ?? null,
@@ -134,6 +147,7 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       id: r.id, posId: r.pos_id, posName: POS.find((x) => x.id === r.pos_id)?.name ?? r.pos_id, shopId: shopMap.get(r.pos_id) ?? null, customerId: r.customer_id, name: r.name, phone: r.phone,
       assignedId: r.assigned_user_id, assignedName: r.assigned_user_id ? nameMap.get(r.assigned_user_id)?.name ?? r.assigned_user_id : null,
       level: r.level, orderCount: Number(r.order_count), succeedOrders: Number(r.succeed_order_count), purchased: Number(r.purchased_amount), lastOrderAt: r.last_order_at, insertedAt: r.inserted_at,
+      tinh: diaChiRows.get(`${r.pos_id}:${r.phone}`)?.tinh ?? null, xa: diaChiRows.get(`${r.pos_id}:${r.phone}`)?.xa ?? null, diaChi: diaChiRows.get(`${r.pos_id}:${r.phone}`)?.dia_chi ?? null,
       tags: safeTags(r.tags_json), noteCount: Number(r.note_count), lastNoteAt: r.last_note_at, daysSinceNote: r.days_since_note === null ? null : Number(r.days_since_note),
       notes: (notesByCustomer.get(r.id) ?? []).map((n) => ({ id: n.id, author: n.author_name ?? (n.author_id ? nameMap.get(n.author_id)?.name ?? '' : ''), message: n.message, createdAt: n.created_at })),
     })),
@@ -144,6 +158,18 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       source: 'Đã nhận, số tiền đã chi, lần mua cuối, thẻ và người phân công lấy đúng theo hồ sơ khách Pancake (cập nhật theo đồng bộ khách hàng, vài phút một lần).',
     },
   };
+}
+
+type DiaChiRow = { id: string; tinh: string | null; xa: string | null; dia_chi: string | null };
+/** Địa chỉ của các khách trong trang đang xem. */
+async function docDiaChiTrang(rows: Row[]) {
+  const ids = [...new Set(rows.filter((r) => r.phone).map((r) => `${r.pos_id}:${r.phone}`))], out = new Map<string, DiaChiRow>();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const r = await env.DB.prepare(`SELECT id,tinh,xa,dia_chi FROM ${BANG_DIA_CHI} WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all<DiaChiRow>();
+    for (const x of r.results) out.set(x.id, x);
+  }
+  return out;
 }
 
 function safeTags(json: string): string[] {

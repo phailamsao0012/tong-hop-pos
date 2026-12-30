@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { POS } from '@/lib/shared/report-model';
 import { PosChips } from './overview-view';
 import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
+import { MIEN_TEN, TINH } from '@/lib/khach/tinh';
 import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
@@ -28,12 +29,14 @@ import {
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Note = { id: string; author: string; message: string; createdAt: string };
-type Row = { id: string; posId: string; posName: string; shopId: string | null; customerId: string; name: string; phone: string | null; assignedId: string | null; assignedName: string | null; level: string | null; orderCount: number; succeedOrders: number; purchased: number; lastOrderAt: string | null; insertedAt: string | null; tags: string[]; noteCount: number; lastNoteAt: string | null; daysSinceNote: number | null; notes: Note[] };
+type Row = { tinh: string | null; xa: string | null; diaChi: string | null; id: string; posId: string; posName: string; shopId: string | null; customerId: string; name: string; phone: string | null; assignedId: string | null; assignedName: string | null; level: string | null; orderCount: number; succeedOrders: number; purchased: number; lastOrderAt: string | null; insertedAt: string | null; tags: string[]; noteCount: number; lastNoteAt: string | null; daysSinceNote: number | null; notes: Note[] };
 type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
-type Report = { page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
+type Report = { coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
 type Employee = { id: string; name: string; department: string | null; posIds?: string[] };
 type FullNote = Note & { orderId: string | null; source: string };
 const PAGE_SIZE = 50;
+// Lọc theo địa chỉ (anh Vũ 30/12/2026). Chọn miền thu hẹp tỉnh, chọn tỉnh thu hẹp xã.
+const MIEN_LOC: Record<string, string> = { '': 'Mọi miền', ...MIEN_TEN, chua_ro: 'Chưa rõ tỉnh', chua_co: 'Chưa có địa chỉ' };
 const DAY_OPTIONS = ['0', '-1', '3', '7', '14', '20', '30', '60', '90'];
 // -1 = chưa note lần nào.
 const dayLabel = (d: string) => d === '0' ? 'Tất cả' : d === '-1' ? 'Chưa note lần nào' : `${d} ngày`;
@@ -65,6 +68,11 @@ export function CareView() {
   const [query, setQuery] = useState('');
   const [minDays, setMinDays] = useState(0);
   const [basket, setBasket] = useState<CareBasket>('all');
+  const [mien, setMien] = useState('');
+  const [tinh, setTinh] = useState('');
+  const [xa, setXa] = useState('');
+  const [dcGo, setDcGo] = useState('');
+  const [dcTim, setDcTim] = useState('');
   const [sort, setSort] = useState('note_old');
   const [page, setPage] = useState(1);
   const [viewAll, setViewAll] = useState(false);
@@ -80,8 +88,12 @@ export function CareView() {
   useEffect(() => { void fetch(`/api/employees?team=${team}`).then((r) => r.ok ? r.json() as Promise<Employee[]> : []).then(setEmployees).catch(() => undefined); }, [team]);
   // Ô tìm: chờ 300 ms sau phím cuối rồi mới tìm (Enter tìm ngay).
   useEffect(() => { const t = window.setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  useEffect(() => { setPage(1); }, [posIds, assigned, query, minDays, sort, team, basket]);
-  const params = useCallback((size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), assigned, q: query, minDays: String(minDays), sort, size: String(size), page: String(pg), team, ...(basket !== 'all' ? { basket } : {}) }), [posIds, assigned, query, minDays, sort, team, basket]);
+  useEffect(() => { const t = window.setTimeout(() => setDcTim(dcGo.trim()), 300); return () => clearTimeout(t); }, [dcGo]);
+  useEffect(() => { setPage(1); }, [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim]);
+  const params = useCallback((size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), assigned, q: query, minDays: String(minDays), sort, size: String(size), page: String(pg), team, ...(basket !== 'all' ? { basket } : {}), ...(mien ? { mien } : {}), ...(tinh ? { tinh } : {}), ...(xa ? { xa } : {}), ...(dcTim && mien !== 'chua_co' ? { diaChi: dcTim } : {}) }), [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim]);
+  const locDiaChi = [tinh ? '' : mien && MIEN_LOC[mien], xa, tinh, mien !== 'chua_co' && dcTim ? `"${dcTim}"` : ''].filter(Boolean).join(', ');
+  const boDiaChi = () => { setMien(''); setTinh(''); setXa(''); setDcGo(''); setDcTim(''); };
+  const tinhChon = TINH.filter((t) => !mien || t.mien === mien);
   // Số "lần cuối" hiện ngay từ trình duyệt (useApi), máy chủ trả số mới thì thay; đổi bộ lọc / gõ tìm / đổi trang thì tải lại theo URL mới (request cũ bị huỷ).
   const url = useMemo(() => `/api/reports/care?${params(viewAll ? 5000 : PAGE_SIZE, viewAll ? 1 : page)}`, [params, page, viewAll]);
   const { data: report, at, stale, loading, error, reload: refetch } = useApi<Report>(url);
@@ -121,10 +133,10 @@ export function CareView() {
       const staffName = assigned === 'all' ? 'Tất cả nhân viên' : assigned === '__none' ? 'Chưa phân công' : employees.find((e) => e.id === assigned)?.name ?? assigned;
       const noteCell = (n?: Note) => n ? `${dt(n.createdAt, true)} · ${n.author}: ${n.message}` : '';
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-        [`Khách theo nhân viên · ${staffName}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''} · xuất ${dt(new Date().toISOString().slice(0, 19), true)}`],
+        [`Khách theo nhân viên · ${staffName}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''} · xuất ${dt(new Date().toISOString().slice(0, 19), true)}`],
         [`${vi.format(body.total)} khách${body.total > 20000 ? ' (chỉ xuất 20.000 dòng đầu theo thứ tự đang chọn)' : ''}`], [],
-        ['Tên khách hàng', 'SĐT', 'POS', 'Phân công cho', 'Lần note cuối', 'Số ngày chưa note', 'Số ghi chú', 'Ghi chú mới nhất', 'Ghi chú trước đó', 'Ghi chú trước nữa', 'Thẻ khách hàng', 'Đã nhận (đơn)', 'Số tiền đã chi', 'Lần mua cuối', 'Tổng đơn', 'Tạo hồ sơ'],
-        ...body.rows.map((r) => [r.name, r.phone ?? '', r.posName, r.assignedName ?? '', r.lastNoteAt ? dt(r.lastNoteAt, true) : 'Chưa note', r.daysSinceNote ?? 'Chưa note', r.noteCount, noteCell(r.notes[0]), noteCell(r.notes[1]), noteCell(r.notes[2]), r.tags.join(', '), r.succeedOrders, r.purchased, r.lastOrderAt ? dt(r.lastOrderAt, true) : '', r.orderCount, r.insertedAt ? dt(r.insertedAt) : '']),
+        ['Tên khách hàng', 'SĐT', 'Tỉnh', 'Xã', 'Địa chỉ', 'POS', 'Phân công cho', 'Lần note cuối', 'Số ngày chưa note', 'Số ghi chú', 'Ghi chú mới nhất', 'Ghi chú trước đó', 'Ghi chú trước nữa', 'Thẻ khách hàng', 'Đã nhận (đơn)', 'Số tiền đã chi', 'Lần mua cuối', 'Tổng đơn', 'Tạo hồ sơ'],
+        ...body.rows.map((r) => [r.name, r.phone ?? '', r.tinh ?? '', r.xa ?? '', r.diaChi ?? '', r.posName, r.assignedName ?? '', r.lastNoteAt ? dt(r.lastNoteAt, true) : 'Chưa note', r.daysSinceNote ?? 'Chưa note', r.noteCount, noteCell(r.notes[0]), noteCell(r.notes[1]), noteCell(r.notes[2]), r.tags.join(', '), r.succeedOrders, r.purchased, r.lastOrderAt ? dt(r.lastOrderAt, true) : '', r.orderCount, r.insertedAt ? dt(r.insertedAt) : '']),
       ]), 'Khách hàng');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
       saveXlsx(XLSX, wb, `khach-theo-nv_${staffName.replace(/\s+/g, '-')}${minDays === -1 ? '_chua-note' : minDays ? `_${minDays}ngay` : ''}.xlsx`, { ten: 'Khách theo nhân viên', loc: locPos(posIds) });
@@ -185,6 +197,26 @@ export function CareView() {
           {searching && <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-3">Đang tìm…</span>}
         </form>
         <Button variant="ghost" size="sm" onClick={reload} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />Tải lại</Button>
+        {report?.coDiaChi && <div className="flex w-full flex-wrap items-center gap-2">
+          <span className="px-1 text-sm font-semibold text-ink-2">Địa chỉ</span>
+          <Select value={mien} items={MIEN_LOC} onValueChange={(v) => { const m = String(v); setMien(m); if (m && TINH.find((t) => t.ten === tinh)?.mien !== m) { setTinh(''); setXa(''); } }}>
+            <SelectTrigger className="min-w-36" aria-label="Miền"><SelectValue /></SelectTrigger>
+            <SelectContent>{['', 'bac', 'trung', 'nam', 'chua_ro', 'chua_co'].map((k) => <SelectItem key={k} value={k}>{MIEN_LOC[k]}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={tinh} items={{ '': 'Mọi tỉnh', ...Object.fromEntries(TINH.map((t) => [t.ten, t.ten])) }} onValueChange={(v) => { setTinh(String(v)); setXa(''); }} disabled={!tinhChon.length}>
+            <SelectTrigger className="min-w-40" aria-label="Tỉnh"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="">Mọi tỉnh</SelectItem>{tinhChon.map((t) => <SelectItem key={t.ten} value={t.ten}>{t.ten}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={xa} items={{ '': tinh ? 'Mọi xã' : 'Chọn tỉnh trước', ...(xa ? { [xa]: xa } : {}) }} onValueChange={(v) => setXa(String(v))} disabled={!tinh}>
+            <SelectTrigger className="min-w-44" aria-label="Xã"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="">Mọi xã</SelectItem>{report.xa.map((x) => <SelectItem key={x.ten} value={x.ten}>{x.ten} <span className="num text-ink-3">{vi.format(x.n)}</span></SelectItem>)}</SelectContent>
+          </Select>
+          <div className="relative min-w-52 flex-1">
+            <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+            <Input className="pl-8" placeholder="Tìm trong địa chỉ" aria-label="Tìm trong địa chỉ" value={dcGo} disabled={mien === 'chua_co'} onChange={(e) => setDcGo(e.target.value)} />
+          </div>
+          {locDiaChi && <Button variant="ghost" size="sm" onClick={boDiaChi}>Bỏ lọc địa chỉ</Button>}
+        </div>}
       </Toolbar>
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !report && <ErrorBox error={error} onRetry={reload} />}
@@ -242,14 +274,14 @@ export function CareView() {
           )}
           {oneStaff && <CareLadderBlock assigned={assigned} name={assignedLabel} posIds={posIds} />}
           <div className={`grid gap-4 ${selected ? '2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
-            <ChartCard icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
+            <ChartCard icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
               action={<span className="num text-xs text-ink-3">{viewAll ? 'Toàn bộ' : `Trang ${report.page}/${pages}`}</span>} bodyClassName="transition-opacity duration-[var(--dur)]">
               {report.rows.length ? (
                 <TableWrap maxHeight="42rem" minWidth={600}>
                   {/* 5 cột để vừa màn hình, không phải kéo ngang: Khách (tên · POS · SĐT) · Ghi chú (kèm thẻ) · Phân công · Mua hàng · Chưa note. */}
                   <table className="tbl table-fixed">
-                    <colgroup><col className="w-[24%]" /><col /><col className={oneStaff ? 'w-0' : 'w-[13%]'} /><col className="w-[15%]" /><col className="w-[11%]" /></colgroup>
-                    <thead><tr><SortTh k="name" label="Khách hàng" sort={listSort} align="left" /><Th>Ghi chú trao đổi</Th>{!oneStaff && <Th>Phân công</Th>}<SortTh k="purchased" label="Mua hàng" sort={listSort} /><SortTh k="note" label="Chưa note" sort={listSort} /></tr></thead>
+                    <colgroup><col className="w-[22%]" /><col />{report.coDiaChi && <col className="w-[18%]" />}<col className={oneStaff ? 'w-0' : 'w-[13%]'} /><col className="w-[15%]" /><col className="w-[11%]" /></colgroup>
+                    <thead><tr><SortTh k="name" label="Khách hàng" sort={listSort} align="left" /><Th>Ghi chú trao đổi</Th>{report.coDiaChi && <Th>Địa chỉ</Th>}{!oneStaff && <Th>Phân công</Th>}<SortTh k="purchased" label="Mua hàng" sort={listSort} /><SortTh k="note" label="Chưa note" sort={listSort} /></tr></thead>
                     <tbody>
                       {report.rows.map((r) => {
                         const on = selected?.id === r.id;
@@ -279,6 +311,9 @@ export function CareView() {
                               ) : <StatusChip tone="red">Chưa note</StatusChip>}
                               {r.tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{r.tags.slice(0, 3).map((t) => <span key={t} className="rounded-[4px] border border-line-2 bg-surface-2 px-1.5 py-0.5 text-[11px] uppercase text-ink-2" title={t}>{t.length > 22 ? `${t.slice(0, 22)}…` : t}</span>)}{r.tags.length > 3 && <span className="num text-[11px] text-ink-3">+{r.tags.length - 3}</span>}</div>}
                             </td>
+                            {report.coDiaChi && <td className="whitespace-normal text-xs" title={r.diaChi ?? undefined}>
+                              {r.tinh || r.xa || r.diaChi ? <><div className="text-ink">{r.tinh ?? 'Chưa rõ tỉnh'}</div><div className="line-clamp-2 text-ink-3">{r.xa ?? r.diaChi}</div></> : <span className="text-ink-4">—</span>}
+                            </td>}
                             {!oneStaff && <td className="whitespace-normal text-xs">{r.assignedName ?? <span className="text-ink-3">Chưa phân công</span>}</td>}
                             <td className="n whitespace-normal">
                               <div>{r.purchased ? money(r.purchased) : <span className="font-normal text-ink-4">—</span>}</div>
@@ -312,6 +347,7 @@ export function CareView() {
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Lần mua cuối</div><div className="num text-[13px] text-ink">{selected.lastOrderAt ? dt(selected.lastOrderAt, true) : '—'}</div></div>
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Lần note cuối</div><div className="num text-[13px] text-ink">{selected.lastNoteAt ? dt(selected.lastNoteAt, true) : 'Chưa note'}</div></div>
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Thẻ</div><div className="font-semibold text-ink">{selected.tags.join(', ') || '—'}</div></div>
+                    {(selected.diaChi || selected.tinh) && <div className="col-span-2 rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Địa chỉ</div><div className="text-ink">{selected.diaChi ?? [selected.xa, selected.tinh].filter(Boolean).join(', ')}</div></div>}
                   </div>
                   {selected.shopId && <a className="link mb-3 inline-flex items-center gap-1 text-xs" href={`https://pos.pancake.vn/shop/${selected.shopId}/customer?search=${encodeURIComponent(selected.phone ?? selected.name)}`} target="_blank" rel="noreferrer">Mở trên Pancake<ExternalLink size={11} aria-hidden="true" /></a>}
                   {notesState === 'loading' && <div className="space-y-3" aria-busy="true" aria-label="Đang tải ghi chú">{[0, 1, 2].map((i) => <div key={i} className="flex gap-2"><Avatar name="?" size="sm" className="opacity-30" /><div className="min-w-0 flex-1 space-y-1.5"><span className="skel h-3 w-32" /><span className="skel h-3.5 w-full" /><span className="skel h-3.5 w-2/3" /></div></div>)}</div>}

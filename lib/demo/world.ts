@@ -513,7 +513,7 @@ function pastCustomer(r: R, posId: string, day: string, before: number, minBack 
 
 // ---- đổi sang định dạng Pancake ----
 /** Đơn như Pancake trả ở thời điểm `now` (chỉ các sự kiện đã xảy ra). null khi đơn chưa được tạo. */
-export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string; partner?: { partner_name: string } | null }) | null {
+export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { returned_reason_name?: string; partner?: { partner_name: string } | null; shipping_address?: ReturnType<typeof diaChiAo> }) | null {
   if (o.t0 > now) return null;
   const evs = o.events.filter((e) => e.at <= now);
   const last = evs[evs.length - 1];
@@ -550,10 +550,21 @@ export function toSourceOrder(o: DemoOrder, now: number): (SourceOrder & { retur
     tags: [...o.tags, ...(o.laterTags ?? []).filter((t) => t.at <= now).map((t) => t.name)].map((name) => ({ id: hash(name) % 100000, name })),
     status_history: evs.map((e, i) => ({ old_status: i ? evs[i - 1].status : undefined, status: e.status, editor_id: e.by ?? undefined, updated_at: pancakeTime(e.at) })),
     // Hãng vận chuyển ảo (01/12/2026, ảnh Vận đơn theo hãng): chỉ đơn đã gửi đi mới có hãng; chia theo mã đơn để có đủ 4 hãng.
+    shipping_address: diaChiAo(o.customerId),
     partner: evs.some((e) => e.status === 2) ? { partner_name: DEMO_CARRIERS[o.orderId % DEMO_CARRIERS.length] } : null,
     returned_reason_name: [4,15,5].includes(last.status) ? ['Khách đổi ý', 'Không liên lạc được', 'Sai sản phẩm', ''][o.orderId % 4] : undefined,
     items,
   };
+}
+
+// Địa chỉ ảo (30/12/2026, lọc khách theo địa chỉ): theo mã khách nên khách nào cũng giữ một địa chỉ; tên tỉnh lẫn cũ và mới như Pancake.
+const TINH_AO = ['Hà Nội', 'Thái Nguyên', 'Bắc Giang', 'Hải Dương', 'Nam Định', 'Phú Thọ', 'Thanh Hóa', 'Nghệ An', 'Bình Định', 'Đắk Lắk', 'Đồng Nai', 'Tiền Giang', 'Cần Thơ', 'An Giang', 'Thành phố Hồ Chí Minh'];
+const XA_AO = ['Xã Tân Lập', 'Xã Đồng Tâm', 'Xã Minh Khai', 'Xã Hòa Bình', 'Phường Quang Trung', 'Xã An Phú'];
+function diaChiAo(customerId: string) {
+  const h = hash(`dc:${customerId}`);
+  if (h % 9 === 0) return null;
+  const province_name = TINH_AO[h % TINH_AO.length], commune_name = XA_AO[Math.floor(h / 97) % XA_AO.length];
+  return { province_name, commune_name, full_address: `Thôn ${1 + Math.floor(h / 1009) % 12}, ${commune_name}, ${province_name}` };
 }
 
 const DEMO_CARRIERS = ['VTP', 'VTP', 'VTP', 'VTP', 'SPX Express', 'SPX Express', 'SPX Express', 'J&T', 'J&T', 'GHN'];

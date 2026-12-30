@@ -7,6 +7,7 @@ import { normalizePhone } from '@/lib/reports/customer-stats';
 import { cskhStaffByPos, drainPendingNotes, HOLDER_WATCH_DAYS, holdersToWatch, loadCskhWatch, loadNotesByStaff, noteStatements, NOTES_BY_STAFF_STEP_MS, NOTES_BY_STAFF_CALLS_PER_RUN, notesByStaffOpen, notesAfterClose, notesDayCloseOff, notesDayClosing, notesUnclosed, parseCustomerCursor, saveCskhWatch, saveNotesByStaff, syncCskhHotWatch, syncCskhNotedWatch, syncCskhWatch, syncCustomersBackfill, WALK_FILTER_IGNORED, syncCustomersRecent, syncNotesByStaff, warnNotesNotClosed, warnNotesUnclosed } from '@/lib/pancake/customers-sync';
 import { teamSubquery } from '@/lib/teams/team';
 import { doiChieuDon, loadDoiChieu, saveDoiChieu } from '@/lib/pancake/doi-chieu-don';
+import { ghiDiaChiKem, kiemBangDiaChi, type DiaChiGoc } from '@/lib/khach/dia-chi';
 import { ensureNoteRemovedAt } from '@/lib/pancake/note-removed';
 import { enqueueNotesGaps, loadNotesPending, saveNotesPending } from '@/lib/pancake/notes-pending';
 // 03/12/2026 (anh Vũ: "quét liên tục") duyệt lại ngay khi xong vòng; 09/12 thu về khung đêm (A5).
@@ -220,6 +221,8 @@ export function orderStatements(db: D1Database, posId: string, shopId: string, o
   // Bảng gọn Marketing (lib/reports/mkt-slim.ts, cờ THP_MKT_SLIM_WRITE=1): chỉ khi đơn hoặc món có ghi, ngay sau câu ghi gốc
   // trong cùng lô; chép từ dòng gốc vừa ghi nên khớp cả cột giữ giá trị cũ. Đơn không đổi thì không ghi thêm dòng nào.
   if (statements.length && slimWriteOn()) statements.push(...slimStatements(db, String(row.id)));
+  // Địa chỉ mới nhất của khách (30/12/2026): chỉ khi đơn mới hoặc JSON gốc đổi, và bảng đã có.
+  if (jsonChanged) statements.push(...ghiDiaChiKem(db, { id: String(row.id), posId, phone: row.phone as string | null, luc: row.created_at as string | null, diaChi: (o as { shipping_address?: DiaChiGoc }).shipping_address }));
   if (includeNotes) statements.push(...noteStatements(db, posId, str(o.customer?.id) ?? str(o.customer?.customer_id), normalizePhone(str(o.bill_phone_number) ?? '') || null, o.customer?.notes ?? null, now, 'order'));
   statements.push(...marketerStatements(db, row.marketer_id, stored?.row.marketer_id, now));
   if (pending) {
@@ -320,6 +323,7 @@ export function parseRecentCursor(raw: string | null | undefined): RecentCursor 
 export async function syncRecent(db: D1Database, shop: ShopRow, apiKey: string, maxPages = 5, deadline = Number.POSITIVE_INFINITY) {
   const shopId = shop.shop_id!;
   if (slimWriteOn()) await ensureSlimSchema(db);
+  await kiemBangDiaChi(db);
   const runMs = Date.now();
   const now = new Date(runMs).toISOString();
   const endDateTime = String(Math.floor(runMs / 1000) + 3600);
@@ -472,6 +476,7 @@ export async function startBackfillCursor(shopId: string, apiKey: string): Promi
 export async function syncBackfill(db: D1Database, shop: ShopRow, apiKey: string, cursor: BackfillCursor, maxPages = 4) {
   const shopId = shop.shop_id!;
   if (slimWriteOn()) await ensureSlimSchema(db);
+  await kiemBangDiaChi(db);
   const pageSize = cursor.pageSize ?? PAGE_SIZE;
   const now = new Date().toISOString();
   const params = {
@@ -554,6 +559,7 @@ const sameOrder = (stored: StoredRow, next: StoredRow | null) => !!next && SAME_
 /** Đối chiếu đêm: ghi các đơn Pancake vừa trả, chỉ đơn có đổi. */
 export async function saveOrders(db: D1Database, shop: ShopRow, orders: SourceOrder[]) {
   if (slimWriteOn()) await ensureSlimSchema(db);
+  await kiemBangDiaChi(db);
   const now = new Date().toISOString();
   const dirty: DirtyBuckets = new Map(), dirtyCustomers: DirtyCustomers = new Map();
   const stored = await loadStored(db, shop.id, orders);

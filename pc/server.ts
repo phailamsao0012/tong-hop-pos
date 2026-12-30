@@ -13,6 +13,7 @@
 import { withQueryOrigin } from '../lib/shared/query-origin';
 import { backgroundQuery } from '../lib/shared/heavy-query';
 import { ensureNoteRemovedAt } from '../lib/pancake/note-removed';
+import { taoBangDiaChi } from '../lib/khach/dia-chi';
 import { RAW_JSON_TABLE_SQL } from '../lib/pancake/raw-json';
 import { markPcRuntime } from '../lib/shared/pc-runtime';
 import { setFreeMemReader } from '../lib/ops/lich-nang';
@@ -80,6 +81,8 @@ chang('mở dữ liệu');
 await db.prepare(RAW_JSON_TABLE_SQL).run();
 // Cột giờ xoá của ghi chú cũng vậy: mọi câu đếm cuộc gọi đều đọc cột này (25/12/2026).
 await ensureNoteRemovedAt(db);
+// Bảng địa chỉ khách (30/12/2026): có bảng thì đồng bộ đơn mới ghi kèm.
+await taoBangDiaChi(db);
 chang('kiểm bảng');
 Object.assign(env, vars, { DB: db });
 (env as Record<string, unknown>).APK = khoApk(process.env.THP_APK_DIR ?? 'C:\\thp\\apk');
