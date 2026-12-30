@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { NHOM_LY_DO, type LyDo } from '@/lib/reports/ly-do-chot';
 import { LECH_DANG_KE, lechTyTrong } from '@/lib/reports/ly-do-lech';
 import type { DongLyDo, DonLyDo, LyDoReport } from '@/lib/reports/ly-do-report';
+import { apiJson } from '@/app/api-fetch';
 import { saveXlsx } from '@/app/save-xlsx';
 import { useKhiDoi } from './dang-xem-bar';
 import { PeriodToolbar, PosChips } from './overview-view';
@@ -41,9 +42,7 @@ export function LyDoChotView() {
     if (!r) return;
     setDangXuat(true);
     try {
-      const res = await fetch(`/api/reports/ly-do-chot?${q}&list=all`, { cache: 'no-store' });
-      const d = await res.json() as { orders: DonLyDo[]; error?: string };
-      if (!res.ok) throw new Error(d.error ?? 'Không tải được danh sách đơn.');
+      const d = await apiJson<{ orders: DonLyDo[] }>(`/api/reports/ly-do-chot?${q}&list=all`);
       const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new(), trang = (ten: string, ds: unknown[][]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ds), ten);
       const bang = (cot: string, ds: DongLyDo[], ten: (x: DongLyDo) => string) => [[cot, 'Đơn không chốt', ...r.nhom.map((g) => g.ten)], ...ds.map((x) => [ten(x), x.total, ...x.n])];
