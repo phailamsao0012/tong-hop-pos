@@ -302,7 +302,7 @@ export function SaleAnalyticsView() {
             </TheLon>
             <ONho icon={ICON.rate} ten="Tỷ lệ chốt" so={pct(r.total.dataRate)} lop={r.total.dataRate === null ? '' : LEVEL_TEXT[rateLevel(r.total.dataRate)]} phu={`${vi.format(r.total.closedFromAssigned)} / ${vi.format(r.total.assigned)} số`} goi={r.definitions.dataRate} />
             <ONho icon={Clock} ten="Chốt sau" so={duration(r.total.medianMinutes)} phu="một nửa số đơn" goi={r.definitions.time} />
-            <ONho icon={ICON.aov} ten="Một đơn" so={short(r.total.aov)} goi="Doanh thu chia số đơn chốt." />
+            <ONho icon={ICON.aov} ten="Một đơn" so={r.total.aov === null ? '—' : short(r.total.aov)} goi="Doanh thu chia số đơn chốt." />
             <ONho icon={ICON.returned} ten="Tỷ lệ hoàn" so={pct(r.total.returnRate, 1)} phu={`Hủy sau chốt ${pct(r.total.cancelAfterClose, 1)}`} goi={r.definitions.quality} />
             <The lop="tg-viec tg-dst-gon" ten="Chốt sau bao lâu" i={r.definitions.time}>
               <DsThanh ds={r.buckets.map((b) => ({ key: b.key, ten: b.label, so: vi.format(b.n), ti: b.n / bucketMax * 100, dam: true, goi: `${pct(r.total.closedFromAssigned ? b.n / r.total.closedFromAssigned * 100 : null, 0)} đơn chốt từ số được chia` }))} />
