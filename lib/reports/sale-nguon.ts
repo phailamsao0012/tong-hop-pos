@@ -181,3 +181,41 @@ export async function sourceOrders(db: D1Database, posIds: string[], start: stri
     ORDER BY created_at DESC LIMIT 3000`).bind(...posIds, vnDayStartUtc(start), vnDayStartUtc(addDays(end, 1)), sellerId).all<{ id: string; pos_id: string; created_at: string; status_code: number; marketer_id: string; closed: number }>();
   return rows.results.filter((r) => keep(String(r.marketer_id))).slice(0, 500);
 }
+
+export type ChiTietDong = { ten: string; base: number; closed: number; rate: number };
+export type SaleChiTiet = { base: number; closed: number; rate: number; ca: ChiTietDong[]; pos: (ChiTietDong & { posId: string })[]; nguon: ChiTietDong[] };
+/** Ca theo giờ TẠO đơn (giờ VN), cùng mốc với trang Điều hành trong ca. */
+const CA: [string, number, number][] = [['Đêm 0–8h', 0, 8], ['Sáng 8–12h', 8, 12], ['Chiều 12–17h', 12, 17], ['Tối 17–22h', 17, 22], ['Khuya 22–24h', 22, 24]];
+type ChiTietRow = { pos_id: string; marketer_id: string | null; hour: number; base: number; closed: number };
+/** Tách tỷ lệ chốt của một Sale theo ca, cửa hàng và team Marketing. Mỗi cách tách cộng lại đúng bằng tổng; dòng thấp nhất đứng đầu. */
+export function tachSale(rows: readonly ChiTietRow[], teams: MktTeamRef[]): SaleChiTiet {
+  const teamOf = marketerTeams(teams);
+  const gom = (khoa: (r: ChiTietRow) => string) => {
+    const m = new Map<string, { base: number; closed: number }>();
+    for (const r of rows) { const k = khoa(r), v = m.get(k) ?? { base: 0, closed: 0 }; v.base += Number(r.base) || 0; v.closed += Number(r.closed) || 0; m.set(k, v); }
+    return [...m].filter(([, v]) => v.base > 0).map(([ten, v]) => ({ ten, ...v, rate: rate(v.closed, v.base) })).sort((a, b) => a.rate - b.rate || b.base - a.base);
+  };
+  const tong = rows.reduce((t, r) => ({ base: t.base + (Number(r.base) || 0), closed: t.closed + (Number(r.closed) || 0) }), { base: 0, closed: 0 });
+  return {
+    ...tong, rate: rate(tong.closed, tong.base),
+    ca: gom((r) => CA.find(([, tu, den]) => r.hour >= tu && r.hour < den)![0]),
+    pos: gom((r) => r.pos_id).map((r) => ({ ...r, posId: r.ten })),
+    nguon: gom((r) => { const m = String(r.marketer_id ?? '').trim(); return m ? teamOf.get(m)?.name ?? NO_TEAM_NAME : 'Không ghi Marketer'; }),
+  };
+}
+/** Số nhận và đơn chốt của một Sale (đơn tạo trong kỳ, kể cả đơn không ghi Marketer) theo cửa hàng, Marketer và giờ. Ngày trọn đọc sổ đêm, còn lại đọc đơn gốc. */
+export async function saleChiTietRows(db: D1Database, posIds: string[], start: string, end: string, sellerId: string, unit: HrUnit | null = null, now = Date.now()): Promise<ChiTietRow[]> {
+  if (!posIds.length) return [];
+  const scope = teamFilter('seller_id', 'sale', true, unit), ph = posIds.map(() => '?').join(',');
+  const yesterday = addDays(todayVn(now), -1), through = start <= yesterday ? await hourlyThrough(db) : null, fullEnd = through ? [end, yesterday, through].sort()[0] : null;
+  const parts: Promise<{ results: ChiTietRow[] }>[] = [];
+  let rawFrom = start;
+  if (fullEnd && fullEnd >= start) {
+    parts.push(db.prepare(`SELECT pos_id, marketer_id, hour, SUM(created_orders) AS base, SUM(closed_orders) AS closed FROM stats_hourly
+      WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND seller_id=?${scope} GROUP BY pos_id, marketer_id, hour`).bind(...posIds, start, fullEnd, sellerId).all<ChiTietRow>());
+    rawFrom = addDays(fullEnd, 1);
+  }
+  if (rawFrom <= end) parts.push(db.prepare(`SELECT pos_id, marketer_id, CAST(strftime('%H',created_at,'+7 hours') AS INTEGER) AS hour, COUNT(*) AS base, SUM(CASE WHEN ${CLOSED} THEN 1 ELSE 0 END) AS closed
+    FROM raw_pos_orders WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND status_code<>7 AND seller_id=?${scope} GROUP BY 1, 2, 3`).bind(...posIds, vnDayStartUtc(rawFrom), vnDayStartUtc(addDays(end, 1)), sellerId).all<ChiTietRow>());
+  return (await Promise.all(parts)).flatMap((p) => p.results);
+}

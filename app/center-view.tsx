@@ -38,8 +38,13 @@ import { deptOf } from '@/lib/teams/team-sheet';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe } from './tg/khe';
 import { isTipRows } from './ui/tooltip';
-import { HangSo, TheTab } from './tg/manh';
-import { TongQuan, type NguoiTop, type ViecCanXem } from './tg/tong-quan';
+import { HangSo, TheTab, XepHang } from './tg/manh';
+import { MOC_CHOT, MOC_SO, mucChot, mucSo, thapXa } from './tg/so-tong-quan';
+import { SaleThap } from './tg/sale-thap';
+import { VanDonChiTietCard } from './van-don-chi-tiet-card';
+import { useMo } from './quyen-xem';
+import { usePosStaffFilter } from './pos-store';
+import { TongQuan, type BpTop, type NguoiTop, type ViecCanXem } from './tg/tong-quan';
 import { Th,
   ChartCard, ContextLine, DeltaPill, Donut, ErrorBox, HoverReveal, InfoTip, KpiCard, PageHeader, STATUS_LABELS, STATUS_VARS, SkeletonKpis, StatusChip, TeamSwitch, TipContent,
   delta, dmy, dt, money, pct, posName, posVar, short, shortMoney, timeOnly, toast, useMotionOK, vi, type TipRows, type Tone,
@@ -178,6 +183,13 @@ function TvCell({ title, className = '', children }: { title: ReactNode; classNa
   );
 }
 
+/** Báo một lần khi khối bắt đầu dựng (tab vừa mở), để số chỉ tải lúc cần. */
+function KhiHien({ onHien, children }: { onHien: () => void; children: ReactNode }) {
+  const bao = useRef(onHien);
+  useEffect(() => { bao.current(); }, []);
+  return children;
+}
+
 export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = false }: { onNavigate: (view: string) => void; canForecast?: boolean; canRegenerateAi?: boolean }) {
   const ms = useMetricSettings();
   const today = todayVn();
@@ -293,6 +305,12 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     aiApi.reload();
   };
   const ex = exec.data;
+  // Giao diện tối giản: xếp hạng Marketing lấy đúng đường và mốc mặc định của trang Marketing, chỉ tải khi mở tới (anh Vũ 30/12/2026).
+  const mo = useMo(), onPos = usePosStaffFilter(), [bpTop, setBpTop] = useState<BpTop>('cskh'), [saleXem, setSaleXem] = useState<string | null>(null), [moNv, setMoNv] = useState(false);
+  const coMkt = TOI_GIAN && mo('/api/reports/marketing');
+  const mktApi = useApi<{ byMarketer: { marketerId: string; marketerName: string; newNet: number; newOrders: number; createdNewPhones: number; newConfirmed: number }[] }>(
+    coMkt && (moNv || bpTop === 'mkt') ? `/api/reports/marketing?${new URLSearchParams({ start, end, posIds: posIds.join(','), basis: 'created', stage: 'confirmed', marketingTeamId: '__all' })}` : null, { refreshMs: REFRESH });
+  const mktXep = useMemo(() => (mktApi.data?.byMarketer ?? []).filter((m) => m.marketerId && (!onPos || onPos(m.marketerId))).sort((a, b) => b.newNet - a.newNet || b.newOrders - a.newOrders), [mktApi.data, onPos]);
   const monthGoal = ex && targetMonth === ex.month ? goal : 0;
   const attention = useMemo<AttentionItem[]>(() => {
     const out: AttentionItem[] = [];
@@ -311,6 +329,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     return out;
   }, [syncBad, alerts, ex, monthGoal, lowEmp, ms.rateBase, g]);
   // Giao diện tối giản: cùng các việc ở `attention`, tách thành số, tên, câu phụ; các cửa hàng đồng bộ chậm gom một dòng.
+  const moTach = mo('/api/reports/sale-nguon');
   const viecTg = useMemo<ViecCanXem[]>(() => {
     if (!TOI_GIAN) return [];
     const out: ViecCanXem[] = [];
@@ -322,12 +341,12 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     }
     for (const e of lowEmp) {
       const r = closeRateOf(e, ms.rateBase);
-      if (r !== null && r < RATE_THRESHOLDS.warn) out.push({ muc: 'medium', so: pct(r), ten: e.name, phu: 'Tỷ lệ chốt thấp, Sale', view: 'compare' });
+      if (r !== null && r < RATE_THRESHOLDS.warn) out.push({ muc: thapXa(r, RATE_THRESHOLDS.warn) ? 'high' : 'medium', so: pct(r), ten: e.name, phu: 'Tỷ lệ chốt thấp, Sale', view: 'compare', ...(moTach ? { nguoi: e.sellerId } : {}) });
     }
     if (g && g['61-90'] + g['90+'] > 0) out.push({ muc: 'info', so: vi.format(g['61-90'] + g['90+']), ten: 'Khách quá 60 ngày', phu: 'Đã mua, chưa mua lại', view: 'dormant' });
     const thuTu = { high: 0, medium: 1, info: 2 };
     return out.sort((x, y) => thuTu[x.muc] - thuTu[y.muc]);
-  }, [syncBad, shift?.alerts, ex, monthGoal, lowEmp, ms.rateBase, g, report?.syncedAt]);
+  }, [syncBad, shift?.alerts, ex, monthGoal, lowEmp, ms.rateBase, g, report?.syncedAt, moTach]);
   const summary = useMemo(() => {
     const out: string[] = [];
     if (ex) {
@@ -683,9 +702,12 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   if (TOI_GIAN) {
     const caThang = start === `${end.slice(0, 7)}-01` && (end === today || addDays(end, 1).slice(0, 7) !== end.slice(0, 7));
     const tl = cur ? closeRateOf(cur, ms.rateBase) : null, tlTruoc = prev ? closeRateOf(prev, ms.rateBase) : null;
-    const the = (key: string, day: number[]) => {
-      const k = kpis.find((x) => x.key === key);
-      return k ? { value: k.value, delta: k.delta ?? null, view: k.view, day, goi: `${k.label}: ${k.value}. ${k.note ?? ''}. Cột nhỏ là số từng ngày gần đây.` } : null;
+    const mocChot = RATE_THRESHOLDS.warn, saleMoi = (byEmployee ?? []).filter((e) => e.sellerId && deptOf(e.name, e.department ?? '') === 'sale');
+    const saleMau = saleMoi.reduce((n, e) => n + closeRateBase(e, ms.rateBase), 0), tlSale = saleMau ? saleMoi.reduce((n, e) => n + closeRateTop(e, ms.rateBase), 0) / saleMau * 100 : null;
+    const the = (key: string, day: number[], cham = false) => {
+      const k = kpis.find((x) => x.key === key), muc = cham ? mucSo(k?.delta ?? null) : null;
+      return k ? { value: k.value, delta: k.delta ?? null, view: k.view, day, muc,
+        goi: `${k.label}: ${k.value}. ${k.note ?? ''}. Cột nhỏ là số từng ngày gần đây. ${key === 'delivered' ? 'Đơn mới còn trên đường giao nên không chấm Tốt hay Cần xem.' : `Tốt: tăng từ ${MOC_SO.tot}% so với ${cmpLabel}. Cần xem: giảm từ ${-MOC_SO.xem}%.`}` } : null;
     };
     const theoNgay30 = (lay: (r: NonNullable<typeof series>[number]) => number) => {
       const m = new Map<string, number>();
@@ -704,31 +726,45 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       })),
       ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn chuyển đi', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
     ] : null;
+    const cot = (ten: string, nhom: { ten: string; ds: { id: string; name: string; so: string; phu: string; xau?: 'do' | 'cam' }[]; thap?: boolean }[], view: string) => <section key={ten} className="tg-nv-cot"><h3><button type="button" onClick={() => onNavigate(view)}>{ten}</button></h3>
+      {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten" /><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
+    const nvSale = (e: Employee) => { const v = closeRateOf(e, ms.rateBase); return { id: e.sellerId, name: e.name, so: pct(v), phu: `${vi.format(closeRateTop(e, ms.rateBase))}/${vi.format(closeRateBase(e, ms.rateBase))}`, xau: v === null || v >= mocChot ? undefined : thapXa(v, mocChot) ? 'do' as const : 'cam' as const }; };
+    const nvCskh = (e: Employee) => ({ id: e.sellerId, name: e.name, so: short(e.averageOrder ?? 0), phu: `${vi.format(e.closedOrders)} đơn` });
+    const nvMkt = (m: (typeof mktXep)[number]) => ({ id: m.marketerId, name: m.marketerName, so: short(m.newNet), phu: `${vi.format(m.createdNewPhones)} số, ${vi.format(m.newConfirmed)} chốt` });
+    const mktChot = mktXep.filter((m) => m.createdNewPhones >= 10).map((m) => ({ m, v: Math.min(100, m.newConfirmed / m.createdNewPhones * 100) })).sort((a, b) => a.v - b.v).slice(0, 5);
+    const kNvTg = <div className="tg-3" id="nhan-vien-dieu-hanh">
+      {team !== 'cskh' && cot('Sale', [{ ten: 'Tỷ lệ chốt cao nhất', ds: topEmp.map(nvSale) }, { ten: 'Cần hỗ trợ', ds: lowEmp.map(nvSale), thap: true }], 'sale-overview')}
+      {team !== 'sale' && cot('CSKH', [{ ten: 'Đơn trung bình cao nhất', ds: topAov.map(nvCskh) }, { ten: 'Thấp nhất', ds: lowAov.map(nvCskh), thap: true }], 'cskh-overview')}
+      {coMkt && cot('Marketing', [{ ten: 'Doanh thu Sale chốt cao nhất', ds: mktXep.filter((m) => m.newNet > 0).slice(0, 5).map(nvMkt) }, { ten: 'Tỷ lệ chốt số thấp nhất', thap: true, ds: mktChot.map(({ m, v }) => ({ id: m.marketerId, name: m.marketerName, so: pct(v), phu: `${vi.format(m.newConfirmed)}/${vi.format(m.createdNewPhones)}` })) }], 'marketing')}
+    </div>;
+    const saleMo = lowEmp.find((e) => e.sellerId === saleXem);
     return (
       <div aria-busy={loading && !!report}>
         <h1 className="sr-only">Điều hành</h1>
+        <SaleThap nguoi={saleMo ? { id: saleMo.sellerId, name: saleMo.name } : null} q={new URLSearchParams({ posIds: posIds.join(','), start, end }).toString()} moc={mocChot} ky={periodLabel} onClose={() => setSaleXem(null)} onNavigate={onNavigate} />
         <VaoKhe ten="cau">{periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
         <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
         {topError}
         <TongQuan tai={loading} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
           ghiChuThang={team === 'all' ? undefined : ', mọi bộ phận'}
           doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview' } : null}
-          tao={the('orders', trendRows.map((r) => r.orders))} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14))} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
-          tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], goi: defs.rate } : null}
-          viec={viecTg}
+          tao={the('orders', trendRows.map((r) => r.orders), true)} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14), true)} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
+          tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], muc: mucChot(tlSale, mocChot), goi: `${defs.rate} ${tlSale === null ? '' : `Chấm theo riêng Sale: ${pct(tlSale)}. Mốc ${mocChot}% ở trang Cảnh báo; Tốt từ ${mocChot + MOC_CHOT}%, dưới ${mocChot}% là Cần xem.`}` } : null}
+          viec={viecTg} onNguoi={setSaleXem} bpTop={bpTop} setBpTop={setBpTop}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
           top={{
-            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0) } : null },
-            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)) } : null },
+            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0), view: 'compare' } : null },
+            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)), view: 'compare' } : null },
+            ...(coMkt ? { mkt: { tai: !mktApi.data && !mktApi.error, nguoi: mktXep.filter((m) => m.newNet > 0).slice(0, 6).map((m) => ({ id: m.marketerId, name: m.marketerName, net: m.newNet })), cuoi: { nhan: 'Doanh thu Sale chốt', value: 'Xếp hạng', view: 'marketing' } } } : {}),
           }} />
         <ReconcileLine check={report?.nightCheck} />
         <TheTab ids={{ 'tien-do-thang': 'du-bao', 'du-bao-doanh-thu': 'du-bao', 'doi-chieu-pancake': 'pancake', 'xu-huong-30-ngay': 'xu-huong', 'trang-thai-don': 'xu-huong', 'xep-hang-pos': 'cua-hang', 'van-hanh-don-tom-tat': 'van-hanh', 'canh-bao-dong-bo': 'van-hanh', 'nhan-vien-dieu-hanh': 'nhan-vien' }}
           tabs={[
             { id: 'xu-huong', ten: 'Xu hướng', noi: <div className="tg-2"><div>{kXuHuong}</div><div>{kTrangThai}</div></div> },
             { id: 'cua-hang', ten: 'Cửa hàng', noi: kPos },
-            { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
+            { id: 'nhan-vien', ten: 'Nhân viên', noi: <KhiHien onHien={() => setMoNv(true)}>{kNvTg}</KhiHien> },
             { id: 'khach', ten: 'Khách', noi: <div ref={lowRef} className="tg-3"><div>{kKhach}</div><div>{kMuaLai}</div><div>{kLauMua}</div></div> },
-            { id: 'van-hanh', ten: 'Vận hành', noi: <><HangSo ds={kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => ({ ten: k.key === 'aov' ? 'Đơn trung bình' : 'Chốt nóng hôm nay', so: k.value, d: k.key === 'aov' ? k.delta : undefined, goi: k.tip && isTipRows(k.tip) ? <><TipContent {...k.tip} /><span className="tg-ghi-chu">{k.note}</span></> : k.note, onClick: () => onNavigate(k.view) }))} /><div className="tg-2"><div>{kVanHanh}</div><div>{kCanhBao}</div></div></> },
+            { id: 'van-hanh', ten: 'Vận hành', noi: <>{mo('/api/reports/van-don') && <div className="mb-5"><VanDonChiTietCard url={`/api/reports/van-don/chi-tiet?${q({ start, end })}`} period={periodLabel} /></div>}<HangSo ds={kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => ({ ten: k.key === 'aov' ? 'Đơn trung bình' : 'Chốt nóng hôm nay', so: k.value, d: k.key === 'aov' ? k.delta : undefined, goi: k.tip && isTipRows(k.tip) ? <><TipContent {...k.tip} /><span className="tg-ghi-chu">{k.note}</span></> : k.note, onClick: () => onNavigate(k.view) }))} /><div className="tg-2"><div>{kVanHanh}</div><div>{kCanhBao}</div></div></> },
             (canForecast || canRegenerateAi || !!monthGoal) && { id: 'du-bao', ten: 'Dự báo', noi: <><MonthPace exec={exec} goal={monthGoal} chiHinh onOpen={() => onNavigate('monthly')} />{kDuBao}</> },
             { id: 'pancake', ten: 'Pancake', noi: kPancake },
             allPos && (!!aiApi.data?.summary || canRegenerateAi) && { id: 'tom-tat', ten: 'AI', noi: <Attention items={[]} summary={[]} onNavigate={onNavigate} ai={aiApi.data?.summary ?? null} onRegenerate={canRegenerateAi ? () => void regenerateAi() : undefined}

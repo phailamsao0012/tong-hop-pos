@@ -55,3 +55,16 @@ export function mocTruc(max: number): number[] {
   const buoc = [1, 2, 2.5, 5, 10].map((k) => k * mu).find((b) => b * 4 >= max) ?? 10 * mu;
   return [0, 1, 2, 3, 4].map((i) => i * buoc);
 }
+
+export type Muc = 'tot' | 'on' | 'xem';
+export const TEN_MUC: Record<Muc, string> = { tot: 'Tốt', on: 'Ổn', xem: 'Cần xem' };
+/** Mốc chữ Tốt / Ổn / Cần xem (anh Vũ 30/12/2026: "đánh giá khách quan về thông số"). Số đếm so cùng kỳ trước, tính bằng %. */
+export const MOC_SO = { tot: 5, xem: -10 };
+/** Tỷ lệ chốt so mốc ở trang Cảnh báo, tính bằng điểm. */
+export const MOC_CHOT = 10;
+/** Số đếm: tăng từ 5% là tốt, giảm từ 10% là cần xem. Kỳ trước không có số thì không chấm. */
+export const mucSo = (d: number | null): Muc | null => d === null || !Number.isFinite(d) ? null : d >= MOC_SO.tot ? 'tot' : d <= MOC_SO.xem ? 'xem' : 'on';
+/** Tỷ lệ chốt: dưới mốc là cần xem, hơn mốc từ 10 điểm là tốt. */
+export const mucChot = (ti: number | null, moc: number): Muc | null => ti === null ? null : ti < moc ? 'xem' : ti >= moc + MOC_CHOT ? 'tot' : 'on';
+/** Thấp hơn mốc từ 10 điểm là đỏ, thấp nhẹ là cam. */
+export const thapXa = (ti: number, moc: number) => ti <= moc - MOC_CHOT;

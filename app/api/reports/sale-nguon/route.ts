@@ -4,7 +4,7 @@ import { POS } from '@/lib/shared/report-model';
 import { DATE_RE, daysBetween } from '@/lib/shared/report-time';
 import { resolveBranchUnit } from '@/lib/shared/scope-filter';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
-import { NO_TEAM, analyzeSources, marketerTeams, sellerNames, sourceOrders, sourceRows } from '@/lib/reports/sale-nguon';
+import { NO_TEAM, analyzeSources, marketerTeams, saleChiTietRows, sellerNames, sourceOrders, sourceRows, tachSale } from '@/lib/reports/sale-nguon';
 
 // Bảng "Sale × nguồn MKT" ở Tổng quan Sale (plan 2026-12-07-chot-theo-nguon, anh Vũ 08/12/2026): tỷ lệ chốt từng Sale tách theo team MKT.
 // list=1&sellerId=&mktTeam= trả danh sách đơn của một ô (giữ POS, kỳ, phạm vi Sale).
@@ -23,6 +23,12 @@ export async function GET(request: Request) {
   if (scope instanceof Response) return scope;
   const db = env.DB;
   const { teams } = await mktTeams(db);
+  // tach=1&sellerId=: một Sale thấp ở ca nào, cửa hàng nào, nguồn nào (khung chi tiết của Cần xem, anh Vũ 30/12/2026).
+  if (p.get('tach') === '1') {
+    const sellerId = p.get('sellerId') ?? '';
+    if (!sellerId) return Response.json({ error: 'Thiếu người bán.' }, { status: 400 });
+    return Response.json(tachSale(await saleChiTietRows(db, posIds, start, end, sellerId, scope.unit), teams), { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   if (p.get('list') === '1') {
     const sellerId = p.get('sellerId') ?? '', team = p.get('mktTeam') ?? '';
     if (!sellerId || (team !== NO_TEAM && !teams.some((t) => t.id === team))) return Response.json({ error: 'Thiếu người bán hoặc team MKT.' }, { status: 400 });

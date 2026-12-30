@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyDb } from './support/d1-sqlite';
-import { NO_TEAM, analyzeSources, pickSourceAlerts, sourceAlertText, sourceRows, weakSourceText, type SourceRow } from '../lib/reports/sale-nguon';
+import { NO_TEAM, analyzeSources, pickSourceAlerts, sourceAlertText, sourceRows, tachSale, weakSourceText, type SourceRow } from '../lib/reports/sale-nguon';
 import { mktLeaderContacts, ownerContacts } from '../lib/zalo/alert-recipients';
 import { maybeZaloTick } from '../lib/zalo/zalo-tick';
 import { DEFAULT_ZALO_SETTINGS, saveContact, writeZaloSetting, type Contact } from '../lib/zalo/zalo-work';
@@ -150,4 +150,16 @@ void test('người nhận: chủ hệ thống theo vai trò owner; leader MKT t
   assert.deepEqual(await ownerContacts(db, all, ['u2']), []);
   const leaders = mktLeaderContacts([c('x', 'u5'), c('y', null, ['p7']), c('z', 'u9')], [{ id: 'mA', name: 'A', memberIds: [], leaderUserId: 'u5' }, { id: 'mB', name: 'B', memberIds: [], mentorPosId: 'p7' }]);
   assert.deepEqual(leaders.map((l) => [l.id, l.mktTeam]), [['x', 'mA'], ['y', 'mB']]);
+});
+
+void test('tách một Sale theo ca, cửa hàng, nguồn: mỗi cách cộng lại bằng tổng, dòng thấp nhất đứng đầu', () => {
+  const r = tachSale([
+    { pos_id: 'p1', marketer_id: 'ma1', hour: 9, base: 10, closed: 6 }, { pos_id: 'p1', marketer_id: 'ma2', hour: 14, base: 10, closed: 1 },
+    { pos_id: 'p2', marketer_id: 'mb1', hour: 23, base: 4, closed: 2 }, { pos_id: 'p2', marketer_id: null, hour: 0, base: 6, closed: 6 },
+  ], TEAMS);
+  assert.deepEqual([r.base, r.closed], [30, 15]); assert.equal(r.rate, 50);
+  for (const ds of [r.ca, r.pos, r.nguon]) assert.deepEqual([ds.reduce((n, x) => n + x.base, 0), ds.reduce((n, x) => n + x.closed, 0)], [30, 15]);
+  assert.deepEqual(r.ca.map((x) => x.ten), ['Chiều 12–17h', 'Khuya 22–24h', 'Sáng 8–12h', 'Đêm 0–8h']);
+  assert.deepEqual(r.nguon.map((x) => x.ten), ['Team MKT A', 'Team MKT B', 'Không ghi Marketer']);
+  assert.deepEqual(r.pos.map((x) => x.posId), ['p1', 'p2']);
 });

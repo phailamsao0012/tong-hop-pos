@@ -4,10 +4,11 @@
 // danh sách thanh, danh sách số, thẻ có tab. Chỉ vẽ số trang đã tính sẵn. Mặt thẻ chỉ có số và nhãn ngắn (anh Vũ 29/12/2026:
 // "quá dài dòng và nhiều giải thích"); số là gì, phạm vi nào nằm trong dấu "i" hoặc khung rê chuột.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { Crown, type LucideIcon } from 'lucide-react';
+import { ProfileLink } from '../staff-profile-link';
 import { InfoTip, Skeleton, Tooltip, dmy, short, shortMoney } from '../ui-kit';
 import { PhangCtx } from './phang';
-import { mocTruc, tuanCua } from './so-tong-quan';
+import { TEN_MUC, mocTruc, tuanCua, type Muc } from './so-tong-quan';
 
 export function Nhan({ d, diem = false, xau = false }: { d: number | null | undefined; diem?: boolean; /** Tăng là xấu (hoàn, hủy). */ xau?: boolean }) {
   if (d === null || d === undefined) return null;
@@ -34,13 +35,15 @@ export function TheLon({ icon: Icon, ten, so, kem, d, i, id, onClick, children }
 }
 
 /** Ô số nhỏ: nhãn, chênh lệch, số, cột nhỏ (hoặc 40 chấm cho tỷ lệ). */
-export function ONho({ icon: Icon, ten, so, d, diem, xau, nhan, day, phanTram, phu, lop = '', goi, id, onClick }: {
+export function ONho({ icon: Icon, ten, so, d, diem, xau, nhan, day, phanTram, phu, lop = '', goi, id, onClick, muc }: {
+  /** Chữ đánh giá, chỉ truyền khi có mốc thật để so. */ muc?: Muc | null;
   icon: LucideIcon; ten: string; so: ReactNode; d?: number | null; /** Tỷ lệ ghi trên góc, thay cho chênh lệch. */ nhan?: { chu: string; xau?: boolean }; diem?: boolean; xau?: boolean; day?: number[]; phanTram?: number | null; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void;
 }) {
   const max = Math.max(1, ...(day ?? []));
   return (
     <Vo className="tg-the tg-nho" onClick={onClick} goi={goi} id={id}>
       <span className="tg-dau"><i className="tg-ic"><Icon size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{ten}</span>{nhan ? <span className={`tg-nhan ${nhan.xau ? 'giam' : ''}`}>{nhan.chu}</span> : <Nhan d={d} diem={diem} xau={xau} />}</span>
+      {muc && <span className={`tg-muc-dg ${muc}`}>{TEN_MUC[muc]}</span>}
       <span className="tg-duoi-o"><b className={`num ${lop}`}>{so}</b>
         {phu ? <small>{phu}</small>
           : phanTram !== undefined ? <span className="tg-cham" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} className={i < Math.round((phanTram ?? 0) / 2.5) ? 'on' : ''} />)}</span>
@@ -171,3 +174,15 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
   );
 }
 
+
+/** Bỏ hậu tố bộ phận khi danh sách đã chọn đúng bộ phận đó (tên đủ vẫn hiện khi rê chuột). */
+export const tenGon = (ten: string) => ten.replace(/[\s-]+(CSKH|SALE|MKT|MARKETING)\s*$/i, '');
+export const chuCai = (ten: string) => tenGon(ten).replace(/\s*[-(].*$/, '').trim().split(/\s+/).slice(-2).map((x) => x[0] ?? '').join('').toUpperCase();
+export type NguoiHang = { id: string; name: string; so: ReactNode; phu?: ReactNode };
+/** Bảng xếp hạng: ba người đầu mỗi người một viền và cỡ số theo bậc, từ hạng 4 chữ thường (anh Vũ 30/12/2026). */
+export function XepHang({ ds }: { ds: NguoiHang[] }) {
+  return <ol className="tg-hang">{ds.map((n, i) => (
+    <li key={n.id} className={i < 3 ? `h${i + 1}` : ''}><em className="num">{i ? i + 1 : <Crown size={13} aria-label="1" />}</em>{i < 3 && <span className="tg-av">{chuCai(n.name)}</span>}
+      <span className="t"><ProfileLink id={n.id} name={n.name} className="tg-ten"><span title={n.name}>{tenGon(n.name)}</span></ProfileLink>{n.phu && <small className="num">{n.phu}</small>}</span><b className="num">{n.so}</b></li>
+  ))}</ol>;
+}

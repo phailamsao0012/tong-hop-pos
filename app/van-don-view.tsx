@@ -318,13 +318,12 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
         <VaoKhe ten="cuoi"><StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} /></VaoKhe>
         <SegmentHintNote />
         {error && !report ? <ErrorBox error={error} onRetry={reload} /> : !report || !t ? <ChoTai /> : <>
-          <ManVanDon t={t} ds={{ person: report.sellers, team: report.sellerTeams, dept: report.sellerDepts }} cap={level} setCap={setLevel} period={period} end={end} bySent={bySent} uocTinh={report.sentEstimated ?? 0}
+          <ManVanDon t={t} ds={{ person: report.sellers, team: report.sellerTeams, dept: report.sellerDepts }} bang={<VanDonChiTietCard url={url.replace('/van-don?', '/van-don/chi-tiet?')} period={period} />} period={period} end={end} bySent={bySent} uocTinh={report.sentEstimated ?? 0}
             choUrl={choUrl} posIds={posIds} coXuHuong={coXu} mo={dangXem} onMo={moDon} />
           {dangXem && <div className="tg-don-xem mt-4"><DonDangXem key={JSON.stringify(dangXem)} mo={dangXem} url={url} choUrl={choUrl} period={period} posIds={posIds} onDong={() => setXem(null)} /></div>}
-          <TheTab ids={{ 'vd-xac-nhan': 'xac-nhan', 'vd-chi-tiet': 'chi-tiet', 'theo-don-vi-van-chuyen': 'hang', 'vd-cho-xac-nhan': 'cho', 'vd-ly-do-khong-xac-nhan': 'khong', 'vd-return': 'hoan' }} tabs={[
+          <TheTab ids={{ 'vd-xac-nhan': 'xac-nhan', 'theo-don-vi-van-chuyen': 'hang', 'vd-cho-xac-nhan': 'cho', 'vd-ly-do-khong-xac-nhan': 'khong', 'vd-return': 'hoan' }} tabs={[
             { id: 'xac-nhan', ten: 'Người xác nhận', noi: <div id="vd-xac-nhan" className="tg-khit">{chonCap}<LineTable rows={confirmers} cols={CONFIRMER_GON} level={level} first={first} /></div> },
             { id: 'len-don', ten: 'Người lên đơn', noi: <div className="tg-khit">{chonCap}<LineTable rows={sellers} cols={SELLER_GON} level={level} first={first} /></div> },
-            { id: 'chi-tiet', ten: 'Chi tiết', noi: <VanDonChiTietCard url={url.replace('/van-don?', '/van-don/chi-tiet?')} period={period} /> },
             { id: 'hang', ten: 'Hãng gửi', noi: <VanDonCarriersCard start={start} end={end} posIds={posIds} /> },
             { id: 'cho', ten: 'Thời gian chờ', noi: <ChoXacNhanCard url={choUrl} period={period} owner={owner} /> },
             { id: 'khong', ten: 'Không xác nhận', noi: <div id="vd-ly-do-khong-xac-nhan">

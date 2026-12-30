@@ -3,17 +3,18 @@
 // Trang Tổng thể một màn theo Bản A (anh Vũ chọn 29/12/2026). Chỉ bày lại số trang Điều hành đã tải (app/center-view.tsx truyền xuống):
 // không gọi thêm API, không đổi cách tính. Bấm vào số nào thì mở trang tính ra số đó; kỳ và cửa hàng là bộ lọc chung nên giữ nguyên.
 import { useState, type ReactNode } from 'react';
-import { BadgeDollarSign, Check, Crown, Package, Percent, ShoppingBag, type LucideIcon } from 'lucide-react';
-import { ProfileLink } from '../staff-profile-link';
+import { BadgeDollarSign, Check, ChevronRight, Package, Percent, ShoppingBag, type LucideIcon } from 'lucide-react';
 import { Skeleton, Tooltip, delta, pct, short, shortMoney, vi } from '../ui-kit';
-import { Nhan, ONho as OSo } from './manh';
-import { congDon, mocTruc, theoNgay, theoTuan, tomTat, type ThangSo } from './so-tong-quan';
+import { Nhan, ONho as OSo, XepHang } from './manh';
+import { congDon, mocTruc, theoNgay, theoTuan, tomTat, type Muc, type ThangSo } from './so-tong-quan';
 
-export type ViecCanXem = { muc: 'high' | 'medium' | 'info'; so: string; ten: string; phu: string; view?: string };
+export type ViecCanXem = { muc: 'high' | 'medium' | 'info'; so: string; ten: string; phu: string; view?: string; /** Sale chốt thấp: bấm mở khung chi tiết của người này. */ nguoi?: string };
 export type NguoiTop = { id: string; name: string; net: number };
 export type BoPhanSo = { key: string; label: string; phu: string; so: string; duoi: ReactNode; goi?: string; ti: number; dam?: boolean; view: string };
-type ONho = { value: string; delta: number | null; diem?: boolean; view: string; day: number[]; goi?: string };
+type ONho = { value: string; delta: number | null; diem?: boolean; view: string; day: number[]; goi?: ReactNode; muc?: Muc | null };
+export type BpTop = 'cskh' | 'sale' | 'mkt';
 export type TongQuanProps = {
+  /** Bấm một Sale chốt thấp. */ onNguoi: (id: string) => void; bpTop: BpTop; setBpTop: (b: BpTop) => void;
   tai: boolean;
   doanhThu: { nhan: string; value: string; delta: number | null; view: string } | null;
   /** Số tháng của khối "Tiến độ tháng" và mục tiêu tháng; null = chưa tải. */ thang: (ThangSo & { prevNet: number }) | null;
@@ -21,23 +22,18 @@ export type TongQuanProps = {
   tao: ONho | null; chot: ONho | null; tiLe: ONho | null; giao: ONho | null;
   viec: ViecCanXem[];
   boPhan: BoPhanSo[] | null; hoan: string; huy: string;
-  top: Record<'cskh' | 'sale', { nguoi: NguoiTop[]; cuoi: { nhan: string; value: string } | null }>;
+  /** Bộ phận người này không được xem thì không có. */ top: Partial<Record<BpTop, { tai?: boolean; nguoi: NguoiTop[]; cuoi: { nhan: string; value: string; view: string } | null }>>;
   onNavigate: (view: string) => void;
 };
 
 const d2 = (n: number) => String(n).padStart(2, '0');
-/** Bỏ hậu tố bộ phận khi danh sách đã chọn đúng bộ phận đó (tên đủ vẫn hiện khi rê chuột). */
-const tenGon = (ten: string) => ten.replace(/[\s-]+(CSKH|SALE)\s*$/i, '');
-const chuCai = (ten: string) => tenGon(ten).replace(/\s*[-(].*$/, '').trim().split(/\s+/).slice(-2).map((x) => x[0] ?? '').join('').toUpperCase();
-
 function Nho({ icon, ten, o, kieu, onNavigate }: { icon: LucideIcon; ten: string; o: ONho | null; kieu: 'cot' | 'cham'; onNavigate: (v: string) => void }) {
   if (!o) return <div className="tg-the tg-nho"><Skeleton className="h-full w-full" /></div>;
-  return <OSo icon={icon} ten={ten} so={o.value} d={o.delta} diem={o.diem} goi={o.goi} onClick={() => onNavigate(o.view)} {...(kieu === 'cot' ? { day: o.day } : { phanTram: o.day[0] ?? 0 })} />;
+  return <OSo icon={icon} ten={ten} so={o.value} d={o.delta} muc={o.muc} diem={o.diem} goi={o.goi} onClick={() => onNavigate(o.view)} {...(kieu === 'cot' ? { day: o.day } : { phanTram: o.day[0] ?? 0 })} />;
 }
 
 export function TongQuan(p: TongQuanProps) {
   const [tuan, setTuan] = useState(false);
-  const [bp, setBp] = useState<'cskh' | 'sale'>('cskh');
   const [het, setHet] = useState(false);
   const { thang: t, mucTieu, onNavigate } = p;
   const tt = t ? tomTat(t, mucTieu) : null;
@@ -54,7 +50,7 @@ export function TongQuan(p: TongQuanProps) {
   const tran = moc[moc.length - 1] || 1;
   const chuMoc = (n: number) => tran >= 2e9 ? `${vi.format(Math.round(n / 1e8) / 10)}` : vi.format(Math.round(n / 1e6));
   const viec = p.viec, dau = het ? viec : viec.slice(0, viec.length > 4 ? 3 : 4);
-  const top = p.top[bp], max = top.nguoi[0]?.net || 1;
+  const cacBp = (['cskh', 'sale', 'mkt'] as BpTop[]).filter((b) => p.top[b]), bp = p.top[p.bpTop] ? p.bpTop : cacBp[0], top = p.top[bp];
 
   return (
     <div className="tg-luoi">
@@ -79,9 +75,9 @@ export function TongQuan(p: TongQuanProps) {
         <section id="can-xu-ly" className="tg-the tg-viec" aria-label="Cần xem">
           <h2>Cần xem<em className="num">{viec.length || ''}</em></h2>
           <div className="tg-ds">
-            {dau.map((v, i) => (
-              <button key={`${v.ten}${v.so}`} type="button" className={`tg-dong ${i === 0 && v.muc === 'high' ? 'gap' : ''}`} disabled={!v.view} title={`${v.ten}. ${v.phu}`} onClick={() => v.view && onNavigate(v.view)}>
-                <b className="num">{v.so}</b><span><strong>{v.ten}</strong><small>{v.phu}</small></span>{i === 0 && v.muc === 'high' && v.view && <i className="tg-xem">Xem</i>}
+            {dau.map((v) => (
+              <button key={`${v.ten}${v.so}`} type="button" className={`tg-dong ${v.muc === 'high' ? 'gap' : v.muc === 'medium' ? 'vua' : ''}`} disabled={!v.view && !v.nguoi} title={`${v.ten}. ${v.phu}`} onClick={() => v.nguoi ? p.onNguoi(v.nguoi) : v.view && onNavigate(v.view)}>
+                <b className="num">{v.so}</b><span><strong>{v.ten}</strong><small>{v.phu}</small></span>{v.nguoi && <ChevronRight size={15} aria-hidden="true" />}
               </button>
             ))}
             {!het && viec.length > dau.length && <button type="button" className="tg-dong" onClick={() => setHet(true)}><b className="num">{viec.length - dau.length} việc</b><span><strong>Còn lại</strong></span></button>}
@@ -133,16 +129,9 @@ export function TongQuan(p: TongQuanProps) {
         </section>
 
         <section className="tg-the tg-top" aria-label="Top nhân viên">
-          <h2>Top nhân viên<span className="tg-cong-tac"><button type="button" aria-pressed={bp === 'cskh'} onClick={() => setBp('cskh')}>CSKH</button><button type="button" aria-pressed={bp === 'sale'} onClick={() => setBp('sale')}>Sale</button></span></h2>
-          {top.nguoi[0] ? <>
-            <div className="tg-nhat"><span className="tg-av">{chuCai(top.nguoi[0].name)}<i><Crown size={11} aria-hidden="true" /></i></span>
-              <span><ProfileLink id={top.nguoi[0].id} name={top.nguoi[0].name} className="tg-ten"><span title={top.nguoi[0].name}>{tenGon(top.nguoi[0].name)}</span></ProfileLink><b className="num">{short(top.nguoi[0].net)}</b></span></div>
-            <ol>{top.nguoi.slice(1, 6).map((n, i) => (
-              <li key={n.id}><em className="num">{i + 2}</em><span className="tg-av nho">{chuCai(n.name)}</span>
-                <span className="t"><ProfileLink id={n.id} name={n.name} className="tg-ten"><span title={n.name}>{tenGon(n.name)}</span></ProfileLink><span className="tg-thanh dam mong"><i style={{ width: `${n.net / max * 100}%` }} /></span></span><b className="num">{short(n.net)}</b></li>
-            ))}</ol>
-          </> : <p>{p.tai ? 'Đang tải…' : 'Chưa có số.'}</p>}
-          {top.cuoi && <button type="button" className="tg-cuoi-top" onClick={() => onNavigate('compare')}><span>{top.cuoi.nhan}</span><b className="num">{top.cuoi.value}</b></button>}
+          <h2>Top nhân viên<span className="tg-cong-tac">{cacBp.map((b) => <button key={b} type="button" aria-pressed={bp === b} onClick={() => p.setBpTop(b)}>{b === 'cskh' ? 'CSKH' : b === 'sale' ? 'Sale' : 'MKT'}</button>)}</span></h2>
+          {top?.nguoi[0] ? <XepHang ds={top.nguoi.slice(0, 6).map((n) => ({ id: n.id, name: n.name, so: short(n.net) }))} /> : <p>{p.tai || top?.tai ? 'Đang tải…' : 'Chưa có số.'}</p>}
+          {top?.cuoi && <button type="button" className="tg-cuoi-top" onClick={() => onNavigate(top.cuoi!.view)}><span>{top.cuoi.nhan}</span><b className="num">{top.cuoi.value}</b></button>}
         </section>
       </div>
     </div>

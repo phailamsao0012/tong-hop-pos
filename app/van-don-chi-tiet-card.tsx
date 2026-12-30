@@ -14,6 +14,7 @@ import { saveXlsx } from '@/app/save-xlsx';
 import { ChartCard, EmptyState, ErrorBox, SegmentedControl, SkeletonTable, TableWrap, Th, money, pct, short, toast, vi } from './ui-kit';
 import { useApi } from './use-api';
 import { TOI_GIAN } from './tg/co';
+import { BangSep } from './tg/bang-van-don';
 
 type Kieu = 'don' | 'tien';
 type Nhom = 'don' | 'tien' | 'len';
@@ -81,11 +82,12 @@ function BangGon({ dong, tong, xem, onMo }: { dong: CtDong[]; tong: CtSo; xem: X
   );
 }
 
-function Bang({ dong, tong, cot, xem, onMo }: { dong: CtDong[]; tong: CtSo; cot: Cot[]; xem: Xem; onMo: (c: CtCot, d: CtDong | null) => void }) {
+function Bang({ ten, dong, tong, cot, xem, onMo }: { ten: string; dong: CtDong[]; tong: CtSo; cot: Cot[]; xem: Xem; onMo: (c: CtCot, d: CtDong | null) => void }) {
   const [mo, setMo] = useState<string | null>(null);
   const tatCa: (CtDong | (CtSo & { ma: null; ten: string }))[] = [...dong, { ma: null, ten: `Tổng ${vi.format(dong.length)} người`, ...tong }];
   return <>
-    {xem !== 'du' ? <BangGon dong={dong} tong={tong} xem={xem} onMo={onMo} /> : <TableWrap className="hidden lg:block"><table className="tbl compact">
+    {TOI_GIAN && <BangSep ten={ten} dong={dong} tong={tong} onMo={onMo} />}
+    {xem !== 'du' ? <div className={TOI_GIAN ? 'xl:hidden' : ''}><BangGon dong={dong} tong={tong} xem={xem} onMo={onMo} /></div> : <TableWrap className="hidden lg:block"><table className="tbl compact">
       <thead>
         <tr><Th rowSpan={2}>Người lên đơn</Th>{NHOM.map((n) => { const k = cot.filter((c) => c.nhom === n.ma).length; return k ? <th key={n.ma} colSpan={k} className="border-l border-line text-center text-ink">{n.ten}</th> : null; })}</tr>
         <tr>{cot.map((c) => <Th key={c.nhom + c.cot + c.kieu} className={`n ${dauNhom(cot, c) ? 'border-l border-line' : ''}`}><span className="block" title={TOI_GIAN ? `Bảng của sếp: ${c.sep}` : undefined}>{c.ten}</span>{!TOI_GIAN && <span className="block text-[11px] font-normal text-ink-3">{c.sep}</span>}</Th>)}</tr>
@@ -159,7 +161,7 @@ const nghe = (f: () => void) => { const m = window.matchMedia(RONG); m.addEventL
 export function VanDonChiTietCard({ url, period }: { url: string; period: string }) {
   const { data, loading, error, reload } = useApi<CtBaoCao>(url, { keep: true });
   const rong = useSyncExternalStore(nghe, () => window.matchMedia(RONG).matches, () => false), [chon, setChon] = useState<Xem | null>(null);
-  const kieuXem: Xem = chon === 'du' && !rong ? 'gop' : chon ?? (rong ? 'du' : 'gop');
+  const kieuXem: Xem = TOI_GIAN ? (chon === 'du' ? 'gop' : chon ?? 'gop') : chon === 'du' && !rong ? 'gop' : chon ?? (rong ? 'du' : 'gop');
   const [an, setAn] = useState<Nhom[]>([]), [gop, setGop] = useState(TOI_GIAN), [che, setChe] = useState<Che>('pos'), [moNgoai, setMoNgoai] = useState(false), [mo, setMo] = useState<{ url: string; v: Mo } | null>(null);
   const cot = COT.filter((c) => !an.includes(c.nhom)), dangMo = mo?.url === url ? mo.v : null;
   const xem = (v: Mo) => { setMo({ url, v }); window.setTimeout(() => document.getElementById('vd-ct-don')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80); };
@@ -168,28 +170,27 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
     const loc = { pos: theoDuAn ? null : pos?.ma ?? null, duan: theoDuAn ? pos?.ma ?? null : null };
     const o = dangMo && dangMo.bp === k.ma && dangMo.pos === loc.pos && dangMo.duan === loc.duan ? dangMo : null;
     return <div key={pos?.ma ?? 'gop'} className="mt-3">
-      {pos && <h4 className="mb-1.5 text-[13px] font-semibold text-ink-2">{pos.ten}</h4>}
-      <Bang dong={dong} tong={tong} cot={cot} xem={kieuXem} onMo={(c, d) => xem({ ten: `${tenCot(c)} · ${d ? d.ten : `mọi người ${k.ma === 'ngoai' ? 'không có đuôi' : k.ten}`}${pos ? ` · ${pos.ten}` : ''}`, cot: c, bp: k.ma, ...loc, nguoi: d?.ma ?? null })} />
+      {pos && <h4 className={`mb-1.5 text-[13px] font-semibold text-ink-2 ${TOI_GIAN ? 'xl:hidden' : ''}`}>{pos.ten}</h4>}
+      <Bang ten={pos ? `${k.ten}, ${pos.ten}` : k.ten} dong={dong} tong={tong} cot={cot} xem={kieuXem} onMo={(c, d) => xem({ ten: `${tenCot(c)} · ${d ? d.ten : `mọi người ${k.ma === 'ngoai' ? 'không có đuôi' : k.ten}`}${pos ? ` · ${pos.ten}` : ''}`, cot: c, bp: k.ma, ...loc, nguoi: d?.ma ?? null })} />
       {o && <DanhSach key={JSON.stringify(o)} url={url} mo={o} onClose={() => setMo(null)} />}
     </div>;
   };
   return (
-    <ChartCard id="vd-chi-tiet" icon={Table2} title={TOI_GIAN ? 'Theo người' : 'Chi tiết theo người'} loading={loading && !data} info={GHI_CHU.join(' ')}
-      action={data?.khoi.length ? <button type="button" className="btn" onClick={() => void xuat(data, period, che)}>Xuất Excel</button> : undefined}>
+    <ChartCard id="vd-chi-tiet" icon={Table2} title={TOI_GIAN ? 'Người lên đơn' : 'Chi tiết theo người'} loading={loading && !data} info={GHI_CHU.join(' ')}
+      action={data?.khoi.length ? <span className="flex flex-wrap items-center justify-end gap-2">{TOI_GIAN && <SegmentedControl<'gop' | Che> size="sm" ariaLabel="Xếp người theo" options={[{ value: 'gop', label: 'Gộp' }, { value: 'pos', label: 'Từng cửa hàng' }, { value: 'duAn', label: 'Dự án chính' }]} value={che === 'pos' && gop ? 'gop' : che} onChange={(v) => { setGop(v === 'gop'); setChe(v === 'gop' ? 'pos' : v); setMo(null); }} />}<button type="button" className="btn" onClick={() => void xuat(data, period, che)}>{TOI_GIAN ? 'Excel' : 'Xuất Excel'}</button></span> : undefined}>
       {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data ? null : !data.khoi.length ? <EmptyState text="Chưa có đơn trong kỳ" /> : <>
         <p hidden={TOI_GIAN} className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ {chuNguong(RETURN_RATE_RED)}% tô đỏ. Bấm một số để xem danh sách đơn.</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <SegmentedControl className="max-lg:hidden" ariaLabel="Số hiện trong bảng" options={rong ? XEM : XEM.slice(0, 3)} value={kieuXem} onChange={setChon} />
+        <div className={`mt-3 flex flex-wrap items-center gap-2 ${TOI_GIAN ? 'xl:hidden' : ''}`}>
+          <SegmentedControl className="max-lg:hidden" ariaLabel="Số hiện trong bảng" options={rong && !TOI_GIAN ? XEM : XEM.slice(0, 3)} value={kieuXem} onChange={setChon} />
           <span className={kieuXem === 'du' ? 'flex gap-2' : 'hidden'}>{NHOM.map((n) => { const hien = !an.includes(n.ma); return <button key={n.ma} type="button" className={`btn ${hien ? 'border-primary text-primary' : ''}`} aria-pressed={hien} disabled={hien && an.length === NHOM.length - 1} onClick={() => setAn(hien ? [...an, n.ma] : an.filter((x) => x !== n.ma))}>{hien ? 'Ẩn' : 'Hiện'}: {n.ten}</button>; })}</span>
-          {TOI_GIAN ? <SegmentedControl<'gop' | Che> ariaLabel="Xếp người theo" options={[{ value: 'gop', label: 'Gộp' }, { value: 'pos', label: 'Từng cửa hàng' }, { value: 'duAn', label: 'Dự án chính' }]} value={che === 'pos' && gop ? 'gop' : che} onChange={(v) => { setGop(v === 'gop'); setChe(v === 'gop' ? 'pos' : v); setMo(null); }} />
-            : <SegmentedControl ariaLabel="Xếp người theo" options={CHE} value={che} onChange={(v) => { setChe(v); setMo(null); }} />}
+          {!TOI_GIAN && <SegmentedControl ariaLabel="Xếp người theo" options={CHE} value={che} onChange={(v) => { setChe(v); setMo(null); }} />}
           {!TOI_GIAN && che === 'pos' && <button type="button" className="btn" aria-pressed={gop} onClick={() => { setGop(!gop); setMo(null); }}>{gop ? 'Tách từng POS' : 'Gộp các POS'}</button>}
         </div>
         <p hidden={TOI_GIAN} className="mt-2 text-[12.5px] text-ink-2">{che === 'duAn'
           ? <><b className="font-semibold text-ink">Đang cộng {data.posTinh.join(', ')}.</b> Mỗi người hiện một lần dưới dự án chính, cộng đơn ở các POS này, nên số một người có thể khác khi xem Theo POS.</>
           : 'Theo POS: đơn ở POS nào nằm ở POS đó, một người có thể hiện ở nhiều POS.'}</p>
-        {data.khoi.map((k) => <section key={k.ma} className="mt-5" aria-label={`Bộ phận ${k.ten}`}>
-          <h3 className="text-[15px] font-semibold text-ink">{!TOI_GIAN && 'Bộ phận '}{k.ten} <span hidden={TOI_GIAN}  className="num text-[12.5px] font-normal text-ink-3">{vi.format(k.tong.chuyenDi.don)} đơn chuyển đi, hoàn {pct(k.tong.tiLe.hoan.don)}, đã nhận {pct(k.tong.tiLe.daNhan.don)}</span></h3>
+        {data.khoi.map((k) => <section key={k.ma} className={TOI_GIAN ? 'mt-4' : 'mt-5'} aria-label={`Bộ phận ${k.ten}`}>
+          <h3 className={`text-[15px] font-semibold text-ink ${TOI_GIAN ? 'xl:hidden' : ''}`}>{!TOI_GIAN && 'Bộ phận '}{k.ten} <span hidden={TOI_GIAN}  className="num text-[12.5px] font-normal text-ink-3">{vi.format(k.tong.chuyenDi.don)} đơn chuyển đi, hoàn {pct(k.tong.tiLe.hoan.don)}, đã nhận {pct(k.tong.tiLe.daNhan.don)}</span></h3>
           {che === 'duAn' ? k.duAn.map((p) => bang(k, p.nguoi, p.tong, p, true)) : gop ? bang(k, k.nguoi, k.tong, null) : k.pos.map((p) => bang(k, p.nguoi, p.tong, p))}
         </section>)}
         {data.ngoai.nguoi.length > 0 && <section className="mt-5" aria-label="Người không có đuôi MKT, CSKH, SALE">
