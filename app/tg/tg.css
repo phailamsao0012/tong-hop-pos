@@ -103,7 +103,7 @@
 :where(.tg) .tg-tai:hover { color: var(--ink); }
 
 /* ---------- Trang Tổng thể ---------- */
-:where(.tg) .tg-luoi { display: flex; flex-direction: column; gap: var(--tg-ho); min-height: calc(100dvh - 188px); white-space: nowrap; line-height: 18px; }
+:where(.tg) .tg-luoi { display: flex; flex-direction: column; gap: var(--tg-ho); min-height: min(calc(100dvh - 188px), 700px); white-space: nowrap; line-height: 18px; }
 :where(.tg) .tg-the { position: relative; min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--tg-vien); border-radius: var(--tg-bo); text-align: left; }
 :where(.tg) .tg-the b, :where(.tg) .tg-the strong, :where(.tg) .tg-the .num { font-weight: 600; }
 :where(.tg) button.tg-the { transition: border-color var(--dur) var(--ease); }
@@ -112,7 +112,7 @@
 :where(.tg) .tg-the h2 em, :where(.tg) .tg-the h2 > span:not(.tg-cong-tac) { font-style: normal; font-weight: 400; font-size: var(--tg-nhan); color: var(--ink-3); }
 :where(.tg) .tg-the h2 em { margin-left: auto; }
 :where(.tg) .tg-the small { font-size: var(--tg-nhan); color: var(--ink-3); font-weight: 400; }
-:where(.tg) .tg-hang1 { flex: 290 1 290px; min-height: 252px; display: grid; grid-template: "d a b v" 1fr "d c e v" 1fr / minmax(0,500fr) minmax(0,232fr) minmax(0,232fr) minmax(0,300fr); gap: var(--tg-ho); }
+:where(.tg) .tg-hang1 { flex: 0 0 264px; display: grid; grid-template: "d a b v" 1fr "d c e v" 1fr / minmax(0,500fr) minmax(0,232fr) minmax(0,232fr) minmax(0,300fr); gap: var(--tg-ho); }
 :where(.tg) .tg-hang2 { flex: 406 1 406px; min-height: 372px; display: grid; grid-template-columns: minmax(0,660fr) minmax(0,320fr) minmax(0,300fr); gap: var(--tg-ho); }
 :where(.tg) .tg-dt { grid-area: d; }
 :where(.tg) .tg-viec { grid-area: v; }
@@ -136,11 +136,11 @@
 :where(.tg) .tg-xu-n em.cuoi { background: var(--tg-xanh); color: #fff; }
 :where(.tg) .tg-xu-truc { display: flex; justify-content: space-between; font-size: var(--tg-nhan); color: var(--ink-3); }
 :where(.tg) .tg-xu-truc b { color: var(--ink); }
-:where(.tg) .tg-nho { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 13px 14px 15px; }
-:where(.tg) .tg-duoi-o { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-:where(.tg) .tg-duoi-o b { font-size: 25px; line-height: 30px; letter-spacing: -.035em; color: var(--ink); }
+:where(.tg) .tg-nho { display: flex; flex-direction: column; gap: 6px; padding: 14px 13px 14px 15px; }
+:where(.tg) .tg-duoi-o { display: flex; flex: 1; align-items: flex-end; justify-content: space-between; gap: 10px; }
+:where(.tg) .tg-duoi-o b { align-self: flex-start; font-size: 25px; line-height: 30px; letter-spacing: -.035em; color: var(--ink); }
 :where(.tg) .tg-cot-nho { display: flex; align-items: flex-end; gap: 2px; height: 36px; width: 82px; flex: none; margin-right: 6px; }
-:where(.tg) .tg-cot-nho i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--tg-mo); }
+:where(.tg) .tg-cot-nho i { flex: 1; max-width: 9px; min-width: 0; border-radius: 2px 2px 0 0; background: var(--tg-mo); }
 :where(.tg) .tg-cham { display: grid; grid-template-columns: repeat(10, 5px); gap: 3px; margin: 0 6px 3px 0; }
 :where(.tg) .tg-cham i { width: 5px; height: 5px; border-radius: 9px; background: var(--surface-3); }
 :where(.tg) .tg-cham i.on { background: #4f8f64; }
@@ -186,7 +186,18 @@
 :where(.tg) .tg-cot-lon small.an { display: none; }
 :where(.tg) .tg-cot-lon .cao small { display: block; color: var(--ink); font-weight: 600; }
 :where(.tg) .tg-cot-lon button:has(+ .cao) small, :where(.tg) .tg-cot-lon .cao + button small { visibility: hidden; }
-:where(.tg) .tg-cot-lon.tuan { gap: 5%; padding: 0 3%; }
+:where(.tg) .tg-cot-lon.tuan { gap: 5%; padding: 0 3%; justify-content: space-around; }
+:where(.tg) .tg-cot-lon.tuan button { max-width: 72px; }
+/* Kỳ một ngày: cột theo giờ, cột nhạt phía sau là cùng giờ ngày trước; ô Doanh thu có đường nhạt của ngày trước. */
+:where(.tg) .tg-cot-lon.gio { justify-content: space-around; }
+:where(.tg) .tg-cot-lon.gio button { max-width: 44px; }
+:where(.tg) .tg-cot-lon.gio i { position: relative; width: 62%; margin: 0 auto; }
+:where(.tg) .tg-cot-lon s { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 5px 5px 0 0; background: var(--surface-3); }
+:where(.tg) .tg-chu-giai i.nhat { background: var(--surface-3); }
+:where(.tg) .tg-xu-gio svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:where(.tg) .tg-xu-gio polyline { fill: none; stroke: #b5c3b4; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+:where(.tg) .tg-xu-gio .tg-truoc { position: absolute; right: 0; bottom: calc(100% + 5px); font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+:where(.tg) .tg-hang2.mot { flex: none; min-height: 0; grid-template-columns: minmax(0,1fr); }
 :where(.tg) .tg-cot-lon.tuan button small { visibility: visible !important; }
 :where(.tg) .tg-ghi { font-size: var(--tg-nhan); color: var(--ink-3); }
 :where(.tg) .tg-bp { display: flex; flex-direction: column; padding: 16px 20px 18px; }
@@ -373,10 +384,11 @@
 :where(.tg) .tg-muc[aria-pressed='true'] svg { visibility: visible; }
 :where(.tg) .tg-muc-ten { display: flex; align-items: center; gap: 4px; margin: 0; padding: 6px 10px 4px; font-size: var(--tg-nhan); color: var(--ink-3); }
 :where(.tg) .tg-hang2.hai { grid-template-columns: minmax(0,996fr) minmax(0,300fr); }
-:where(.tg) .tg-gon .tg-dst-d { grid-template-columns: 74px minmax(0,1fr) 52px; padding-block: 2px; flex-basis: 30px; }
+:where(.tg) .tg-gon:not(.ten-dai) .tg-dst-d { grid-template-columns: 74px minmax(0,1fr) 52px; padding-block: 2px; flex-basis: 30px; }
 :where(.tg) .tg-gon .tg-dst-d .t { font-weight: 400; color: var(--ink-2); }
-:where(.tg) .tg-gon .tg-dst-d b { order: 3; text-align: right; }
-:where(.tg) .tg-gon .tg-dst-d .tg-thanh:last-child { grid-column: auto; order: 2; }
+:where(.tg) .tg-gon.ten-dai .tg-dst-d { padding-block: 1px; row-gap: 3px; flex-basis: 34px; }
+:where(.tg) .tg-gon:not(.ten-dai) .tg-dst-d b { order: 3; text-align: right; }
+:where(.tg) .tg-gon:not(.ten-dai) .tg-dst-d .tg-thanh:last-child { grid-column: auto; order: 2; }
 :where(.tg) .tg-bang { margin: 6px -8px 0; }
 :where(.tg) .tg-bang table.tbl :is(th, td) { padding-inline: 7px; }
 :where(.tg) .tg-bang table.tbl :is(th, td):first-child { padding-left: 8px; }
@@ -477,6 +489,7 @@
 @media (min-width: 1280px) { :where(.tg) .tg-sep { display: block; } }
 .tg .tg-sep table.tbl { table-layout: fixed; width: 100%; font-size: 12.5px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 :where(.tg) .tg-sep col.ten { width: 150px; }
+@media (min-width: 1700px) { :where(.tg) .tg-sep col.ten { width: 232px; } }
 :where(.tg) .tg-sep col.ti { width: 51px; }
 .tg .tg-sep table.tbl :is(th, td) { padding-inline: 2px 6px; white-space: nowrap; }
 .tg .tg-sep table.tbl :is(th, td):first-child { padding-left: 8px; overflow: hidden; text-overflow: ellipsis; }
@@ -605,3 +618,7 @@
 .tg .tg-hang li > .t .tg-ten, .tg .tg-hang li > .t .tg-ten > * { white-space: normal; text-align: left; }
 .tg .tg-top .tg-cuoi-top { height: auto; min-height: 30px; }
 .tg .tg-top .tg-cuoi-top > span { white-space: normal; line-height: 16px; text-align: left; }
+
+/* Tên người có mã đứng trước không bị cắt ở thẻ Cần xem: xuống dòng, dòng cao theo. */
+:where(.tg) .tg-viec .tg-dong { flex: 0 0 auto; min-height: 50px; padding-block: 5px; }
+:where(.tg) .tg-viec .tg-dong strong { white-space: normal; }

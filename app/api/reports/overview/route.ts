@@ -19,6 +19,7 @@ import { annotateRates } from '@/lib/reports/overview-rates';
 import { hideCskhAssigned, lensSegmentCards, overviewBranches, overviewForecastTarget } from '@/lib/reports/overview-api';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { nhanVienTheoNgay } from '@/lib/reports/nhan-vien-ngay';
+import { tongQuanTheoGio } from '@/lib/reports/theo-gio';
 import { soCskh, xemSoCskh } from '@/lib/reports/so-cskh';
 import { CAU_QUA_DAI, kyQuaDai } from '@/lib/shared/xuat-theo-ngay';
 
@@ -115,6 +116,8 @@ async function overviewGet(request: Request) {
   }
   const packedStaff = team === 'sale' ? await packedBySeller(db, packedOpts) : undefined;
   const report = lens ? await lensOrders(env.DB, reportOptions, lens) : await overviewReport(reportOptions);
+  // ?gio=1, kỳ một ngày: kèm số từng giờ của ngày đó và ngày liền trước cho biểu đồ (30/12/2026). Cùng phạm vi, bộ lọc với số overview.
+  const gio = params.get('gio') === '1' && start === end ? await tongQuanTheoGio(db, { posIds: packedOpts.posIds, day: start, employeeIds, team, unit, filters: reportOptions.filters }) : undefined;
   // Đơn chia của CSKH chỉ chủ hệ thống và giám đốc được xem (yêu cầu 19/09/2026): các tài khoản khác không nhận số này từ máy chủ.
   const assignedVisible = user.role === 'owner' || user.role === 'director';
   if (!assignedVisible) hideCskhAssigned(report, team);
@@ -132,5 +135,5 @@ async function overviewGet(request: Request) {
     }
     forecast = monthForecast({ actual: report.current.total.closedNet, start, end, today, target });
   }
-  return Response.json({ ...report, ...(packedStaff ? { packedStaff } : {}), ...(params.get('forecast') === 'month' ? { forecast } : {}), assignedVisible, hrTeam: unit && !unit.branchOnly ? { id: unit.id, name: unit.name, dept: unit.dept } : null, hrTeamDropped: scope.dropped }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json({ ...report, ...(gio ? { gio } : {}), ...(packedStaff ? { packedStaff } : {}), ...(params.get('forecast') === 'month' ? { forecast } : {}), assignedVisible, hrTeam: unit && !unit.branchOnly ? { id: unit.id, name: unit.name, dept: unit.dept } : null, hrTeamDropped: scope.dropped }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

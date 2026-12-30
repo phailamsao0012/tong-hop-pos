@@ -33,9 +33,11 @@ type ProductRow = Metrics & { product: string; matched: string[]; linked: boolea
 type Split = Record<'sale' | 'cskh' | 'other', { net: number; closed: number }>;
 type NewSplit = { newOrders: number; newNet: number; cskhOrders: number; cskhNet: number };
 type Point = { costShare?: number | null; key: string; cost: number; net: number; closed: number; orders: number; phones: number; roas: number | null; costPerClosed: number | null; costPerLead: number | null };
+export type GioMkt = { gio: number; net: number; don: number; /** Số về. */ so: number };
 export type Analytics = {
   period: { start: string; end: string }; previous: { start: string; end: string; cutoff: string | null; costUntil: string }; bucket: 'day' | 'week' | 'month';
   filters: { marketerId: string | null; marketerName: string | null; teamId: string | null; teamName: string | null; product: string | null };
+  /** Kỳ một ngày, khi gọi kèm gio=1. */ gio?: { nay: GioMkt[]; truoc: GioMkt[] };
   team?: Seg; split?: { current: Split; prev: Split };
   current: Metrics; prev: Metrics; timeline: Point[]; people: Person[]; teams: Team[]; products: ProductRow[];
   /** Chi phí theo tên trên sheet chưa ghép POS: không cộng vào số, chỉ nhắc (19/11/2026). */ unmatchedSheet?: { name: string; cost: number }[];

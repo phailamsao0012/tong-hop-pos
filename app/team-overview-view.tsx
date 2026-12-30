@@ -14,6 +14,7 @@ import { type MonthForecast } from '@/lib/kpi/forecast';
 import { todayVn } from '@/lib/shared/report-time';
 import { locPos, usePosIds } from './pos-store';
 import { NutXuatTheoNgay } from './xuat-theo-ngay';
+import type { GioSo } from '@/lib/reports/theo-gio';
 import { trangCskh, type NhanVienNgay } from '@/lib/shared/xuat-theo-ngay';
 import { usePeriod } from './period-store';
 import { ICON } from './icons';
@@ -85,6 +86,7 @@ import { KhiMo, useMo } from './quyen-xem';
 import { TOI_GIAN } from './tg/co';
 import { TuMktTuUp } from './tg/hai-ben';
 import { ManBoPhan, duNgay } from './tg/bo-phan';
+import { duGio, trucGio } from './tg/gio';
 import { ChoTai, DsThanh, HangSo, The, TheTab } from './tg/manh';
 import { VaoKhe } from './tg/khe';
 import { Th,
@@ -173,8 +175,8 @@ export function TeamOverviewView({
   );
   const api = useApi<OverviewReport & { forecast?: MonthForecast | null; packedStaff?: PackedSeller[] }>(
     useMemo(
-      () => `/api/reports/overview?${q}&groupBy=day&compare=previous&forecast=month${segment ? `&productSegment=${segment}` : ''}`,
-      [q, segment],
+      () => `/api/reports/overview?${q}&groupBy=day&compare=previous&forecast=month${segment ? `&productSegment=${segment}` : ''}${TOI_GIAN && start === end ? '&gio=1' : ''}`,
+      [q, segment, start, end],
     ),
   );
   // File Excel CSKH theo ngày (anh Vũ 29/12/2026): cùng bộ lọc với bảng nhân viên trên trang, chỉ gọi máy chủ khi bấm.
@@ -499,7 +501,8 @@ export function TeamOverviewView({
   if (TOI_GIAN) {
     const chuKy = `${dmy(start)} – ${dmy(end)}`, nhan = cur ? cur.receivedNet ?? cur.groups.delivered.net : 0;
     const day = duNgay(start, end, today, days), tb = day.length ? day.reduce((n, r) => n + r.v, 0) / day.length : 0, cao = day.reduce((a, r) => r.v > a.v ? r : a, { day: '', v: 0 });
-    const cot = (lay: (r: (typeof day)[number]) => number) => day.slice(-14).map(lay);
+    const motNgay = start === end, gio = motNgay ? report?.gio : undefined, truc = gio && trucGio(gio, start === today);
+    const cot = (lay: (r: (typeof day)[number]) => number, theoGio: (r: GioSo) => number) => gio && truc ? duGio(gio.nay, truc.dau, truc.den, theoGio) : day.slice(-14).map(lay);
     const truoc = (v: string | undefined) => v ? <span className="r"><span>Kỳ trước</span><span className="num">{v}</span></span> : null;
     const cuaHang = [...(report?.current.byPos ?? [])].sort((a, b) => b.closedNet - a.closedNet), lonNhat = cuaHang[0]?.closedNet || 1;
     const topDuoc = !focusId && !mktLens && !segment && mo(`/api/top?boPhan=${team}`);
@@ -514,28 +517,28 @@ export function TeamOverviewView({
         </VaoKhe>
         {team === 'cskh' && <CskhFocusBar />}
         {api.error && !report ? <ErrorBox error={api.error} onRetry={api.reload} /> : !cur || !report ? <ChoTai /> : <>
-          <ManBoPhan soNgay={forecast ? new Date(+end.slice(0, 4), +end.slice(5, 7), 0).getDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}.`}
+          <ManBoPhan gio={gio} homNay={start === today} soNgay={forecast ? new Date(+end.slice(0, 4), +end.slice(5, 7), 0).getDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}.`}
             doanhThu={{ net: cur.closedNet, d: prev ? dlt(cur.closedNet, prev.closedNet) : null, i: <><p>{money(cur.closedNet)}{prev ? `, kỳ trước ${money(prev.closedNet)}` : ''}</p>{forecast?.targetPercent != null && <p>Đạt {pct(forecast.targetPercent)} mục tiêu tháng.</p>}<p>{report.definitions.revenue}</p></> }}
             bon={{
-              chot: { so: vi.format(cur.closedOrders), d: prev ? dlt(cur.closedOrders, prev.closedOrders) : null, day: cot((x) => x.don ?? 0), goi: xem({ mo: `${vi.format(cur.closedOrders)} đơn`, truoc: prev ? vi.format(prev.closedOrders) : undefined, dinhNghia: report.definitions.closed,
+              chot: { so: vi.format(cur.closedOrders), d: prev ? dlt(cur.closedOrders, prev.closedOrders) : null, day: cot((x) => x.don ?? 0, (x) => x.don), goi: xem({ mo: `${vi.format(cur.closedOrders)} đơn`, truoc: prev ? vi.format(prev.closedOrders) : undefined, dinhNghia: report.definitions.closed,
                 them: <><span className="r"><span>Khách</span><span className="num">{vi.format(cur.closedCustomers ?? 0)}</span></span><span className="r"><span>Sản phẩm</span><span className="num">{vi.format(cur.closedQuantity)}</span></span></> }) },
-              aov: { so: cur.averageOrder ? short(cur.averageOrder) : '—', d: prev?.averageOrder && cur.averageOrder ? dlt(cur.averageOrder, prev.averageOrder) : null, day: cot((x) => x.don ? x.v / x.don : 0),
+              aov: { so: cur.averageOrder ? short(cur.averageOrder) : '—', d: prev?.averageOrder && cur.averageOrder ? dlt(cur.averageOrder, prev.averageOrder) : null, day: cot((x) => x.don ? x.v / x.don : 0, (x) => x.don ? x.net / x.don : 0),
                 goi: xem({ mo: money(cur.averageOrder), truoc: prev ? money(prev.averageOrder) : undefined, dinhNghia: 'Doanh thu ÷ đơn chốt.', them: <span className="r"><span>Đơn đã giao</span><span className="num">{shortMoney(cur.deliveredAverage)}</span></span> }) },
               ...(team === 'sale' ? {
                 loai: 'sale' as const,
                 tiLe: { so: pct(r), lop: closeRateClass(r), d: r != null && pr != null ? r - pr : null, phanTram: r, goi: xem({ mo: `${vi.format(closeRateTop(cur, ms.rateBase))} ÷ ${vi.format(closeRateBase(cur, ms.rateBase))} ${ms.rateBase === 'assigned' ? 'đơn được chia' : 'đơn lên'}`, truoc: pr != null ? pct(pr) : undefined, dinhNghia: METRIC_DEFS.rate(ms.rateBase).def }) },
-                chia: { so: vi.format(cur.assignedOrders), d: prev ? dlt(cur.assignedOrders, prev.assignedOrders) : null, goi: xem({ mo: `${vi.format(cur.assignedOrders)} đơn được chia`, truoc: prev ? vi.format(prev.assignedOrders) : undefined, dinhNghia: METRIC_DEFS.rate('assigned').def }) },
+                chia: { so: vi.format(cur.assignedOrders), d: prev ? dlt(cur.assignedOrders, prev.assignedOrders) : null, day: gio && cot(() => 0, (x) => x.chia), goi: xem({ mo: `${vi.format(cur.assignedOrders)} đơn được chia`, truoc: prev ? vi.format(prev.assignedOrders) : undefined, dinhNghia: METRIC_DEFS.rate('assigned').def }) },
               } : {
                 loai: 'cskh' as const,
                 khach: { so: vi.format(cur.closedCustomers ?? 0), d: prev?.closedCustomers ? dlt(cur.closedCustomers ?? 0, prev.closedCustomers) : null, goi: xem({ mo: `${vi.format(cur.closedCustomers ?? 0)} khách`, truoc: prev ? vi.format(prev.closedCustomers ?? 0) : undefined, dinhNghia: 'Số điện thoại khác nhau có đơn chốt.' }) },
-                hang: { so: vi.format(cur.closedQuantity), d: prev ? dlt(cur.closedQuantity, prev.closedQuantity) : null, goi: xem({ mo: `${vi.format(cur.closedQuantity)} sản phẩm`, truoc: prev ? vi.format(prev.closedQuantity) : undefined, dinhNghia: 'Số lượng trong đơn chốt.' }) },
+                hang: { so: vi.format(cur.closedQuantity), d: prev ? dlt(cur.closedQuantity, prev.closedQuantity) : null, day: gio && cot(() => 0, (x) => x.sl), goi: xem({ mo: `${vi.format(cur.closedQuantity)} sản phẩm`, truoc: prev ? vi.format(prev.closedQuantity) : undefined, dinhNghia: 'Số lượng trong đơn chốt.' }) },
               }),
             }}
             haiBen={team === 'cskh' ? <TuMktTuUp mkt={mkt} self={self} soUrl={`/api/reports/overview?${q}&soNguon=1`} onMo={() => onNavigate('origin')} /> : undefined}
             top={topDuoc ? <TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} />
               : <The ten="Nhân viên" lop="tg-viec" i="Xếp theo doanh thu, theo bộ lọc đang chọn."><DsThanh ds={[...staff].sort((a, b) => b.closedNet - a.closedNet).slice(0, 6).map((x, _, l) => ({ key: x.sellerId, ten: x.name, so: short(x.closedNet), ti: x.closedNet / (l[0].closedNet || 1) * 100, goi: `${vi.format(x.closedOrders)} đơn chốt` }))} /></The>}
             tk={[
-              { ten: 'Một ngày', so: short(tb), goi: 'Trung bình một ngày trong kỳ' }, { ten: 'Cao nhất', so: cao.v ? short(cao.v) : '—', goi: cao.v ? `Ngày ${dmy(cao.day)}` : undefined },
+              ...(motNgay ? [] : [{ ten: 'Một ngày', so: short(tb), goi: 'Trung bình một ngày trong kỳ' }, { ten: 'Cao nhất', so: cao.v ? short(cao.v) : '—', goi: cao.v ? `Ngày ${dmy(cao.day)}` : undefined }]),
               { ten: 'Đơn lên', so: vi.format(cur.orders), goi: `${shortMoney(cur.net)}, ${vi.format(cur.groups.new.orders)} đơn còn mới${prev ? `. Kỳ trước ${vi.format(prev.orders)} đơn` : ''}. ${report.definitions.basis}` },
               ...(forecast && forecast.revenue > 0 ? [{ ten: 'Dự báo tháng', so: short(forecast.revenue), goi: 'Theo tốc độ từ đầu tháng' }] : []),
             ]}

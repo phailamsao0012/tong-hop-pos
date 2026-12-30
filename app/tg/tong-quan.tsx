@@ -5,7 +5,8 @@
 import { useState, type ReactNode } from 'react';
 import { BadgeDollarSign, Check, ChevronRight, Package, Percent, ShoppingBag, type LucideIcon } from 'lucide-react';
 import { Skeleton, Tooltip, delta, pct, short, shortMoney, vi } from '../ui-kit';
-import { Nhan, ONho as OSo, XepHang } from './manh';
+import { CongDonGio, Nhan, ONho as OSo, TheNgay, XepHang } from './manh';
+import { cotGio, type HaiNgay } from './gio';
 import { congDon, mocTruc, theoNgay, theoTuan, tomTat, TEN_MUC, type Muc, type ThangSo } from './so-tong-quan';
 
 export type ViecCanXem = { muc: 'high' | 'medium' | 'info'; so: string; ten: string; phu: string; view?: string; /** Sale chốt thấp: bấm mở khung chi tiết của người này. */ nguoi?: string };
@@ -14,6 +15,8 @@ export type BoPhanSo = { key: string; label: string; phu: string; so: string; du
 type ONho = { value: string; delta: number | null; diem?: boolean; view: string; day: number[]; goi?: ReactNode; muc?: Muc | null };
 export type BpTop = 'cskh' | 'sale' | 'mkt';
 export type TongQuanProps = {
+  /** Tháng của khối Bộ phận, ghi ra khi kỳ đang xem không phải trọn tháng. */ thangBp?: string;
+  /** Kỳ một ngày: số từng giờ của ngày đó và ngày trước. */ gio?: HaiNgay; homNay?: boolean;
   /** Bấm một Sale chốt thấp. */ onNguoi: (id: string) => void; bpTop: BpTop; setBpTop: (b: BpTop) => void;
   tai: boolean;
   doanhThu: { nhan: string; value: string; delta: number | null; view: string; muc?: Muc | null; goi?: string } | null;
@@ -33,7 +36,7 @@ function Nho({ icon, ten, o, kieu, onNavigate }: { icon: LucideIcon; ten: string
 }
 
 export function TongQuan(p: TongQuanProps) {
-  const [tuan, setTuan] = useState(false);
+  const [tuan, setTuan] = useState(false), [xemNgay, setXemNgay] = useState(false), theoGio = !!p.gio && !xemNgay;
   const [het, setHet] = useState(false);
   const { thang: t, mucTieu, onNavigate } = p;
   const tt = t ? tomTat(t, mucTieu) : null;
@@ -48,7 +51,7 @@ export function TongQuan(p: TongQuanProps) {
   const kpiNgay = t && mucTieu ? mucTieu / t.daysInMonth : 0;
   const moc = mocTruc(Math.max(cao, tuan ? kpiNgay * 7 : kpiNgay));
   const tran = moc[moc.length - 1] || 1;
-  const chuMoc = (n: number) => tran >= 2e9 ? `${vi.format(Math.round(n / 1e8) / 10)}` : vi.format(Math.round(n / 1e6));
+  const chuMoc = (n: number) => tran >= 2e9 ? vi.format(Math.round(n / 1e7) / 100) : vi.format(Math.round(n / 1e4) / 100);
   const viec = p.viec, dau = het ? viec : viec.slice(0, viec.length > 4 ? 3 : 4);
   const cacBp = (['cskh', 'sale', 'mkt'] as BpTop[]).filter((b) => p.top[b]), bp = p.top[p.bpTop] ? p.bpTop : cacBp[0], top = p.top[bp];
 
@@ -59,14 +62,14 @@ export function TongQuan(p: TongQuanProps) {
           {p.doanhThu ? <>
             <span className="tg-dau"><i className="tg-ic"><BadgeDollarSign size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{p.doanhThu.nhan}</span><Nhan d={p.doanhThu.delta} /></span>
             <span className="tg-to"><b className="num">{p.doanhThu.value}</b>{p.caThang && mucTieu > 0 && <span>trên {short(mucTieu)}</span>}</span>
-            {t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
+            {!p.gio && t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
           </> : <Skeleton className="h-24 w-full" />}
-          {t && tt && <span className="tg-xu" aria-hidden="true">
+          {p.gio ? <CongDonGio g={p.gio} homNay={!!p.homNay} /> : t && tt && <span className="tg-xu" aria-hidden="true">
             {mucTieu > 0 && <span className="tg-xu-kpi" style={{ bottom: `${mucTieu / dinh * 100}%` }}><em>KPI {short(mucTieu)}</em></span>}
             {don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / t.daysInMonth * 100}%`, height: `${v / dinh * 100}%` }}>
               {(i === don.length - 1 || (i === giua && don.length > 8)) && <em className={i === don.length - 1 ? 'cuoi' : ''}>{short(v)}</em>}</span>)}
           </span>}
-          {t && <span className="tg-xu-truc" aria-hidden="true"><span>01/{m2}</span><span>15/{m2}</span><b>{d2(t.daysInMonth)}/{m2}</b></span>}
+          {!p.gio && t && <span className="tg-xu-truc" aria-hidden="true"><span>01/{m2}</span><span>15/{m2}</span><b>{d2(t.daysInMonth)}/{m2}</b></span>}
         </button>
         <Nho icon={ShoppingBag} ten="Đơn tạo mới" o={p.tao} kieu="cot" onNavigate={onNavigate} />
         <Nho icon={Check} ten="Đơn chốt" o={p.chot} kieu="cot" onNavigate={onNavigate} />
@@ -88,10 +91,13 @@ export function TongQuan(p: TongQuanProps) {
       </div>
 
       <div className="tg-hang2">
-        <section className="tg-the tg-ngay" aria-label="Doanh thu so với KPI">
+        {theoGio && p.gio ? <TheNgay ten="Theo giờ" cap="hour" day={cotGio(p.gio, !!p.homNay)} i="Doanh thu đơn chốt theo giờ tạo đơn." tenTruoc={p.homNay ? 'Hôm qua' : 'Ngày trước'}
+          canhTen={<span className="tg-cong-tac"><button type="button" aria-pressed={true}>Giờ</button><button type="button" aria-pressed={false} onClick={() => { setXemNgay(true); setTuan(false); }}>Ngày</button><button type="button" aria-pressed={false} onClick={() => { setXemNgay(true); setTuan(true); }}>Tuần</button></span>}
+          tk={t && tt ? [{ ten: `Tháng ${Number(m2)}`, so: <>{short(t.total.net)}<Nhan d={delta(t.total.net, t.prevNet)} /></> }, ...(mucTieu > 0 ? [{ ten: 'KPI tháng', so: pct(t.total.net / mucTieu * 100, 0) }] : []), ...(tt.canMoiNgay !== null ? [{ ten: 'Cần mỗi ngày', so: short(tt.canMoiNgay) }] : [])] : undefined} />
+        : <section className="tg-the tg-ngay" aria-label="Doanh thu so với KPI">
           <header><h2>Theo {tuan ? 'tuần' : 'ngày'} <span className="tg-nhat-chu">tháng {Number(m2) || ''}</span></h2>
             <span className="tg-chu-giai"><i />Doanh thu{kpiNgay > 0 && <><i className="gach" />KPI</>}</span>
-            <span className="tg-cong-tac"><button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span></header>
+            <span className="tg-cong-tac">{p.gio && <button type="button" aria-pressed={false} onClick={() => setXemNgay(false)}>Giờ</button>}<button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span></header>
           {t && tt ? <>
             <dl className="tg-tk">
               <div><dt>Tháng này</dt><dd className="num">{short(t.total.net)}<Nhan d={delta(t.total.net, t.prevNet)} /></dd></div>
@@ -115,10 +121,10 @@ export function TongQuan(p: TongQuanProps) {
               </div>
             </div>
           </> : <Skeleton className="mt-4 h-56 w-full" />}
-        </section>
+        </section>}
 
         <section id="ba-bo-phan" className="tg-the tg-bp" aria-label="Theo bộ phận">
-          <h2>Bộ phận</h2>
+          <h2>Bộ phận{p.thangBp && <span>{p.thangBp}</span>}</h2>
           {p.boPhan ? p.boPhan.map((b) => (
             <button key={b.key} type="button" title={b.goi} onClick={() => onNavigate(b.view)}>
               <span><strong>{b.label}</strong> <small>{b.phu}</small></span><b className="num">{b.so}</b>

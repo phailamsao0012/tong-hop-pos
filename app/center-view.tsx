@@ -35,6 +35,8 @@ import { StaleChip } from './stale-chip';
 import { ReconcileLine } from './reconcile-line';
 import { TEAM_LABELS, useTeam } from './team-store';
 import { deptOf } from '@/lib/teams/team-sheet';
+import { duGio, trucGio } from './tg/gio';
+import type { GioSo } from '@/lib/reports/theo-gio';
 import { TOI_GIAN } from './tg/co';
 import { VaoKhe } from './tg/khe';
 import { isTipRows } from './ui/tooltip';
@@ -213,7 +215,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   // URL từng khối theo bộ lọc hiện tại; useApi hiện số lưu của URL đó ngay rồi tải lại; tự làm mới 5 phút khi tab đang mở.
   const q = useMemo(() => { const base = { posIds: posIds.join(','), team }; return (extra: Record<string, string>) => new URLSearchParams({ ...base, ...extra }).toString(); }, [posIds, team]);
   const REFRESH = 5 * 60000;
-  const overviewApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start, end, groupBy: 'day', compare: 'previous' })}`, [q, start, end]), { refreshMs: REFRESH });
+  const overviewApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start, end, groupBy: 'day', compare: 'previous', ...(TOI_GIAN && start === end ? { gio: '1' } : {}) })}`, [q, start, end]), { refreshMs: REFRESH });
   const trendApi = useApi<OverviewReport>(useMemo(() => `/api/reports/overview?${q({ start: addDays(today, -29), end: today, groupBy: 'day', compare: 'none', customers: '0' })}`, [q, today]), { refreshMs: REFRESH });
   const shiftApi = useApi<Shift>(useMemo(() => `/api/reports/shift?${q({ date: today, shift: 'auto' })}`, [q, today]), { refreshMs: REFRESH });
   const pipelineApi = useApi<Pipeline>(useMemo(() => `/api/reports/pipeline?${q({ start, end, basis: 'confirmed' })}`, [q, start, end]), { refreshMs: REFRESH });
@@ -707,8 +709,10 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const the = (key: string, day: number[], cham = false) => {
       const k = kpis.find((x) => x.key === key), muc = cham ? mucSo(k?.delta ?? null) : null;
       return k ? { value: k.value, delta: k.delta ?? null, view: k.view, day, muc,
-        goi: `${k.label}: ${k.value}. ${k.note ?? ''}. Cột nhỏ là số từng ngày gần đây. ${key === 'delivered' ? 'Đơn mới còn trên đường giao nên không chấm Tốt hay Cần xem.' : `Tốt: tăng từ ${MOC_SO.tot}% so với ${cmpLabel}. Cần xem: giảm từ ${-MOC_SO.xem}%.`}` } : null;
+        goi: `${k.label}: ${k.value}. ${k.note ?? ''}. ${start !== end ? 'Cột nhỏ là số từng ngày gần đây. ' : key === 'delivered' ? '' : 'Cột nhỏ là số từng giờ trong ngày. '}${key === 'delivered' ? 'Đơn mới còn trên đường giao nên không chấm Tốt hay Cần xem.' : `Tốt: tăng từ ${MOC_SO.tot}% so với ${cmpLabel}. Cần xem: giảm từ ${-MOC_SO.xem}%.`}` } : null;
     };
+    // Kỳ một ngày: cột nhỏ là từng giờ của ngày đó.
+    const gio = start === end ? report?.gio : undefined, truc = gio && trucGio(gio, start === today), cotNho = (theoGio: (r: GioSo) => number, ngay: number[]) => gio && truc ? duGio(gio.nay, truc.dau, truc.den, theoGio) : ngay;
     const theoNgay30 = (lay: (r: NonNullable<typeof series>[number]) => number) => {
       const m = new Map<string, number>();
       for (const r of series ?? []) m.set(r.bucket, (m.get(r.bucket) ?? 0) + lay(r));
@@ -724,7 +728,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt`, so: short(t.current.net), goi: `Từ đầu tháng. Cùng kỳ tháng trước ${shortMoney(t.previous.net)}, ${vi.format(t.previous.orders)} đơn chốt.`,
         duoi: so(t.current.net, t.previous.net), ti: t.current.net / lonNhat * 100, dam: t.current.net === lonNhat, view: t.key === 'sale' ? 'sale-overview' : t.key === 'cskh' ? 'cskh-overview' : 'marketing',
       })),
-      ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: 'đơn chuyển đi', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
+      ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: caThang ? 'đơn chuyển đi' : 'đơn chuyển đi trong kỳ', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
     ] : null;
     const cot = (ten: string, nhom: { ten: string; ds: { id: string; name: string; so: string; phu: string; xau?: 'do' }[]; thap?: boolean }[], view: string) => <section key={ten} className="tg-nv-cot"><h3><button type="button" onClick={() => onNavigate(view)}>{ten}</button></h3>
       {nhom.map((n) => <div key={n.ten}><p>{n.ten}</p>{!n.ds.length ? <small>Chưa đủ số.</small> : n.thap ? <ul>{n.ds.map((e) => <li key={e.id} className={e.xau ?? ''}><ProfileLink id={e.id} name={e.name} className="tg-ten"><span title={e.name}>{tenGon(e.name)}</span></ProfileLink><small className="num">{e.phu}</small><b className="num">{e.so}</b></li>)}</ul> : <XepHang ds={n.ds} />}</div>)}</section>;
@@ -746,11 +750,11 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         <VaoKhe ten="cau">{periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
         <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
         {topError}
-        <TongQuan tai={loading} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
+        <TongQuan thangBp={caThang ? undefined : `tháng ${Number(end.slice(5, 7))}`} gio={start === end ? report?.gio : undefined} homNay={start === today} tai={[overviewApi, shiftApi, pipelineApi, syncApi].some((x) => x.loading)} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
           ghiChuThang={team === 'all' ? undefined : ', mọi bộ phận'}
           doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview',
             ...(caThang && team === 'all' && ex ? { muc: mucDuBao(ex.total.net, ex.day, ex.daysInMonth, monthGoal), goi: 'Tốt: dự báo cuối tháng đạt từ 100% KPI. Dưới 100% là Cần xem.' } : {}) } : null}
-          tao={the('orders', trendRows.map((r) => r.orders), true)} chot={the('closed', trendRows.map((r) => r.closedOrders).slice(-14), true)} giao={the('delivered', theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
+          tao={the('orders', cotNho((r) => r.len, trendRows.map((r) => r.orders)), true)} chot={the('closed', cotNho((r) => r.don, trendRows.map((r) => r.closedOrders).slice(-14)), true)} giao={the('delivered', gio ? [] : theoNgay30((r) => r.groups.delivered.orders).slice(-14))}
           tiLe={cur ? { value: pct(tl), delta: tl !== null && tlTruoc !== null ? tl - tlTruoc : null, diem: true, view: 'overview', day: [tl ?? 0], muc: mucChot(tlSale, mocChot), goi: `${defs.rate} ${tlSale === null ? '' : `Chấm theo riêng Sale: ${pct(tlSale)}. Mốc ${mocChot}% ở trang Cảnh báo; Tốt từ ${mocChot + MOC_CHOT}%, dưới ${mocChot}% là Cần xem.`}` } : null}
           viec={viecTg} onNguoi={setSaleXem} bpTop={bpTop} setBpTop={setBpTop}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}

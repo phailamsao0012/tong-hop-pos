@@ -83,7 +83,7 @@ function bucketKey(day: string, b: Bucket) {
 /** source: nguồn đọc (mặc định chọn theo kỳ, lib/reports/mkt-source.ts); test truyền thẳng để so hai nguồn. */
 export async function mktAnalytics(opts: { posIds: string[]; start: string; end: string; marketerId?: string | null; teamId?: string | null; product?: string | null; team?: Team; db?: D1Database; saleTeam?: string | null; untilUtc?: string;
   /** Chỉ tính đơn đã chốt (xác nhận lần đầu) trước mốc này; mặc định = untilUtc (báo cáo sếp cắt giờ). Không có thì không cắt. */ closedUntilUtc?: string; source?: MktSource;
-  /** Kèm chi phí từng người từng ngày (file "Xuất theo ngày", 29/12/2026). */ theoNgay?: boolean }) {
+  /** Kèm chi phí từng người từng ngày (file "Xuất theo ngày", 29/12/2026). */ theoNgay?: boolean; /** Kỳ một ngày: kèm số từng giờ của ngày đó và trọn ngày liền trước (30/12/2026). */ gio?: boolean }) {
   await ensureAdCostSchema();
   const db = opts.db ?? env.DB;
   const src = opts.source ?? await mktReadSource(db, env, opts.start, opts.end);
@@ -187,6 +187,14 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
       ];
     }),
   ];
+  // Theo giờ: đúng điều kiện của câu 3 và câu 5, chỉ đổi phần nhóm sang giờ; ngày trước lấy trọn ngày (không cắt theo giờ hiện tại).
+  const motNgay = !!opts.gio && opts.start === opts.end, dauGio = stmts.length;
+  if (motNgay) for (const day of [opts.start, prev.start]) {
+    const r = day === opts.start ? cur : vnRangeUtc(day, day), [gw, gb] = closedWhere(r.startUtc, r.endUtc, closedCut), [hw, hb] = leadWhere(r.startUtc, r.endUtc);
+    const gioSql = "CAST(strftime('%H',datetime(o.created_at,'+7 hours')) AS INTEGER)";
+    stmts.push(db.prepare(`SELECT ${mk} AS m, ${gioSql} AS g, COUNT(*) AS closed, COALESCE(SUM(${net}),0) AS net, ${splitCols} FROM ${src.orders} o WHERE ${gw}${pfSql} GROUP BY 1,2`).bind(...gb, ...pfBinds),
+      db.prepare(`SELECT ${mk} AS m, ${gioSql} AS g, COUNT(DISTINCT o.phone) AS phones FROM ${src.orders} o WHERE ${hw}${pfSql} GROUP BY 1,2`).bind(...hb, ...pfBinds));
+  }
   // Từ 24/11/2026 đơn chốt rồi huỷ đã nằm trong đơn chốt (mktClosedStatus), không đếm thêm riêng nữa (newCancelled luôn 0).
   const res = await db.batch(stmts);
   type R = Record<string, string | number | null>;
@@ -242,6 +250,14 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
   const timeline = [...series.entries()].map(([key, x]) => ({ key, ...x, costShare: team !== 'cskh' && x.coveredNet ? x.cost / x.coveredNet : null, net: team === 'sale' ? x.newNet : team === 'cskh' ? x.cskhNet : x.net, closed: team === 'sale' ? x.newOrders : team === 'cskh' ? x.cskhOrders : x.closed,
     roas: team !== 'cskh' && x.cost ? x.coveredNet / x.cost : null, costPerClosed: team !== 'cskh' && x.cost && x.coveredClosed ? x.cost / x.coveredClosed : null, costPerLead: x.cost && x.coveredPhones ? x.cost / x.coveredPhones : null }));
 
+  // `don` là đơn của ô đơn đầu trang: mọi người bán hoặc nút Sale thì là đơn New, nút CSKH thì là đơn CSKH chốt.
+  const gioCua = (i: number) => {
+    const m = new Map<number, { gio: number; net: number; don: number; so: number }>();
+    const o = (g: number) => { let x = m.get(g); if (!x) m.set(g, x = { gio: g, net: 0, don: 0, so: 0 }); return x; };
+    for (const r of rowsOf(i)) if (picked(String(r.m))) { const x = o(n(r.g)); x.net += n(team === 'sale' ? r.newNet : team === 'cskh' ? r.cskhNet : r.net); x.don += n(team === 'cskh' ? r.cskhOrders : r.newOrders); }
+    for (const r of rowsOf(i + 1)) if (picked(String(r.m))) o(n(r.g)).so += n(r.phones);
+    return [...m.values()].sort((a, b) => a.gio - b.gio);
+  };
   // Theo sản phẩm của sheet (áp lọc người, không áp lọc sản phẩm để thấy cả danh sách).
   const costPM = new Map<string, Map<string, number>>();
   for (const r of rowsOf(2)) {
@@ -267,6 +283,7 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
     filters: { marketerId: opts.marketerId ?? null, marketerName: opts.marketerId ? who(opts.marketerId) : null, teamId: opts.teamId ?? null, teamName: opts.teamId === UNASSIGNED_TEAM ? 'Chưa phân team' : teams.find((t) => t.id === opts.teamId)?.name ?? null, product },
     team, split: { current: splitOf(rowsOf(3)), prev: splitOf(rowsOf(6)) },
     ...(opts.theoNgay ? { chiPhiNgay: rowsOf(0).filter((r) => picked(String(r.marketer_id))).map((r) => ({ id: String(r.marketer_id), ngay: String(r.day), chiPhi: n(r.amount) })) } : {}),
+    ...(motNgay ? { gio: { nay: gioCua(dauGio), truoc: gioCua(dauGio + 2) } } : {}),
     current, prev: previous, timeline, people, teams: teamRows, products: productRows,
     unmatchedSheet: await unmatchedSheetCosts(db, opts.posIds, opts.start, opts.end, src.orders),
   };

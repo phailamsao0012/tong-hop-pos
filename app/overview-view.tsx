@@ -1,4 +1,5 @@
 'use client';
+import type { TheoGio } from '@/lib/reports/theo-gio';
 import { ProfileLink } from './staff-profile-link';
 import { AdvisorPanel } from './advisor-panel';
 
@@ -67,6 +68,7 @@ type Period = {
   byProduct: { posId: string; productId: string; name: string; orders: number; quantity: number; total: number; closedQuantity: number; closedTotal: number; deliveredQuantity: number; deliveredTotal: number; returnedQuantity: number }[];
 };
 export type OverviewReport = {
+  /** Kỳ một ngày, khi gọi kèm gio=1. */ gio?: TheoGio;
   filters?: OrderFilters; productSegments?: (Metrics & { key: string })[]; origins?: (Metrics & { marketerId: string; marketerName: string })[];
   generatedAt: string; groupBy: 'day' | 'week' | 'month'; syncedAt: string | null;
   pos: { id: string; name: string; connected: boolean; status: string; syncedAt: string | null; historyStart: string | null; backfillDone: boolean; backfillMonth: string | null; lastError: string | null }[];
@@ -236,6 +238,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
   const url = useMemo(() => {
     const params = new URLSearchParams({ start, end, posIds: posIds.join(','), groupBy, compare, team, productSegment, orderOrigin, marketerId });
     if (compare === 'custom') { params.set('cstart', cstart); params.set('cend', cend); }
+    if (TOI_GIAN && start === end) params.set('gio', '1');
     return withUnit(`/api/reports/overview?${params}`, unit);
   }, [start, end, posIds, groupBy, compare, cstart, cend, team, unit, productSegment, orderOrigin, marketerId]);
   const { data: report, at, stale, loading, error, reload: refetch } = useApi<OverviewReport>(url, { refreshMs: 10 * 60000, keep: false });

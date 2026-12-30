@@ -13,7 +13,7 @@ import { phut, type Loc } from '../cho-xac-nhan-card';
 import { useTrendCards } from '../overview-trends';
 import { delta, dmy, money, pct, shortMoney, vi } from '../ui-kit';
 import { useApi } from '../use-api';
-import { ChiaPhan, CongDon, DsThanh, Nhan, ONho, The, TheLon } from './manh';
+import { ChiaPhan, CongDon, CongDonGio, DsThanh, Nhan, ONho, The, TheLon } from './manh';
 
 export type CapVd = 'person' | 'team' | 'dept';
 /** Đang mở danh sách đơn của số nào. */
@@ -33,6 +33,7 @@ export function ManVanDon({ t, ds, bang, period, end, bySent, uocTinh, choUrl, p
   const buoc = (ma: string, ten: string) => () => onMo({ loai: 'buoc', ma, ten });
   const goi = (ten: string, so: number, net: number, truoc: [string, number], tai: number, nghia: string, them?: ReactNode) => <><b>{ten}: {vi.format(so)}</b>{dong('Giá trị', money(net))}{dong(`So với ${truoc[0]}`, pct(ti(so, truoc[1])))}{dong('Đang ở bước này', vi.format(tai))}{them}<span className="block">{nghia}</span></>;
   const ngay = xu ? xu.series.map((p) => p.actual) : [], theoNgay = xu && xu.series.length > 1 && !xu.series[0].label.endsWith('h');
+  const tungGio = xu?.series[0]?.label.endsWith('h') ? (lay: 'actual' | 'previous') => xu.series.map((p, i, l) => { const n = p[lay] - (i ? l[i - 1][lay] : 0); return { gio: Number.parseInt(p.label, 10), net: n, don: n }; }).filter((r) => r.net) : null;
   const cuoi = xu?.period.periodEnd ?? end, soNgay = theoNgay ? Math.max(ngay.length, Math.round((Date.parse(cuoi) - Date.parse(xu.series[0].label)) / 86400000) + 1) : 0;
   const c = cho?.caiDat, dang = dangGiao(t), dinh = Math.max(1, ...(xu?.rows ?? []).map((r) => Math.abs(r.value - r.previous)));
   const bp = ds.dept.filter((r) => r.sent), dinhBp = Math.max(1, ...bp.map((r) => r.sent));
@@ -42,6 +43,7 @@ export function ManVanDon({ t, ds, bang, period, end, bySent, uocTinh, choUrl, p
         <TheLon icon={Send} ten="Đơn chuyển đi" so={vi.format(t.sent)} kem={shortMoney(t.sentNet)} d={xu?.compare} onClick={buoc('sent', 'Đơn chuyển đi')}
           i={<><p>Doanh số chuyển đi {money(t.sentNet)}. Bằng {pct(ti(t.sent, t.packed))} so với đơn đã xác nhận; {vi.format(t.atSent)} đơn đang ở bước này.</p><p>{bySent ? 'Đơn giao cho hãng vận chuyển lần đầu trong kỳ, theo ngày gửi. Khác nhóm đơn với hai ô chốt và xác nhận nên tỷ lệ có thể vượt 100%.' : 'Đơn đã giao cho hãng vận chuyển trong các đơn vào Chờ xác nhận của kỳ.'}</p><p>{period}, trạng thái hiện tại.{uocTinh > 0 ? ` ${vi.format(uocTinh)} đơn thiếu giờ gửi trên Pancake, ngày gửi là ước tính.` : ''}</p></>}>
           {theoNgay ? <CongDon day={ngay} soNgay={soNgay} dau={dmy(xu.series[0].label)} cuoi={dmy(cuoi)} dinhDang={(n) => vi.format(Math.round(n))} muc={xu.period.open && xu.forecast ? { chu: 'Dự đoán', so: xu.forecast } : null} />
+            : tungGio ? <CongDonGio g={{ nay: tungGio('actual'), truoc: tungGio('previous') }} homNay={!!xu?.period.open} cat={xu?.period.open} />
             : t.sent > 0 && <ChiaPhan ds={[{ ten: 'Đã nhận', so: vi.format(t.delivered), ti: ti(t.delivered, t.sent) ?? 0 }, { ten: 'Đang giao', so: vi.format(dang), ti: ti(dang, t.sent) ?? 0 }, { ten: 'Hoàn', so: vi.format(t.returned), ti: ti(t.returned, t.sent) ?? 0 }]} />}
         </TheLon>
         <ONho icon={Check} ten="Đơn chốt" so={vi.format(t.confirmed)} nhan={{ chu: pct(ti(t.confirmed, t.closed)) }} phanTram={ti(t.confirmed, t.closed)} onClick={buoc('confirmed', 'Đơn chốt')}

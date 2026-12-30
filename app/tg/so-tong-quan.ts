@@ -52,7 +52,7 @@ export function tomTat(t: ThangSo, mucTieu: number) {
 export function mocTruc(max: number): number[] {
   if (!(max > 0)) return [0];
   const tho = max / 4, mu = 10 ** Math.floor(Math.log10(tho));
-  const buoc = [1, 2, 2.5, 5, 10].map((k) => k * mu).find((b) => b * 4 >= max) ?? 10 * mu;
+  const buoc = [1, 1.5, 2, 2.5, 3, 4, 5, 10].map((k) => k * mu).find((b) => b * 4 >= max) ?? 10 * mu;
   return [0, 1, 2, 3, 4].map((i) => i * buoc);
 }
 

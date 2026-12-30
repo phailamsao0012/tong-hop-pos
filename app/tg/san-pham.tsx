@@ -15,7 +15,13 @@ type Hang = ProductsReport['rows'][number] & { growth: number | null };
 export function TrangSanPham({ r, rows, sort, group, onGroup, spark, cmp }: {
   r: ProductsReport; rows: Hang[]; sort: ReturnType<typeof useSort<CotSp>>; group: string | null; onGroup: (g: string | null) => void; spark: (ten: string) => ReactNode; cmp: string;
 }) {
-  const tong = r.total.revenue, to = r.rows[0]?.revenue || 1;
+  // Kỳ một ngày thì không có chuỗi ngày: chỗ đó để Bán chạy, bảng rộng hết hàng dưới.
+  const motNgay = r.series.every((s) => s.points.length < 2);
+  const banChay = <The ten="Bán chạy" lop={motNgay ? 'tg-viec tg-gon ten-dai' : ''} i={`Tiền hàng, ${cmp.toLowerCase()} trong khung rê chuột.`}>
+          {r.rows.length ? <DsThanh ds={r.rows.slice(0, motNgay ? 5 : 7).map((x) => ({ key: x.name, ten: x.name, so: short(x.revenue), ti: x.revenue / (r.rows[0]?.revenue || 1) * 100,
+            goi: <><b>{x.name}</b><span className="r"><span>{cmp}</span><span className="num">{shortMoney(x.prevRevenue)}</span></span><DeltaPill variant="plain" value={x.prevRevenue ? delta(x.revenue, x.prevRevenue) : null} /></> }))} /> : <p className="tg-trong">Chưa có số.</p>}
+        </The>;
+  const tong = r.total.revenue;
   return (
     <div className="tg-luoi">
       <div className="tg-hang1">
@@ -27,11 +33,11 @@ export function TrangSanPham({ r, rows, sort, group, onGroup, spark, cmp }: {
         <ONho icon={Package} ten="Sản phẩm" so={vi.format(r.total.products)} goi="Số sản phẩm có bán trong kỳ" />
         <ONho icon={RotateCcw} ten="Tỷ lệ hoàn" so={pct(r.total.returnRate)} lop={returnRateClass(r.total.returnRate)} phanTram={r.total.returnRate} goi={r.definitions.returned} />
         <ONho icon={Tag} ten="Hàng hoàn" so={vi.format(r.total.returnedQty)} goi="Số lượng sản phẩm hoàn" />
-        <The ten="Theo ngày" lop="tg-viec tg-gon" i="Tiền hàng từng ngày của 8 sản phẩm cao nhất.">
+        {motNgay ? banChay : <The ten="Theo ngày" lop="tg-viec tg-gon" i="Tiền hàng từng ngày của 8 sản phẩm cao nhất.">
           <ul className="tg-xu-sp">{r.series.map((s) => <li key={s.name}><span title={s.name}>{s.name}</span>{spark(s.name)}</li>)}</ul>
-        </The>
+        </The>}
       </div>
-      <div className="tg-hang2 hai">
+      <div className={`tg-hang2 ${motNgay ? 'mot' : 'hai'}`}>
         <The ten={group ?? 'Mọi sản phẩm'} i={r.definitions.scope} phai={group ? <button type="button" className="tg-vien-nho" onClick={() => onGroup(null)}>Bỏ lọc</button> : undefined}>
           {rows.length ? <TableWrap minWidth={0} maxHeight="430px" className="tg-bang rong"><table className="tbl">
             <thead><tr><Th className="text-left">{''}</Th><SortTh k="revenue" label="Tiền hàng" sort={sort} /><SortTh k="growth" label="So trước" sort={sort} /><SortTh k="qty" label="Số lượng" sort={sort} /><SortTh k="orders" label="Đơn" sort={sort} /><SortTh k="returnRate" label="Hoàn" full="Tỷ lệ hoàn (SL)" sort={sort} /></tr></thead>
@@ -45,10 +51,7 @@ export function TrangSanPham({ r, rows, sort, group, onGroup, spark, cmp }: {
               </tr>))}</tbody>
           </table></TableWrap> : <p className="tg-trong">Không có sản phẩm.</p>}
         </The>
-        <The ten="Bán chạy" i={`Tiền hàng, ${cmp.toLowerCase()} trong khung rê chuột.`}>
-          {r.rows.length ? <DsThanh ds={r.rows.slice(0, 7).map((x) => ({ key: x.name, ten: x.name, so: short(x.revenue), ti: x.revenue / to * 100,
-            goi: <><b>{x.name}</b><span className="r"><span>{cmp}</span><span className="num">{shortMoney(x.prevRevenue)}</span></span><DeltaPill variant="plain" value={x.prevRevenue ? delta(x.revenue, x.prevRevenue) : null} /></> }))} /> : <p className="tg-trong">Chưa có số.</p>}
-        </The>
+        {!motNgay && banChay}
       </div>
     </div>
   );

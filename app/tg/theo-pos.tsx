@@ -15,6 +15,8 @@ import { useKpiDay } from '../kpi-day-strip';
 import { focusAfterNav } from '../nav-focus';
 import { useApi } from '../use-api';
 import { DeltaPill, STATUS_LABELS, SortTh, TableWrap, Th, delta, money, pct, posName, short, shortMoney, useSort, vi } from '../ui-kit';
+import { todayVn } from '@/lib/shared/report-time';
+import { duGio, trucGio } from './gio';
 import { ChiaPhan, ChoTai, DsThanh, ONho, The, TheLon } from './manh';
 
 type M = OverviewReport['current']['total'];
@@ -22,6 +24,7 @@ const TEN_NHOM: Record<keyof M['groups'], string> = { new: 'Mới', confirmed: '
 const NHOM = Object.keys(STATUS_LABELS) as (keyof M['groups'])[];
 /** Chuỗi nhỏ trong ô số: mỗi kỳ nhỏ một cột, gộp mọi POS đang chọn. */
 const chuoi = (r: OverviewReport, lay: (m: { orders: number; closedOrders: number; closedNet: number }) => number) => {
+  if (r.gio) { const t = trucGio(r.gio, r.current.period.start === todayVn()), l = (k: 'len' | 'don' | 'net') => duGio(r.gio!.nay, t.dau, t.den, (x) => x[k]), len = l('len'), don = l('don'), net = l('net'); return len.map((_, i) => lay({ orders: len[i], closedOrders: don[i], closedNet: net[i] })); }
   const m = new Map<string, { orders: number; closedOrders: number; closedNet: number }>();
   for (const s of r.current.series) { const c = m.get(s.bucket) ?? { orders: 0, closedOrders: 0, closedNet: 0 }; m.set(s.bucket, { orders: c.orders + s.orders, closedOrders: c.closedOrders + s.closedOrders, closedNet: c.closedNet + s.closedNet }); }
   return [...m].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([, v]) => lay(v));

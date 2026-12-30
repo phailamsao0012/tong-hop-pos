@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import { ProfileLink } from '../staff-profile-link';
 import { InfoTip, Skeleton, Tooltip, dmy, short, shortMoney } from '../ui-kit';
+import { donLai, duGio, trucGio, type HaiNgay } from './gio';
 import { PhangCtx } from './phang';
 import { TEN_MUC, mocTruc, tuanCua, type Muc } from './so-tong-quan';
 
@@ -17,10 +18,10 @@ export function Nhan({ d, diem = false, xau = false }: { d: number | null | unde
 }
 
 /** Bấm được thì là nút, không thì khung thường; có lời giải thích thì hiện khi rê chuột hoặc bấm phím Tab tới. */
-function Vo({ className, onClick, goi, id, children }: { className: string; onClick?: () => void; goi?: ReactNode; id?: string; children: ReactNode }) {
+function Vo({ className, onClick, goi, id, ben, children }: { /** Khung giải thích mở sang bên, không đè dòng dưới. */ ben?: boolean; className: string; onClick?: () => void; goi?: ReactNode; id?: string; children: ReactNode }) {
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- ô có khung giải thích, bàn phím phải dừng được ở đây
   const the = onClick ? <button type="button" id={id} className={className} onClick={onClick}>{children}</button> : <div id={id} className={className} tabIndex={goi ? 0 : undefined}>{children}</div>;
-  return goi ? <Tooltip content={goi} auto={false}>{the}</Tooltip> : the;
+  return goi ? <Tooltip content={goi} auto={false} side={ben ? 'left' : 'bottom'}>{the}</Tooltip> : the;
 }
 
 /** Thẻ lớn: một số chính của trang, `kem` là số đi kèm (mục tiêu, giá trị), `duoi` là hình bên dưới. */
@@ -73,6 +74,19 @@ export function CongDon({ day, soNgay, dau, cuoi, muc, dinhDang = short }: { day
   </>;
 }
 
+/** Cộng dồn theo giờ của một ngày, kèm đường nhạt là trọn ngày trước. */
+export function CongDonGio({ g, homNay, cat }: { g: HaiNgay; homNay: boolean; /** Ngày trước chỉ có số tới cùng giờ. */ cat?: boolean }) {
+  const t = trucGio(g, homNay), n = t.cuoi - t.dau + 1, nay = donLai(duGio(g.nay, t.dau, Math.min(t.den, t.cuoi), (r) => r.net)), truoc = donLai(duGio(g.truoc, t.dau, cat ? Math.min(t.den, t.cuoi) : t.cuoi, (r) => r.net));
+  const dinh = Math.max(1, ...nay, ...truoc), x = (i: number) => (i + 0.5) / n * 100;
+  return <>
+    <span className="tg-xu tg-xu-gio" aria-hidden="true">
+      {truoc[truoc.length - 1] > 0 && <><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={truoc.map((v, i) => `${x(i)},${100 - v / dinh * 100}`).join(' ')} /></svg><em className="tg-truoc">{homNay ? 'Hôm qua' : 'Ngày trước'}</em></>}
+      {nay.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${x(i)}%`, height: `${v / dinh * 100}%` }} />)}
+    </span>
+    <span className="tg-xu-truc" aria-hidden="true"><span>{t.dau}h</span><b>24h</b></span>
+  </>;
+}
+
 /** Một thanh chia phần kèm số từng phần (Sale, CSKH, Khác...). */
 export function ChiaPhan({ ds }: { ds: { ten: string; so: string; ti: number; onClick?: () => void; goi?: ReactNode }[] }) {
   return <>
@@ -81,35 +95,36 @@ export function ChiaPhan({ ds }: { ds: { ten: string; so: string; ti: number; on
   </>;
 }
 
-export type NgayV = { day: string; v: number; /** Đơn chốt trong ngày, hiện khi rê chuột. */ don?: number };
+export type NgayV = { day: string; v: number; /** Đơn chốt trong ngày, hiện khi rê chuột. */ don?: number; /** Cùng giờ của ngày trước, vẽ cột nhạt phía sau. */ truoc?: number; /** Giờ chưa tới. */ chua?: boolean };
 const d2 = (s: string) => s.slice(8, 10);
 /** Cột từng ngày hoặc từng tuần của một chuỗi số. `tk` là hàng số tóm tắt phía trên. */
-export function TheNgay({ ten = 'Theo ngày', i, day, tk, mucNgay = 0, donVi = 'tien', nhan = 'Doanh thu', id, onClick, canhTen, cap = 'day', goiThem }: {
+export function TheNgay({ ten = 'Theo ngày', i, day, tk, mucNgay = 0, donVi = 'tien', nhan = 'Doanh thu', id, onClick, canhTen, cap = 'day', goiThem, tenTruoc = 'Hôm qua' }: {
   ten?: string; i?: ReactNode; day: NgayV[]; tk?: { ten: string; so: ReactNode; goi?: string }[]; mucNgay?: number; donVi?: 'tien' | 'don'; nhan?: string; id?: string; onClick?: (ngay: string) => void; canhTen?: ReactNode;
-  /** Mỗi cột sẵn là một ngày, tuần hay tháng (`day` là ngày đầu). */ cap?: 'day' | 'week' | 'month'; /** Dòng thêm khi rê chuột vào một cột chưa gộp. */ goiThem?: (day: string) => ReactNode;
+  /** Mỗi cột sẵn là một ngày, tuần hay tháng (`day` là ngày đầu). */ cap?: 'hour' | 'day' | 'week' | 'month'; /** Tên ngày đem so khi vẽ theo giờ. */ tenTruoc?: string; /** Dòng thêm khi rê chuột vào một cột chưa gộp. */ goiThem?: (day: string) => ReactNode;
 }) {
   const [chonTuan, setTuan] = useState(false), tuan = chonTuan && cap === 'day';
-  const tenCot = (k: string) => (cap === 'month' ? `Tháng ${k.slice(5, 7)}/${k.slice(0, 4)}` : cap === 'week' ? `Tuần từ ${dmy(k)}` : `Ngày ${dmy(k)}`);
-  const cot = tuan ? tuanCua(day) : day.map((r) => ({ tu: r.day, den: r.day, ngay: 1, v: r.v }));
-  const cao = Math.max(0, ...cot.map((r) => r.v));
-  const moc = mocTruc(Math.max(cao, tuan ? mucNgay * 7 : mucNgay)), tran = moc[moc.length - 1] || 1;
-  const chu = (n: number) => donVi === 'don' ? n.toLocaleString('vi-VN') : tran >= 2e9 ? (Math.round(n / 1e8) / 10).toLocaleString('vi-VN') : Math.round(n / 1e6).toLocaleString('vi-VN');
+  const tenCot = (k: string) => (cap === 'hour' ? `${+k}h đến ${+k + 1}h` : cap === 'month' ? `Tháng ${k.slice(5, 7)}/${k.slice(0, 4)}` : cap === 'week' ? `Tuần từ ${dmy(k)}` : `Ngày ${dmy(k)}`);
+  const cot: { tu: string; den: string; ngay: number; v: number; truoc?: number; chua?: boolean }[] = tuan ? tuanCua(day) : day.map((r) => ({ tu: r.day, den: r.day, ngay: 1, v: r.v, truoc: r.truoc, chua: r.chua }));
+  const cao = Math.max(0, ...cot.map((r) => r.v)), coTruoc = cap === 'hour' && day.some((r) => r.truoc);
+  const moc = mocTruc(Math.max(cao, ...day.map((r) => r.truoc ?? 0), tuan ? mucNgay * 7 : mucNgay)), tran = moc[moc.length - 1] || 1;
+  const chu = (n: number) => donVi === 'don' ? n.toLocaleString('vi-VN') : (Math.round(n / (tran >= 2e9 ? 1e7 : 1e4)) / 100).toLocaleString('vi-VN');
   const so = (n: number) => donVi === 'don' ? `${Math.round(n).toLocaleString('vi-VN')} đơn` : shortMoney(n);
   const buoc = Math.max(1, Math.ceil(cot.length / 16));
   return (
     <section id={id} className="tg-the tg-ngay" aria-label={ten}>
       <header><h2>{ten}{i && <InfoTip text={i} className="ml-1 inline-grid align-middle" />}</h2>{canhTen}
-        {day.length > 7 && cap === 'day' && <span className="tg-cong-tac"><button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span>}</header>
-      {tk && <dl className="tg-tk">{tk.map((r) => <div key={r.ten} title={r.goi}><dt>{r.ten}</dt><dd className="num">{r.so}</dd></div>)}</dl>}
-      {cot.length ? <div className="tg-bieu">
+        {day.length > 7 && cap === 'day' && <span className="tg-cong-tac"><button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span>}
+        {coTruoc && <span className="tg-chu-giai"><i className="nhat" />{tenTruoc}</span>}</header>
+      {tk && tk.length > 0 && <dl className="tg-tk">{tk.map((r) => <div key={r.ten} title={r.goi}><dt>{r.ten}</dt><dd className="num">{r.so}</dd></div>)}</dl>}
+      {cot.length && (cao > 0 || coTruoc) ? <div className="tg-bieu">
         {moc.map((v, k) => <span key={v} className="tg-luoi-ngang" style={{ bottom: `${v / tran * 100}%` }}><em className="num">{chu(v)}{k === moc.length - 1 && k > 0 && donVi === 'tien' ? (tran >= 2e9 ? ' tỷ' : ' tr') : ''}</em></span>)}
         {mucNgay > 0 && !tuan && <span className="tg-vach" style={{ bottom: `${mucNgay / tran * 100}%` }} />}
-        <div className={`tg-cot-lon ${tuan || cot.length < 8 ? 'tuan' : ''}`}>
+        <div className={`tg-cot-lon ${tuan || (cot.length < 8 && cap !== 'hour') ? 'tuan' : ''} ${cap === 'hour' ? 'gio' : ''}`}>
           {cot.map((r, k) => (
-            <Tooltip key={r.tu} content={<><b>{r.tu === r.den ? tenCot(r.tu) : `${dmy(r.tu)} đến ${dmy(r.den)}`}</b><span className="r"><span>{nhan}</span><span className="num">{so(r.v)}</span></span>{day[0]?.don !== undefined && <span className="r"><span>Đơn chốt</span><span className="num">{day.reduce((n, x) => n + (x.day >= r.tu && x.day <= r.den ? x.don ?? 0 : 0), 0).toLocaleString('vi-VN')}</span></span>}{mucNgay > 0 && <span className="r"><span>KPI</span><span className="num">{so(mucNgay * r.ngay)}</span></span>}{!tuan && goiThem?.(r.tu)}</>}>
-              <button type="button" tabIndex={-1} className={r.v === cao && cao > 0 ? 'cao' : ''} aria-label={`${dmy(r.tu)}: ${so(r.v)}`} onClick={() => onClick?.(r.tu)}>
-                <i style={{ height: `${Math.max(0, r.v) / tran * 100}%` }} />{tuan && mucNgay > 0 && <u style={{ bottom: `${mucNgay * r.ngay / tran * 100}%` }} />}
-                <small className={tuan || k % buoc === 0 ? '' : 'an'}>{r.tu === r.den ? (cap === 'month' ? `T${+r.tu.slice(5, 7)}` : cap === 'week' ? dmy(r.tu) : d2(r.tu)) : `${d2(r.tu)}–${d2(r.den)}`}</small>
+            <Tooltip key={r.tu} content={r.chua ? <><b>{tenCot(r.tu)}</b><span className="r"><span>{tenTruoc}</span><span className="num">{so(r.truoc ?? 0)}</span></span></> : <><b>{r.tu === r.den ? tenCot(r.tu) : `${dmy(r.tu)} đến ${dmy(r.den)}`}</b><span className="r"><span>{nhan}</span><span className="num">{so(r.v)}</span></span>{day[0]?.don !== undefined && <span className="r"><span>Đơn chốt</span><span className="num">{day.reduce((n, x) => n + (x.day >= r.tu && x.day <= r.den ? x.don ?? 0 : 0), 0).toLocaleString('vi-VN')}</span></span>}{r.truoc !== undefined && <span className="r"><span>{tenTruoc}</span><span className="num">{so(r.truoc)}</span></span>}{mucNgay > 0 && <span className="r"><span>KPI</span><span className="num">{so(mucNgay * r.ngay)}</span></span>}{!tuan && goiThem?.(r.tu)}</>}>
+              <button type="button" tabIndex={-1} className={r.v === cao && cao > 0 ? 'cao' : ''} aria-label={`${cap === 'hour' ? tenCot(r.tu) : dmy(r.tu)}: ${so(r.v)}`} onClick={() => onClick?.(r.tu)}>
+                {!!r.truoc && <s style={{ height: `${r.truoc / tran * 100}%` }} />}<i style={{ height: `${Math.max(0, r.v) / tran * 100}%` }} />{tuan && mucNgay > 0 && <u style={{ bottom: `${mucNgay * r.ngay / tran * 100}%` }} />}
+                <small className={tuan || k % buoc === 0 ? '' : 'an'}>{r.tu === r.den ? (cap === 'hour' ? `${+r.tu}h` : cap === 'month' ? `T${+r.tu.slice(5, 7)}` : cap === 'week' ? dmy(r.tu) : d2(r.tu)) : `${d2(r.tu)}–${d2(r.den)}`}</small>
               </button>
             </Tooltip>
           ))}
@@ -123,7 +138,7 @@ export type DongXep = { key: string; ten: ReactNode; so: ReactNode; ti: number; 
 /** Danh sách có thanh: cửa hàng, nhóm sản phẩm, phễu. */
 export function DsThanh({ ds, dam = true }: { ds: DongXep[]; /** Dòng đầu tô đậm. */ dam?: boolean }) {
   return <div className="tg-dst">{ds.map((r, i) => (
-    <Vo key={r.key} className="tg-dst-d" onClick={r.onClick} goi={r.goi}>
+    <Vo key={r.key} ben className="tg-dst-d" onClick={r.onClick} goi={r.goi}>
       <span className="t">{r.ten}</span><b className="num">{r.so}</b>
       <span className={`tg-thanh ${r.dam ?? (dam && i === 0) ? 'dam' : ''}`}><i style={{ width: `${Math.max(0, Math.min(100, r.ti))}%` }} /></span>{r.phu !== undefined && <small className="num">{r.phu}</small>}
     </Vo>
@@ -135,7 +150,7 @@ export function The({ ten, i, phai, children, lop = '', id }: { ten: string; i?:
 /** Danh sách số: nhãn trái, số phải, một dòng phụ ngắn. */
 export function DsSo({ ds }: { ds: { ten: string; so: ReactNode; phu?: ReactNode; lop?: string; goi?: ReactNode; id?: string; onClick?: () => void }[] }) {
   return <div className="tg-dss">{ds.map((r) => (
-    <Vo key={r.ten} id={r.id} className="" onClick={r.onClick} goi={r.goi}><span>{r.ten}</span><span className="p"><b className={`num ${r.lop ?? ''}`}>{r.so}</b>{r.phu && <small className="num">{r.phu}</small>}</span></Vo>
+    <Vo key={r.ten} ben id={r.id} className="" onClick={r.onClick} goi={r.goi}><span>{r.ten}</span><span className="p"><b className={`num ${r.lop ?? ''}`}>{r.so}</b>{r.phu && <small className="num">{r.phu}</small>}</span></Vo>
   ))}</div>;
 }
 /** Hàng số tóm tắt trong một tab. */
