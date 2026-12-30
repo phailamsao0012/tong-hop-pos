@@ -1,6 +1,6 @@
 import { addDays, vnDayStartUtc } from '@/lib/shared/report-time';
 import { CLOSED, NET, STAT_COLUMNS, STATUS_GROUPS, dayExpr, revenueDate, revenueStatsReady } from '@/lib/reports/stats';
-import { countedFilter, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
+import { countedFilter, MKT_STAFF, teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
 import { parseStatus, statusSql, type StatusFilter } from '@/lib/pancake/order-status';
 
 // Bộ thẻ mới (anh Vũ 27/11/2026 8h38 "ok plan thẻ sản phẩm mới…", plan docs/plans/2026-11-27-the-san-pham-moi): thẻ theo THUỐC CHÍNH của đơn,
@@ -84,6 +84,9 @@ export const closedDate = (_f: OrderFilters, alias = '') => revenueDate(alias);
 export const closedWhere = (f: OrderFilters, alias = '') => f.status.isDefault ? `${alias}${CLOSED}` : statusSql(f.status, `${alias}status_code`);
 // The Marketer field, not arbitrary order tags, determines the CSKH acquisition source.
 export const marketerValue = (alias = 'o') => `NULLIF(TRIM(${alias}.marketer_id),'')`;
+/** Marketer được tính nguồn "Từ MKT" của đơn CSKH, NULL = tự ups (anh Vũ 30/12/2026: "Chỉ khi người ghi là nhân viên MKT"). Ô Marketer ghi người
+ *  không thuộc MKT_STAFF thì đơn là tự ups, cùng cách với thẻ CSKH ở Tổng quan > Theo POS (sections-report). Đọc được cả cột đã gộp ('' = trống). */
+export const originMarketer = (alias = 'o') => `(CASE WHEN ${marketerValue(alias)} IN ${MKT_STAFF} THEN ${marketerValue(alias)} END)`;
 /** Điều kiện "đơn có món (không phải quà, số lượng > 0) mà tên chứa một trong các mẫu" (so chữ thường). */
 function hasItem(alias: string, likes: readonly string[]) {
   return `EXISTS (SELECT 1 FROM raw_pos_order_items si WHERE si.order_id=${alias}.id AND si.is_bonus=0 AND si.quantity>0 AND (${likes.map((l) => `LOWER(si.name) LIKE '${l}'`).join(' OR ')}))`;
@@ -113,8 +116,8 @@ export function orderFilterSql(filters: OrderFilters, team: Team, alias = 'o') {
   // Khoá thẻ ghi thẳng (chỉ nhận khoá trong SEGMENT_KEYS), không thêm bind: vài nơi chỉ dùng .sql (sections-report, trends-report).
   if (filters.productSegment !== 'all' && isSegment(filters.productSegment)) conditions.push(`(${segmentKeyExpr(alias)})='${filters.productSegment}'`);
   if (team === 'cskh') {
-    if (filters.orderOrigin === 'self') conditions.push(`${marketerValue(alias)} IS NULL`);
-    if (filters.orderOrigin === 'mkt') conditions.push(`${marketerValue(alias)} IS NOT NULL`);
+    if (filters.orderOrigin === 'self') conditions.push(`${originMarketer(alias)} IS NULL`);
+    if (filters.orderOrigin === 'mkt') conditions.push(`${originMarketer(alias)} IS NOT NULL`);
     if (filters.orderOrigin === 'mkt' && filters.marketerId) { conditions.push(`${marketerValue(alias)}=?`); binds.push(filters.marketerId); }
   }
   return { sql: conditions.length ? ` AND ${conditions.join(' AND ')}` : '', binds };
@@ -184,7 +187,7 @@ export function segmentedStats(posIds: string[], startUtc: string, endUtc: strin
   const needsRaw = !segmentReady || !!base || withProducts;
   const origin = team === 'cskh' ? filters.orderOrigin : 'all';
   const segment = filters.productSegment !== 'all' ? ' AND segment=?' : '';
-  const originSql = origin === 'self' ? " AND marketer_id=''" : origin === 'mkt' ? " AND marketer_id<>''" + (filters.marketerId ? ' AND marketer_id=?' : '') : '';
+  const originSql = origin === 'self' ? ` AND ${originMarketer()} IS NULL` : origin === 'mkt' ? ` AND ${originMarketer()} IS NOT NULL` + (filters.marketerId ? ' AND marketer_id=?' : '') : '';
   const daily = segmentReady ? `stats_daily AS (
     SELECT pos_id,seller_id,marketer_id,day,${STAT_COLUMNS.join(',')} FROM main.stats_daily_segment o
     WHERE pos_id IN (${ph}) AND day>=? AND day${base ? '<' : '<='}?${teamFilter('o.seller_id', team, true, unit)}${countedFilter('o.seller_id')}${seller}${segment}${originSql}

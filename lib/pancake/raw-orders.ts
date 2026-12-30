@@ -1,5 +1,5 @@
 // Tách khỏi app/api/raw/orders/route.ts (cải tổ B4/B5, 05/11/2026): chỉ dời chỗ, câu SQL giữ nguyên.
-import { orderFilterSql, parseOrderFilters, marketerValue } from '@/lib/pancake/order-segments';
+import { orderFilterSql, originMarketer, parseOrderFilters, marketerValue } from '@/lib/pancake/order-segments';
 import { env } from 'cloudflare:workers';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
@@ -17,7 +17,7 @@ import type { DungSo } from '@/lib/pancake/raw-orders-dung-so';
 // Truy vấn theo chỉ mục (pos_id, created_at); tìm SĐT dùng chỉ mục (pos_id, phone) khi nhập đủ số.
 type RawOrder = {
   id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null; created_at: string | null; updated_at: string | null;
-  marketer_id: string | null; status_code: number | null; seller_id: string | null; seller_assigned_at: string | null; current_total: number | null; net_total: number | null;
+  marketer_id: string | null; origin_marketer: string | null; status_code: number | null; seller_id: string | null; seller_assigned_at: string | null; current_total: number | null; net_total: number | null;
   first_confirmed_at: string | null; first_confirmed_by: string | null; delivered_at: string | null; history_limited: number; has_raw: number; order_source: string | null; fetched_at: string;
   carrier_name: string | null; tracking_code: string | null;
 };
@@ -91,13 +91,13 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
     const t = await env.DB.prepare(`SELECT COUNT(*) AS orders, ${so.demSdt} AS phones, COALESCE(SUM(${NET}),0) AS net FROM ${source} WHERE ${whereSql}`).bind(...binds).first<{ orders: number; phones: number; net: number }>();
     return { marketers: [], page, size, hasMore: false, orders: [], note: '', total: { orders: Number(t?.orders ?? 0), phones: Number(t?.phones ?? 0), net: Number(t?.net ?? 0) } };
   }
-  const rows = await env.DB.prepare(`SELECT marketer_id,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,${so ? `${NET} AS net_total` : 'net_total'},first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
+  const rows = await env.DB.prepare(`SELECT marketer_id,${originMarketer('raw_pos_orders')} AS origin_marketer,id,source_order_id,pos_id,phone,customer_name,created_at,updated_at,status_code,seller_id,seller_assigned_at,current_total,${so ? `${NET} AS net_total` : 'net_total'},first_confirmed_at,first_confirmed_by,delivered_at,history_limited,${hasRawJsonOf('raw_pos_orders')} AS has_raw,order_source,fetched_at,
       ${carrierSelect}
     FROM ${source} WHERE ${whereSql} ORDER BY ${orderCol} DESC, id DESC LIMIT ? OFFSET ?`).bind(...binds, size + 1, (page - 1) * size).all<RawOrder>();
   const names = await env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string }>();
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));
   const baseWhere = where.join(' AND ');
-  const marketers = team === 'cskh' ? await env.DB.prepare(`SELECT DISTINCT ${marketerValue('raw_pos_orders')} AS id FROM ${source} WHERE ${baseWhere} AND ${marketerValue('raw_pos_orders')} IS NOT NULL`).bind(...binds.slice(0, binds.length - filter.binds.length)).all<{ id: string }>() : null;
+  const marketers = team === 'cskh' ? await env.DB.prepare(`SELECT DISTINCT ${originMarketer('raw_pos_orders')} AS id FROM ${source} WHERE ${baseWhere} AND ${originMarketer('raw_pos_orders')} IS NOT NULL`).bind(...binds.slice(0, binds.length - filter.binds.length)).all<{ id: string }>() : null;
   const who = (id: string | null) => id ? nameMap.get(id) ?? `NV ${id.slice(0, 8)}` : null;
   return {
     marketers: marketers?.results.map(m => ({ marketerId: m.id, marketerName: who(m.id)! })) ?? [],
@@ -106,7 +106,7 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
       id: o.id, orderId: o.source_order_id, posId: o.pos_id, posName: POS.find((x) => x.id === o.pos_id)?.name ?? o.pos_id,
       phone: o.phone, customer: o.customer_name, createdAt: o.created_at, updatedAt: o.updated_at, fetchedAt: o.fetched_at,
       statusCode: o.status_code, statusName: ORDER_STATUS[Number(o.status_code)] ?? String(o.status_code),
-      marketerId: o.marketer_id?.trim() || null, marketerName: who(o.marketer_id?.trim() || null), orderOrigin: o.marketer_id?.trim() ? 'mkt' : 'self',
+      marketerId: o.marketer_id?.trim() || null, marketerName: who(o.marketer_id?.trim() || null), orderOrigin: o.origin_marketer ? 'mkt' : 'self',
       sellerId: o.seller_id, sellerName: who(o.seller_id), sellerAssignedAt: o.seller_assigned_at,
       currentTotal: o.current_total, net: o.net_total ?? o.current_total, firstConfirmedAt: o.first_confirmed_at, closerName: who(o.first_confirmed_by), deliveredAt: o.delivered_at,
       historyLimited: !!o.history_limited, hasRaw: !!o.has_raw, source: o.order_source,
