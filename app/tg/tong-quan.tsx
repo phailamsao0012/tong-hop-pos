@@ -16,7 +16,7 @@ export type BpTop = 'cskh' | 'sale' | 'mkt';
 export type TongQuanProps = {
   /** Bấm một Sale chốt thấp. */ onNguoi: (id: string) => void; bpTop: BpTop; setBpTop: (b: BpTop) => void;
   tai: boolean;
-  doanhThu: { nhan: string; value: string; delta: number | null; view: string; muc?: Muc | null; /** Dưới KPI chưa tới 10%: cam như dòng dự báo ở Cần xem. */ nhe?: boolean; goi?: string } | null;
+  doanhThu: { nhan: string; value: string; delta: number | null; view: string; muc?: Muc | null; goi?: string } | null;
   /** Số tháng của khối "Tiến độ tháng" và mục tiêu tháng; null = chưa tải. */ thang: (ThangSo & { prevNet: number }) | null;
   mucTieu: number; caThang: boolean; ghiChuThang?: string;
   tao: ONho | null; chot: ONho | null; tiLe: ONho | null; giao: ONho | null;
@@ -59,7 +59,7 @@ export function TongQuan(p: TongQuanProps) {
           {p.doanhThu ? <>
             <span className="tg-dau"><i className="tg-ic"><BadgeDollarSign size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{p.doanhThu.nhan}</span><Nhan d={p.doanhThu.delta} /></span>
             <span className="tg-to"><b className="num">{p.doanhThu.value}</b>{p.caThang && mucTieu > 0 && <span>trên {short(mucTieu)}</span>}</span>
-            {t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc} ${p.doanhThu.nhe ? 'nhe' : ''}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
+            {t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
           </> : <Skeleton className="h-24 w-full" />}
           {t && tt && <span className="tg-xu" aria-hidden="true">
             {mucTieu > 0 && <span className="tg-xu-kpi" style={{ bottom: `${mucTieu / dinh * 100}%` }}><em>KPI {short(mucTieu)}</em></span>}
@@ -76,8 +76,8 @@ export function TongQuan(p: TongQuanProps) {
           <h2>Cần xem<em className="num">{viec.length || ''}</em></h2>
           <div className="tg-ds">
             {dau.map((v) => (
-              <button key={`${v.ten}${v.so}`} type="button" className={`tg-dong ${v.muc === 'high' ? 'gap' : v.muc === 'medium' ? 'vua' : ''}`} disabled={!v.view && !v.nguoi} title={`${v.ten}. ${v.phu}`} onClick={() => v.nguoi ? p.onNguoi(v.nguoi) : v.view && onNavigate(v.view)}>
-                <b className="num">{v.so}</b><span><strong>{v.ten}</strong><small>{v.phu}</small></span>{v.nguoi && <ChevronRight size={15} aria-hidden="true" />}
+              <button key={`${v.ten}${v.so}`} type="button" className="tg-dong" disabled={!v.view && !v.nguoi} title={`${v.ten}. ${v.phu}`} onClick={() => v.nguoi ? p.onNguoi(v.nguoi) : v.view && onNavigate(v.view)}>
+                <b className="num"><i className={`tg-nhan ${v.muc === 'info' ? 'moi' : 'giam'}`}>{v.so}</i></b><span><strong>{v.ten}</strong><small>{v.phu}</small></span>{v.nguoi && <ChevronRight size={15} aria-hidden="true" />}
               </button>
             ))}
             {!het && viec.length > dau.length && <button type="button" className="tg-dong" onClick={() => setHet(true)}><b className="num">{viec.length - dau.length} việc</b><span><strong>Còn lại</strong></span></button>}

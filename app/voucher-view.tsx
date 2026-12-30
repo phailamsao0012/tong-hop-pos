@@ -70,7 +70,7 @@ const DonDong = ({ d, nhan }: { d: DonXem; nhan: string }) => 'an' in d
   ? <p><span className="text-ink-3">{nhan}: </span>đơn của cửa hàng ngoài phạm vi của bạn</p>
   : <p><span className="text-ink-3">{nhan}: </span>đơn <b className="tabular-nums">{d.so}</b> · {d.pos} · {dmy(d.ngay)} · {d.khach}{d.sdt && ` · ${d.sdt}`}{d.nguoi && ` · ${d.nguoi}`}{d.link && <> · <MoDon link={d.link} nhan="Mở đơn" /></>}</p>;
 const MoDon = ({ link, nhan }: { link: string; nhan: string }) => <a className="link inline-flex items-center gap-1 font-semibold" href={link} target="_blank" rel="noreferrer">{nhan}<ExternalLink size={12} aria-hidden="true" /></a>;
-const VACH = 'relative pl-3 before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-full before:bg-[var(--v)]';
+const VACH = 'vach-trai relative pl-3 before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-full before:bg-[var(--v)]';
 
 function CanXem({ t, gui }: { t: TrangVoucher; gui: Gui }) {
   const [dang, setDang] = useState(''), [vua, setVua] = useState<{ cau: string; gui: GuiQuyet } | null>(null);
@@ -316,7 +316,7 @@ function QuanLy({ t, gui, tai }: { t: TrangVoucher; gui: Gui; tai: (r: KetQuaDin
       </section>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {O.map((o) => (
-          <button key={o.nhan} type="button" onClick={o.bam} className={`grid min-w-0 content-start gap-0.5 p-3.5 text-left transition-transform duration-[var(--dur)] motion-safe:hover:-translate-y-px ${KHOI} ${o.xau ? '!border-bad/45 !bg-bad-bg !shadow-none' : ''}`}>
+          <button key={o.nhan} type="button" onClick={o.bam} className={`grid min-w-0 content-start gap-0.5 p-3.5 text-left transition-transform duration-[var(--dur)] motion-safe:hover:-translate-y-px ${KHOI} ${o.xau ? 'o-xau !border-bad/45 !bg-bad-bg !shadow-none' : ''}`}>
             <span className="text-[13px] leading-snug text-ink-3">{o.nhan}</span><span className={`num text-[26px] !font-extrabold leading-tight ${o.xau ? 'text-bad' : 'text-ink'}`}>{o.so}</span><span className="text-[13px] leading-snug text-ink-3">{o.phu}</span>
           </button>
         ))}

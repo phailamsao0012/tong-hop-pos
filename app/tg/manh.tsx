@@ -4,7 +4,7 @@
 // danh sách thanh, danh sách số, thẻ có tab. Chỉ vẽ số trang đã tính sẵn. Mặt thẻ chỉ có số và nhãn ngắn (anh Vũ 29/12/2026:
 // "quá dài dòng và nhiều giải thích"); số là gì, phạm vi nào nằm trong dấu "i" hoặc khung rê chuột.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Crown, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from 'lucide-react';
 import { ProfileLink } from '../staff-profile-link';
 import { InfoTip, Skeleton, Tooltip, dmy, short, shortMoney } from '../ui-kit';
 import { PhangCtx } from './phang';
@@ -179,11 +179,11 @@ export function TheTab({ tabs, ids = {}, cuoi, id }: { tabs: (Tab | false | null
 export const tenGon = (ten: string) => ten.replace(/[\s-]+(CSKH|SALE|MKT|MARKETING)\s*$/i, '');
 export const chuCai = (ten: string) => tenGon(ten).replace(/\s*[-(].*$/, '').trim().split(/\s+/).slice(-2).map((x) => x[0] ?? '').join('').toUpperCase();
 export type NguoiHang = { /** null: người xem không được mở hồ sơ người này. */ id: string | null; name: string; so: ReactNode; phu?: ReactNode; /** Hạng máy chủ xếp, khi có đồng hạng. */ hang?: number; goi?: string };
-/** Bảng xếp hạng: ba người đầu mỗi người một viền và cỡ số theo bậc, từ hạng 4 chữ thường (anh Vũ 30/12/2026). */
+/** Bảng xếp hạng: ba người đầu cùng khung, khác viền và cỡ số theo bậc; từ hạng 4 chữ thường (anh Vũ 30/12/2026). */
 export function XepHang({ ds }: { ds: NguoiHang[] }) {
   return <ol className="tg-hang">{ds.map((n, i) => {
     const h = n.hang ?? i + 1, ten = <span title={n.name}>{tenGon(n.name)}</span>;
-    return <li key={n.id ?? n.name} title={n.goi} className={h <= 3 ? `h${h}` : ''}><em className="num">{h > 1 ? h : <Crown size={13} aria-label="1" />}</em>{h <= 3 && <span className="tg-av">{chuCai(n.name)}</span>}
+    return <li key={n.id ?? n.name} title={n.goi} className={h <= 3 ? `h${h}` : ''}><em className="num">{h}</em><span className="tg-av">{chuCai(n.name)}</span>
       <span className="t">{n.id ? <ProfileLink id={n.id} name={n.name} className="tg-ten">{ten}</ProfileLink> : <span className="tg-ten">{ten}</span>}{n.phu && <small className="num">{n.phu}</small>}</span><b className="num">{n.so}</b></li>;
   })}</ol>;
 }

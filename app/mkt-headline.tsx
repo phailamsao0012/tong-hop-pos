@@ -272,7 +272,7 @@ function BreakdownTable({ rows, first, onPick, onOrders, totalCost: _totalCost, 
           <tr key={r.id} className={`${r.active ? 'bg-tint-2' : ''} ${r.dim ? 'opacity-55' : ''}`}>
             <td className="min-w-40">
               <span className="flex items-center gap-1.5">
-                {rankBar && <span className={`grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold ${rk && rk <= 3 ? RANK_TONE[rk] : 'text-ink-3'}`}>{rk ?? '–'}</span>}
+                {rankBar && <span className={`grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold ${rk && rk <= 3 ? `tg-bac b${rk} ${RANK_TONE[rk]}` : 'text-ink-3'}`}>{rk ?? '–'}</span>}
                 {profile && profileOn && !r.id.startsWith('__') ? <>
                   {onPick && <button type="button" onClick={() => onPick(r.id)} aria-pressed={r.active} aria-label={r.active ? `Bỏ lọc ${r.name}` : `Lọc cả khối theo ${r.name}`} title={r.active ? 'Bỏ lọc' : 'Lọc cả khối theo người này'}
                     className={`grid size-6 shrink-0 place-items-center rounded-md tap hover:bg-tint-2 hover:text-primary ${r.active ? 'text-primary' : 'text-ink-3'}`}>{r.active ? <Check size={14} /> : <Filter size={13} />}</button>}
