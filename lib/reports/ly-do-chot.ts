@@ -122,8 +122,10 @@ function xepDoan(note: string): KetQuaLyDo {
     for (let b = 0; b <= x; b++) { const c = den(o, j + 1, i + b); if (c >= 0) return c; }
     return -1;
   };
+  // Mục nào có chữ không hề xuất hiện trong ghi chú thì bỏ ngay, khỏi dò từng chỗ (một tháng có vài nghìn ghi chú).
+  const co = new Set(day.flatMap((o) => o.map((v) => v.goc)));
   for (const { nhom, khoa } of BO_TU) {
-    const thay = khoa.filter((k) => day.some((_, i) => { const c = den(k.o, 0, i); return c >= 0 && !canh(i - 1, k.truoc) && !canh(c, k.sau); }));
+    const thay = khoa.filter((k) => k.o.every((x) => typeof x === 'number' || x.some((c) => co.has(c.goc))) && day.some((_, i) => { const c = den(k.o, 0, i); return c >= 0 && !canh(i - 1, k.truoc) && !canh(c, k.sau); }));
     if (!thay.length) continue;
     khop[nhom] = thay.map((k) => k.chu);
     (thay.some((k) => !k.yeu) ? manh : yeu).push(nhom);
