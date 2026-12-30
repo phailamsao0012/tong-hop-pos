@@ -14,7 +14,7 @@ import { IT_SO, thapXa } from './so-tong-quan';
 const tenPos = new Map<string, string>(POS.map((p) => [p.id, p.name]));
 
 function Khoi({ ten, ds, moc }: { ten: string; ds: ChiTietDong[]; moc: number }) {
-  const mau = (r: ChiTietDong) => r.base < IT_SO || r.rate >= moc ? '' : thapXa(r.rate, moc) ? 'do' : 'cam';
+  const mau = (r: ChiTietDong) => r.base < IT_SO ? 'it' : r.rate >= moc ? '' : thapXa(r.rate, moc) ? 'do' : 'cam';
   return <section className="tg-tach"><h3>{ten}</h3>{ds.length ? ds.map((r) => (
     <div key={r.ten} className={mau(r)}><span>{r.ten}</span><small className="num">{vi.format(r.closed)}/{vi.format(r.base)}</small><b className="num">{pct(r.rate, 0)}</b>
       <span className="tg-tach-t"><i style={{ width: `${Math.min(100, r.rate)}%` }} /><u style={{ left: `${moc}%` }} /></span></div>)) : <p>Chưa có số.</p>}</section>;
