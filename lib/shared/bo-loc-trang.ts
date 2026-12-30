@@ -34,6 +34,7 @@ export const BO_LOC_TRANG: Record<string, readonly BoLoc[]> = {
   'sale-overview': [K, P, B, V, T, S, L],
   'sale-teams': [K, P, B, V, T, S],
   'sale-analytics': [K, P, B, S],
+  'ly-do-chot': [K, P, B],
   'sale-quality': [K, P, B],
   returns: [K, P, B],
   shift: [P, B, S],

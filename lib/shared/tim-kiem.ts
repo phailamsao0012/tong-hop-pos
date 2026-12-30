@@ -47,6 +47,7 @@ export const PAGE_WORDS: Record<string, string[]> = {
     'so sánh nhân viên',
   ],
   'sale-analytics': ['phân tích', 'biểu đồ sale'],
+  'ly-do-chot': ['lý do không chốt', 'vì sao không chốt', 'ghi chú sale', 'nguyên nhân'],
   'sale-quality': ['chất lượng khách', 'khách xấu', 'số rác'],
   returns: ['hoàn', 'đơn hoàn', 'tỉ lệ hoàn', 'hủy', 'đơn hủy', 'lý do hủy'],
   growth: ['tăng trưởng', 'tiến bộ'],

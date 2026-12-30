@@ -12,7 +12,7 @@ export type DeptLayout = { key: string; label: string; sections: DeptSection[] }
 // Mỗi bộ phận mở Tổng quan đầu tiên (nhóm Báo cáo đứng trước); Việc của tôi nằm dưới Tổng quan Sale/CSKH. Bỏ Chia số (anh Vũ 21/10/2026 "không cần thiết nữa").
 export const DEPT_LAYOUT: DeptLayout[] = [
   { key: 'sale', label: 'Sale', sections: [
-    { key: 'reports', tabs: [['sale-overview', 'Tổng quan'], ['sale-teams', 'Theo team'], ['compare', 'Nhân viên'], ['sale-analytics', 'Phân tích'], ['sale-quality', 'Chất lượng khách'], ['returns', 'Lý do hoàn'], ['growth', 'Tăng trưởng'], ['ho-so', 'Hồ sơ']] },
+    { key: 'reports', tabs: [['sale-overview', 'Tổng quan'], ['sale-teams', 'Theo team'], ['compare', 'Nhân viên'], ['sale-analytics', 'Phân tích'], ['sale-quality', 'Chất lượng khách'], ['ly-do-chot', 'Lý do không chốt'], ['returns', 'Lý do hoàn'], ['growth', 'Tăng trưởng'], ['ho-so', 'Hồ sơ']] },
     { key: 'today', tabs: [['shift', 'Trong ngày · chốt nóng']] },
     { key: 'settings', tabs: [['sale-kpi', 'KPI']] },
   ] },

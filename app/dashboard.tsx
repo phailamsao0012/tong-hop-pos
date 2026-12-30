@@ -179,6 +179,7 @@ const Customer360View = lazy(() => import('./customer360-view').then((m) => ({ d
 const MktRoasView = lazy(() => import('./mkt-roas-view').then((m) => ({ default: m.MktRoasView })));
 const UncountedView = lazy(() => import('./uncounted-view').then((m) => ({ default: m.UncountedView })));
 const SaleAnalyticsView = lazy(() => import('./sale-analytics-view').then((m) => ({ default: m.SaleAnalyticsView })));
+const LyDoChotView = lazy(() => import('./ly-do-chot-view').then((m) => ({ default: m.LyDoChotView })));
 const SaleQualityView = lazy(() => import('./sale-quality-view').then((m) => ({ default: m.SaleQualityView })));
 const CskhAnalyticsView = lazy(() => import('./cskh-analytics-view').then((m) => ({ default: m.CskhAnalyticsView })));
 const CskhKpiView = lazy(() => import('./cskh-kpi-view').then((m) => ({ default: m.CskhKpiView })));
@@ -246,6 +247,7 @@ type View = 'giao-viec' | 'giao-viec-chat' | 'giao-viec-hop' | 'giao-viec-zalo' 
   | 'cskh-analytics'
   | 'sale-analytics'
   | 'sale-quality'
+  | 'ly-do-chot'
   | 'mkt-roas'
   | 'uncounted'
   | 'customer360'
@@ -457,6 +459,7 @@ const NAV_ICONS: Record<PageId, typeof Activity> = {
   'cskh-analytics': Activity,
   'sale-analytics': Activity,
   'sale-quality': Activity,
+  'ly-do-chot': Activity,
   'mkt-roas': Megaphone,
   uncounted: UserX,
   customer360: UsersRound,
@@ -1479,7 +1482,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   }, [mounted, view, activeDept, title]);
   const lastSyncIso = Object.values(rawSync).map((r) => r.fetchedAt).filter(Boolean).sort().at(-1) ?? null;
   const initials = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-  const SELF_HEADED: View[] = ['luong', 'voucher', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'];
+  const SELF_HEADED: View[] = ['luong', 'voucher', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'returns', 'growth', 'ho-so', 'tasks', 'custom', 'center', 'overview', 'customers', 'dormant', 'repurchase', 'batches', 'monthly', 'shift', 'compare', 'raw-orders', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'ly-do-chot', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'];
   const changeFilters = (patch: Partial<Filters>) =>
     setFilters((f) => ({ ...f, ...patch }));
   const setPeriodChoice = (choice: string) => {
@@ -1825,7 +1828,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
             deptLabel={deptPage ? DEPT_LAYOUT.find((d) => d.key === activeDept)?.label : undefined}
             canBoPhan={user.team === 'all'} canTeam={canView(user, 'sale-teams') || canView(user, 'cskh-teams') || canView(user, 'van-don')} />}
           </ThanhCongCu>
-          {!SELF_HEADED.includes(view) && (
+          {!SELF_HEADED.includes(view) && !(TOI_GIAN && view === 'config') && (
             <PageHeader
               eyebrow={['overview', 'customers', 'repurchase', 'dormant', 'batches'].includes(view) ? 'Số liệu Pancake POS tại thời điểm đồng bộ'
                 : filters.start === filters.end
@@ -1837,7 +1840,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
               ) : undefined}
             />
           )}
-          {!['luong', 'voucher', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
+          {!['luong', 'voucher', 'giao-viec', 'giao-viec-chat', 'giao-viec-hop', 'giao-viec-zalo', 'giao-viec-kpi', 'giao-viec-bao-cao', 'mentor', 'growth', 'ho-so', 'custom', 'config', 'center', 'raw-orders', 'overview', 'customers', 'repurchase', 'dormant', 'batches', 'monthly', 'shift', 'compare', 'pipeline', 'van-don', 'calls', 'origin', 'cskh-overview', 'sale-overview', 'care', 'cskh-kpi', 'sale-kpi', 'sale-teams', 'cskh-teams', 'cskh-analytics', 'sale-analytics', 'sale-quality', 'ly-do-chot', 'mkt-roas', 'customer360', 'products', 'people', 'person', 'levels', 'org', 'marketing', 'recruit', 'security', 'audit', 'thoi-quen-xem', 'dispatch', 'ai-ask', 'uncounted'].includes(view) && (
             <Toolbar className="mb-5">
               <span className="px-1.5 text-[12.5px] font-semibold text-ink-2">
                 Bộ lọc
@@ -1938,6 +1941,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
           {!gated && view === 'cskh-analytics' && <CskhAnalyticsView />}
           {!gated && view === 'sale-analytics' && <SaleAnalyticsView />}
           {!gated && view === 'sale-quality' && <SaleQualityView />}
+          {!gated && view === 'ly-do-chot' && <LyDoChotView />}
           {!gated && view === 'mkt-roas' && <MktRoasView owner={user.role === 'owner'} />}
           {!gated && view === 'uncounted' && <UncountedView />}
           {!gated && view === 'customer360' && <Customer360View />}

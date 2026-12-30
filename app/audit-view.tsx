@@ -2,7 +2,11 @@
 
 // Nhật ký hoạt động (chủ hệ thống): ai đăng nhập / làm gì / xuất gì / mở trang nào, lúc nào, từ thiết bị và địa chỉ nào.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileDown, ScrollText, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, Layers, ScrollText, Search, User, X, Zap } from 'lucide-react';
+import { TOI_GIAN } from './tg/co';
+import { TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { NutChon, NutXuat } from './tg/nut-loc';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -81,36 +85,7 @@ export function AuditView() {
     </div>
   ) : null;
 
-  return (
-    <div className="space-y-4">
-      <PageHeader eyebrow="Hệ thống" title="Nhật ký hoạt động" subtitle={`Đăng nhập · thao tác thay đổi · xuất dữ liệu · trang đã mở. Giữ ${data?.keepDays ?? 400} ngày gần nhất.`}
-        actions={<Button variant="outline" onClick={exportExcel} disabled={!data?.total || exporting}><FileDown className={`size-4 ${exporting ? 'animate-pulse' : ''}`} />{exporting ? 'Đang xuất…' : 'Xuất Excel'}</Button>} />
-      <Toolbar>
-        <div className="flex min-w-0 items-center gap-2">
-          <Input aria-label="Từ ngày" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
-          <span className="text-xs text-ink-3">→</span>
-          <Input aria-label="Đến ngày" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-auto" />
-        </div>
-        <Select value={userId} onValueChange={(v) => setUserId(v ?? 'all')}>
-          <SelectTrigger className="min-w-44" aria-label="Người dùng"><SelectValue placeholder="Người dùng" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Mọi người dùng</SelectItem>{(data?.users ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} · {u.email}</SelectItem>)}</SelectContent>
-        </Select>
-        <Select value={group} onValueChange={(v) => { setGroup(v ?? 'all'); setAction('all'); }}>
-          <SelectTrigger className="min-w-36" aria-label="Nhóm hành động"><SelectValue placeholder="Nhóm" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Mọi nhóm</SelectItem>{AUDIT_GROUPS.map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}</SelectContent>
-        </Select>
-        <Select value={action} onValueChange={(v) => setAction(v ?? 'all')}>
-          <SelectTrigger className="min-w-44" aria-label="Hành động"><SelectValue placeholder="Hành động" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Mọi hành động</SelectItem>{actionsOf.map((a) => <SelectItem key={a} value={a}>{auditLabel(a)}</SelectItem>)}</SelectContent>
-        </Select>
-        <div className="relative min-w-0 flex-1 basis-56">
-          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-          <Input aria-label="Tìm trong nhật ký" placeholder="Tìm email, tên, chi tiết, IP…" value={qDraft} onChange={(e) => setQDraft(e.target.value)} className="pl-8 pr-8" />
-          {qDraft && <button type="button" aria-label="Xóa ô tìm" className="absolute right-2 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur)] hover:bg-surface-3 hover:text-ink" onClick={() => setQDraft('')}><X size={12} /></button>}
-        </div>
-        <span className="num ml-auto text-xs text-ink-3" aria-live="polite">{data ? `${vi.format(data.total)} dòng` : ''}{loading ? ' · đang tải…' : ''}</span>
-      </Toolbar>
-      {error && <ErrorBox error={error} onRetry={() => void load()} />}
+  const bang = (
       <ChartCard icon={ScrollText} title="Hoạt động" subtitle={data ? `${vi.format(data.total)} dòng · ${dt(`${from}T00:00:00+07:00`)} – ${dt(`${to}T00:00:00+07:00`)}` : undefined} action={pager}>
         {!data && loading && <SkeletonTable rows={8} cols={7} />}
         {data && !data.items.length && !loading && <EmptyState text="Không có hoạt động nào trong khoảng đã chọn." />}
@@ -138,6 +113,60 @@ export function AuditView() {
         )}
         {pager && <div className="mt-3 flex justify-end">{pager}</div>}
       </ChartCard>
+  );
+  const oTim = (
+        <div className="relative min-w-0 flex-1 basis-56">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <Input aria-label="Tìm trong nhật ký" placeholder="Tìm email, tên, chi tiết, IP…" value={qDraft} onChange={(e) => setQDraft(e.target.value)} className="pl-8 pr-8" />
+          {qDraft && <button type="button" aria-label="Xóa ô tìm" className="absolute right-2 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors duration-[var(--dur)] hover:bg-surface-3 hover:text-ink" onClick={() => setQDraft('')}><X size={12} /></button>}
+        </div>
+  );
+  const oNgay = (
+        <div className="flex min-w-0 items-center gap-2">
+          <Input aria-label="Từ ngày" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
+          <span className="text-xs text-ink-3">→</span>
+          <Input aria-label="Đến ngày" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-auto" />
+        </div>
+  );
+  if (TOI_GIAN) return (
+    <div className="tg-kpi">
+      <PageHeader title="Nhật ký hoạt động" subtitle={`Đăng nhập, thao tác thay đổi, xuất dữ liệu, trang đã mở. Giữ ${data?.keepDays ?? 400} ngày gần nhất.`} />
+      <VaoKhe ten="hanh-dong"><NutXuat disabled={!data?.total || exporting} ds={[{ ten: 'Nhật ký (Excel)', chay: () => void exportExcel() }]} /></VaoKhe>
+      {error && <ErrorBox error={error} onRetry={() => void load()} />}
+      <TheTab tabs={[{ id: 'nhat-ky', ten: 'Hoạt động', noi: bang }]} cuoi={<div className="tg-loc-hang">
+        <h2 className="num mr-auto text-[14px] font-semibold text-ink" aria-live="polite">{data ? `${vi.format(data.total)} dòng` : 'Đang tải'}</h2>
+        {oNgay}
+        <NutChon icon={User} ten="Người dùng" value={userId} macDinh="all" options={[{ value: 'all', label: 'Mọi người' }, ...(data?.users ?? []).map((u) => ({ value: u.id, label: u.name, goi: u.email }))]} onChange={setUserId} />
+        <NutChon icon={Layers} ten="Nhóm" value={group} macDinh="all" options={[{ value: 'all', label: 'Mọi nhóm' }, ...AUDIT_GROUPS.map((g) => ({ value: g.id, label: g.label }))]} onChange={(v) => { setGroup(v); setAction('all'); }} />
+        <NutChon icon={Zap} ten="Hành động" value={action} macDinh="all" options={[{ value: 'all', label: 'Mọi hành động' }, ...actionsOf.map((a) => ({ value: a, label: auditLabel(a) }))]} onChange={setAction} />
+        {oTim}
+      </div>} />
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader eyebrow="Hệ thống" title="Nhật ký hoạt động" subtitle={`Đăng nhập · thao tác thay đổi · xuất dữ liệu · trang đã mở. Giữ ${data?.keepDays ?? 400} ngày gần nhất.`}
+        actions={<Button variant="outline" onClick={exportExcel} disabled={!data?.total || exporting}><FileDown className={`size-4 ${exporting ? 'animate-pulse' : ''}`} />{exporting ? 'Đang xuất…' : 'Xuất Excel'}</Button>} />
+      <Toolbar>
+        {oNgay}
+        <Select value={userId} onValueChange={(v) => setUserId(v ?? 'all')}>
+          <SelectTrigger className="min-w-44" aria-label="Người dùng"><SelectValue placeholder="Người dùng" /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Mọi người dùng</SelectItem>{(data?.users ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name} · {u.email}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={group} onValueChange={(v) => { setGroup(v ?? 'all'); setAction('all'); }}>
+          <SelectTrigger className="min-w-36" aria-label="Nhóm hành động"><SelectValue placeholder="Nhóm" /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Mọi nhóm</SelectItem>{AUDIT_GROUPS.map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={action} onValueChange={(v) => setAction(v ?? 'all')}>
+          <SelectTrigger className="min-w-44" aria-label="Hành động"><SelectValue placeholder="Hành động" /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Mọi hành động</SelectItem>{actionsOf.map((a) => <SelectItem key={a} value={a}>{auditLabel(a)}</SelectItem>)}</SelectContent>
+        </Select>
+        {oTim}
+        <span className="num ml-auto text-xs text-ink-3" aria-live="polite">{data ? `${vi.format(data.total)} dòng` : ''}{loading ? ' · đang tải…' : ''}</span>
+      </Toolbar>
+      {error && <ErrorBox error={error} onRetry={() => void load()} />}
+      {bang}
     </div>
   );
 }

@@ -58,6 +58,7 @@ export const POS_SCOPE_ROUTES: Record<string, string> = {
   'sale-ladder': '/api/reports/sale-ladder?posIds={P}',
   'sale-ladder-group': '/api/reports/sale-ladder?posIds={P}&by=group&start={S}&end={E}',
   'sale-nguon': '/api/reports/sale-nguon?start={S}&end={E}&posIds={P}',
+  'ly-do-chot': '/api/reports/ly-do-chot?start={S}&end={E}&posIds={P}',
   'sale-quality': '/api/reports/sale-quality?start={S}&end={E}&posIds={P}',
   'sections': '/api/reports/sections?start={S}&end={E}&posIds={P}&productSegment=all',
   'shift': '/api/reports/shift?posIds={P}&team=all&date={T}&shift=auto',

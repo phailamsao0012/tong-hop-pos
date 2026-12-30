@@ -24,7 +24,7 @@ export const NHAN_VIEN_GET: Record<'sale' | 'cskh' | 'mkt', readonly string[]> =
 /** Leader, Mentor đã gán team Sale / CSKH: đường số liệu đã thu về team (wscope) hoặc tự lọc theo nguoiXem. Đường số liệu mới không ghi ở đây thì đóng. */
 export const LEADER_GET: readonly string[] = [
   ...new Set([...NHAN_VIEN_GET.sale, ...NHAN_VIEN_GET.cskh]),
-  '/api/reports/customers/detail', '/api/reports/customer-detail', '/api/reports/customer360', '/api/reports/cskh-analytics', '/api/reports/sale-analytics', '/api/reports/sale-quality', '/api/reports/sale-ladder',
+  '/api/reports/customers/detail', '/api/reports/customer-detail', '/api/reports/customer360', '/api/reports/cskh-analytics', '/api/reports/sale-analytics', '/api/reports/sale-quality', '/api/reports/ly-do-chot', '/api/reports/sale-ladder',
   '/api/reports/batches', '/api/reports/shift', '/api/reports/returns', '/api/reports/trend-cards', '/api/reports/loc-options', '/api/reports/kpi-extra',
   '/api/raw/orders', '/api/raw/orders/detail', '/api/search', '/api/targets', '/api/targets/pos-share', '/api/kpi2', '/api/teams', '/api/employees', '/api/staff-settings', '/api/staff-status', '/api/staff-tenure',
   '/api/voucher', '/api/voucher/bo', '/api/voucher/kiem',

@@ -5,12 +5,19 @@
 // Giao diện v2: tìm chờ 300 ms + huỷ request cũ; đổi khách thì xoá panel ngay và bỏ qua response của khách trước;
 // lỗi hồ sơ có nút thử lại; không tự cuộn xuống panel trên điện thoại; tab hồ sơ là SegmentedControl cuộn ngang được.
 import { customerDetailQuery, customerKeyOf, phoneMasked } from './customer-ref';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { NutChon, NutXuat } from './tg/nut-loc';
+import { PosChips } from './overview-view';
+import { ICON } from './icons';
 import { SearchBar, GroupedRows, searchParams } from './search-bar';
 import { CustomerDetail } from './customer-detail';
 import { locPos, usePosIds, useStaffInPos } from './pos-store';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { PosBadge } from './pos-badge';
-import { AlertTriangle, Award, Calendar, Cake, ChevronLeft, ChevronRight, Clock, Copy, Gift, Globe, Heart, Mail, MapPin, Phone, ShoppingBag, Sparkles, Star, Tag, User, UserCheck, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownWideNarrow, Award, CalendarDays, Calendar, Cake, ChevronLeft, ChevronRight, Clock, Copy, Gift, Globe, Heart, Mail, MapPin, Phone, ShoppingBag, Sparkles, Star, Tag, User, UserCheck, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -162,7 +169,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
     const same = !!selected && customerKeyOf(selected) === customerKeyOf(c);
     setSelected(c); if (!same) setTab('overview');
     setDetail(null); setDetailError(null); setDetailState('loading');
-    if (opts.scroll !== false && window.innerWidth < 1280) setTimeout(() => scrollToEl(document.getElementById('customer-detail')), 50);
+    if (!TOI_GIAN && opts.scroll !== false && window.innerWidth < 1280) setTimeout(() => scrollToEl(document.getElementById('customer-detail')), 50);
     try {
       const r = await fetch(`/api/reports/customers/detail?${customerDetailQuery(c)}`, { cache: 'no-store', signal: ac.signal });
       const body = await r.json().catch(() => ({})) as Detail & { error?: string };
@@ -180,7 +187,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
   const { data, at, stale, loading, error, reload } = useApi<List>(url);
   // Chỉ tự mở khách đầu tiên ở màn hình hai cột (≥ 1280px); điện thoại giữ danh sách, không tự cuộn. Số lưu từ lần trước cũng mở được ngay.
   useEffect(() => {
-    if (data && !selected && data.customers[0] && window.innerWidth >= 1280) void open(data.customers[0], { scroll: false });
+    if (!TOI_GIAN && data && !selected && data.customers[0] && window.innerWidth >= 1280) void open(data.customers[0], { scroll: false });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
   useEffect(() => () => detailCtrl.current?.abort(), []);
@@ -208,11 +215,7 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
     try { await navigator.clipboard?.writeText(phone); toast(`Đã sao chép ${phone}`); } catch { toast('Không sao chép được', { kind: 'error' }); }
   };
 
-  return (
-    <div className="space-y-5">
-      <CustomerDetail key={timelineCustomer ? timelineCustomer.phone + timelineCustomer.posIds.join() : "closed"} customer={timelineCustomer} onClose={() => setTimelineCustomer(null)} />
-      <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Hồ sơ khách hàng" subtitle="Mỗi khách = một SĐT trong một POS"
-        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />{canExport && <Button variant="outline" disabled={!data || exporting} onClick={async () => {
+  const xuat = async () => {
           if (!data) return;
           setExporting(true);
           try {
@@ -226,49 +229,8 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
           ]), 'Khách hàng');
           saveXlsx(XLSX, wb, `khach-hang_${segment || 'tat-ca'}_${viewAll ? 'tat-ca-dong' : `trang-${page}-${pageSize}-dong`}.xlsx`, { ten: 'Khách hàng', loc: locPos(posIds) });
           } finally { setExporting(false); }
-        }} title="Xuất đúng những khách đang mở trong danh sách bên dưới">{exporting ? 'Đang xuất…' : `Xuất Excel ${vi.format(data?.customers.length ?? 0)} khách đang mở`}</Button>}</>} />
-      {!data && !error && <SkeletonKpis count={5} className="xl:grid-cols-5" />}
-      {seg && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-          <KpiCard icon={Users} tone="green" label="Tổng khách hàng" value={vi.format(data!.groups?.total ?? 0)} countUp rawValue={data!.groups?.total ?? 0} note={`${vi.format(seg.buyers)} đã mua thành công`} onClick={() => { reset(); setPeriodKey('all'); setSegment(''); }} active={!periodMode && !segment}
-            tooltip={tip('Tổng khách hàng', [['Tổng khách', `${vi.format(data!.groups?.total ?? 0)} khách`], ['Đã mua thành công', `${vi.format(seg.buyers)} khách`], ['Chưa từng mua', `${vi.format(seg.never)} khách`]], `${data!.definitions.identity} Bấm để xem tất cả phân khúc.`)} />
-          <KpiCard icon={UserCheck} tone="teal" label="Khách đang hoạt động" value={vi.format(seg.active)} countUp rawValue={seg.active} note="Mua trong 30 ngày qua" onClick={() => { reset(); setPeriodKey('all'); setSegment('active'); }} active={!periodMode && segment === 'active'}
-            tooltip={tip('Khách đang hoạt động', [['Số khách', `${vi.format(seg.active)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.active / seg.buyers * 100 : null)]], 'Khách có đơn mua thành công trong 30 ngày qua. Bấm để lọc.')} />
-          <KpiCard icon={Star} tone="lime" label="Khách thân thiết" value={vi.format(seg.loyal)} countUp rawValue={seg.loyal} note="≥ 3 lần mua, quay lại trong 90 ngày" onClick={() => { reset(); setPeriodKey('all'); setSegment('loyal'); }} active={!periodMode && segment === 'loyal'}
-            tooltip={tip('Khách thân thiết', [['Số khách', `${vi.format(seg.loyal)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.loyal / seg.buyers * 100 : null)]], 'Mua thành công từ 3 lần và lần gần nhất trong 90 ngày. Bấm để lọc.')} />
-          <KpiCard icon={AlertTriangle} tone="red" label="Có nguy cơ rời bỏ" value={vi.format(seg.risk)} countUp rawValue={seg.risk} note="≥ 2 lần mua, > 60 ngày chưa quay lại" onClick={() => { reset(); setPeriodKey('all'); setSegment('risk'); }} active={!periodMode && segment === 'risk'}
-            tooltip={tip('Có nguy cơ rời bỏ', [['Số khách', `${vi.format(seg.risk)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.risk / seg.buyers * 100 : null)]], 'Từng mua từ 2 lần nhưng đã hơn 60 ngày chưa quay lại. Bấm để lọc và gọi chăm sóc.')} />
-          <KpiCard icon={Wallet} tone="orange" label="Giá trị vòng đời trung bình" value={shortMoney(seg.buyers ? seg.ltvTotal / seg.buyers : null)} note={`${vi.format(seg.vip)} khách VIP (≥ 5 triệu)`} onClick={() => { reset(); setPeriodKey('all'); setSegment('vip'); }} active={!periodMode && segment === 'vip'}
-            tooltip={tip('Giá trị vòng đời trung bình', [['LTV trung bình', money(seg.buyers ? seg.ltvTotal / seg.buyers : null)], ['Tổng LTV', money(seg.ltvTotal)], ['Khách VIP', `${vi.format(seg.vip)} khách`]], 'Tổng doanh thu đơn thành công ÷ số khách đã mua. Bấm để xem khách VIP.')} />
-        </div>
-      )}
-      <Toolbar>
-        <Select value={periodKey} items={PERIODS} onValueChange={(v) => { reset(); setPeriodKey(String(v)); if (v !== 'all') setSegment(''); }}>
-          <SelectTrigger className="min-w-40" aria-label="Kỳ"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(PERIODS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
-        </Select>
-        {periodKey === 'custom' && (
-          <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto sm:flex-none">
-            <Input aria-label="Từ ngày" type="date" className="w-auto" value={start} max={end} onChange={(e) => { reset(); setStart(e.target.value); }} />
-            <span className="text-sm text-ink-3">→</span>
-            <Input aria-label="Đến ngày" type="date" className="w-auto" value={end} min={start} max={today} onChange={(e) => { reset(); setEnd(e.target.value); }} />
-          </div>
-        )}
-        <Select value={sort} items={SORTS} onValueChange={(v) => { reset(); setSort(String(v)); }}>
-          <SelectTrigger className="min-w-48" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
-          <SelectContent>{Object.entries(SORTS).filter(([k]) => !periodMode || ['spend', 'orders', 'recent'].includes(k)).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
-        </Select>
-      </Toolbar>
-      <SearchBar onGroupChange={setGroupBy} pageKey="customers" placeholder="Tìm theo SĐT hoặc tên khách" value={{ text: q, filters: { sellerId, segment, posIds: posIds.join(',') }, groupBy }}
-        groups={[{ value: 'seller', label: 'Người phụ trách' }, { value: 'pos', label: 'POS' }]}
-        filters={[
-          { key: 'sellerId', label: 'Người phụ trách', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
-          { key: 'segment', label: 'Phân khúc', options: Object.entries(SEGMENTS).filter(([key]) => key).map(([value, s]) => ({ value, label: s.label })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
-        ]}
-        onChange={v => { reset(); setQ(v.text); setSellerId(v.filters.sellerId || ''); if ((v.filters.segment || '') !== segment) { setPeriodKey('all'); setSegment(v.filters.segment || ''); } if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); setGroupBy(v.groupBy); }} />
-      {error && !data && <ErrorBox error={error} onRetry={reload} />}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+  };
+  const bangKhach = (
         <ChartCard icon={Users} title={`Danh sách khách hàng (${vi.format(data?.total ?? 0)})`} subtitle={periodMode && data?.period ? `Top khách trong kỳ ${data.period.start} → ${data.period.end}: ${vi.format(data.period.orders)} đơn thành công · ${money(data.period.net)}` : segment ? `${SEGMENTS[segment].label} · ${SEGMENTS[segment].hint}` : data?.definitions.success}
           bodyClassName="transition-opacity duration-[var(--dur)]"
           action={<div className="flex items-center gap-2 text-sm">{!viewAll && <><Button size="sm" variant="outline" aria-label="Trang trước" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}><ChevronLeft size={14} /></Button><span className="num text-xs text-ink-2">Trang {page}</span><Button size="sm" variant="outline" aria-label="Trang sau" disabled={!data?.hasMore || loading} onClick={() => setPage(page + 1)}><ChevronRight size={14} /></Button></>}<Select value={pageSize} onValueChange={(v) => { setPageSize(v as PageSize); setPage(1); }} items={pageSizes}>
@@ -302,7 +264,8 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
             </TableWrap>
           )}
         </ChartCard>
-
+  );
+  const hoSo = (
         <div className="space-y-4 scroll-mt-16" id="customer-detail">
           {!selected && <ChartCard icon={User} title="Chi tiết khách hàng"><EmptyState text="Chọn một khách trong danh sách để xem hồ sơ." /></ChartCard>}
           {selected && (
@@ -431,6 +394,95 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
             </>
           )}
         </div>
+  );
+  const oTim = (
+      <SearchBar onGroupChange={setGroupBy} pageKey="customers" placeholder="Tìm theo SĐT hoặc tên khách" value={{ text: q, filters: { sellerId, segment, posIds: posIds.join(',') }, groupBy }}
+        groups={[{ value: 'seller', label: 'Người phụ trách' }, { value: 'pos', label: 'POS' }]}
+        filters={[
+          { key: 'sellerId', label: 'Người phụ trách', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
+          { key: 'segment', label: 'Phân khúc', options: Object.entries(SEGMENTS).filter(([key]) => key).map(([value, s]) => ({ value, label: s.label })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
+        ]}
+        onChange={v => { reset(); setQ(v.text); setSellerId(v.filters.sellerId || ''); if ((v.filters.segment || '') !== segment) { setPeriodKey('all'); setSegment(v.filters.segment || ''); } if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); setGroupBy(v.groupBy); }} />
+  );
+  if (TOI_GIAN) {
+    const chon = (k: string) => () => { reset(); setPeriodKey('all'); setSegment(!periodMode && segment === k ? '' : k); };
+    const phanTren = (n: number) => pct(seg?.buyers ? n / seg.buyers * 100 : null, 0);
+    return (
+      <div className="tg-kpi">
+        <CustomerDetail key={timelineCustomer ? timelineCustomer.phone + timelineCustomer.posIds.join() : 'closed'} customer={timelineCustomer} onClose={() => setTimelineCustomer(null)} />
+        <PageHeader title="Hồ sơ khách hàng" subtitle={`Mỗi khách là một SĐT trong một POS. ${SCORE_NOTE}`} badge={<StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />} />
+        {canExport && <VaoKhe ten="hanh-dong"><NutXuat disabled={!data || exporting} ds={[{ ten: `${vi.format(data?.customers.length ?? 0)} khách đang mở (Excel)`, chay: () => void xuat() }]} /></VaoKhe>}
+        <PosChips posIds={posIds} onChange={(v) => { reset(); setPosIds(v); }} />
+        {error && !data && <ErrorBox error={error} onRetry={reload} />}
+        {!data ? !error && <ChoTai /> : <>
+          {seg && <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+            <TheLon icon={Users} ten="Khách hàng" so={vi.format(data.groups?.total ?? 0)} kem={`${vi.format(seg.buyers)} đã mua`} i={`${data.definitions.identity} ${data.definitions.success}`} onClick={() => { reset(); setPeriodKey('all'); setSegment(''); }}>
+              <div className="tg-mot mt-auto"><DsThanh ds={([['Đang mua', seg.active, 'Mua trong 30 ngày qua'], ['Thân thiết', seg.loyal, 'Từ 3 lần mua, quay lại trong 90 ngày'], ['Nguy cơ', seg.risk, 'Từ 2 lần mua, hơn 60 ngày chưa quay lại']] as const).map(([ten, n, goi]) => ({ key: ten, ten, so: phanTren(n), ti: seg.buyers ? n / seg.buyers * 100 : 0, dam: true, goi: `${goi}. Tính trên khách đã mua.` }))} /></div>
+            </TheLon>
+            <ONho icon={Wallet} ten="Mua trung bình" so={shortMoney(seg.buyers ? seg.ltvTotal / seg.buyers : null)} phu="một khách" goi="Tổng doanh thu đơn thành công chia số khách đã mua." />
+            <ONho icon={Star} ten="Khách VIP" so={vi.format(seg.vip)} phu={phanTren(seg.vip)} goi="Đã mua từ 5 triệu. Bấm để lọc." onClick={chon('vip')} />
+            <ONho icon={UserCheck} ten="Đang mua" so={vi.format(seg.active)} phu={phanTren(seg.active)} goi="Mua trong 30 ngày qua. Bấm để lọc." onClick={chon('active')} />
+            <ONho icon={ICON.customers} ten="Chưa mua" so={vi.format(seg.never)} phu={pct(data.groups?.total ? seg.never / data.groups.total * 100 : null, 0)} goi="Có đơn nhưng chưa có đơn nào thành công. Bấm để lọc." onClick={chon('never')} />
+            <The lop="tg-viec" ten="Phân khúc" i="Bấm một nhóm để lọc danh sách bên dưới. Một khách có thể thuộc nhiều nhóm.">
+              <DsSo ds={([['Thân thiết', seg.loyal, 'loyal', ''], ['Có nguy cơ', seg.risk, 'risk', 'text-bad']] as const).map(([ten, n, k, lop]) => ({ ten, so: vi.format(n), lop, phu: phanTren(n), goi: SEGMENTS[k].hint, onClick: chon(k) }))} />
+            </The>
+          </div></div>}
+          <TheTab tabs={[{ id: 'khach', ten: 'Khách', noi: bangKhach }]} cuoi={<div className="tg-loc-hang">
+            {oTim}
+            <NutChon icon={CalendarDays} ten="Kỳ mua" value={periodKey} macDinh="all" options={Object.entries(PERIODS).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setPeriodKey(v); if (v !== 'all') setSegment(''); }} />
+            {periodKey === 'custom' && <><Input aria-label="Từ ngày" type="date" className="w-auto" value={start} max={end} onChange={(e) => { reset(); setStart(e.target.value); }} /><Input aria-label="Đến ngày" type="date" className="w-auto" value={end} min={start} max={today} onChange={(e) => { reset(); setEnd(e.target.value); }} /></>}
+            <NutChon icon={ArrowDownWideNarrow} ten="Sắp xếp" value={sort} macDinh="spend" options={Object.entries(SORTS).filter(([k]) => !periodMode || ['spend', 'orders', 'recent'].includes(k)).map(([value, label]) => ({ value, label }))} onChange={(v) => { reset(); setSort(v); }} />
+          </div>} />
+          <Dialog open={!!selected} onOpenChange={(o) => { if (!o) { detailCtrl.current?.abort(); setSelected(null); setDetail(null); } }}><DialogContent className="max-h-[88vh] w-full max-w-[min(820px,calc(100%-2rem))] overflow-y-auto sm:max-w-[min(820px,calc(100%-2rem))]"><DialogTitle className="sr-only">Hồ sơ khách</DialogTitle>{hoSo}</DialogContent></Dialog>
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <CustomerDetail key={timelineCustomer ? timelineCustomer.phone + timelineCustomer.posIds.join() : "closed"} customer={timelineCustomer} onClose={() => setTimelineCustomer(null)} />
+      <PageHeader eyebrow="Số liệu Pancake POS tại thời điểm đồng bộ" title="Hồ sơ khách hàng" subtitle="Mỗi khách = một SĐT trong một POS"
+        actions={<><StaleChip stale={stale} at={at} loading={loading} error={data ? error : null} onRetry={reload} />{canExport && <Button variant="outline" disabled={!data || exporting} onClick={() => void xuat()} title="Xuất đúng những khách đang mở trong danh sách bên dưới">{exporting ? 'Đang xuất…' : `Xuất Excel ${vi.format(data?.customers.length ?? 0)} khách đang mở`}</Button>}</>} />
+      {!data && !error && <SkeletonKpis count={5} className="xl:grid-cols-5" />}
+      {seg && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+          <KpiCard icon={Users} tone="green" label="Tổng khách hàng" value={vi.format(data!.groups?.total ?? 0)} countUp rawValue={data!.groups?.total ?? 0} note={`${vi.format(seg.buyers)} đã mua thành công`} onClick={() => { reset(); setPeriodKey('all'); setSegment(''); }} active={!periodMode && !segment}
+            tooltip={tip('Tổng khách hàng', [['Tổng khách', `${vi.format(data!.groups?.total ?? 0)} khách`], ['Đã mua thành công', `${vi.format(seg.buyers)} khách`], ['Chưa từng mua', `${vi.format(seg.never)} khách`]], `${data!.definitions.identity} Bấm để xem tất cả phân khúc.`)} />
+          <KpiCard icon={UserCheck} tone="teal" label="Khách đang hoạt động" value={vi.format(seg.active)} countUp rawValue={seg.active} note="Mua trong 30 ngày qua" onClick={() => { reset(); setPeriodKey('all'); setSegment('active'); }} active={!periodMode && segment === 'active'}
+            tooltip={tip('Khách đang hoạt động', [['Số khách', `${vi.format(seg.active)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.active / seg.buyers * 100 : null)]], 'Khách có đơn mua thành công trong 30 ngày qua. Bấm để lọc.')} />
+          <KpiCard icon={Star} tone="lime" label="Khách thân thiết" value={vi.format(seg.loyal)} countUp rawValue={seg.loyal} note="≥ 3 lần mua, quay lại trong 90 ngày" onClick={() => { reset(); setPeriodKey('all'); setSegment('loyal'); }} active={!periodMode && segment === 'loyal'}
+            tooltip={tip('Khách thân thiết', [['Số khách', `${vi.format(seg.loyal)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.loyal / seg.buyers * 100 : null)]], 'Mua thành công từ 3 lần và lần gần nhất trong 90 ngày. Bấm để lọc.')} />
+          <KpiCard icon={AlertTriangle} tone="red" label="Có nguy cơ rời bỏ" value={vi.format(seg.risk)} countUp rawValue={seg.risk} note="≥ 2 lần mua, > 60 ngày chưa quay lại" onClick={() => { reset(); setPeriodKey('all'); setSegment('risk'); }} active={!periodMode && segment === 'risk'}
+            tooltip={tip('Có nguy cơ rời bỏ', [['Số khách', `${vi.format(seg.risk)} khách`], ['Tỷ lệ trên khách đã mua', pct(seg.buyers ? seg.risk / seg.buyers * 100 : null)]], 'Từng mua từ 2 lần nhưng đã hơn 60 ngày chưa quay lại. Bấm để lọc và gọi chăm sóc.')} />
+          <KpiCard icon={Wallet} tone="orange" label="Giá trị vòng đời trung bình" value={shortMoney(seg.buyers ? seg.ltvTotal / seg.buyers : null)} note={`${vi.format(seg.vip)} khách VIP (≥ 5 triệu)`} onClick={() => { reset(); setPeriodKey('all'); setSegment('vip'); }} active={!periodMode && segment === 'vip'}
+            tooltip={tip('Giá trị vòng đời trung bình', [['LTV trung bình', money(seg.buyers ? seg.ltvTotal / seg.buyers : null)], ['Tổng LTV', money(seg.ltvTotal)], ['Khách VIP', `${vi.format(seg.vip)} khách`]], 'Tổng doanh thu đơn thành công ÷ số khách đã mua. Bấm để xem khách VIP.')} />
+        </div>
+      )}
+      <Toolbar>
+        <Select value={periodKey} items={PERIODS} onValueChange={(v) => { reset(); setPeriodKey(String(v)); if (v !== 'all') setSegment(''); }}>
+          <SelectTrigger className="min-w-40" aria-label="Kỳ"><SelectValue /></SelectTrigger>
+          <SelectContent>{Object.entries(PERIODS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+        </Select>
+        {periodKey === 'custom' && (
+          <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto sm:flex-none">
+            <Input aria-label="Từ ngày" type="date" className="w-auto" value={start} max={end} onChange={(e) => { reset(); setStart(e.target.value); }} />
+            <span className="text-sm text-ink-3">→</span>
+            <Input aria-label="Đến ngày" type="date" className="w-auto" value={end} min={start} max={today} onChange={(e) => { reset(); setEnd(e.target.value); }} />
+          </div>
+        )}
+        <Select value={sort} items={SORTS} onValueChange={(v) => { reset(); setSort(String(v)); }}>
+          <SelectTrigger className="min-w-48" aria-label="Sắp xếp"><SelectValue /></SelectTrigger>
+          <SelectContent>{Object.entries(SORTS).filter(([k]) => !periodMode || ['spend', 'orders', 'recent'].includes(k)).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+        </Select>
+      </Toolbar>
+      {oTim}
+      {error && !data && <ErrorBox error={error} onRetry={reload} />}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        {bangKhach}
+
+        {hoSo}
       </div>
       <Definitions items={[data?.definitions.success, data?.definitions.dormant, data?.definitions.identity, SCORE_NOTE].filter((s): s is string => !!s)} />
     </div>

@@ -3,6 +3,10 @@
 // Khách hàng 360 (giai đoạn 4a · 26/09/2026): khách gộp theo SĐT trên 6 POS, vòng đời, khoảng cách mua lại, danh sách tới hạn gọi lại.
 import { CustomerDetail } from './customer-detail';
 import { locPos, usePosIds } from './pos-store';
+import { TOI_GIAN } from './tg/co';
+import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { NutXuat } from './tg/nut-loc';
 import { AiPackButton } from './ai-pack';
 import { useMemo, useState } from 'react';
 import { CalendarClock, FileDown, Hourglass, PhoneCall, Repeat, Users } from 'lucide-react';
@@ -44,11 +48,8 @@ export function Customer360View() {
     ]), 'Tới hạn gọi lại');
     saveXlsx(XLSX, wb, `khach-toi-han-goi-lai_${todayVn()}.xlsx`, { ten: 'Khách tới hạn gọi lại', loc: locPos(posIds) });
   };
-  return (
-    <div className="space-y-5">
-      <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : "closed"} customer={customer} onClose={() => setCustomer(null)} />
-      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại trên cả ${POS.length} POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi`}
-        actions={<><AiPackButton disabled={!r} pack={() => r && ({
+  const nutAi = (
+    <AiPackButton disabled={!r} pack={() => r && ({
           page: 'Khách hàng 360', period: 'toàn bộ lịch sử',
           facts: [['Khách (không trùng)', r.total.unique], ['Đếm riêng từng POS', r.total.perPosRows], ['Đã mua thành công', buyers], ['Mua ở nhiều POS', r.total.multiPos], ['Khoảng cách mua lại trung vị (ngày)', r.medianGap === null ? null : Math.round(r.medianGap)], ['Khách tới hạn gọi lại', r.due.length]],
           tables: [
@@ -57,7 +58,72 @@ export function Customer360View() {
           ],
           definitions: r.definitions,
           questions: ['Tập khách đang khỏe không (tỷ lệ mua lại, nhóm có nguy cơ, đang ngủ)?', 'Nên gọi lại khách sau bao nhiêu ngày? Nhóm nào ưu tiên?', 'Gợi ý chương trình giữ chân khách mới mua 1 lần.'],
-        })} /><Button variant="outline" onClick={() => void exportDue()} disabled={!r?.due.length}><FileDown size={14} />Xuất danh sách gọi lại</Button></>} />
+        })} />
+  );
+  const bangGoi = r && (
+            <ChartCard icon={PhoneCall} title={`Tới hạn gọi lại · ${vi.format(due.length)} khách`} subtitle="Đã tới lúc khách thường mua lại mà chưa mua · xếp theo tiền đã mua · tối đa 300 khách" info={r.definitions.due}>
+              {due.length ? (
+                <TableWrap minWidth={860} maxHeight="30rem" stickyFirst>
+                  <table className="tbl">
+                    <thead><tr>
+                      <Th className="text-left">Khách</Th>
+                      <Th className="text-left">POS</Th>
+                      <SortTh k="orders" label="Số lần mua" sort={sort} />
+                      <SortTh k="net" label="Đã mua" sort={sort} />
+                      <SortTh k="since" label="Lần gần nhất" sort={sort} />
+                      <SortTh k="overdue" label="Hạn gọi" sort={sort} />
+                      <Th className="text-left">Người bán</Th>
+                    </tr></thead>
+                    <tbody>{due.map((c) => (
+                      <tr key={(c as { phoneRef?: string }).phoneRef ?? c.phone}>
+                        <td className="text-left font-medium text-ink"><button type="button" className="text-left underline decoration-line underline-offset-4 tap" onClick={() => setCustomer({ phone: c.phone, posIds, ref: (c as { phoneRef?: string }).phoneRef })}>{c.name}</button><span className="block text-[11px] font-normal text-ink-3">{c.phone}</span></td>
+                        <td className="text-left text-[12px] text-ink-2">{c.posNames.join(', ')}</td>
+                        <td className="n">{vi.format(c.orders)}</td>
+                        <td className="n">{shortMoney(c.net)}</td>
+                        <td className="n">{c.since} ngày trước<span className="block text-[11px] text-ink-3">{dt(c.lastAt)}</span></td>
+                        <td className={`n ${c.overdue > 0 ? 'text-bad' : 'text-warn'}`}>{c.overdue > 0 ? `trễ ${c.overdue} ngày` : c.overdue === 0 ? 'hôm nay' : `còn ${-c.overdue} ngày`}<span className="block text-[11px] text-ink-3">thường {c.gap} ngày</span></td>
+                        <td className="text-left text-[12px] text-ink-2">{c.seller ?? '—'}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </TableWrap>
+              ) : <EmptyState text="Không có khách nào tới hạn gọi lại." />}
+            </ChartCard>
+  );
+  if (TOI_GIAN) {
+    const lau = r?.gaps.filter((g) => g.n > 0).slice(0, 5) ?? [];
+    return (
+      <div className="tg-kpi">
+        <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : 'closed'} customer={customer} onClose={() => setCustomer(null)} />
+        <PageHeader title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại, toàn bộ lịch sử.${r ? ` ${khach360Note(r.builtAt)}, không đổi theo đồng bộ trong ngày.` : ''}`} />
+        <VaoKhe ten="hanh-dong">{nutAi}<NutXuat disabled={!r?.due.length} ds={[{ ten: 'Khách tới hạn gọi (Excel)', chay: () => void exportDue() }]} /></VaoKhe>
+        <PosChips posIds={posIds} onChange={setPosIds} />
+        {error && !r && <ErrorBox error={error} onRetry={reload} />}
+        {res?.status === 'scope' && <p className="tg-trong">Chỉ có khi xem tất cả POS hoặc một POS.</p>}
+        {res?.status === 'missing' && <p className="tg-trong">Chưa có số, tính đêm nay.</p>}
+        {!res && !error && <ChoTai />}
+        {r && <>
+          <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+            <TheLon icon={Users} ten="Khách hàng" so={vi.format(r.total.unique)} kem={`${shortMoney(r.total.net)} đã mua`} i={<>{r.definitions.merge} Đếm riêng từng POS là {vi.format(r.total.perPosRows)}.</>}>
+              <div className="tg-mot mt-auto"><DsThanh ds={lau.map((g) => ({ key: g.key, ten: g.label, so: pct(gapTotal ? g.n / gapTotal * 100 : null, 0), ti: gapTotal ? g.n / gapTotal * 100 : 0, dam: true, goi: `${vi.format(g.n)} khách mua lại sau ${g.label.toLowerCase()}. ${r.definitions.gap}` }))} /></div>
+            </TheLon>
+            <ONho icon={ICON.closed} ten="Đã mua" so={vi.format(buyers)} phanTram={r.total.unique ? buyers / r.total.unique * 100 : null} phu={pct(r.total.unique ? buyers / r.total.unique * 100 : null, 0)} goi={r.definitions.stages} />
+            <ONho icon={Hourglass} ten="Mua lại sau" so={r.medianGap === null ? '—' : `${Math.round(r.medianGap)} ngày`} phu={`${vi.format(gapTotal)} khách`} goi={r.definitions.gap} />
+            <ONho icon={PhoneCall} ten="Tới hạn gọi" so={vi.format(due.length)} lop={due.length ? 'text-bad' : ''} phu="khách" goi={r.definitions.due} />
+            <ONho icon={Repeat} ten="Mua nhiều POS" so={vi.format(r.total.multiPos)} phu={pct(r.total.unique ? r.total.multiPos / r.total.unique * 100 : null, 1)} goi="Khách có đơn ở từ 2 POS." />
+            <The lop="tg-viec" ten="Vòng đời" i={r.definitions.stages}><DsSo ds={r.stages.map((s) => ({ ten: s.label, so: vi.format(s.n), phu: pct(r.total.unique ? s.n / r.total.unique * 100 : null, 0), goi: `${s.hint}. Đã mua ${shortMoney(s.net)}.` }))} /></The>
+          </div></div>
+          <TheTab tabs={[{ id: 'goi', ten: 'Tới hạn gọi', so: due.length, noi: bangGoi }]} cuoi={<h2 className="text-[14px] font-semibold text-ink">Tới hạn gọi lại</h2>} />
+        </>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <CustomerDetail key={customer ? customer.phone + customer.posIds.join() : "closed"} customer={customer} onClose={() => setCustomer(null)} />
+      <PageHeader eyebrow="Toàn bộ lịch sử" title="Khách hàng 360" subtitle={`Khách gộp theo số điện thoại trên cả ${POS.length} POS: đang ở giai đoạn nào, bao lâu mua lại một lần, ai tới hạn cần gọi`}
+        actions={<>{nutAi}<Button variant="outline" onClick={() => void exportDue()} disabled={!r?.due.length}><FileDown size={14} />Xuất danh sách gọi lại</Button></>} />
       <PosChips posIds={posIds} onChange={setPosIds} />
       {error && !r && <ErrorBox error={error} onRetry={reload} />}
       {res?.status === 'scope' && <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-ink-3">Khách hàng 360 chỉ có khi xem tất cả POS hoặc một POS.</p>}
@@ -107,34 +173,7 @@ export function Customer360View() {
                 </ul>
               ) : <EmptyState text="Chưa có khách mua từ 2 lần." />}
             </ChartCard>
-            <ChartCard icon={PhoneCall} title={`Tới hạn gọi lại · ${vi.format(due.length)} khách`} subtitle="Đã tới lúc khách thường mua lại mà chưa mua · xếp theo tiền đã mua · tối đa 300 khách" info={r.definitions.due}>
-              {due.length ? (
-                <TableWrap minWidth={860} maxHeight="30rem" stickyFirst>
-                  <table className="tbl">
-                    <thead><tr>
-                      <Th className="text-left">Khách</Th>
-                      <Th className="text-left">POS</Th>
-                      <SortTh k="orders" label="Số lần mua" sort={sort} />
-                      <SortTh k="net" label="Đã mua" sort={sort} />
-                      <SortTh k="since" label="Lần gần nhất" sort={sort} />
-                      <SortTh k="overdue" label="Hạn gọi" sort={sort} />
-                      <Th className="text-left">Người bán</Th>
-                    </tr></thead>
-                    <tbody>{due.map((c) => (
-                      <tr key={(c as { phoneRef?: string }).phoneRef ?? c.phone}>
-                        <td className="text-left font-medium text-ink"><button type="button" className="text-left underline decoration-line underline-offset-4 tap" onClick={() => setCustomer({ phone: c.phone, posIds, ref: (c as { phoneRef?: string }).phoneRef })}>{c.name}</button><span className="block text-[11px] font-normal text-ink-3">{c.phone}</span></td>
-                        <td className="text-left text-[12px] text-ink-2">{c.posNames.join(', ')}</td>
-                        <td className="n">{vi.format(c.orders)}</td>
-                        <td className="n">{shortMoney(c.net)}</td>
-                        <td className="n">{c.since} ngày trước<span className="block text-[11px] text-ink-3">{dt(c.lastAt)}</span></td>
-                        <td className={`n ${c.overdue > 0 ? 'text-bad' : 'text-warn'}`}>{c.overdue > 0 ? `trễ ${c.overdue} ngày` : c.overdue === 0 ? 'hôm nay' : `còn ${-c.overdue} ngày`}<span className="block text-[11px] text-ink-3">thường {c.gap} ngày</span></td>
-                        <td className="text-left text-[12px] text-ink-2">{c.seller ?? '—'}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </TableWrap>
-              ) : <EmptyState text="Không có khách nào tới hạn gọi lại." />}
-            </ChartCard>
+            {bangGoi}
           </div>
           <Definitions items={r.definitions} />
         </>

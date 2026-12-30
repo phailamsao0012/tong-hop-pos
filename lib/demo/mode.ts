@@ -31,7 +31,7 @@ export const demoPasswordPublic = () => !env.THP_DEMO_PASSWORD?.trim();
 /** Tiến trình "xem thử" chạy cạnh web thật trên PC (DEMO_MODE=1 + THP_XEM_THU=1, DB ảo riêng). */
 export const isXemThu = () => isDemo() && env.THP_XEM_THU === '1';
 const staffNamed = (unit: string, level: string) => STAFF.find((s) => s.unit === unit && s.level === level)!;
-const SALE_VIEWS = ['center', 'overview', 'shift', 'sale-overview', 'compare', 'batches', 'sale-analytics', 'sale-quality', 'sale-teams', 'products', 'monthly'];
+const SALE_VIEWS = ['center', 'overview', 'shift', 'sale-overview', 'compare', 'batches', 'sale-analytics', 'sale-quality', 'ly-do-chot', 'sale-teams', 'products', 'monthly'];
 const CSKH_VIEWS = ['center', 'cskh-overview', 'calls', 'care', 'repurchase', 'dormant', 'origin', 'cskh-analytics', 'cskh-teams', 'customers', 'customer360'];
 export const DEMO_ACCOUNTS = [
   { email: 'chu@demo.megatech.vn', name: 'Chủ hệ thống (demo)', role: 'owner', title: 'Chủ hệ thống', team: 'all', views: null as string[] | null, note: 'Xem và cấu hình mọi thứ' },

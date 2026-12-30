@@ -31,6 +31,7 @@ export const PAGE_LIST = [
   { id: 'cskh-teams', label: 'CSKH theo team' },
   { id: 'cskh-analytics', label: 'Phân tích CSKH' },
   { id: 'sale-analytics', label: 'Phân tích Sale' },
+  { id: 'ly-do-chot', label: 'Lý do không chốt' },
   { id: 'sale-quality', label: 'Chất lượng khách Sale' },
   { id: 'mkt-roas', label: 'Chi phí & ROAS' },
   { id: 'uncounted', label: 'Doanh thu ngoài hậu tố' },

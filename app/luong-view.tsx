@@ -48,7 +48,7 @@ function ChonThang({ thang, onChange }: { thang: string; onChange: (m: string) =
   );
 }
 
-type Tab = 'bang' | 'chung' | 'lich-su';
+type Tab = 'bang' | 'nhom' | 'chung' | 'lich-su';
 type SapKey = 'ten' | 'coBan' | 'doanhSo' | 'phanTram' | 'hoaHong' | 'thuong' | 'tongLuong';
 const giaTri = (r: DongHoaHong, k: SapKey) => (k === 'coBan' ? r.coBan.tien : r[k]);
 type TraLoi = { chu: string; coLui: boolean; lichSu: DongLichSu[]; baoCao: BaoCaoHoaHong };
@@ -150,7 +150,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
       <div className="tg-luong">
         <VaoKhe ten="cau">Tháng {thang.slice(5, 7)}{data?.tamTinh ? ', tạm tính' : ''}<InfoTip text={<><p>Sale và CSKH, mọi POS. {TONG_LUONG_CONG_THUC}.</p>{data?.tinhDenLuc && <p>Số tới {luc(data.tinhDenLuc)}.</p>}{duocSua && <p>Gõ số rồi bấm Enter là tự lưu, gõ được cả “6tr”. {thangCu ? `Đang xem tháng cũ: sửa chỉ đổi lương tháng ${thangText(thang)}.` : 'Sửa áp từ tháng này, tháng trước giữ nguyên.'}</p>}</>} className="ml-1 inline-grid align-middle" /></VaoKhe>
         <div className="tg-luong-thanh">
-          <SegmentedControl ariaLabel="Phần của mục Lương" value={tab} onChange={doiTab} options={[{ value: 'bang', label: 'Bảng lương' }, { value: 'chung', label: 'Mức chung' }, { value: 'lich-su', label: 'Lịch sử' }]} />
+          <SegmentedControl ariaLabel="Phần của mục Lương" value={tab} onChange={doiTab} options={[{ value: 'bang', label: 'Bảng lương' }, { value: 'nhom', label: 'Theo nhóm' }, { value: 'chung', label: 'Mức chung' }, { value: 'lich-su', label: 'Lịch sử' }]} />
           <span className="tg-hang-nut">
             {data && thangCu && tab !== 'lich-su' && duocSua && <span className="tg-vien-nho vang" title={`Sửa ở đây chỉ đổi lương tháng ${thangText(thang)}, các tháng sau giữ nguyên.`}>Tháng cũ</span>}
             <span className="tg-luong-thang"><button type="button" aria-label="Tháng trước" onClick={() => chonThang(doiThang(thang, -1))}><ChevronLeft size={15} /></button><output className="num" aria-live="polite">{thangText(thang)}</output><button type="button" aria-label="Tháng sau" disabled={thang >= todayVn().slice(0, 7)} onClick={() => chonThang(doiThang(thang, 1))}><ChevronRight size={15} /></button></span>
@@ -206,9 +206,8 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
             })}
             {soAn > 0 && <button type="button" className="btn sm mt-3" onClick={() => setHienHet(true)}>Thêm {vi.format(soAn)} người chưa có đơn</button>}
           </section>
-          <TheoNhom data={data} />
-          <Definitions id="cach-tinh-luong" items={data.definitions} />
         </>}
+        {data && coBang && tab === 'nhom' && <><TheoNhom data={data} /><Definitions id="cach-tinh-luong" items={data.definitions} /></>}
         {kBao}
       </div>
     );

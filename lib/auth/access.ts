@@ -20,7 +20,7 @@ export const VIEW_LABELS: Record<string, string> = {
   origin: 'Tự ups & từ MKT', marketing: 'Tổng quan MKT',
   compare: 'So sánh nhân viên', batches: 'Data được cấp', pipeline: 'Vận hành đơn', 'van-don': 'Vận đơn',
   customers: 'Hồ sơ khách hàng', monthly: 'Báo cáo cuối tháng', custom: 'Báo cáo tùy chỉnh', 'raw-orders': 'Đơn nguồn Pancake POS',
-  recruit: 'Tuyển dụng', 'cskh-analytics': 'Phân tích CSKH', 'sale-analytics': 'Phân tích Sale', 'sale-quality': 'Chất lượng khách Sale', 'mkt-roas': 'Chi phí & ROAS', 'customer360': 'Khách hàng 360', products: 'Sản phẩm',
+  recruit: 'Tuyển dụng', 'cskh-analytics': 'Phân tích CSKH', 'sale-analytics': 'Phân tích Sale', 'sale-quality': 'Chất lượng khách Sale', 'ly-do-chot': 'Lý do không chốt', 'mkt-roas': 'Chi phí & ROAS', 'customer360': 'Khách hàng 360', products: 'Sản phẩm',
   'sale-teams': 'Sale theo team', 'cskh-teams': 'CSKH theo team', uncounted: 'Doanh thu ngoài hậu tố',
   voucher: 'Voucher giấy',
 };
@@ -49,7 +49,7 @@ export const DEPT_VIEWS: Record<'sale' | 'cskh' | 'mkt', string[]> = {
 const TICK_CHUNG = ['tasks', 'mentor', 'voucher', 'returns', 'customers', 'customer360', 'raw-orders'];
 const TICK_BO_PHAN: Record<'sale' | 'cskh' | 'mkt', string[]> = {
   mkt: ['tasks', 'voucher'],
-  sale: [...TICK_CHUNG, 'sale-analytics', 'sale-quality', 'sale-teams', 'batches', 'shift'],
+  sale: [...TICK_CHUNG, 'sale-analytics', 'sale-quality', 'ly-do-chot', 'sale-teams', 'batches', 'shift'],
   cskh: [...TICK_CHUNG, 'cskh-analytics', 'cskh-teams'],
 };
 const tickDuoc = (s: TeamScope, view: string) => view.startsWith('giao-viec') || (s.dept === 'all' ? [...TICK_BO_PHAN.sale, ...TICK_BO_PHAN.cskh] : TICK_BO_PHAN[s.dept]).includes(view);
@@ -99,6 +99,7 @@ const IMPLIED: Record<string, string[]> = {
   uncounted: ['overview'],
   customer360: ['customers', 'repurchase', 'dormant', 'care'],
   'sale-analytics': ['compare', 'batches', 'overview', 'sale-overview', 'shift'],
+  'ly-do-chot': ['sale-quality', 'sale-analytics', 'compare', 'sale-overview'],
   'sale-quality': ['sale-analytics', 'compare', 'sale-overview'],
   'cskh-analytics': ['calls', 'care', 'origin', 'repurchase', 'dormant', 'cskh-overview'],
 };
@@ -188,6 +189,7 @@ const VIEW_GATES: [string, string[]][] = [
   ['/api/reports/cskh-analytics', ['cskh-analytics']],
   ['/api/reports/sale-analytics', ['sale-analytics']],
   ['/api/reports/sale-quality', ['sale-quality']],
+  ['/api/reports/ly-do-chot', ['ly-do-chot']],
   ['/api/reports/sale-ladder', ['sale-quality']],
   ['/api/marketing/roas', ['mkt-roas']],
   // Số chính Marketing (chi phí, doanh thu, ROAS từng marketer) đầu trang Tổng quan: cùng quyền với Chi phí & ROAS.

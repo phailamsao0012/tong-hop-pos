@@ -6,6 +6,10 @@ import { useBarOwns, useKhiDoi } from './dang-xem-bar';
 import { usePosIds, useStaffInPos } from './pos-store';
 import { usePeriod } from './period-store';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { TOI_GIAN } from './tg/co';
+import { DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
+import { VaoKhe } from './tg/khe';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SearchBar, GroupedRows, searchParams } from './search-bar';
 import { PosBadge } from './pos-badge';
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, Database, ExternalLink, FileWarning, History, RefreshCw, Truck, X } from 'lucide-react';
@@ -13,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { setOrderOrigin, useOrderOrigin } from './order-origin-filter';
 import { POS_CHON } from '@/lib/shared/report-model';
-import { PeriodFields } from './overview-view';
+import { PeriodFields, PosChips } from './overview-view';
 import { useTeam } from './team-store';
 import { takeNavHint } from './nav-focus';
 import { Th, ChartCard, ErrorBox, EmptyState, KpiCard, PageHeader, STATUS_VARS, SkeletonTable, StatusChip, TableWrap, orderStatusTone, Toolbar, dt, money, pct, posName, posVar, scrollToEl, timeOnly, toast, vi } from './ui-kit';
@@ -118,7 +122,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
     const ctrl = new AbortController();
     detailReq.current = ctrl;
     setShowRaw(false); setDetailId(id); setDetailError(null);
-    if (window.innerWidth < 1280) window.setTimeout(() => scrollToEl(document.getElementById('order-detail')), 300);
+    if (!TOI_GIAN && window.innerWidth < 1280) window.setTimeout(() => scrollToEl(document.getElementById('order-detail')), 300);
     try {
       const r = await fetch(`/api/raw/orders/detail?id=${encodeURIComponent(id)}`, { cache: 'no-store', signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
@@ -142,41 +146,7 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
   const panelOpen = !!detailId;
   const rawText = detail?.raw ? JSON.stringify(detail.raw, null, 2) : '';
 
-  return (
-    <div className="space-y-5">
-      <PageHeader eyebrow={`${start ? dt(`${start}T00:00:00+07:00`) : '…'} – ${end ? dt(`${end}T00:00:00+07:00`) : '…'}`} title="Đơn nguồn Pancake POS" badge={<StatusChip tone="green">Đơn nguồn thật · chưa tính KPI</StatusChip>}
-        subtitle="Đối soát dữ liệu đơn đã đồng bộ"
-        actions={<>{!syncDenied && <span className="num text-xs text-ink-3">Cập nhật lần cuối: {dt(lastSync, true)}</span>}<Button variant="outline" onClick={() => { void load(true); void loadSync(); }} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Tải lại</Button>{onSyncNow && !syncDenied && <Button onClick={onSyncNow} disabled={syncing}><RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />{syncing ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}</Button>}</>} />
-      {!syncDenied && <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-        <KpiCard icon={Database} tone="green" label="Tổng đơn đã lưu" value={vi.format(tot.records)} countUp rawValue={tot.records} format={(n) => vi.format(Math.round(n))} note={`${scoped.length} POS · từ ${scoped.map((s) => s.earliestCreatedAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0]?.slice(0, 10) ?? '—'}`}
-          tooltip={{ period: `${scoped.length} POS đang chọn`, current: `${vi.format(tot.records)} đơn`, definition: 'Tổng số đơn Pancake đã đồng bộ về máy chủ (mọi trạng thái, mọi thời điểm tạo).' }} />
-        <KpiCard icon={Truck} tone="blue" label="Đơn có mốc giao người bán" value={vi.format(tot.assigned)} countUp rawValue={tot.assigned} format={(n) => vi.format(Math.round(n))} note={`${pct(tot.records ? tot.assigned / tot.records * 100 : null)} trên tổng`}
-          tooltip={{ current: `${vi.format(tot.assigned)} / ${vi.format(tot.records)} đơn`, definition: 'Đơn có thời điểm giao cho nhân viên bán (dùng để tính số nhận trong ca).' }} />
-        <KpiCard icon={CheckCircle2} tone="teal" label="Đơn có mốc xác nhận" value={vi.format(tot.confirmed)} countUp rawValue={tot.confirmed} format={(n) => vi.format(Math.round(n))} note={`${pct(tot.records ? tot.confirmed / tot.records * 100 : null)} trên tổng (đơn mới chưa xác nhận không tính)`}
-          tooltip={{ current: `${vi.format(tot.confirmed)} / ${vi.format(tot.records)} đơn`, definition: 'Đơn có thời điểm xác nhận lần đầu (mốc chốt đơn). Đơn mới chưa xác nhận không được tính.' }} />
-        <KpiCard icon={History} tone="orange" label="POS đang lấy lịch sử" value={vi.format(pendingHistory.length)} note={pendingHistory.length ? pendingHistory.map((s) => `${posName(s.posId)}: ${s.backfillCursor?.month}`).join(' · ') : 'Đã đủ lịch sử'} onClick={() => { reset(); setGroup('limited'); }} active={group === 'limited'}
-          tooltip={{ current: `${pendingHistory.length} POS`, definition: 'Bấm để lọc các đơn còn thiếu lịch sử trạng thái hoặc JSON gốc.' }} />
-        <KpiCard icon={AlertTriangle} tone={tot.errors ? 'red' : 'gray'} label="Lỗi đồng bộ 24 giờ" value={vi.format(tot.errors)} note={scoped.filter((s) => s.lastError).map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 40)}`).join(' · ') || 'Không có lỗi đang treo'}
-          tooltip={{ current: `${vi.format(tot.errors)} lỗi`, definition: 'Số lượt đồng bộ lỗi trong 24 giờ qua của các POS đang chọn; ghi chú là lỗi gần nhất còn treo.' }} />
-      </div>}
-      {!barKy && <Toolbar>
-        <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }}
-          onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />
-      </Toolbar>}
-      {day && <p className="notice flex flex-wrap items-center gap-2">Đang xem đơn tạo ngày {dt(`${day}T00:00:00+07:00`)}{group ? ` · ${GROUPS[group]}` : ''} (mở từ biểu đồ Trạng thái đơn).
-        <button type="button" className="btn sm" onClick={() => { reset(); setDay(null); setGroup(''); }}>Về kỳ {dt(`${period.start}T00:00:00+07:00`)} – {dt(`${period.end}T00:00:00+07:00`)}</button></p>}
-      <SearchBar onGroupChange={setGroupBy} pageKey="raw-orders" placeholder="Tìm theo mã đơn, SĐT hoặc tên khách" onTextChange={setQDraft} onSearch={() => { reset(); setQ(qDraft.trim()); }} value={{ text: qDraft, filters: { group, sellerId, posIds: posIds.join(','), orderOrigin: orderOrigin === 'all' ? '' : orderOrigin, marketerId }, groupBy }}
-        groups={[{ value: 'status', label: 'Trạng thái' }, { value: 'pos', label: 'POS' }]}
-        filters={[
-          { key: 'group', label: 'Trạng thái', options: Object.entries(GROUPS).filter(([key]) => key).map(([value, label]) => ({ value, label })) },
-          { key: 'sellerId', label: 'Nhân viên', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
-          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
-          ...(team === 'cskh' ? [{ key: 'orderOrigin', label: 'Nguồn đơn CSKH', options: [{ value: 'self', label: 'Tự ups' }, { value: 'mkt', label: 'Từ MKT' }] }, { key: 'marketerId', label: 'Marketer', options: (list?.marketers ?? []).map(m => ({ value: m.marketerId, label: m.marketerName })) }] : []),
-        ]}
-        onChange={v => { reset(); setQDraft(v.text); setQ(v.text.trim()); setGroup(v.filters.group || ''); setSellerId(v.filters.sellerId || ''); if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); if (team === 'cskh' && ((v.filters.orderOrigin || 'all') !== orderOrigin || (v.filters.marketerId || '') !== marketerId)) setOrderOrigin(v.filters.orderOrigin === 'mkt' ? 'mkt' : v.filters.orderOrigin === 'self' ? 'self' : 'all', v.filters.marketerId); setGroupBy(v.groupBy); }} />
-      <p className="text-xs text-ink-3">Nhóm theo Người lên đơn chưa khả dụng vì danh sách hiện chưa trả trường này.</p>
-      {error && <ErrorBox error={error} onRetry={() => void load()} />}
-      <div className={`grid gap-4 ${panelOpen ? 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
+  const bangDon = (
         <ChartCard id="raw-list" icon={Database} title={`Danh sách đơn nguồn${list ? ` · trang ${list.page}` : ''}`} subtitle={list?.note}
           action={
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -216,8 +186,8 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
             </TableWrap>
           )}
         </ChartCard>
-        {panelOpen && (
-          <div id="order-detail" className="scroll-mt-16">
+  );
+  const khungDon = (
             <ChartCard icon={Database} title="Chi tiết đơn hàng" subtitle={detail ? `${detail.posName} · đồng bộ lúc ${dt(detail.fetchedAt, true)}` : 'Đang tải…'} loading={!detail && !detailError}
               action={<div className="flex items-center gap-1.5">{detail?.pancakeUrl && <a href={detail.pancakeUrl} target="_blank" rel="noreferrer" className="btn primary sm">Mở trên Pancake <ExternalLink size={12} /></a>}<button type="button" className="btn sm icon text-ink-3" onClick={close} title="Đóng" aria-label="Đóng chi tiết"><X size={14} /></button></div>}>
               {detailError && <ErrorBox error={detailError} onRetry={() => { if (detailId) void open(detailId); }} />}
@@ -295,6 +265,78 @@ export function RawOrdersView({ onSyncNow, syncing }: { onSyncNow?: () => void; 
                 </div>
               )}
             </ChartCard>
+  );
+  const oTim = (
+      <SearchBar onGroupChange={setGroupBy} pageKey="raw-orders" placeholder="Tìm theo mã đơn, SĐT hoặc tên khách" onTextChange={setQDraft} onSearch={() => { reset(); setQ(qDraft.trim()); }} value={{ text: qDraft, filters: { group, sellerId, posIds: posIds.join(','), orderOrigin: orderOrigin === 'all' ? '' : orderOrigin, marketerId }, groupBy }}
+        groups={[{ value: 'status', label: 'Trạng thái' }, { value: 'pos', label: 'POS' }]}
+        filters={[
+          { key: 'group', label: 'Trạng thái', options: Object.entries(GROUPS).filter(([key]) => key).map(([value, label]) => ({ value, label })) },
+          { key: 'sellerId', label: 'Nhân viên', options: posEmployees.map(e => ({ value: e.id, label: e.name })) },
+          { key: 'posIds', label: 'POS', multiple: true, options: POS_CHON.map(p => ({ value: p.id, label: p.name })) },
+          ...(team === 'cskh' ? [{ key: 'orderOrigin', label: 'Nguồn đơn CSKH', options: [{ value: 'self', label: 'Tự ups' }, { value: 'mkt', label: 'Từ MKT' }] }, { key: 'marketerId', label: 'Marketer', options: (list?.marketers ?? []).map(m => ({ value: m.marketerId, label: m.marketerName })) }] : []),
+        ]}
+        onChange={v => { reset(); setQDraft(v.text); setQ(v.text.trim()); setGroup(v.filters.group || ''); setSellerId(v.filters.sellerId || ''); if ((v.filters.posIds || '') !== posIds.join(',')) setPosIds((v.filters.posIds || '').split(',').filter(Boolean)); if (team === 'cskh' && ((v.filters.orderOrigin || 'all') !== orderOrigin || (v.filters.marketerId || '') !== marketerId)) setOrderOrigin(v.filters.orderOrigin === 'mkt' ? 'mkt' : v.filters.orderOrigin === 'self' ? 'self' : 'all', v.filters.marketerId); setGroupBy(v.groupBy); }} />
+  );
+  if (TOI_GIAN) {
+    const phan = (n: number) => pct(tot.records ? n / tot.records * 100 : null);
+    const loi = scoped.filter((s) => s.lastError);
+    return (
+      <div className="tg-kpi">
+        <PageHeader title="Đơn nguồn Pancake POS" subtitle={`Đơn đã đồng bộ từ Pancake, chưa tính KPI. ${list?.note ?? ''}`} />
+        <VaoKhe ten="hanh-dong"><button type="button" className="btn sm" disabled={loading} onClick={() => { void load(true); void loadSync(); }}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Tải lại</button>{onSyncNow && !syncDenied && <button type="button" className="btn sm" title={`Đồng bộ gần nhất: ${dt(lastSync, true)}`} onClick={onSyncNow} disabled={syncing}><Database size={14} />{syncing ? 'Đang đồng bộ' : 'Đồng bộ ngay'}</button>}</VaoKhe>
+        <PosChips posIds={posIds} onChange={(v) => { reset(); setPosIds(v); }} />
+        {error && <ErrorBox error={error} onRetry={() => void load()} />}
+        {!syncDenied && <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
+          <TheLon icon={Database} ten="Đơn đã lưu" so={vi.format(tot.records)} kem={`${scoped.length} POS`} i="Mọi đơn Pancake đã đồng bộ về máy chủ, mọi trạng thái, mọi thời điểm tạo.">
+            <div className="tg-mot mt-auto"><DsThanh ds={[['Có người bán', tot.assigned, 'Đơn có thời điểm giao cho nhân viên bán.'], ['Có xác nhận', tot.confirmed, 'Đơn có thời điểm xác nhận lần đầu. Đơn mới chưa xác nhận không tính.']].map(([ten, n, goi]) => ({ key: String(ten), ten: String(ten), so: phan(Number(n)), ti: tot.records ? Number(n) / tot.records * 100 : 0, dam: true, goi: String(goi) }))} /></div>
+          </TheLon>
+          <ONho icon={Truck} ten="Có người bán" so={vi.format(tot.assigned)} goi="Đơn có thời điểm giao cho nhân viên bán, dùng để tính số nhận trong ca." />
+          <ONho icon={CheckCircle2} ten="Có xác nhận" so={vi.format(tot.confirmed)} goi="Đơn có thời điểm xác nhận lần đầu." />
+          <ONho icon={History} ten="Đang lấy lịch sử" so={`${vi.format(pendingHistory.length)} POS`} goi={pendingHistory.length ? pendingHistory.map((s) => `${posName(s.posId)}: ${s.backfillCursor?.month}`).join(', ') : 'Đã đủ lịch sử. Bấm để lọc đơn thiếu lịch sử hoặc JSON gốc.'} onClick={() => { reset(); setGroup(group === 'limited' ? '' : 'limited'); }} />
+          <ONho icon={AlertTriangle} ten="Lỗi 24 giờ" so={vi.format(tot.errors)} lop={tot.errors ? 'text-bad' : ''} goi={loi.length ? loi.map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 60)}`).join(', ') : 'Không có lỗi đang treo.'} />
+          <The lop="tg-viec" ten="Đơn theo POS"><DsSo ds={[...scoped].sort((a, b) => b.records - a.records).slice(0, 5).map((s) => ({ ten: posName(s.posId), so: vi.format(s.records), lop: s.lastError ? 'text-bad' : '', goi: `Từ ${s.earliestCreatedAt?.slice(0, 10) ?? '—'}, đồng bộ ${dt(s.lastSyncAt, true)}${s.lastError ? `, lỗi: ${s.lastError.slice(0, 80)}` : ''}` }))} /></The>
+        </div></div>}
+        <TheTab tabs={[{ id: 'don', ten: 'Đơn', noi: bangDon }]} cuoi={<div className="tg-loc-hang">
+          {day && <button type="button" className="btn sm is-warn" title={`Về kỳ ${dt(`${period.start}T00:00:00+07:00`)} – ${dt(`${period.end}T00:00:00+07:00`)}`} onClick={() => { reset(); setDay(null); setGroup(''); }}>{dt(`${day}T00:00:00+07:00`)}{group ? `, ${GROUPS[group]}` : ''}<X size={13} /></button>}
+          {oTim}
+          {!barKy && <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }} onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />}
+        </div>} />
+        <Dialog open={panelOpen} onOpenChange={(o) => { if (!o) close(); }}><DialogContent className="max-h-[88vh] w-full max-w-[min(760px,calc(100%-2rem))] overflow-y-auto sm:max-w-[min(760px,calc(100%-2rem))]"><DialogTitle className="sr-only">Chi tiết đơn hàng</DialogTitle>{khungDon}</DialogContent></Dialog>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader eyebrow={`${start ? dt(`${start}T00:00:00+07:00`) : '…'} – ${end ? dt(`${end}T00:00:00+07:00`) : '…'}`} title="Đơn nguồn Pancake POS" badge={<StatusChip tone="green">Đơn nguồn thật · chưa tính KPI</StatusChip>}
+        subtitle="Đối soát dữ liệu đơn đã đồng bộ"
+        actions={<>{!syncDenied && <span className="num text-xs text-ink-3">Cập nhật lần cuối: {dt(lastSync, true)}</span>}<Button variant="outline" onClick={() => { void load(true); void loadSync(); }} disabled={loading}><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Tải lại</Button>{onSyncNow && !syncDenied && <Button onClick={onSyncNow} disabled={syncing}><RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />{syncing ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}</Button>}</>} />
+      {!syncDenied && <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+        <KpiCard icon={Database} tone="green" label="Tổng đơn đã lưu" value={vi.format(tot.records)} countUp rawValue={tot.records} format={(n) => vi.format(Math.round(n))} note={`${scoped.length} POS · từ ${scoped.map((s) => s.earliestCreatedAt).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))[0]?.slice(0, 10) ?? '—'}`}
+          tooltip={{ period: `${scoped.length} POS đang chọn`, current: `${vi.format(tot.records)} đơn`, definition: 'Tổng số đơn Pancake đã đồng bộ về máy chủ (mọi trạng thái, mọi thời điểm tạo).' }} />
+        <KpiCard icon={Truck} tone="blue" label="Đơn có mốc giao người bán" value={vi.format(tot.assigned)} countUp rawValue={tot.assigned} format={(n) => vi.format(Math.round(n))} note={`${pct(tot.records ? tot.assigned / tot.records * 100 : null)} trên tổng`}
+          tooltip={{ current: `${vi.format(tot.assigned)} / ${vi.format(tot.records)} đơn`, definition: 'Đơn có thời điểm giao cho nhân viên bán (dùng để tính số nhận trong ca).' }} />
+        <KpiCard icon={CheckCircle2} tone="teal" label="Đơn có mốc xác nhận" value={vi.format(tot.confirmed)} countUp rawValue={tot.confirmed} format={(n) => vi.format(Math.round(n))} note={`${pct(tot.records ? tot.confirmed / tot.records * 100 : null)} trên tổng (đơn mới chưa xác nhận không tính)`}
+          tooltip={{ current: `${vi.format(tot.confirmed)} / ${vi.format(tot.records)} đơn`, definition: 'Đơn có thời điểm xác nhận lần đầu (mốc chốt đơn). Đơn mới chưa xác nhận không được tính.' }} />
+        <KpiCard icon={History} tone="orange" label="POS đang lấy lịch sử" value={vi.format(pendingHistory.length)} note={pendingHistory.length ? pendingHistory.map((s) => `${posName(s.posId)}: ${s.backfillCursor?.month}`).join(' · ') : 'Đã đủ lịch sử'} onClick={() => { reset(); setGroup('limited'); }} active={group === 'limited'}
+          tooltip={{ current: `${pendingHistory.length} POS`, definition: 'Bấm để lọc các đơn còn thiếu lịch sử trạng thái hoặc JSON gốc.' }} />
+        <KpiCard icon={AlertTriangle} tone={tot.errors ? 'red' : 'gray'} label="Lỗi đồng bộ 24 giờ" value={vi.format(tot.errors)} note={scoped.filter((s) => s.lastError).map((s) => `${posName(s.posId)}: ${s.lastError?.slice(0, 40)}`).join(' · ') || 'Không có lỗi đang treo'}
+          tooltip={{ current: `${vi.format(tot.errors)} lỗi`, definition: 'Số lượt đồng bộ lỗi trong 24 giờ qua của các POS đang chọn; ghi chú là lỗi gần nhất còn treo.' }} />
+      </div>}
+      {!barKy && <Toolbar>
+        <PeriodFields preset={period.preset} start={period.start} end={period.end} onPreset={(v) => { reset(); setDay(null); period.setPreset(v); }}
+          onStart={(v) => { reset(); setDay(null); period.setStart(v); }} onEnd={(v) => { reset(); setDay(null); period.setEnd(v); }} />
+      </Toolbar>}
+      {day && <p className="notice flex flex-wrap items-center gap-2">Đang xem đơn tạo ngày {dt(`${day}T00:00:00+07:00`)}{group ? ` · ${GROUPS[group]}` : ''} (mở từ biểu đồ Trạng thái đơn).
+        <button type="button" className="btn sm" onClick={() => { reset(); setDay(null); setGroup(''); }}>Về kỳ {dt(`${period.start}T00:00:00+07:00`)} – {dt(`${period.end}T00:00:00+07:00`)}</button></p>}
+      {oTim}
+      <p className="text-xs text-ink-3">Nhóm theo Người lên đơn chưa khả dụng vì danh sách hiện chưa trả trường này.</p>
+      {error && <ErrorBox error={error} onRetry={() => void load()} />}
+      <div className={`grid gap-4 ${panelOpen ? 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
+        {bangDon}
+        {panelOpen && (
+          <div id="order-detail" className="scroll-mt-16">
+            {khungDon}
           </div>
         )}
       </div>

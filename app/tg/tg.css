@@ -800,3 +800,16 @@
   .tg .tg-hs-luoi .tg-viec .tg-dss .p { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; flex: none; }
   .tg .tg-hs-luoi .tg-viec .tg-dss b { font-size: 14px; line-height: 20px; min-width: 44px; }
 }
+/* Lý do không chốt (30/12/2026): 13 nhóm một tông xanh, "Chưa rõ" xám và đứng cuối. */
+:where(.tg) .tg-ly-do { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(0,1fr); gap: 12px; align-items: stretch; }
+:where(.tg) .tg-ld-ben { display: grid; grid-template-rows: auto minmax(0,1fr); gap: 12px; }
+:where(.tg) .tg-ld { display: flex; flex-direction: column; margin: 6px -8px 0; }
+:where(.tg) .tg-ld > button { display: grid; grid-template-columns: minmax(120px,230px) minmax(0,1fr) 52px 40px 66px; align-items: center; gap: 12px; min-height: 29px; padding: 2px 8px; border-radius: 10px; text-align: left; }
+:where(.tg) .tg-ld > button:not(:disabled):hover { background: var(--bg); }
+:where(.tg) .tg-ld .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+:where(.tg) .tg-ld .th { display: block; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+:where(.tg) .tg-ld .th i { display: block; height: 100%; border-radius: 99px; background: var(--primary); }
+:where(.tg) .tg-ld .mo .th i { background: var(--ink-4); }
+:where(.tg) .tg-ld .mo .t { color: var(--ink-3); }
+:where(.tg) .tg-ld :is(b, small, .d) { text-align: right; justify-self: end; }
+@media (max-width: 900px) { :where(.tg) .tg-ly-do { grid-template-columns: minmax(0,1fr); } :where(.tg) .tg-ld > button { grid-template-columns: minmax(0,1fr) 44px 36px 58px; } :where(.tg) .tg-ld .th { grid-column: 1 / -1; order: 9; } }
