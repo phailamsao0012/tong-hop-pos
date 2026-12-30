@@ -753,8 +753,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
           viec={viecTg} onNguoi={setSaleXem} bpTop={bpTop} setBpTop={setBpTop}
           boPhan={boPhan} hoan={cur ? pct(returnRateOf(cur, ms.returnBase)) : '—'} huy={cur ? pct(cancelRateOf(cur)) : '—'}
           top={{
-            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${topAov[0].name}`, value: short(topAov[0].averageOrder ?? 0), view: 'compare' } : null },
-            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${topEmp[0].name}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)), view: 'compare' } : null },
+            cskh: { nguoi: topCua('cskh'), cuoi: topAov[0] ? { nhan: `Đơn TB: ${tenGon(topAov[0].name)}`, value: short(topAov[0].averageOrder ?? 0), view: 'compare' } : null },
+            sale: { nguoi: topCua('sale'), cuoi: topEmp[0] ? { nhan: `Chốt cao: ${tenGon(topEmp[0].name)}`, value: pct(closeRateOf(topEmp[0], ms.rateBase)), view: 'compare' } : null },
             ...(coMkt ? { mkt: { tai: !mktApi.data && !mktApi.error, nguoi: mktXep.filter((m) => m.newNet > 0).slice(0, 6).map((m) => ({ id: m.marketerId, name: m.marketerName, net: m.newNet })), cuoi: { nhan: 'Doanh thu Sale chốt', value: 'Xếp hạng', view: 'marketing' } } } : {}),
           }} />
         <ReconcileLine check={report?.nightCheck} />
