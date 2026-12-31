@@ -8,22 +8,23 @@ import { sanPhamNhanh, sanPhamRaw, sanPhamSeriesNhanh, sanPhamSeriesRaw } from '
 
 // Sổ đêm (06/12/2026): ngày đã qua đọc sổ san_pham_ngay, hôm nay / ngày chưa có sổ đọc đơn gốc; số giống hệt câu cũ (lib/reports/san-pham-ngay.ts).
 // soDem=false: đọc đơn gốc hết (đối chiếu, test); now: giờ tính (test).
-async function aggregate(posIds: string[], start: string, end: string, cutoffUtc: string | null, soDem: boolean, now: number) {
+async function aggregate(db: D1Database, posIds: string[], start: string, end: string, cutoffUtc: string | null, soDem: boolean, now: number) {
   if (!soDem) {
     const { startUtc, endUtc } = cutoffUtc ? { startUtc: vnRangeUtc(start, end).startUtc, endUtc: cutoffUtc } : vnRangeUtc(start, end);
-    return sanPhamRaw(env.DB, posIds, startUtc, endUtc);
+    return sanPhamRaw(db, posIds, startUtc, endUtc);
   }
-  return sanPhamNhanh(env.DB, { posIds, start, end, cutoffUtc, now });
+  return sanPhamNhanh(db, { posIds, start, end, cutoffUtc, now });
 }
 
 export type ProductsReport = Awaited<ReturnType<typeof productsReport>>;
 
-export async function productsReport(opts: { posIds: string[]; start: string; end: string }, o: { soDem?: boolean; now?: number } = {}) {
+export async function productsReport(opts: { posIds: string[]; start: string; end: string }, o: { soDem?: boolean; now?: number; db?: D1Database } = {}) {
+  const db = o.db ?? env.DB;
   const soDem = o.soDem ?? true;
   const now = o.now ?? Date.now();
   // Kỳ trước cắt ở cùng giờ hiện tại khi kỳ đang xem kết thúc hôm nay.
   const prev = compareWindow(opts.end, comparePeriod(opts.start, opts.end, 'previous'), now);
-  const [cur, before] = await Promise.all([aggregate(opts.posIds, opts.start, opts.end, null, soDem, now), aggregate(opts.posIds, prev.start, prev.end, prev.cutoff ? prev.endUtc : null, soDem, now)]);
+  const [cur, before] = await Promise.all([aggregate(db, opts.posIds, opts.start, opts.end, null, soDem, now), aggregate(db, opts.posIds, prev.start, prev.end, prev.cutoff ? prev.endUtc : null, soDem, now)]);
   const prevMap = new Map(before.map((r) => [r.name, r]));
   const rows = cur.map((r) => {
     const p = prevMap.get(r.name);
@@ -36,8 +37,8 @@ export async function productsReport(opts: { posIds: string[]; start: string; en
   // Xu hướng theo ngày cho 8 sản phẩm doanh thu cao nhất.
   const top = rows.slice(0, 8).map((r) => r.name);
   const series = !top.length ? [] : soDem
-    ? await sanPhamSeriesNhanh(env.DB, { posIds: opts.posIds, start: opts.start, end: opts.end, names: top, now })
-    : await sanPhamSeriesRaw(env.DB, opts.posIds, vnRangeUtc(opts.start, opts.end).startUtc, vnRangeUtc(opts.start, opts.end).endUtc, top);
+    ? await sanPhamSeriesNhanh(db, { posIds: opts.posIds, start: opts.start, end: opts.end, names: top, now })
+    : await sanPhamSeriesRaw(db, opts.posIds, vnRangeUtc(opts.start, opts.end).startUtc, vnRangeUtc(opts.start, opts.end).endUtc, top);
   const groups = new Map<string, { revenue: number; qty: number; prevRevenue: number }>();
   for (const r of rows) { const g = groups.get(r.group) ?? { revenue: 0, qty: 0, prevRevenue: 0 }; g.revenue += r.revenue; g.qty += r.qty; g.prevRevenue += r.prevRevenue; groups.set(r.group, g); }
   const sum = (k: 'revenue' | 'qty' | 'returnedQty' | 'prevRevenue') => rows.reduce((t, r) => t + r[k], 0);

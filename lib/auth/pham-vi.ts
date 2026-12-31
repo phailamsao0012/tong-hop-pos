@@ -78,6 +78,7 @@ export function phamViChoApp(a: Access & { phamVi?: Omit<PhamVi, 'muc'> | null; 
   if (p.trangThai !== 'ok') return { ...p, muc: voucher };
   const boPhan = p.boPhan === 'tat_ca' ? ['sale', 'cskh'] : p.boPhan ? [p.boPhan] : [];
   // Mục mở thêm theo ô tick (chỉ trang được tick thẳng, không tính trang tự mở theo).
-  const them = ([['tong-quan', 'overview'], ['sale', 'sale-overview'], ['cskh', 'cskh-overview'], ['mkt', 'marketing'], ['van-don', 'van-don']] as const).filter(([, v]) => (a.views ?? []).includes(v) && trangMoThem(a, v)).map(([m]) => m);
+  // Không có 'mkt': màn MKT của app chỉ gồm chi phí, ROAS, chỉ team Marketing có (đã nằm ở boPhan) (31/12/2026).
+  const them = ([['tong-quan', 'overview'], ['sale', 'sale-overview'], ['cskh', 'cskh-overview'], ['van-don', 'van-don']] as const).filter(([, v]) => (a.views ?? []).includes(v) && trangMoThem(a, v)).map(([m]) => m);
   return { ...p, muc: [...(p.xem === 'team' ? ['team'] : []), ...(p.nguoi.length ? ['cua-toi'] : []), ...boPhan, ...them, ...voucher, 'tin-nhan'] };
 }

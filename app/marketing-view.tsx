@@ -37,7 +37,7 @@ import { POS } from '@/lib/shared/report-model';
 import { mktCellDetail, type MktNumbers } from '@/lib/shared/num-detail';
 import { COL_GROUPS, cancelReturnDetail, costIndex, deliveredDetail, newNetDetail, newPhonesDetail, whConfirmedDetail, whRate, newReceivedDetail, newReceivedRate, packedDetail, type ColGroup, type RankNums } from '@/lib/shared/mkt-rank-groups';
 import { MktSheetBar, SheetLine } from './mkt-sheet-bar';
-import { KhiMo, useCoNguoi, useLaNhanVien, useMo } from './quyen-xem';
+import { KhiMo, useCoNguoi, useLaNhanVien, useMo, useXemTeam } from './quyen-xem';
 import { TOI_GIAN } from './tg/co';
 import { ManMarketing, soTheoDon } from './tg/marketing';
 import { DsThanh, HangSo, The, TheTab, ChoTai } from './tg/manh';
@@ -163,7 +163,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
   const [detailId, setDetailId] = useState<string | null>(null);
   // Bấm ô ở bảng xếp hạng: khung danh sách đơn / số của ô đó (anh Vũ duyệt 11/12/2026 "ok popup đơn chốt").
   const [pick, setPick] = useState<CellPick | null>(null);
-  const laNhanVien = useLaNhanVien(), mo = useMo(), coMkt = useCoNguoi()('mkt');
+  const laNhanVien = useLaNhanVien(), mo = useMo(), coMkt = useCoNguoi()('mkt'), xemTeam = useXemTeam();
   const saleTeamList = useApi<{ teams: SaleTeamOption[] }>('/api/teams?list=1&team=sale', { keep: true });
   const sort = useSort<SortKey>('rank'), datSap = sort.setKey;
   // Chọn POS nào chỉ hiện người có tài khoản trên POS đó (anh Vũ 04/11/2026: "chỉ có tên của các thành viên trong pos đó thôi");
@@ -486,7 +486,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
                   className={`grid size-6 shrink-0 place-items-center rounded-md tap hover:bg-tint-2 hover:text-primary ${marketerId === r.marketerId ? 'text-primary' : 'text-ink-3'}`}>{marketerId === r.marketerId ? <Check size={14} /> : <Filter size={13} />}</button>
                 <span className="min-w-0"><button type="button" className="text-left font-medium underline-offset-2 hover:text-primary hover:underline tap" title="Xem chi tiết marketer" onClick={() => setDetailId(r.marketerId)}>{r.marketerName}</button><span className="block text-[11px] font-normal text-ink-3">{r.marketingTeamName}</span></span>
               </span></td>{groupCells(r, r.marketerName, costPeople.get(r.marketerId), sheet?.byMarketer.get(r.marketerId), r.marketerId, `m:${r.marketerId}`)}</tr>)}{outsideRow}</tbody>
-            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{person ? totalLabel : marketingTeamId === '__all' ? 'Mọi team' : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />;
+            <tfoot><tr><td><span className="sr-only">Tổng</span></td>{!otherStages && rankStage !== 'confirmed' && <td className="n">–</td>}<td>Tổng đơn duy nhất<span className="block text-[11px] font-normal text-ink-3">{person ? totalLabel : marketingTeamId === '__all' ? (xemTeam ? 'Team của bạn' : 'Mọi team') : marketingTeamId === '__unassigned' ? 'Chưa phân nhóm' : marketingTeams.find((t) => t.id === marketingTeamId)?.name ?? 'Team đã chọn'}</span></td>{groupCells(totalNums, 'Tổng đơn duy nhất', costApi.data?.current ? { ...costApi.data.current, id: '__total' } : null, undefined, null, 'all')}</tr></tfoot></table></TableWrap> : <EmptyState text="Không có đơn gắn Marketer trong phạm vi đang chọn." />;
   // Bản tối giản: một nút Lọc đơn cho các ô lọc ít dùng, một nút Xuất cho hai kiểu file.
   const xuatNgay = useXuatTheoNgay({ start, end, tenFile: `marketing-theo-ngay_${start}_${end}.xlsx`, tai: taiNgay });
   const xoaLoc = () => {
@@ -541,7 +541,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
             </div> },
             !!onOpenRoas && { id: 'tach', ten: person || !coMkt ? 'Sản phẩm, ngày' : 'Team, sản phẩm', noi: <MktHeadline chiTach start={start} end={end} posIds={posIds} onOpen={onOpenRoas} marketerId={marketerId === '__all' ? null : marketerId} onMarketer={(id) => setMarketerId(id ?? '__all')}
               teamId={marketingTeamId === '__all' ? null : marketingTeamId} onTeam={(id) => { setMarketingTeamId(id ?? '__all'); setMarketerId('__all'); }} saleTeam={saleTeam === '__all' ? null : saleTeam} /> },
-            mo('/api/reports/marketing/cskh') && { id: 'cskh', ten: 'CSKH chốt', noi: <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} only={person ? { id: person.id, name: totalLabel } : null} totalLabel={totalLabel} onPick={setPick} /> },
+            coMkt && mo('/api/reports/marketing/cskh') && { id: 'cskh', ten: 'CSKH chốt', noi: <MktCskhCard query={url.split('?')[1] ?? ''} basis={basis} scopeLabel={dialogScope} onPos={onPos} only={person ? { id: person.id, name: totalLabel } : null} totalLabel={totalLabel} onPick={setPick} /> },
             saleTeam === '__all' && mo('/api/marketing/trend') && { id: 'xu-huong', ten: 'Xu hướng', noi: <><MktTrendPanel start={start} end={end} posIds={posIds} marketerId={marketerId} teamId={marketingTeamId} />{!onOpenRoas && !person && mo('/api/reports/trend-cards') && <TrendNotes depts={['mkt']} mktTeam={marketingTeamId} />}</> },
             { id: 'san-pham', ten: 'Sản phẩm bán', noi: <MktProductsCard rows={data.byProduct} totalOrders={s.orders} totalNet={s.net} /> },
             !person && mo('/api/marketing/cross') && { id: 'team-sale', ten: 'Team Sale', noi: kCheo },

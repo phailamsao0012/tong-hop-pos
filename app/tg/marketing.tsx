@@ -44,18 +44,21 @@ export function ManMarketing({ start, end, posIds, marketerId, teamId, saleTeam,
   const nc = useNewCskh(hai?.query ?? null), khoi = nc && hai && <NewCskh d={nc} onPick={hai.onPick} />;
   if (coPhi && !data) return api.error ? <ErrorBox error={api.error} onRetry={api.reload} /> : <ChoTai />;
 
-  const pheu = <The id="pheu-mkt" ten="Phễu đơn" i="Đơn có Marketer tạo trong kỳ, theo trạng thái hiện tại. Phần trăm tính trên đơn tạo."><DsThanh ds={([
+  const cacBuoc = <DsThanh ds={([
     ['Đơn tạo', s.createdOrders, null], ['Đã xác nhận', s.confirmedOrders, null], ['Đã gửi', s.shippedOrders, dong('Trên đơn xác nhận', pct(s.shippingRate))],
     ['Đã nhận', s.deliveredOrders, dong('Trên đơn đã gửi', pct(s.deliveryRate))], ['Hoàn, hủy', s.returnedOrders + s.cancelledOrders, <>{dong('Hoàn', vi.format(s.returnedOrders))}{dong('Hủy', vi.format(s.cancelledOrders))}</>],
-  ] as [string, number, ReactNode][]).map(([ten, n, goi], i) => ({ key: ten, ten, so: vi.format(n), ti: phanTram(n, s.createdOrders), phu: i ? pct(s.createdOrders ? n / s.createdOrders * 100 : null) : '', goi: goi ? <><b>{ten}: {vi.format(n)}</b>{goi}</> : undefined }))} /></The>;
+  ] as [string, number, ReactNode][]).map(([ten, n, goi], i) => ({ key: ten, ten, so: vi.format(n), ti: phanTram(n, s.createdOrders), phu: i ? pct(s.createdOrders ? n / s.createdOrders * 100 : null) : '', goi: goi ? <><b>{ten}: {vi.format(n)}</b>{goi}</> : undefined }))} />;
+  const pheu = <The id="pheu-mkt" ten="Phễu đơn" i="Đơn có Marketer tạo trong kỳ, theo trạng thái hiện tại. Phần trăm tính trên đơn tạo.">{cacBuoc}</The>;
   const binhQuan = <The ten="Trung bình" lop="tg-viec"><DsSo ds={[{ ten: 'Một đơn', so: shortMoney(s.averageOrder), goi: `${money(s.averageOrder)}. Doanh thu chia số đơn.` }, { ten: 'Một số', so: shortMoney(s.revenuePerPhone), goi: `${money(s.revenuePerPhone)}. Doanh thu chia số điện thoại có đơn.` }]} /></The>;
   const daNhan = <ONho icon={PackageCheck} ten="Đã nhận" so={s.receivedNet === undefined ? '—' : short(s.receivedNet)} phanTram={s.receivedNet === undefined ? null : phanTram(s.receivedNet, s.net)} goi={<><b>{money(s.receivedNet)}</b>{dong('Trên doanh thu', pct(s.net && s.receivedNet !== undefined ? s.receivedNet / s.net * 100 : null))}<span className="block">Trong đơn đã chốt, phần đang ở Đã nhận hoặc Đã thu tiền.</span></>} />;
 
+  // Không có bảng xếp hạng (Leader, Mentor bộ phận khác): phễu nằm luôn dưới doanh thu, trang gọn trong một hàng.
   if (!data) return (
     <div className="tg-luoi">
-      <div className="tg-hang1">
+      <div className={`tg-hang1 ${top ? '' : 'cao'}`}>
         <TheLon id="mkt-revenue" icon={Banknote} ten="Doanh thu" so={short(s.net)} i={<><p>{money(s.net)}</p><p>Đơn có Marketer: {nhanDon.toLowerCase()}, {moc.toLowerCase()}.</p></>}>
           {chia(s.net, [{ ten: 'Sale chốt', net: s.newNet, don: s.newOrders, bam: 'sale', goi: 'Bấm để xem riêng Sale.' }, { ten: 'CSKH chốt', net: s.cskhNet, don: s.cskhOrders, bam: 'cskh', goi: 'Bấm để xem riêng CSKH.' }, { ten: 'Khác', net: s.net - s.newNet - s.cskhNet, don: s.orders - s.newOrders - s.cskhOrders, goi: KHAC }])}
+          {!top && <div id="pheu-mkt">{cacBuoc}</div>}
         </TheLon>
         <ONho id="mkt-orders" icon={Check} ten="Đơn" so={vi.format(s.orders)} goi={`${nhanDon}, ${moc.toLowerCase()}.`} />
         <ONho icon={Phone} ten="Số điện thoại" so={vi.format(s.phones)} goi="Số khác nhau trên đơn của marketer, không phải tổng lead." />
@@ -64,7 +67,7 @@ export function ManMarketing({ start, end, posIds, marketerId, teamId, saleTeam,
         {binhQuan}
       </div>
       {khoi}
-      <div className={`tg-hang2 ${top ? 'hai' : 'mot'}`}>{pheu}{top}</div>
+      {top && <div className="tg-hang2 hai">{pheu}{top}</div>}
     </div>
   );
 
@@ -80,12 +83,12 @@ export function ManMarketing({ start, end, posIds, marketerId, teamId, saleTeam,
       <div className="tg-hang1">
         <TheLon id="mkt-revenue" icon={Banknote} ten="Doanh thu" so={short(c.net)} d={chenh(c.net, p.net)} onClick={onOpen}
           i={<><p>{money(c.net)}, kỳ trước {money(p.net)}.</p><p>Đơn có Marketer đã chốt, {shown === 'all' ? 'mọi người bán' : shown === 'sale' ? 'Sale chốt' : 'CSKH chốt'}, theo ngày tạo đơn, tính cả đơn hủy hoặc hoàn sau đó.</p><p>{kyTruoc}</p></>}>
-          {gio ? <CongDonGio g={gio} homNay={homNay} /> : (khoi || !top) && tl.length > 1 && <CongDon day={tl.map((r) => r.net)} soNgay={tl.length} dau={dmy(tl[0].key)} cuoi={dmy(tl[tl.length - 1].key)} />}
-          {!khoi && !!top && !gio && shown === 'all' && data.split && chia(c.net, [{ ten: 'Sale chốt', net: data.split.current.sale.net, don: data.split.current.sale.closed, truoc: data.split.prev.sale.net, bam: 'sale', goi: 'Bấm để xem riêng Sale.' },
+          {gio ? <CongDonGio g={gio} homNay={homNay} /> : khoi && tl.length > 1 && <CongDon day={tl.map((r) => r.net)} soNgay={tl.length} dau={dmy(tl[0].key)} cuoi={dmy(tl[tl.length - 1].key)} />}
+          {!khoi && !gio && shown === 'all' && data.split && chia(c.net, [{ ten: 'Sale chốt', net: data.split.current.sale.net, don: data.split.current.sale.closed, truoc: data.split.prev.sale.net, bam: 'sale', goi: 'Bấm để xem riêng Sale.' },
             { ten: 'CSKH chốt', net: data.split.current.cskh.net, don: data.split.current.cskh.closed, truoc: data.split.prev.cskh.net, bam: 'cskh', goi: 'Bấm để xem riêng CSKH.' }, { ten: 'Khác', net: data.split.current.other.net, don: data.split.current.other.closed, truoc: data.split.prev.other.net, goi: KHAC }])}
         </TheLon>
         {noCost ? <>{daNhan}<ONho id="mkt-rate" icon={CheckCircle2} ten="Tỷ lệ xác nhận" so={pct(s.confirmationRate)} phanTram={s.confirmationRate} goi="Đơn đã xác nhận chia đơn tạo." /></> : <>
-          <ONho icon={Wallet} ten={top ? 'Chi phí' : 'Chi phí công ty'} so={short(c.cost)} d={chenh(c.cost, p.cost)} xau day={cot((r) => r.cost)} onClick={onOpen} goi={goi(money(c.cost), shortMoney(p.cost), `Tiền quảng cáo theo sheet CPQC và nhập tay, ${vi.format(c.marketers)} marketer có chi phí.`)} />
+          <ONho icon={Wallet} ten="Chi phí" so={short(c.cost)} d={chenh(c.cost, p.cost)} xau day={cot((r) => r.cost)} onClick={onOpen} goi={goi(money(c.cost), shortMoney(p.cost), `Tiền quảng cáo theo sheet CPQC và nhập tay, ${vi.format(c.marketers)} marketer có chi phí.`)} />
           <ONho icon={TrendingUp} ten="ROAS" so={roasText(c.roas)} d={chenh(c.roas, p.roas)} day={cot((r) => r.roas)} onClick={onOpen} goi={goi(roasText(c.roas), roasText(p.roas), shown === 'cskh' ? 'Chi phí quảng cáo tính cho đơn Sale chốt, xem ở nút Sale.' : `Doanh thu Sale chốt chia chi phí, chỉ marketer có chi phí (${shortMoney(c.coveredNet)}).`)} />
         </>}
         <ONho id="mkt-orders" icon={Check} ten={shown === 'all' ? 'Đơn New' : 'Đơn chốt'} so={vi.format(c.closed)} d={chenh(c.closed, p.closed)} day={cot((r) => r.closed, (r) => r.don)} onClick={onOpen} goi={goi(`${vi.format(c.closed)} đơn`, vi.format(p.closed), shown === 'cskh' ? 'Đơn có Marketer do CSKH chốt.' : 'Đơn có Marketer do Sale chốt.')} />
@@ -97,7 +100,7 @@ export function ManMarketing({ start, end, posIds, marketerId, teamId, saleTeam,
         ]} /></The>}
       </div>
       {khoi}
-      <div className={`tg-hang2 ${top ? '' : 'doi'}`}>
+      <div className="tg-hang2">
         <TheNgay id={noCost ? undefined : 'mkt-rate'} ten={gio ? 'Theo giờ' : data.bucket === 'day' ? 'Theo ngày' : data.bucket === 'week' ? 'Theo tuần' : 'Theo tháng'} cap={gio ? 'hour' : data.bucket} tenTruoc={tenTruoc} day={gio ? cotGio(gio, homNay) : tl.map((r) => ({ day: r.key, v: r.net, don: r.closed }))} i={`Doanh thu đơn có Marketer đã chốt, theo ${gio ? 'giờ' : 'ngày'} tạo đơn.`}
           goiThem={(k) => { const r = tl.find((x) => x.key === k); return r && !noCost && <>{dong('Chi phí', shortMoney(r.cost))}{dong('ROAS', roasText(r.roas))}</>; }}
           tk={[...(gio ? [] : [{ ten: `Doanh thu ${motLan}`, so: tl.length ? short(c.net / tl.length) : '—' }]), ...(noCost || gio ? [] : [{ ten: `Chi phí ${motLan}`, so: tl.length ? short(c.cost / tl.length) : '—' }]),

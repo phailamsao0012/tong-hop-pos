@@ -1,5 +1,7 @@
+import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
+import { teamDatabase } from '@/lib/shared/scope-filter';
 import { DATE_RE } from '@/lib/shared/report-time';
 import { parseTeam } from '@/lib/teams/team';
 import { parseGroupOptions } from '@/lib/reports/product-groups';
@@ -21,5 +23,5 @@ export async function GET(request: Request) {
   const parsed = parseGroupOptions(new URLSearchParams({ dim: p.get('dim') ?? 'tag', basis: p.get('groupBasis') ?? 'both' }));
   const dim: LineDim = (p.get('dim') ?? 'line') === 'line' ? 'line' : parsed.dim;
   const groupBasis = parsed.basis;
-  return Response.json(await shippingLinesReport(posIds, start, end, basis, team, dim, groupBasis));
+  return Response.json(await shippingLinesReport(posIds, start, end, basis, team, dim, groupBasis, teamDatabase(env.DB, p)));
 }

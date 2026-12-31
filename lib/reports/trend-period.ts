@@ -11,7 +11,7 @@ import { hourlyThrough, splitHourly, trendHourlyQuery } from '@/lib/reports/so-t
 export const TREND_DEPTS = ['sale', 'cskh', 'mkt', 'vandon'] as const;
 export type TrendDept = typeof TREND_DEPTS[number];
 export type TrendPoint = { day: string; hour: number; id: string; value: number };
-export type TrendOptions = { start: string; end: string; preset?: string; posIds: string[]; team: Team; unit: HrUnit | null; mktTeam?: string; branch?: string };
+export type TrendOptions = { start: string; end: string; preset?: string; posIds: string[]; team: Team; unit: HrUnit | null; mktTeam?: string; branch?: string; /** Điều kiện Marketer của Leader, Mentor MKT. */ marketerSql?: string };
 type Profile = { hours: number[]; weekdays: number[]; sufficient: boolean };
 /** 2026-10-19 → 19/10 (anh Vũ 21/10/2026: ngày dạng 2026-10-19 khó đọc). */
 const ddmm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
@@ -118,12 +118,12 @@ export async function trendCards(db: D1Database, opts: TrendOptions, depts: Tren
   if (!mkt) throw new Error('Không tìm thấy team MKT.');
   // MKT theo nút Sale / CSKH chỉ tính người lên đơn có hậu tố, khớp bảng MKT và trang Marketing (anh Vũ 21/10/2026 "cần con số đúng").
   const branchSql = opts.branch ? ' AND o.seller_id IN (SELECT pos_user_id FROM hr_pos_team t JOIN hr_employees e ON e.id=t.employee_id WHERE e.office_id=?)' : '';
-  const scopeOf = (dept: TrendDept) => teamFilter('o.seller_id', opts.team, dept === 'mkt', opts.unit) + mkt.sql + branchSql;
+  const scopeOf = (dept: TrendDept) => teamFilter('o.seller_id', opts.team, dept === 'mkt', opts.unit) + mkt.sql + branchSql + (opts.marketerSql ?? '');
   const scopeBinds = [...mkt.binds, ...(opts.branch ? [opts.branch] : [])];
   const bySent = await sentAtReady(db);
   // Hồ sơ độc lập theo POS/bộ lọc/bộ phận; không tái dùng hồ sơ toàn công ty cho team nhỏ.
   const profileKey = `trend_profile:${today}`;
-  const scopeKey = JSON.stringify(['v2', opts.posIds.slice().sort(), opts.team, opts.unit?.id, opts.mktTeam, opts.branch, bySent, khoaPhamVi()]);
+  const scopeKey = JSON.stringify(['v2', opts.posIds.slice().sort(), opts.team, opts.unit?.id, opts.mktTeam, opts.branch, bySent, khoaPhamVi(), opts.marketerSql]);
   const cached = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(profileKey).first<{ value: string }>();
   let profiles: Record<string, Partial<Record<TrendDept, Profile>>> = {};
   try { profiles = JSON.parse(cached?.value ?? '{}'); } catch { /* dựng lại hồ sơ hỏng */ }
@@ -182,7 +182,7 @@ export async function trendOrderPage(db: D1Database, opts: TrendOptions, dept: T
   const saved = await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(MARKETING_TEAMS_KEY).first<{ value: string }>();
   const mkt = marketingTeamFilter(opts.mktTeam ?? '', parseMarketingTeams(saved?.value), 'o.marketer_id');
   if (!mkt) throw new Error('Không tìm thấy team MKT.');
-  let scopeSql = teamFilter('o.seller_id', opts.team, dept === 'mkt', opts.unit) + mkt.sql;
+  let scopeSql = teamFilter('o.seller_id', opts.team, dept === 'mkt', opts.unit) + mkt.sql + (opts.marketerSql ?? '');
   const binds = [...mkt.binds];
   if (opts.branch) {
     scopeSql += ' AND o.seller_id IN (SELECT pos_user_id FROM hr_pos_team t JOIN hr_employees e ON e.id=t.employee_id WHERE e.office_id=?)';

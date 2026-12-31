@@ -5,11 +5,13 @@
 import type { KpiDayDept, KpiDayReport } from '@/lib/kpi/kpi-day-report';
 import { signedShort, millions } from '@/lib/kpi/kpi-pace';
 import { posShortName } from '@/lib/shared/pos-short';
+import { useMo } from './quyen-xem';
 import { useApi } from './use-api';
 import { holidayLabel, useHolidays } from './holidays-store';
 
 export function useKpiDay(posIds: string[]) {
-  return useApi<KpiDayReport>(`/api/reports/kpi-day?${new URLSearchParams({ posIds: posIds.join(',') })}`, { refreshMs: 5 * 60000, keep: true });
+  const mo = useMo(); // KPI theo ngày là số cả công ty: Leader, Mentor không gọi
+  return useApi<KpiDayReport>(mo('/api/reports/kpi-day') ? `/api/reports/kpi-day?${new URLSearchParams({ posIds: posIds.join(',') })}` : null, { refreshMs: 5 * 60000, keep: true });
 }
 
 export function KpiDayStrip({ dept, report }: { dept: KpiDayDept | undefined; report: KpiDayReport | undefined }) {

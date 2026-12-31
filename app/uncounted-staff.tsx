@@ -3,6 +3,7 @@
 // Một dòng ở Tổng quan POS: kỳ này bao nhiêu người không có hậu tố MKT / CSKH / SALE trong tên Pancake mà có đơn (không vào doanh số),
 // bấm mở trang báo cáo riêng "Doanh thu ngoài hậu tố" (uncounted-view.tsx) để xem từng người, từng POS và ghi nguyên nhân.
 import { ArrowRight, UserX } from 'lucide-react';
+import { useMo } from './quyen-xem';
 import { useApi } from './use-api';
 import { money, vi } from './ui-kit';
 import { TOI_GIAN } from './tg/co';
@@ -11,7 +12,8 @@ type Data = { sellers: { id: string; orders: number; net: number }[]; marketers:
 
 export function UncountedStaff({ start, end, posIds, onOpen }: { start: string; end: string; posIds: string[]; onOpen?: () => void }) {
   const params = new URLSearchParams({ start, end, posIds: posIds.join(',') });
-  const { data } = useApi<Data>(`/api/reports/uncounted?${params}`, { refreshMs: 10 * 60000, keep: false });
+  const mo = useMo();
+  const { data } = useApi<Data>(mo('/api/reports/uncounted') ? `/api/reports/uncounted?${params}` : null, { refreshMs: 10 * 60000, keep: false });
   if (!data) return null;
   const people = new Set([...data.sellers, ...data.marketers].map((p) => p.id)).size;
   if (!people) return null;

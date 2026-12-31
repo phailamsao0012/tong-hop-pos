@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { demoWorld } from './support/d1-sqlite';
+import { markRevenueReady } from './support/revenue-ready';
+import { resetSegmentReadyMemo } from '../lib/reports/stats';
 import { loginAs, logout } from './support/session';
 import { POS_SCOPE_ROUTES } from './support/pos-scope-routes';
 import { getSessionUser } from '../lib/auth/auth';
@@ -23,6 +25,8 @@ const DONG = new Set([...CA_CONG_TY, '/api/app/van-don-s3', '/api/data', '/api/m
   '/api/reports/shipping-lines', '/api/reports/staff-profile', '/api/reports/trends', '/api/reports/uncounted', '/api/reports/van-don', '/api/reports/van-don/chi-tiet', '/api/reports/van-don/cho']);
 const MO = new Set([...LEADER_GET, ...MKT_GET, ...Object.values(NHAN_VIEN_GET).flat(), ...STAFF_OPEN.GET]);
 
+/** Số chỉ có tổng cả công ty: Leader, Mentor không mở được dù tick mọi trang (31/12/2026). */
+const CHI_CONG_TY = ['/api/reports/kpi-day', '/api/reports/pancake-ref', '/api/reports/trends', '/api/reports/data-moi', '/api/marketing/trend'];
 /** Đường của nút "Xuất theo ngày" (29/12/2026): phạm vi phải y như trang. */
 const XUAT_FILE = { xuatNgayBanHang: '/api/reports/overview?start={S}&end={E}&posIds={P}&theoNgay=1', xuatNgayMkt: '/api/reports/marketing?start={S}&end={E}&posIds={P}&stage=confirmed&moc=confirmed&theoNgay=1' };
 const T1 = 'wt_00000000-0000-4000-8000-000000000001';
@@ -51,17 +55,17 @@ void test('Leader, Mentor giữ trang đang tick; bỏ tick thì trang và số 
       for (const t of trang) { assert.ok(canView(a(v), t), `${role} ${t}`); assert.ok(trangMoThem(a(v), t), t); assert.equal(canView(a([]), t), false, t); }
       for (const p of duong) { assert.equal(chan(a(v), p), undefined, `${role} ${v.join()} ${p}`); assert.ok(chan(a([]), p), p); assert.ok(chan({ ...a(v), role: 'staff' }, p), `staff ${p}`); }
     };
-    co(['overview'], ['overview', 'sale-overview', 'products'], ['/api/reports/sections', '/api/reports/trends', '/api/reports/kpi-day', '/api/reports/chuyen-hom-nay', '/api/reports/pancake-ref', '/api/reports/data-moi', '/api/reports/products']);
-    co(['van-don'], ['van-don'], ['/api/reports/van-don', '/api/reports/van-don/cho', '/api/reports/van-don/chi-tiet', '/api/reports/van-don-carriers', '/api/reports/chuyen-hom-nay', '/api/app/van-don-s3']);
+    co(['overview'], ['overview', 'sale-overview', 'products'], ['/api/reports/sections', '/api/reports/chuyen-hom-nay', '/api/reports/products', '/api/reports/delivered-products']);
+    co(['van-don'], ['van-don'], ['/api/reports/van-don', '/api/reports/van-don/cho', '/api/reports/van-don/chi-tiet', '/api/reports/van-don-carriers', '/api/reports/chuyen-hom-nay', '/api/app/van-don-s3', '/api/app/van-don-s3?carrier=VTP']);
     co(['pipeline'], ['pipeline', 'van-don'], ['/api/reports/pipeline', '/api/reports/shipping-lines']);
-    co(['marketing'], ['marketing', 'mkt-roas'], ['/api/reports/marketing', '/api/marketing/roas', '/api/marketing/analytics']);
+    co(['marketing'], ['marketing'], ['/api/reports/marketing', '/api/reports/marketing/products', '/api/reports/marketing/cskh']);
+    co(['center'], ['center'], ['/api/reports/exec']);
     // 31/12/2026: đường chỉ gồm số từng người, từng đơn của cả công ty đóng hẳn dù tick mọi trang; số tổng thì không cho tách riêng một người, một team.
-    for (const p of ['/api/reports/uncounted', '/api/reports/advisor', '/api/data', '/api/ai/summary', '/api/marketing/sheet', '/api/marketing/sheet-check', '/api/marketing/cross', '/api/marketing/costs', '/api/marketing/orders', '/api/marketing/marketer-detail', '/api/reports/marketing/don']) assert.ok(chan(a(ALL_VIEWS), p), `${role} ${p}`);
-    for (const t of ['uncounted', 'custom']) assert.equal(canView(a(ALL_VIEWS), t), false, t);
+    for (const p of ['/api/reports/uncounted', '/api/reports/advisor', '/api/data', '/api/ai/summary', ...CHI_CONG_TY, '/api/marketing/roas', '/api/marketing/analytics', '/api/marketing/sheet', '/api/marketing/sheet-check', '/api/marketing/cross', '/api/marketing/costs', '/api/marketing/orders', '/api/marketing/marketer-detail', '/api/reports/marketing/don']) assert.ok(chan(a(ALL_VIEWS), p), `${role} ${p}`);
+    for (const t of ['uncounted', 'custom', 'mkt-roas']) assert.equal(canView(a(ALL_VIEWS), t), false, t);
     for (const q of ['marketing?marketerId=m', 'marketing?marketingTeamId=x', 'marketing/cskh?row=m:x', 'sections?mktTeam=x', `sections?hrTeam=${T1.slice(0, -1)}9`, `products?loc=${encodeURIComponent('[{"f":"marketer","m":"out","v":["m"]}]')}`, 'trend-cards?detail=mkt'])
       assert.ok(chan(a(ALL_VIEWS), `/api/reports/${q}`), `${role} ${q}`);
     assert.equal(chan(a(ALL_VIEWS), `/api/reports/sections?mktTeam=__all&hrTeam=${T1}`), undefined);
-    assert.ok(chan(a(ALL_VIEWS), '/api/app/van-don-s3?carrier=VTP'));
     // Chỉ tick trang của bộ phận mình thì khối số chung trên trang đó vẫn đóng.
     for (const p of ['/api/reports/advisor', '/api/reports/pancake-ref', '/api/reports/kpi-day']) assert.ok(chan(a(['cskh-overview', 'calls']), p), p);
     // Đường chia được theo team vẫn mang phạm vi và vẫn chặn mã người ngoài team, kể cả gọi từ trang tick thêm.
@@ -78,7 +82,7 @@ void test('Leader, Mentor giữ trang đang tick; bỏ tick thì trang và số 
   assert.deepEqual([canView(mk(['mkt-roas']), 'mkt-roas'), chan(mk(['mkt-roas']), '/api/marketing/analytics')], [true, undefined]);
   // Tick mọi trang, Leader MKT vẫn không mở được trang và đường toàn số từng người Sale, CSKH.
   for (const t of ['calls', 'care', 'customers', 'raw-orders', 'shift', 'sale-overview', 'cskh-overview', 'uncounted']) assert.equal(canView(mk(ALL_VIEWS), t), false, t);
-  for (const p of ['/api/reports/calls', '/api/reports/customers', '/api/raw/orders', '/api/reports/shift', '/api/reports/staff-detail', '/api/search', '/api/reports/sale-analytics', '/api/reports/trend-cards?detail=sale', '/api/reports/overview?sellerId=b']) assert.ok(chan(mk(ALL_VIEWS), p), p);
+  for (const p of ['/api/reports/calls', '/api/reports/customers', '/api/raw/orders', ...CHI_CONG_TY, '/api/reports/shift', '/api/reports/staff-detail', '/api/search', '/api/reports/sale-analytics', '/api/reports/trend-cards?detail=sale', '/api/reports/overview?sellerId=b']) assert.ok(chan(mk(ALL_VIEWS), p), p);
   for (const [p, trang] of Object.entries(TRANG_SO_CHUNG)) { assert.ok(gets.includes(p), p); for (const v of trang) assert.ok(ALL_VIEWS.includes(v), v); }
 });
 
@@ -258,4 +262,55 @@ void test('Vận đơn: Leader mở được danh sách đơn của người tro
   assert.equal(chan(a, '/api/reports/van-don/chi-tiet?cot=chuyenDi&bp=sale&nguoi=a'), undefined);
   assert.ok(chan(a, '/api/reports/van-don/chi-tiet?cot=chuyenDi&bp=sale&nguoi=b'));
   assert.ok(chan(a, '/api/reports/van-don/cho?nguoi=a'));
+});
+
+void test('số ảo: xoá hết đơn, chi phí, bảng tính sẵn không dính tới team thì Leader, Mentor vẫn thấy đúng số cũ ở mọi đường', { timeout: 300000 }, async (t) => {
+  const dem: Record<string, number> = {}, lech: string[] = [];
+  for (const [role, dept] of [['lead', 'sale'], ['mentor', 'sale'], ['lead', 'cskh'], ['mentor', 'cskh'], ['lead', 'mkt'], ['mentor', 'mkt']] as const) {
+    const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));
+    try {
+      const { env } = await import('cloudflare:workers') as unknown as { env: { DB: D1Database } };
+      const cot = dept === 'mkt' ? 'marketer_id' : 'seller_id';
+      const ds = raw.prepare(`SELECT u.user_id AS id FROM pos_users u JOIN raw_pos_orders o ON o.${cot}=u.user_id AND o.pos_id=u.pos_id WHERE u.name LIKE '% ${dept.toUpperCase()}' GROUP BY 1 ORDER BY COUNT(*) DESC, 1`).all().map((r) => String(r.id));
+      const thay = role === 'lead' ? ds.slice(0, 2) : ds.slice(1, 3);
+      const id = await loginAs(raw, role, { views: ALL_VIEWS, team: dept === 'mkt' ? 'all' : dept }), cam = role === 'lead' ? { leaderUserId: id, mentorUserId: null } : { leaderUserId: null, mentorUserId: id };
+      raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(dept === 'mkt' ? 'marketing_teams_v1' : 'web_teams_v1', JSON.stringify([dept === 'mkt' ? { id: 'mkt_ao', name: 'MKT ảo', memberIds: thay, ...cam } : { id: T1, name: 'Team ảo', dept, office: null, memberIds: thay, ...cam }]), '2026-12-08');
+      // Leader đọc bảng tính sẵn, Mentor đọc đơn gốc (bảng đang dựng lại): hai đường đều phải ra đúng số của team.
+      if (role === 'lead') markRevenueReady(raw); else resetSegmentReadyMemo();
+      raw.exec("INSERT INTO ad_costs(id,day,marketer_id,amount,created_at,updated_at) SELECT 'cp_'||marketer_id,'2026-12-07',marketer_id,1000000,'2026-12-07','2026-12-07' FROM raw_pos_orders WHERE COALESCE(marketer_id,'')<>'' GROUP BY marketer_id");
+      const user = (await getSessionUser())!, trong = `('${(user.nguoiXem ?? thay).join("','")}')`;
+      const bien: Record<string, string> = { S: '2026-12-06', E: '2026-12-08', T: '2026-12-08', M: '2026-12', P: POS.map((p) => p.id).join(','), SELLER: thay[0], CARE: thay[0], MKT: thay[0], PHONE: String(raw.prepare(`SELECT phone FROM raw_pos_orders WHERE ${cot}=? LIMIT 1`).get(thay[0])?.phone ?? '') };
+      const goi = async (lan: string) => {
+        const ra = new Map<string, string>();
+        for (const [ten, mau] of Object.entries({ ...POS_SCOPE_ROUTES, ...XUAT_FILE, appVanDon: THEM.appVanDon, appHang: `${THEM.appVanDon}&carrier=VTP`, vdThe: THEM.vdThe, vdDs: THEM.vdDs, xuHuongVd: THEM.xuHuongVd, sectionsNhom: '/api/reports/sections?start={S}&end={E}&posIds={P}&productSegment=gentadox', sectionsTruoc: '/api/reports/sections?start=2026-12-06&end=2026-12-07&posIds={P}', execTruoc: '/api/reports/exec?posIds={P}&month=2026-11' })) {
+          const r = scopeApi(user, 'GET', new URL(`https://x${mau.replace(/\{(\w+)\}/g, (_, b: string) => encodeURIComponent(bien[b]))}&_lan=${lan}`));
+          if (r.blocked) continue;
+          const { GET } = await import(`../app${r.url.pathname}/route.ts`) as { GET: (q: Request) => Promise<Response> };
+          const res = await locTheoTeam(env.DB, user, 'GET', r.url, await withSegLens(r.url, () => GET(new Request(r.url))));
+          assert.ok(res.status < 500, `${role} ${dept} ${ten} ${res.status}`);
+          if (res.status === 200) ra.set(ten, JSON.stringify(await res.json(), (k, v: unknown) => ['luc', 'computedAt', 'generatedAt', 'syncedAt', 'until', 'prevCutoff'].includes(k) ? undefined : v));
+        }
+        return ra;
+      };
+      const truoc = await goi('1');
+      // Khách của team: có đơn của team. Đơn của khách khác, và mọi dòng tính sẵn của người khác, bị xoá sạch.
+      const giu = `phone IN (SELECT phone FROM raw_pos_orders WHERE ${cot} IN ${trong})`;
+      const n = Number(raw.prepare(`SELECT COUNT(*) AS n FROM raw_pos_orders WHERE NOT (${giu})`).get()?.n);
+      assert.ok(n > 100);
+      raw.exec(`DELETE FROM raw_pos_orders WHERE NOT (${giu}); DELETE FROM raw_pos_order_items WHERE order_id NOT IN (SELECT id FROM raw_pos_orders); DELETE FROM stats_daily_product; DELETE FROM ad_costs WHERE marketer_id NOT IN ${dept === 'mkt' ? trong : "('')"};`);
+      for (const b of ['stats_daily', 'stats_daily_seller_product', 'stats_daily_mkt', 'stats_daily_segment']) raw.exec(`DELETE FROM ${b} WHERE COALESCE(${dept === 'mkt' && !['stats_daily', 'stats_daily_seller_product'].includes(b) ? 'marketer_id' : dept === 'mkt' ? 'NULL' : 'seller_id'},'') NOT IN ${trong}`);
+      const sau = await goi('2');
+      for (const [ten, js] of truoc) if (sau.get(ten) !== js) {
+        const khac: string[] = [];
+        const so = (a: unknown, b: unknown, d: string): void => { if (JSON.stringify(a) === JSON.stringify(b)) return; if (a && b && typeof a === 'object' && typeof b === 'object') for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) so((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${d}.${k}`); else if (!(d.includes('.dangCho') && typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 2)) khac.push(d); }; // số phút đang chờ chạy theo đồng hồ
+        so(JSON.parse(js), JSON.parse(sau.get(ten) ?? 'null'), '');
+        if (khac.length) lech.push(`${role} ${dept} ${ten}: ${khac.slice(0, 4).join(' ')}`);
+      }
+      dem[`${role} ${dept}`] = truoc.size;
+      logout();
+    } finally { resetSegmentReadyMemo(); raw.close(); }
+  }
+  t.diagnostic(JSON.stringify(dem));
+  assert.deepEqual(lech, []);
+  assert.ok(Object.values(dem).every((x) => x > 20), JSON.stringify(dem));
 });

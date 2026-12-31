@@ -2,8 +2,10 @@
 import { env } from 'cloudflare:workers';
 import { addDays, compareWindow, todayVn, vnDayStartUtc, vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, NET, revenueDate } from '@/lib/reports/stats';
-import { MKT_STAFF, countedFilter, teamFilter } from '@/lib/teams/team';
+import { MKT_STAFF, countedFilter, scopeSet, teamFilter } from '@/lib/teams/team';
 import { mktClosedStatus } from '@/lib/reports/mkt-closed';
+import { parseScope } from '@/lib/shared/seg-lens';
+import { coPhamViTeam, mscopeSql, teamDatabase } from '@/lib/shared/scope-filter';
 import { statsDailySource } from '@/lib/pancake/order-segments';
 import { mktStatsReady } from '@/lib/reports/stats-mkt';
 
@@ -12,7 +14,10 @@ import { mktStatsReady } from '@/lib/reports/stats-mkt';
 // - teams: doanh thu đơn chốt từ đầu tháng của Sale, CSKH (theo người bán thuộc bộ phận) và đơn có Marketer (số MKT đưa về),
 //   so với cùng số ngày đầu tháng trước. Đơn chốt = từ Chờ xác nhận trở đi, theo ngày tạo đơn (27/11/2026).
 // `asked` = ?month=YYYY-MM của kỳ đang chọn.
-export async function execReport(posIds: string[], asked: string) {
+export async function execReport(posIds: string[], asked: string, p: URLSearchParams = new URLSearchParams()) {
+  // Leader, Mentor (31/12/2026): chỉ số của team. Sale / CSKH lọc theo người bán ngay trên bảng tính sẵn; team MKT lọc theo Marketer nên đọc đơn gốc.
+  const chiTeam = coPhamViTeam(p), wscope = parseScope(p.get('wscope')), theoMkt = p.has('mscope'), db = chiTeam ? teamDatabase(env.DB, p) : env.DB;
+  const TEAM = wscope ? ` AND seller_id IN ${scopeSet(wscope)}` : '';
   // ?month=YYYY-MM: theo tháng của kỳ đang chọn (anh Vũ 04/11/2026 "chọn tháng trước rồi mà xu hướng vẫn tháng 11").
   // Tháng đã qua thì tính trọn tháng; tháng này hoặc sai dạng thì như cũ (tới hôm nay).
   const now = todayVn();
@@ -31,16 +36,16 @@ export async function execReport(posIds: string[], asked: string) {
   // Đơn gốc chỉ còn ngày cuối của tháng trước khi bị cắt tới cùng giờ hiện tại (07/12/2026, Điều hành mở nhanh đợt 2: trước đây 6 câu quét
   // đơn gốc cả kỳ làm màn chờ 28 giây khi DB lạnh). Số không đổi: cùng điều kiện CLOSED / người được tính / team, cùng ngày tạo đơn giờ VN.
   // Chỉ người được tính doanh số (tên có hậu tố MKT / CSKH / SALE, lib/team.ts).
-  const statsWhere = `pos_id IN (${ph}) AND day>=? AND day<=?${countedFilter('seller_id')}`;
+  const statsWhere = `pos_id IN (${ph}) AND day>=? AND day<=?${countedFilter('seller_id')}${TEAM}`;
   // Bảng đang dựng lại theo ngày tạo đơn thì đọc bảng ảo từ đơn gốc (statsDailySource), không trộn hai cách tính.
   const prevFullEnd = prev.cutoff ? addDays(prevEnd, -1) : prevEnd;
   const [src, prevSrc, mktReady] = await Promise.all([
-    statsDailySource(env.DB, posIds, monthStart, today),
-    statsDailySource(env.DB, posIds, prevStart, prevFullEnd),
+    statsDailySource(db, posIds, monthStart, today, theoMkt),
+    statsDailySource(db, posIds, prevStart, prevFullEnd, theoMkt),
     mktStatsReady(env.DB),
   ]);
   const stat = (extra: string, from: string, to: string, s = src) =>
-    env.DB.prepare(`${s.sql}SELECT COALESCE(SUM(closed_orders),0) AS n, COALESCE(SUM(closed_net),0) AS net FROM stats_daily WHERE ${statsWhere}${extra}`).bind(...s.binds, ...posIds, from, to);
+    db.prepare(`${s.sql}SELECT COALESCE(SUM(closed_orders),0) AS n, COALESCE(SUM(closed_net),0) AS net FROM stats_daily WHERE ${statsWhere}${extra}`).bind(...s.binds, ...posIds, from, to);
   // Tổng chỉ người bán được tính; Sale / CSKH đã lọc trong teamFilter, Số MKT lọc theo Marketer (không theo người bán) như các màn khác.
   // Doanh thu theo ngày tạo đơn (revenueDate, 27/11/2026), cùng bảng stats_daily.
   const base = `pos_id IN (${ph}) AND ${CLOSED} AND ${revenueDate()}>=? AND ${revenueDate()}<?`;
@@ -48,16 +53,16 @@ export async function execReport(posIds: string[], asked: string) {
   // Phần ngày cuối bị cắt giờ của tháng trước (không có thì câu rỗng).
   const tail = prev.cutoff ? { startUtc: vnDayStartUtc(prevEnd), endUtc: prev.endUtc } : null;
   const raw = (extra: string, r: { startUtc: string; endUtc: string } | null) => r
-    ? env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders WHERE ${base}${extra}`).bind(...posIds, r.startUtc, r.endUtc)
-    : env.DB.prepare('SELECT 0 AS n, 0 AS net');
+    ? db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders WHERE ${base}${extra}`).bind(...posIds, r.startUtc, r.endUtc)
+    : db.prepare('SELECT 0 AS n, 0 AS net');
   const MKT = ` AND NULLIF(TRIM(marketer_id),'') IS NOT NULL AND marketer_id IN ${MKT_STAFF}`;
   // Số MKT: đơn đã xác nhận (không tính Chờ xác nhận), theo ngày tạo đơn (27/11/2026), cùng cách Tổng quan POS / Marketing.
   const mktRaw = (r: { startUtc: string; endUtc: string } | null) => r
-    ? env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND first_confirmed_at IS NOT NULL AND ${mktClosedStatus('status_code')}${MKT}`).bind(...posIds, r.startUtc, r.endUtc)
-    : env.DB.prepare('SELECT 0 AS n, 0 AS net');
+    ? db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${NET}),0) AS net FROM raw_pos_orders WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND first_confirmed_at IS NOT NULL AND ${mktClosedStatus('status_code')}${MKT}`).bind(...posIds, r.startUtc, r.endUtc)
+    : db.prepare('SELECT 0 AS n, 0 AS net');
   // Bảng Số MKT chưa điền đủ lịch sử thì quét đơn gốc cả kỳ như trước.
   const mktStat = (from: string, to: string) =>
-    env.DB.prepare(`SELECT COALESCE(SUM(orders),0) AS n, COALESCE(SUM(net),0) AS net FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND marketer_id IN ${MKT_STAFF}`).bind(...posIds, from, to);
+    db.prepare(`SELECT COALESCE(SUM(orders),0) AS n, COALESCE(SUM(net),0) AS net FROM stats_daily_mkt WHERE pos_id IN (${ph}) AND day>=? AND day<=? AND marketer_id IN ${MKT_STAFF}${mscopeSql(p, 'marketer_id')}`).bind(...posIds, from, to);
   const mktCur = mktReady ? [mktStat(monthStart, today)] : [mktRaw(cur)];
   const mktPrev = mktReady ? [mktStat(prevStart, prevFullEnd), mktRaw(tail)] : [mktRaw(prev)];
   // Mỗi phần: các câu cộng lại thành một số (ngày đủ + phần cắt giờ).
@@ -67,10 +72,10 @@ export async function execReport(posIds: string[], asked: string) {
     { key: 'sale', label: 'Sale', cur: [stat(saleF, monthStart, today)], prev: prevOf(saleF) },
     { key: 'cskh', label: 'CSKH', cur: [stat(cskhF, monthStart, today)], prev: prevOf(cskhF) },
     { key: 'mkt', label: 'Số MKT đưa về', cur: mktCur, prev: mktPrev },
-  ];
+  ].filter((t) => !chiTeam || theoMkt === (t.key === 'mkt'));
   const groups = [[stat('', monthStart, today)], prevOf(SELLER), ...parts.flatMap((t) => [t.cur, t.prev])];
-  const [daily, ...flat] = await env.DB.batch([
-    env.DB.prepare(`${src.sql}SELECT day, COALESCE(SUM(closed_orders),0) AS n, COALESCE(SUM(closed_net),0) AS net FROM stats_daily WHERE ${statsWhere} GROUP BY day ORDER BY day`).bind(...src.binds, ...posIds, monthStart, today),
+  const [daily, ...flat] = await db.batch([
+    db.prepare(`${src.sql}SELECT day, COALESCE(SUM(closed_orders),0) AS n, COALESCE(SUM(closed_net),0) AS net FROM stats_daily WHERE ${statsWhere} GROUP BY day ORDER BY day`).bind(...src.binds, ...posIds, monthStart, today),
     ...groups.flat(),
   ]);
   let at = 0;

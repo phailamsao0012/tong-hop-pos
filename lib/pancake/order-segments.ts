@@ -212,9 +212,10 @@ export function segmentedStats(posIds: string[], startUtc: string, endUtc: strin
  * marketer_id; một ngày có thể nhiều dòng nên nơi đọc phải SUM / GROUP BY như khi đọc bảng thật.
  * Dùng: `const src = await statsDailySource(db, posIds, start, end); db.prepare(src.sql + 'SELECT ... FROM stats_daily ...').bind(...src.binds, ...)`.
  * Câu đọc phải bắt đầu bằng SELECT (không có WITH riêng).
+ * tuDon: luôn đọc đơn gốc (phạm vi theo Marketer, bảng tính sẵn không tách được).
  */
-export async function statsDailySource(db: D1Database, posIds: string[], start: string, end: string): Promise<{ sql: string; binds: string[] }> {
-  if (await revenueStatsReady(db)) return { sql: '', binds: [] };
+export async function statsDailySource(db: D1Database, posIds: string[], start: string, end: string, tuDon = false): Promise<{ sql: string; binds: string[] }> {
+  if (!tuDon && await revenueStatsReady(db)) return { sql: '', binds: [] };
   const v = segmentedStats(posIds, vnDayStartUtc(start), vnDayStartUtc(addDays(end, 1)), 'all', EMPTY_ORDER_FILTERS, [], null, null, { start, end, ready: false, withProducts: false });
   return { sql: v.sql, binds: v.binds.map(String) };
 }

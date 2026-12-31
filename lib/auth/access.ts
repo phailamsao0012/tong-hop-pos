@@ -109,14 +109,16 @@ export const teamKpiViews = (a: Access): string[] => a.teamScope && (a.role === 
   ? (a.teamScope.dept === 'all' ? [...KPI_VIEWS] : a.teamScope.dept === 'mkt' ? [] : [`${a.teamScope.dept}-kpi`]) : [];
 const ticked = (a: Access, view: string) => !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
 /** Trang ngoài bộ phận mà Mentor / Leader có nhờ ô tick (anh Vũ 07/12/2026 "tích thì theo tích", chốt giữ 28/12/2026).
- *  Khối nào của trang chia được theo team thì vẫn thu về team; khối tính chung cả công ty chỉ mở qua các trang này. */
+ *  Khối nào của trang tính được theo team thì thu về team; khối chỉ có số cả công ty thì đóng (31/12/2026). */
 /** Trang chỉ gồm số từng người, từng đơn của cả công ty: không mở cho Leader, Mentor dù được tick (31/12/2026). */
 export const TRANG_DONG_THEO_TEAM = ['uncounted', 'custom'];
-/** Leader, Mentor MKT: chỉ các trang còn số tổng chung hoặc tính được theo marketer; trang Sale, CSKH toàn số từng người nên đóng. */
+/** Chi phí & ROAS là số cả công ty: chỉ team MKT xem phần của mình (31/12/2026). */
+const TRANG_CHI_MKT = ['mkt-roas'];
+/** Leader, Mentor MKT: chỉ các trang tính được theo marketer; trang Sale, CSKH toàn số từng người nên đóng. */
 const TRANG_THEM_MKT = ['overview', 'center', 'monthly', 'van-don', 'pipeline', 'products', 'mkt-roas'];
 export function trangMoThem(a: Access, view: string): boolean {
   const s = a.teamScope;
-  if (TRANG_DONG_THEO_TEAM.includes(view) || s?.dept === 'mkt' && !TRANG_THEM_MKT.includes(view)) return false;
+  if (TRANG_DONG_THEO_TEAM.includes(view) || s?.dept !== 'mkt' && TRANG_CHI_MKT.includes(view) || s?.dept === 'mkt' && !TRANG_THEM_MKT.includes(view)) return false;
   if (!s?.ids.length || (a.role !== 'lead' && a.role !== 'mentor') || OWNER_VIEWS.includes(view) || DIRECTOR_VIEWS.includes(view)) return false;
   const ngoai = (v: string) => !scopeViews(s).includes(v) && !tickDuoc(s, v);
   return ngoai(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => ngoai(v) && (a.views ?? []).includes(v));
@@ -262,7 +264,6 @@ function tachRieng(s: TeamScope, p: URLSearchParams, path: string, trong: readon
   for (const k of [...THAM_SO_NGUOI, 'staff', 'row', 'detail', 'teamId', 'mktTeam', 'marketingTeamId']) if (p.getAll(k).some((v) => !chungChung(v))) return NGOAI_TEAM;
   if ((p.get('hrTeam') ?? '').split(',').some((v) => v && !s.ids.includes(v))) return 'Team này ngoài phạm vi tài khoản của bạn.';
   if (/"f"\s*:\s*"(?:marketer|staff)"/.test(p.get('loc') ?? '')) return NGOAI_TEAM;
-  if (path === '/api/app/van-don-s3' && p.has('carrier')) return NGOAI_TEAM;
   return null;
 }
 /** Câu từ chối khi yêu cầu vượt phạm vi của tài khoản có teamScope (nhân viên, Mentor / Leader); null = được. */

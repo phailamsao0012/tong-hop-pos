@@ -10,5 +10,5 @@ export async function GET(request: Request) {
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
   const posIds = requested.length ? requested : [...valid];
-  return Response.json(await execReport(posIds, p.get('month') ?? ''), { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json(await execReport(posIds, p.get('month') ?? '', p), { headers: { 'Cache-Control': 'private, no-store' } });
 }

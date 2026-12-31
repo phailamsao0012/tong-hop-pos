@@ -82,7 +82,7 @@ const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
 import { PRESETS, PRESET_SHORT, compareText, presetRange, type PresetKey } from '@/lib/shared/periods';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegBadge } from './sp-badge';
-import { useCoNguoi, useXemTeam } from './quyen-xem';
+import { KhiMo, useCoNguoi, useMo, useXemTeam } from './quyen-xem';
 export { PRESETS, presetRange };
 const PRESET_OPTIONS = (Object.keys(PRESETS) as PresetKey[]).map((k) => ({ value: k as string, label: PRESET_SHORT[k], title: PRESETS[k], icon: k === 'custom' ? CalendarDays : undefined }));
 const GROUPS = { day: 'Theo ngày', week: 'Theo tuần', month: 'Theo tháng' };
@@ -201,7 +201,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
   const today = todayVn();
   const team = useTeam();
   const hrUnit = useHrUnit(), unit = unitFor(hrUnit, team);
-  const mktLens = useMktTeam(), coNguoi = useCoNguoi(), xemTeam = useXemTeam();
+  const mktLens = useMktTeam(), coNguoi = useCoNguoi(), xemTeam = useXemTeam(), mo = useMo();
   const { orderOrigin, marketerId } = useOrderOrigin(team);
   const [productSegment, setProductSegment] = useState<ProductSegment>('all');
   const motionOn = useMotionOK();
@@ -465,7 +465,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
             })}</div>
             <TableWrap><table className="tbl mt-3"><thead><tr><Th>Nguồn / Marketer</Th><Th className="n">Đơn tạo</Th><Th className="n">Đơn chốt</Th><Th className="n">Tỷ lệ chốt</Th><Th className="n">Doanh thu</Th></tr></thead><tbody>{report.origins.map(r => <tr key={r.marketerId || 'self'}><td><button className="text-primary underline" onClick={() => setOrderOrigin(r.marketerId ? 'mkt' : 'self', r.marketerId)}>{r.marketerName}</button></td><td className="n">{vi.format(r.orders)}</td><td className="n">{vi.format(r.closedOrders)}</td><td className="n">{pct(closeRateOf(r, ms.rateBase))}</td><td className="n">{money(r.closedNet)}</td></tr>)}</tbody></table></TableWrap>
           </ChartCard>;
-  const kXuHuong = report && cur && <TrendPanel data={mktLens ? null : trends.data} error={trends.error} onRetry={trends.reload}
+  const kXuHuong = report && cur && <TrendPanel data={mktLens || xemTeam ? null : trends.data} error={trends.error} onRetry={trends.reload}
               legacySubtitle={`Đơn tạo và đơn chốt trong kỳ ${groupBy === 'day' ? 'theo ngày' : groupBy === 'week' ? 'theo tuần' : 'theo tháng'}${report.compare ? ' · nét đứt: kỳ trước' : ''}`} legacy={
               <ChartContainer className="h-72 w-full aspect-auto" config={chartConfig}>
                 <LineChart data={series}>
@@ -620,7 +620,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           cuoi={<span className="ml-auto flex items-center gap-2"><UncountedStaff start={start} end={end} posIds={posIds} onOpen={onNavigate ? () => onNavigate('uncounted') : undefined} />
             <SegmentedControl<'day' | 'week' | 'month'> size="sm" ariaLabel="Nhóm theo" value={groupBy} onChange={setGroupBy} options={[{ value: 'day', label: 'Ngày' }, { value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }]} /></span>}
           tabs={[
-            { id: 'bo-phan', ten: 'Bộ phận', noi: sec.error && !sec.data ? <ErrorBox error={sec.error} onRetry={sec.reload} /> : <TabBoPhan sec={sec.data} posIds={posIds} mktLens={!!mktLens} team={team} packedParams={secParams} productSegment={productSegment} onNavigate={onNavigate} /> },
+            { id: 'bo-phan', ten: 'Bộ phận', noi: sec.error && !sec.data ? <ErrorBox error={sec.error} onRetry={sec.reload} /> : <TabBoPhan sec={sec.data} posIds={posIds} mktLens={!!mktLens || xemTeam} team={team} packedParams={secParams} productSegment={productSegment} onNavigate={onNavigate} /> },
             !!kNhomDon && { id: 'nhom-don', ten: 'Nhóm đơn', noi: kNhomDon },
             !!kNguonCskh && { id: 'nguon', ten: 'Nguồn đơn', noi: kNguonCskh },
             { id: 'xu-huong', ten: 'Xu hướng', noi: <>{!mktLens && <TrendNotes canRewrite={canRewriteAi} onOpen={onNavigate ? (d) => onNavigate(DEPT_VIEW[d]) : undefined} />}<div className={statusStyle === 'days' || statusStyle === 'stream' ? 'grid gap-6' : 'tg-2'}><div>{kXuHuong}</div><div>{kTrangThai}</div></div></> },
@@ -628,8 +628,8 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
             (coNguoi('sale') || coNguoi('cskh')) && { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
             { id: 'san-pham', ten: 'Sản phẩm', noi: <div id="san-pham-ban-chay">{kSanPham}</div> },
             { id: 'van-don', ten: 'Vận đơn', noi: <><SentTodayTile posIds={posIds} /><TabVanDon sec={sec.data} productSegment={productSegment} onNavigate={onNavigate} /></> },
-            { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel /> },
-            { id: 'pancake', ten: 'Pancake', noi: <div id="pancake-ref"><PancakeReference posIds={posIds} start={start} end={end} /></div> },
+            mo('/api/reports/advisor') && { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel /> },
+            mo('/api/reports/pancake-ref') && { id: 'pancake', ten: 'Pancake', noi: <div id="pancake-ref"><PancakeReference posIds={posIds} start={start} end={end} /></div> },
           ]} />
         {report && <Definitions className="mt-4" items={report.definitions} />}
       </div>
@@ -665,17 +665,17 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
       )}
 
       {/* Doanh thu công ty lên đầu, trên 4 ô bộ phận (anh Vũ 21/10/2026 "cho cái này lên trên đi"). */}
-      {!mktLens && <OverviewSections part="split" start={start} end={end} posIds={posIds} productSegment={productSegment} onNavigate={onNavigate} />}
+      {!mktLens && !xemTeam && <OverviewSections part="split" start={start} end={end} posIds={posIds} productSegment={productSegment} onNavigate={onNavigate} />}
       {!mktLens && <TrendNotes canRewrite={canRewriteAi} onOpen={onNavigate ? (d) => onNavigate(DEPT_VIEW[d]) : undefined} />}
       {mktLens ? <LensSections start={start} end={end} posIds={posIds} productSegment={productSegment} onNavigate={onNavigate} /> : <LazyBlock className="h-72"><OverviewSections part="grid" start={start} end={end} posIds={posIds} productSegment={productSegment} onNavigate={onNavigate} /></LazyBlock>}
       <LazyBlock className="h-24"><UncountedStaff start={start} end={end} posIds={posIds} onOpen={onNavigate ? () => onNavigate('uncounted') : undefined} /></LazyBlock>
-      <AdvisorPanel />
+      <KhiMo duong="/api/reports/advisor"><AdvisorPanel /></KhiMo>
 
       {report && cur && (
         <>
           <ReconcileLine check={report.nightCheck} />
           {/* Ô Doanh thu công ty ở đầu trang cuộn tới đây. */}
-          <div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div>
+          <KhiMo duong="/api/reports/pancake-ref"><div id="pancake-ref" className="scroll-mt-20"><LazyBlock><PancakeReference posIds={posIds} start={start} end={end} /></LazyBlock></div></KhiMo>
           {kNhomDon}
           {kNguonCskh}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-[repeat(auto-fit,minmax(228px,1fr))]">

@@ -295,7 +295,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   const exec = useExec(posIds, targetMonth);
   // Tóm tắt AI là số toàn công ty: chỉ hiện khi chọn đủ mọi POS (quy tắc POS mục E, anh Vũ 12/11/2026).
   const allPos = posIds.length === POS.length;
-  const aiApi = useApi<{ summary: AiSummaryView }>(allPos ? '/api/ai/summary' : null, { refreshMs: 10 * 60000 });
+  const mo = useMo();
+  const aiApi = useApi<{ summary: AiSummaryView }>(allPos && mo('/api/ai/summary') ? '/api/ai/summary' : null, { refreshMs: 10 * 60000 });
   // Lịch tính nặng (việc 4, 09/12/2026): giờ cao điểm thì máy trả 409, hỏi hẹn 12h hay 18h.
   const [aiAsk, setAiAsk] = useState<{ text: string; slots: string[] } | null>(null);
   const regenerateAi = async (slot?: string) => {
@@ -308,7 +309,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
   };
   const ex = exec.data;
   // Giao diện tối giản: xếp hạng Marketing lấy đúng đường và mốc mặc định của trang Marketing, chỉ tải khi mở tới (anh Vũ 30/12/2026).
-  const mo = useMo(), onPos = usePosStaffFilter(), [bpTop, setBpTop] = useState<BpTop>('cskh'), [saleXem, setSaleXem] = useState<string | null>(null), [moNv, setMoNv] = useState(false);
+  const onPos = usePosStaffFilter(), [bpTop, setBpTop] = useState<BpTop>('cskh'), [saleXem, setSaleXem] = useState<string | null>(null), [moNv, setMoNv] = useState(false);
   const coNguoi = useCoNguoi(), xemTeam = useXemTeam(), coMkt = TOI_GIAN && coNguoi('mkt') && mo('/api/reports/marketing');
   const mktApi = useApi<{ byMarketer: { marketerId: string; marketerName: string; newNet: number; newOrders: number; createdNewPhones: number; newConfirmed: number }[] }>(
     coMkt && (moNv || bpTop === 'mkt' || !coNguoi('sale') && !coNguoi('cskh')) ? `/api/reports/marketing?${new URLSearchParams({ start, end, posIds: posIds.join(','), basis: 'created', stage: 'confirmed', marketingTeamId: '__all' })}` : null, { refreshMs: REFRESH });
@@ -678,9 +679,9 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
       {(canForecast || canRegenerateAi) && <GapBlock id="du-bao" title="Dự báo doanh thu" summary={canRegenerateAi ? 'Dự báo cuối ngày, cả tuần và độ lệch hôm qua' : 'Dự báo cuối ngày và cả tuần'}>
         {kDuBao}
       </GapBlock>}
-      <GapBlock id="doi-chieu" title="Đối chiếu Pancake" summary="Đơn chốt web so với cách Pancake tính">
+      {mo('/api/reports/pancake-ref') && <GapBlock id="doi-chieu" title="Đối chiếu Pancake" summary="Đơn chốt web so với cách Pancake tính">
         {kPancake}
-      </GapBlock>
+      </GapBlock>}
       <GapBlock id="xep-hang" title="Xếp hạng POS, vận hành đơn, cảnh báo" summary={[posRows[0] ? `Dẫn đầu ${posName(posRows[0].id)} ${shortMoney(posRows[0].row!.closedNet)}` : '', `${alerts.length} cảnh báo trong ca`].filter(Boolean).join(' · ')}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {kPos}
@@ -728,8 +729,8 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
     const so = (a: number, b: number) => { const d = delta(a, b); return d === null ? '—' : d === Infinity ? 'mới' : `${signed(d)}%`; };
     const v = pipeline?.total;
     const boPhan = ex ? [
-      ...ex.teams.filter((t) => t.key === 'mkt' || !coNguoi('sale') && !coNguoi('cskh') || coNguoi(t.key as 'sale' | 'cskh')).map((t) => ({
-        key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt${xemTeam && (t.key === 'mkt' || !coNguoi(t.key as 'sale' | 'cskh')) ? ', cả công ty' : ''}`, so: short(t.current.net), goi: `Từ đầu tháng. Cùng kỳ tháng trước ${shortMoney(t.previous.net)}, ${vi.format(t.previous.orders)} đơn chốt.`,
+      ...ex.teams.filter((t) => coNguoi(t.key as 'sale' | 'cskh' | 'mkt') && (t.key !== 'mkt' || !xemTeam || t.current.orders > 0 || !coNguoi('sale') && !coNguoi('cskh'))).map((t) => ({
+        key: t.key, label: t.key === 'mkt' ? 'Marketing' : t.key === 'cskh' ? 'CSKH' : t.key === 'sale' ? 'Sale' : t.label, phu: `${vi.format(t.current.orders)} đơn chốt`, so: short(t.current.net), goi: `Từ đầu tháng. Cùng kỳ tháng trước ${shortMoney(t.previous.net)}, ${vi.format(t.previous.orders)} đơn chốt.`,
         duoi: so(t.current.net, t.previous.net), ti: t.current.net / lonNhat * 100, dam: t.current.net === lonNhat, view: t.key === 'sale' ? 'sale-overview' : t.key === 'cskh' ? 'cskh-overview' : 'marketing',
       })),
       ...(v ? [{ key: 'van-don', label: 'Vận đơn', phu: caThang ? 'đơn chuyển đi' : 'đơn chuyển đi trong kỳ', goi: 'Đơn chốt trong kỳ đã chuyển đi. Số bên phải là phần đã nhận trên đơn chốt.', so: vi.format(v.shipped.orders), duoi: `${pct(v.closed.orders ? v.delivered.orders / v.closed.orders * 100 : 0, 0)} đã nhận`, ti: v.closed.orders ? v.shipped.orders / v.closed.orders * 100 : 0, view: 'pipeline' }] : []),
@@ -754,7 +755,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
         <VaoKhe ten="cau">{start === end ? dmy(start) : periodLabel.replaceAll(`/${start.slice(0, 4)}`, '')}<InfoTip className="ml-1 inline-grid align-middle" text={<>Mọi số tính theo kỳ, cửa hàng và bộ lọc đang chọn, so với {cmpLabel}. Doanh thu là đơn chốt, xếp theo ngày tạo đơn. Riêng biểu đồ ngày, Bộ phận và KPI tính từ đầu tháng, so cùng kỳ tháng trước. Đơn Marketing nằm sẵn trong Sale và CSKH nên không cộng thêm.</>} /></VaoKhe>
         <VaoKhe ten="hanh-dong">{goiAi}{canRegenerateAi && <Button onClick={() => onNavigate('ai-ask')}><Sparkles size={15} />Hỏi AI</Button>}</VaoKhe>
         {topError}
-        <TongQuan chung={xemTeam} ngayTeam={xemTeam ? trendRows.filter((r) => r.day >= start && r.day <= end) : undefined} thangBp={caThang ? undefined : `tháng ${Number(end.slice(5, 7))}`} gio={start === end ? report?.gio : undefined} homNay={start === today} tai={[overviewApi, shiftApi, pipelineApi, syncApi].some((x) => x.loading)} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
+        <TongQuan thangBp={caThang ? undefined : `tháng ${Number(end.slice(5, 7))}`} gio={start === end ? report?.gio : undefined} homNay={start === today} tai={[overviewApi, shiftApi, pipelineApi, syncApi].some((x) => x.loading)} onNavigate={onNavigate} thang={ex ? { ...ex, prevNet: ex.prevTotal.net } : null} mucTieu={monthGoal} caThang={caThang && team === 'all'}
           ghiChuThang={team === 'all' ? undefined : ', mọi bộ phận'}
           doanhThu={cur ? { nhan: 'Doanh thu', value: short(cur.closedNet), delta: delta(cur.closedNet, prev?.closedNet), view: 'overview',
             ...(caThang && team === 'all' && ex ? { muc: mucDuBao(ex.total.net, ex.day, ex.daysInMonth, monthGoal), goi: 'Tốt: dự báo cuối tháng đạt từ 100% KPI. Dưới 100% là Cần xem.' } : {}) } : null}
@@ -776,7 +777,7 @@ export function CenterView({ onNavigate, canRegenerateAi = false, canForecast = 
             { id: 'khach', ten: 'Khách', noi: <div ref={lowRef} className="tg-3"><div>{kKhach}</div><div>{kMuaLai}</div><div>{kLauMua}</div></div> },
             { id: 'van-hanh', ten: 'Vận hành', noi: <>{mo('/api/reports/van-don') && <div className="mb-5"><VanDonChiTietCard url={`/api/reports/van-don/chi-tiet?${q({ start, end })}`} period={periodLabel} /></div>}<HangSo ds={kpis.filter((k) => ['aov', 'hot'].includes(k.key)).map((k) => ({ ten: k.key === 'aov' ? 'Đơn trung bình' : 'Chốt nóng hôm nay', so: k.value, d: k.key === 'aov' ? k.delta : undefined, goi: k.tip && isTipRows(k.tip) ? <><TipContent {...k.tip} /><span className="tg-ghi-chu">{k.note}</span></> : k.note, onClick: () => onNavigate(k.view) }))} /><div className="tg-2"><div>{kVanHanh}</div><div>{kCanhBao}</div></div></> },
             (canForecast || canRegenerateAi || !!monthGoal) && { id: 'du-bao', ten: 'Dự báo', noi: <><MonthPace exec={exec} goal={monthGoal} chiHinh onOpen={() => onNavigate('monthly')} />{kDuBao}</> },
-            { id: 'pancake', ten: 'Pancake', noi: kPancake },
+            mo('/api/reports/pancake-ref') && { id: 'pancake', ten: 'Pancake', noi: kPancake },
             allPos && (!!aiApi.data?.summary || canRegenerateAi) && { id: 'tom-tat', ten: 'AI', noi: <Attention items={[]} summary={[]} onNavigate={onNavigate} ai={aiApi.data?.summary ?? null} onRegenerate={canRegenerateAi ? () => void regenerateAi() : undefined}
               aiAsk={aiAsk ? { ...aiAsk, onPick: (x) => void regenerateAi(x), onCancel: () => setAiAsk(null) } : null} /> },
           ]} />

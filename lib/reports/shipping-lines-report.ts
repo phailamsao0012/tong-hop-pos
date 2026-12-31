@@ -10,20 +10,20 @@ import { NO_TEAM, OTHER_LINE, orderLines, shippingByLine, type LineDim } from '@
 // đi (đã giao ĐVVC) / hoàn / đã nhận / chưa gửi / hủy. Dòng sản phẩm theo nhãn đơn Pancake (mặc định), nhóm chính, hoặc từng sản phẩm.
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 
-export async function shippingLinesReport(posIds: string[], start: string, end: string, basis: 'created' | 'confirmed', team: Team, dim: LineDim, groupBasis: GroupBasis) {
+export async function shippingLinesReport(posIds: string[], start: string, end: string, basis: 'created' | 'confirmed', team: Team, dim: LineDim, groupBasis: GroupBasis, db: D1Database = env.DB) {
   const { startUtc, endUtc } = vnRangeUtc(start, end);
   const ph = posIds.map(() => '?').join(',');
   const timeCol = basis === 'created' ? 'o.created_at' : 'o.first_closed_at';
   // Chỉ đơn đã từng chốt (từ Chờ xác nhận); hủy sau khi chốt vẫn đếm vào cột Hủy.
-  const [rows, saved, names] = await env.DB.batch([
-    env.DB.prepare(`SELECT o.id, o.status_code, ${NET} AS net, o.tags_json, NULLIF(TRIM(o.marketer_id),'') AS marketer_id FROM raw_pos_orders o
+  const [rows, saved, names] = await db.batch([
+    db.prepare(`SELECT o.id, o.status_code, ${NET} AS net, o.tags_json, NULLIF(TRIM(o.marketer_id),'') AS marketer_id FROM raw_pos_orders o
       WHERE o.pos_id IN (${ph}) AND ${timeCol}>=? AND ${timeCol}<? AND o.first_closed_at IS NOT NULL AND o.status_code NOT IN (0,7)${teamFilter('o.seller_id', team)}`)
       .bind(...posIds, startUtc, endUtc),
-    env.DB.prepare('SELECT value FROM app_settings WHERE key=?').bind(MARKETING_TEAMS_KEY),
-    env.DB.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id"),
+    db.prepare('SELECT value FROM app_settings WHERE key=?').bind(MARKETING_TEAMS_KEY),
+    db.prepare("SELECT user_id, MAX(name) AS name FROM pos_users WHERE name<>'' GROUP BY user_id"),
   ]);
   const list = rows.results as { id: string; status_code: number; net: number | null; tags_json: string | null; marketer_id: string | null }[];
-  const items = dim === 'tag' ? new Map<string, string[]>() : await itemNames(env.DB, list.map((r) => r.id));
+  const items = dim === 'tag' ? new Map<string, string[]>() : await itemNames(db, list.map((r) => r.id));
   const teams = parseMarketingTeams((saved.results[0] as { value?: string } | undefined)?.value);
   const teamByMember = new Map(teams.flatMap((t) => t.memberIds.map((id) => [id, t.id] as const)));
   const teamNames = new Map(teams.map((t) => [t.id, t.name]));

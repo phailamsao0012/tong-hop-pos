@@ -17,6 +17,7 @@ import { useLocParam } from './loc-store';
 import { CountUp } from './ui/count-up';
 import { drawIn, useGlide, useInView, useTween } from './ui/chart-motion';
 import { useVo } from './tg/phang';
+import { useMo } from './quyen-xem';
 import { TOI_GIAN } from './tg/co';
 import { Th, ChuThich, EmptyState, ErrorBox, STATUS_LABELS, STATUS_VARS, SegmentedControl, Skeleton, TableWrap, dmy, dt, pct, short, shortMoney, vi } from './ui-kit';
 
@@ -661,5 +662,6 @@ export function TrendNotes({ depts = NOTE_DEPTS, className = '', onOpen, team: t
 /** Lấy xu hướng theo bộ lọc đang chọn (một lần cho cả hai thẻ). */
 export function useTrends(start: string, end: string, posIds: string[], productSegment: string) {
   const params = new URLSearchParams({ start, end, posIds: posIds.join(','), productSegment });
-  return useApi<TrendsData>(`/api/reports/trends?${params}`, { refreshMs: 10 * 60000, keep: false });
+  const mo = useMo();
+  return useApi<TrendsData>(mo('/api/reports/trends') ? `/api/reports/trends?${params}` : null, { refreshMs: 10 * 60000, keep: false });
 }

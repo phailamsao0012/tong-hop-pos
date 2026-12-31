@@ -4,7 +4,7 @@
 // và không gọi đường mà tài khoản này chắc chắn bị từ chối. Ẩn ở đây chỉ để trang gọn, không thay cho phần máy chủ chặn.
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Eye, Phone, UserRoundX } from 'lucide-react';
-import { scopeApi, trangMoThem } from '@/lib/auth/access';
+import { scopeApi } from '@/lib/auth/access';
 import type { SessionUser } from '@/lib/auth/auth';
 import { apiJson } from './api-fetch';
 
@@ -31,11 +31,11 @@ export const useCoNguoi = () => {
   const p = useContext(Ctx)?.phamVi;
   return (boPhan: 'sale' | 'cskh' | 'mkt') => p?.xem !== 'team' || p.boPhan === 'tat_ca' || p.boPhan === boPhan;
 };
-/** Leader, Mentor đang xem trong phạm vi team: khối còn tính chung cả công ty phải ghi rõ. */
+/** Leader, Mentor đang xem trong phạm vi team: khối chỉ có số cả công ty thì không dựng. */
 export const useXemTeam = () => useContext(Ctx)?.phamVi?.xem === 'team';
 
 /** Dòng đầu trang cho tài khoản có phạm vi: số đang xem là của ai. Chưa được cấp thì nói phải nhờ ai làm gì. */
-export function DongPhamVi({ view }: { view: string }) {
+export function DongPhamVi() {
   const u = useContext(Ctx), p = u?.phamVi;
   if (!p) return null;
   if (p.trangThai !== 'ok') return (
@@ -50,7 +50,7 @@ export function DongPhamVi({ view }: { view: string }) {
       <Eye size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
       {p.xem === 'minh'
         ? <span><b>Số của bạn</b> ({p.nguoi.map((x) => x.ten).join(', ')}). Trang chỉ tính đơn và khách của bạn; Top 1-2-3 xếp trong team.</span>
-        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Không hiện người ngoài team; vài số tổng là của cả công ty.' : '. Trang không tính người ngoài team.'}</span>}
+        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}. Không tính người ngoài team.</span>}
     </p>
   );
 }

@@ -43,7 +43,7 @@ export function rangeDays(start: string, end: string) {
   return out;
 }
 
-export async function deliveredProducts(opts: { posIds: string[]; start: string; end: string }) {
+export async function deliveredProducts(opts: { posIds: string[]; start: string; end: string }, db: D1Database = env.DB) {
   const { startUtc, endUtc } = vnRangeUtc(opts.start, opts.end);
   const fromCreated = vnRangeUtc(addDays(opts.start, -LOOKBACK_DAYS), opts.end).startUtc;
   const ph = opts.posIds.map(() => '?').join(',');
@@ -51,11 +51,11 @@ export async function deliveredProducts(opts: { posIds: string[]; start: string;
   const where = `o.pos_id IN (${ph}) AND o.status_code IN (${st}) AND o.created_at>=? AND o.delivered_at>=? AND o.delivered_at<?`;
   const binds = [...opts.posIds, fromCreated, startUtc, endUtc];
   const [items, totals] = await Promise.all([
-    env.DB.prepare(`SELECT ${dayExpr('o.delivered_at')} AS day, TRIM(i.name) AS name, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity) AS qty, SUM(i.line_total) AS revenue
+    db.prepare(`SELECT ${dayExpr('o.delivered_at')} AS day, TRIM(i.name) AS name, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity) AS qty, SUM(i.line_total) AS revenue
       FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
       WHERE ${where} AND i.is_bonus=0 AND i.quantity>0 AND TRIM(i.name)<>'' AND LOWER(TRIM(i.name)) NOT LIKE 'quà tặng%'
       GROUP BY 1,2`).bind(...binds).all<DeliveredRow>(),
-    env.DB.prepare(`SELECT ${dayExpr('o.delivered_at')} AS day, COUNT(*) AS orders, SUM(o.net_total) AS net FROM raw_pos_orders o WHERE ${where} GROUP BY 1`)
+    db.prepare(`SELECT ${dayExpr('o.delivered_at')} AS day, COUNT(*) AS orders, SUM(o.net_total) AS net FROM raw_pos_orders o WHERE ${where} GROUP BY 1`)
       .bind(...binds).all<DeliveredDay>(),
   ]);
   const rows = items.results.map((r) => ({ day: String(r.day), name: String(r.name), orders: Number(r.orders), qty: Number(r.qty), revenue: Number(r.revenue) }));
@@ -96,7 +96,7 @@ export function pivotClosed(rows: ClosedRow[], totals: ClosedDay[], days: string
   return { top, products, days: table, other: rest, total: { closed: totals.reduce((a, d) => a + d.closed, 0), delivered: totals.reduce((a, d) => a + d.delivered, 0) } };
 }
 
-export async function closedDelivered(opts: { posIds: string[]; start: string; end: string }) {
+export async function closedDelivered(opts: { posIds: string[]; start: string; end: string }, db: D1Database = env.DB) {
   const { startUtc, endUtc } = vnRangeUtc(opts.start, opts.end);
   const ph = opts.posIds.map(() => '?').join(',');
   const delivered = `CASE WHEN o.status_code IN (${DELIVERED_STATUSES.join(',')}) THEN o.id END`;
@@ -104,11 +104,11 @@ export async function closedDelivered(opts: { posIds: string[]; start: string; e
   const where = `o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND o.${CLOSED}`;
   const binds = [...opts.posIds, startUtc, endUtc];
   const [items, totals] = await Promise.all([
-    env.DB.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, TRIM(i.name) AS name, COUNT(DISTINCT o.id) AS closed, COUNT(DISTINCT ${delivered}) AS delivered
+    db.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, TRIM(i.name) AS name, COUNT(DISTINCT o.id) AS closed, COUNT(DISTINCT ${delivered}) AS delivered
       FROM raw_pos_orders o JOIN raw_pos_order_items i ON i.order_id=o.id
       WHERE ${where} AND i.is_bonus=0 AND i.quantity>0 AND TRIM(i.name)<>'' AND LOWER(TRIM(i.name)) NOT LIKE 'quà tặng%'
       GROUP BY 1,2`).bind(...binds).all<ClosedRow>(),
-    env.DB.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, COUNT(*) AS closed, COUNT(${delivered}) AS delivered FROM raw_pos_orders o WHERE ${where} GROUP BY 1`)
+    db.prepare(`SELECT ${dayExpr(revenueDate('o.'))} AS day, COUNT(*) AS closed, COUNT(${delivered}) AS delivered FROM raw_pos_orders o WHERE ${where} GROUP BY 1`)
       .bind(...binds).all<ClosedDay>(),
   ]);
   const rows = items.results.map((r) => ({ day: String(r.day), name: String(r.name), closed: Number(r.closed), delivered: Number(r.delivered) }));

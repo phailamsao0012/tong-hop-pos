@@ -121,6 +121,10 @@
 :where(.tg) .tg-the h2 em { margin-left: auto; }
 :where(.tg) .tg-the small { font-size: var(--tg-nhan); color: var(--ink-3); font-weight: 400; }
 :where(.tg) .tg-hang1 { flex: 0 0 264px; display: grid; grid-template: "d a b v" 1fr "d c e v" 1fr / minmax(0,500fr) minmax(0,232fr) minmax(0,232fr) minmax(0,300fr); gap: var(--tg-ho); }
+/* Hàng một cao theo nội dung: thẻ lớn chứa cả phễu đơn. */
+:where(.tg) .tg-hang1.cao { flex: none; grid-template-rows: 1fr 1fr; }
+:where(.tg) .tg-luoi:has(> .tg-hang1.cao) { min-height: 0; }
+@media (max-width: 1179px) { :where(.tg) .tg-hang1.cao { grid-template-rows: auto 130px 130px auto; } }
 :where(.tg) .tg-hang2 { flex: 406 1 406px; min-height: 372px; display: grid; grid-template-columns: minmax(0,660fr) minmax(0,320fr) minmax(0,300fr); gap: var(--tg-ho); }
 :where(.tg) .tg-dt { grid-area: d; }
 :where(.tg) .tg-viec { grid-area: v; }
@@ -208,7 +212,6 @@
 :where(.tg) .tg-duong.nhat polyline { stroke: #b5c3b4; stroke-width: 1.25; }
 :where(.tg) .tg-cuoi { position: absolute; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 9px; background: var(--tg-xanh); box-shadow: 0 0 0 2.5px var(--surface); }
 :where(.tg) .tg-xu-gio .tg-truoc { position: absolute; right: 0; bottom: calc(100% + 5px); font-style: normal; font-size: 11.5px; color: var(--ink-3); }
-@media (min-width: 1180px) { :where(.tg) .tg-hang2.doi { grid-template-columns: minmax(0,660fr) minmax(0,636fr); } }
 :where(.tg) .tg-luoi:has(> .tg-hang2.mot) { min-height: 0; }
 :where(.tg) .tg-hang2.mot { flex: none; min-height: 0; grid-template-columns: minmax(0,1fr); }
 :where(.tg) .tg-cot-lon.tuan button small { visibility: visible !important; }

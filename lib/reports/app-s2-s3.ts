@@ -71,8 +71,9 @@ export async function hamVanDonS3(db: D1Database, now = Date.now(), nghiMs?: num
 }
 
 /** luc: giờ tính phần tháng (ISO), để app ghi "cập nhật lúc". */
-export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], today: string, monthStart: string, start: string, end: string, moi = false) {
-  const { value: month, luc } = await layThang(db, posIds, today, monthStart, moi);
+export async function buildVanDonS3Bundle(db: D1Database, posIds: string[], today: string, monthStart: string, start: string, end: string, moi = false, rieng = false) {
+  // rieng: db đã thu về đơn của team, không dùng và không ghi bản giữ sẵn của cả công ty.
+  const { value: month, luc } = rieng ? { value: await vanDonS3Month(db, posIds, today, monthStart), luc: Date.now() } : await layThang(db, posIds, today, monthStart, moi);
   // Kỳ nằm trong tháng này thì lấy từ chính các dòng của tháng, không đọc lại.
   const inMonth = start >= monthStart && end <= today;
   const period = inMonth ? trongKy(month.groups, start, end) : await sentGroups(db, posIds, start, end);

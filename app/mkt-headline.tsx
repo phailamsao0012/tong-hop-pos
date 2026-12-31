@@ -23,7 +23,6 @@ import { NumDetail } from './num-detail';
 import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
 import { POS } from '@/lib/shared/report-model';
 import { gapOf, verdict, type SheetCompare } from '@/lib/shared/mkt-sheet-compare';
-import { useCoNguoi } from './quyen-xem';
 import { useMotionOK } from './ui/motion';
 import { setTeam, useTeam, type Team as Seg } from './team-store';
 
@@ -349,8 +348,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
   const [orders, setOrders] = useState<{ row: Row; kind: OrderKind; team: boolean } | null>(null);
   const [tabPick, setTab] = useState<Tab>('teams');
   // Đang xem một người thì không bày số của mọi team (anh Vũ 29/12/2026).
-  // Leader, Mentor bộ phận khác không có team Marketing nào để bày (31/12/2026).
-  const coMkt = useCoNguoi()('mkt'), anTeam = !!marketerId || !coMkt, tab: Tab = anTeam && tabPick === 'teams' ? 'time' : tabPick;
+  const tab: Tab = marketerId && tabPick === 'teams' ? 'time' : tabPick;
   const seg = useTeam();
   const url = useMemo(() => analyticsUrl({ start, end, posIds, seg, marketerId, teamId, product, saleTeam }), [start, end, posIds, seg, marketerId, teamId, product, saleTeam]);
   const noCost = !!saleTeam;
@@ -402,7 +400,7 @@ export function MktHeadline({ start, end, posIds, marketerId, teamId, onMarketer
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!chiTach && <h3 className="text-base font-semibold text-ink">Tách theo</h3>}
           <SegmentedControl<Tab> size={chiTach ? 'sm' : undefined} ariaLabel="Tách số Marketing theo" value={tab} onChange={setTab} options={[
-            ...(anTeam ? [] : [{ value: 'teams', label: 'Team', icon: UsersRound } as const]),
+            ...(marketerId ? [] : [{ value: 'teams', label: 'Team', icon: UsersRound } as const]),
             { value: 'products', label: 'Sản phẩm', icon: Package }, { value: 'time', label: data.bucket === 'day' ? 'Ngày' : data.bucket === 'week' ? 'Tuần' : 'Tháng', icon: CalendarDays },
           ]} />
           {chiTach && product !== null && chip(Package, productName(product), () => setProduct(null))}

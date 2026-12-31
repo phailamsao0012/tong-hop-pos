@@ -17,7 +17,8 @@ import { useApi } from '../use-api';
 import { DeltaPill, STATUS_LABELS, SortTh, TableWrap, Th, delta, dmy, money, pct, posName, short, shortMoney, useSort, vi } from '../ui-kit';
 import { todayVn } from '@/lib/shared/report-time';
 import { duGio, trucGio } from './gio';
-import { ChiaPhan, ChoTai, CongDon, DsThanh, ONho, The, TheLon } from './manh';
+import { useCoNguoi, useXemTeam } from '../quyen-xem';
+import { ChiaPhan, ChoTai, CongDon, DsThanh, HangSo, ONho, The, TheLon } from './manh';
 
 type M = OverviewReport['current']['total'];
 const TEN_NHOM: Record<keyof M['groups'], string> = { new: 'Mới', confirmed: 'Đã chốt', shipping: 'Đang giao', delivered: 'Đã giao', returned: 'Hoàn', cancelled: 'Hủy' };
@@ -117,6 +118,8 @@ export function TheoPos({ report, sec, start, end, posIds, onPos, mktLens, produ
   );
 }
 
+/** Đã có ở màn đầu; chỉ xem một bộ phận thì hai nơi là cùng một số nên không lặp lại. */
+const O_TREN = new Set(['Doanh thu', 'Đơn chốt', 'Tỷ lệ chốt', 'Đơn trung bình']);
 type Dong = { ten: string; so: ReactNode; phu?: string; goi?: string; lop?: string; onClick?: () => void };
 function CotBoPhan({ ten, onClick, ds }: { ten: string; onClick?: () => void; ds: Dong[] }) {
   return <div className="tg-cot-bp"><h3>{onClick ? <button type="button" onClick={onClick}>{ten}</button> : ten}</h3>
@@ -133,30 +136,33 @@ const dongKpi = (d: KpiDayDept | undefined): Dong[] => {
 };
 /** Tab Bộ phận: ba cột Sale, CSKH, Marketing. Doanh thu Sale và CSKH đã ở thẻ lớn nên không lặp lại; xem theo team Marketing thì thẻ lớn không chia nên hiện ở đây. */
 export function TabBoPhan({ sec, posIds, mktLens, team, packedParams, productSegment, onNavigate }: { sec: SectionsReport | null; posIds: string[]; mktLens: boolean; team: 'all' | 'sale' | 'cskh'; packedParams: URLSearchParams; productSegment: ProductSegment; onNavigate?: (view: string) => void }) {
-  const kpi = useKpiDay(posIds).data;
+  const kpi = useKpiDay(posIds).data, coNguoi = useCoNguoi(), xemTeam = useXemTeam();
   if (!sec) return <ChoTai />;
   const di = moSo(productSegment, onNavigate), bam = (k: Parameters<NonNullable<typeof di>>[0]) => di && (() => di(k));
   const { sale, cskh, mkt, definitions: d } = sec;
   const tuUp = cskh.orders ? cskh.self.orders / cskh.orders * 100 : null;
   const kp = (b: 'sale' | 'cskh' | 'mkt') => mktLens ? [] : dongKpi(kpi?.depts[b]);
   const nhan = (m: typeof sale | typeof cskh): Dong[] => m.receivedNet === undefined ? [] : [{ ten: 'Đã nhận', so: `${short(m.receivedNet)}`, goi: `${pct(m.receivedShare ?? null, 0)} doanh thu` }];
-  return <div className="tg-3">
-    <CotBoPhan ten="Sale" onClick={bam('sale.revenue')} ds={[
+  // Leader, Mentor: chỉ bộ phận của team; một bộ phận thì bày thành hàng số cho kín bề ngang.
+  const cot = (['sale', 'cskh', 'mkt'] as const).filter((b) => coNguoi(b) && (b !== 'mkt' || !xemTeam || !coNguoi('sale') && !coNguoi('cskh')));
+  const ve = (k: 'sale' | 'cskh' | 'mkt', ten: string, bamTen: (() => void) | undefined, ds: Dong[]) => !cot.includes(k) ? null : cot.length === 1 ? <HangSo key={k} ds={k === 'mkt' ? ds : ds.filter((r) => !O_TREN.has(r.ten))} /> : <CotBoPhan key={k} ten={ten} onClick={bamTen} ds={ds} />;
+  return <div className={cot.length === 1 ? '' : cot.length === 2 ? 'tg-2' : 'tg-3'}>
+    {ve('sale', 'Sale', bam('sale.revenue'), [
       ...(mktLens ? [{ ten: 'Doanh thu', so: short(sale.net), onClick: bam('sale.revenue') }] : []),
       { ten: 'Đơn chốt', so: vi.format(sale.orders), goi: d['Sale'], onClick: bam('sale.closed') },
       { ten: 'Tỷ lệ chốt', so: pct(sale.rate), goi: `${vi.format(sale.closedNow)} ÷ ${vi.format(sale.created)} đơn lên`, onClick: bam('sale.rate') },
       { ten: 'Đơn trung bình', so: sale.orders ? short(sale.net / sale.orders) : '—', goi: sale.orders ? money(sale.net / sale.orders) : undefined, onClick: bam('sale.aov') },
       ...nhan(sale),
       { ten: 'Đóng hàng trở đi', so: <PackedRevenue params={packedParams} net={sale.packedNet} />, goi: `${PACKED_HELP} ${pct(sale.net && sale.packedNet !== undefined ? sale.packedNet / sale.net * 100 : null, 0)} doanh thu.` },
-      ...kp('sale')]} />
-    <CotBoPhan ten="CSKH" onClick={bam('cskh.revenue')} ds={[
+      ...kp('sale')])}
+    {ve('cskh', 'CSKH', bam('cskh.revenue'), [
       ...(mktLens ? [{ ten: 'Doanh thu', so: short(cskh.net), onClick: bam('cskh.revenue') }] : []),
       { ten: 'Đơn chốt', so: vi.format(cskh.orders), goi: d['CSKH'], onClick: bam('cskh.revenue') },
       { ten: 'Đơn trung bình', so: cskh.aov === null ? '—' : short(cskh.aov), goi: cskh.aov === null ? undefined : money(cskh.aov), onClick: bam('cskh.aov') },
       { ten: `Tự upsell ${pct(tuUp, 0)}`, so: vi.format(cskh.self.orders), goi: money(cskh.self.net), onClick: bam('cskh.origin') },
       { ten: `Từ Marketing ${pct(tuUp === null ? null : 100 - tuUp, 0)}`, so: vi.format(cskh.fromMkt.orders), goi: money(cskh.fromMkt.net), onClick: bam('cskh.origin') },
-      ...nhan(cskh), ...kp('cskh')]} />
-    <CotBoPhan ten="Marketing" onClick={bam('mkt.revenue')} ds={[
+      ...nhan(cskh), ...kp('cskh')])}
+    {ve('mkt', 'Marketing', bam('mkt.revenue'), [
       { ten: 'Doanh thu', so: short(mkt.net), goi: `${d['MKT'] ?? ''}${team === 'all' ? ` New ${shortMoney(mkt.newNet ?? 0)}, CSKH ${shortMoney(mkt.cskhNet ?? 0)}, khác ${shortMoney(mkt.otherNet ?? 0)}.` : ''}`, onClick: bam('mkt.revenue') },
       { ten: 'Số về', so: mkt.phones == null ? '—' : vi.format(mkt.phones), goi: 'Số điện thoại khác nhau trên đơn tạo', onClick: bam('mkt.leads') },
       { ten: 'Đơn chốt', so: vi.format(mkt.orders), goi: 'Đã xác nhận, theo ngày xác nhận đầu', onClick: bam('mkt.orders') },
@@ -165,17 +171,18 @@ export function TabBoPhan({ sec, posIds, mktLens, team, packedParams, productSeg
       { ten: 'ROAS', so: mkt.roas == null ? '—' : mkt.roas.toFixed(2).replace('.', ','), goi: 'Theo đơn New', onClick: bam('mkt.cost') },
       { ten: 'Chi phí mỗi số', so: mkt.costPerLead == null ? '—' : money(mkt.costPerLead), goi: 'Chi phí ÷ số về', onClick: bam('mkt.cost') },
       { ten: 'Chi phí mỗi đơn New', so: mkt.costPerClosed == null ? '—' : money(mkt.costPerClosed), goi: 'Theo đơn New, Sale chốt', onClick: bam('mkt.cost') },
-      ...kp('mkt')]} />
+      ...kp('mkt')])}
   </div>;
 }
 /** Tab Vận đơn: đơn chuyển đi và đơn hoàn theo bộ phận. Vận đơn không bán, không chốt (anh Vũ 09/10/2026). */
 export function TabVanDon({ sec, productSegment, onNavigate }: { sec: SectionsReport | null; productSegment: ProductSegment; onNavigate?: (view: string) => void }) {
+  const coNguoi = useCoNguoi(), xemTeam = useXemTeam();
   if (!sec) return null;
   const di = moSo(productSegment, onNavigate), s = sec.shipping;
   const o = (k: 'vd.sent' | 'vd.return', v: ReactNode, mau?: string) => <td className="n" style={mau ? { color: mau } : undefined}>{di ? <button type="button" className="num" onClick={() => di(k)}>{v}</button> : v}</td>;
   return <TableWrap minWidth={0}><table className="tbl">
     <thead><tr><Th>{''}</Th><Th className="n">Đơn chuyển đi</Th><Th className="n" full="Doanh số chuyển đi">Doanh số chuyển đi</Th><Th className="n">Đơn hoàn</Th><Th className="n">Tiền hoàn</Th><Th className="n" title="Đơn hoàn ÷ đơn chuyển đi">% đơn hoàn</Th><Th className="n" title="Tiền hoàn ÷ doanh số chuyển đi">% tiền hoàn</Th></tr></thead>
-    <tbody>{([['Sale', s.sale], ['CSKH', s.cskh], ...(s.other?.orders ? [['Khác', s.other]] : []), ['Tổng', s.total]] as [string, typeof s.total][]).map(([ten, r]) => (
+    <tbody>{([['Sale', s.sale], ['CSKH', s.cskh], ...(s.other?.orders ? [['Khác', s.other]] : []), ['Tổng', s.total]] as [string, typeof s.total][]).filter(([ten]) => !xemTeam || ten === 'Khác' || ten === 'Tổng' && coNguoi('sale') === coNguoi('cskh') || ten === 'Sale' && (coNguoi('sale') || !coNguoi('cskh')) || ten === 'CSKH' && (coNguoi('cskh') || !coNguoi('sale'))).map(([ten, r]) => (
       <tr key={ten}><td className="font-medium" title={ten === 'Khác' ? 'Người lên đơn ngoài Sale và CSKH' : undefined}>{ten}</td>{o('vd.sent', vi.format(r.orders))}{o('vd.sent', short(r.net))}{o('vd.sent', vi.format(r.returned))}{o('vd.sent', short(r.returnedNet))}{o('vd.return', pct(r.rateOrders), returnColor(r.rateOrders))}{o('vd.return', pct(r.rateNet), returnColor(r.rateNet))}</tr>))}</tbody>
   </table></TableWrap>;
 }

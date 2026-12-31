@@ -75,6 +75,14 @@ function teamScopeSql(params: URLSearchParams): string {
   return (team ? ` AND raw_pos_orders.seller_id IN ${scopeSet(team)}` : '') + mscopeSql(params, 'raw_pos_orders.marketer_id');
 }
 
+/** Cơ sở dữ liệu đã thu bảng đơn gốc về đơn của team (31/12/2026, anh Vũ "không ai được xem của team khác cả"); không có phạm vi thì trả nguyên. */
+export function teamDatabase(db: D1Database, params: URLSearchParams): D1Database {
+  const rawSql = teamScopeSql(params);
+  return lensDatabase(db, rawSql ? { id: '__team', name: '', sql: '', rawSql } : null);
+}
+/** Yêu cầu của Leader, Mentor đã gán team (scopeApi ghi wscope / mscope). */
+export const coPhamViTeam = (params: URLSearchParams): boolean => params.has('wscope') || params.has('mscope');
+
 export function lensDatabase(db: D1Database, lens: MktLens | null): D1Database {
   if (!lens) return db;
   return new Proxy(db, { get(target, property) {

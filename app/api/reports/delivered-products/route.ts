@@ -1,6 +1,8 @@
+import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { closedDelivered, deliveredProducts } from '@/lib/reports/delivered-products';
 import { POS } from '@/lib/shared/report-model';
+import { teamDatabase } from '@/lib/shared/scope-filter';
 import { DATE_RE, daysBetween } from '@/lib/shared/report-time';
 
 export async function GET(request: Request) {
@@ -13,6 +15,6 @@ export async function GET(request: Request) {
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !valid.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
   const run = p.get('basis') === 'closed' ? closedDelivered : deliveredProducts;
-  const report = await run({ posIds: requested.length ? requested : [...valid], start, end });
+  const report = await run({ posIds: requested.length ? requested : [...valid], start, end }, teamDatabase(env.DB, p));
   return Response.json(report, { headers: { 'Cache-Control': 'private, no-store' } });
 }

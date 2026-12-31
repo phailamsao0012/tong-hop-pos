@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { branchFilter } from '@/lib/teams/branch';
-import { lensDatabase, MSCOPE_LENS, mscopeIds, type resolveMktLens } from '@/lib/shared/scope-filter';
+import { teamDatabase, lensDatabase, MSCOPE_LENS, mscopeIds, type resolveMktLens } from '@/lib/shared/scope-filter';
 import { packedBySeller } from '@/lib/reports/sale-packed';
 import { parseTeam } from '@/lib/teams/team';
 import { vnRangeUtc } from '@/lib/shared/report-time';
@@ -27,8 +27,10 @@ const IS_CONFIRMED = mktClosedSql('o');
 type Lens = Exclude<Awaited<ReturnType<typeof resolveMktLens>>, Response>;
 /** Tổng quan 4 mục; `p` là tham số URL (nhóm đơn, team, chi nhánh), `lens` đã kiểm ở route. */
 export async function sectionsReport(p: URLSearchParams, posIds: string[], start: string, end: string, lens: Lens) {
-  const db = lensDatabase(env.DB, lens ? { ...lens, ordersSql: branchFilter('seller_id', p.get('branch')) } : null);
-  const mktDb = lensDatabase(env.DB, lens ? { ...lens, sql: lens.sql + branchFilter('marketer_id', p.get('branch')) } : null);
+  // Leader, Mentor Sale / CSKH: chỉ đơn của team; ô MKT (kèm chi phí) là số cả công ty nên để trống.
+  const chiTeam = p.has('wscope'), goc = chiTeam ? teamDatabase(env.DB, p) : env.DB;
+  const db = lensDatabase(goc, lens ? { ...lens, ordersSql: branchFilter('seller_id', p.get('branch')) } : null);
+  const mktDb = lensDatabase(goc, lens ? { ...lens, sql: lens.sql + branchFilter('marketer_id', p.get('branch')) } : null);
   // Nhóm đơn (Gentadox / SK + GK): lọc đơn chốt; tỷ lệ chốt = đơn của nhóm nay đã chốt ÷ mọi đơn lên (như #36, đơn mới chưa có sản phẩm).
   const pp = p.get('productSegment');
   const productSegment = parseSegment(pp) ?? 'all';
@@ -57,7 +59,7 @@ export async function sectionsReport(p: URLSearchParams, posIds: string[], start
       ...(whole ? [] : [mktDb.prepare(`SELECT COUNT(*) AS orders, COALESCE(SUM(${NET}),0) AS net, ${newSplitSql('o.seller_id', NET)} FROM raw_pos_orders o
         WHERE o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND ${IS_CONFIRMED} AND NULLIF(TRIM(o.marketer_id),'') IS NOT NULL AND o.marketer_id IN ${MKT_STAFF}${seg}`).bind(...posIds, startUtc, endUtc)]),
     ]),
-    whole ? lens
+    whole && !chiTeam ? lens
       ? mktAnalytics({ posIds, start, end, team: parseTeam(p.get('team')), teamId: lens.id === MSCOPE_LENS ? null : lens.id, chiNguoi: mscopeIds(p), db: mktDb }).then(({ current }) => ({ ...current, hasCost: current.cost > 0 }))
       : mktSummary({ posIds, start, end, team: parseTeam(p.get('team')) }) : Promise.resolve(null),
     bySent ? db.prepare(`SELECT ${team} AS team, ${mkt} AS mkt, 0 AS closed, 0 AS net, 0 AS received, 0 AS received_net, COUNT(*) AS sent, COALESCE(SUM(${NET}),0) AS sent_net,
@@ -71,9 +73,10 @@ export async function sectionsReport(p: URLSearchParams, posIds: string[], start
   const sections = buildSections(sentRows
     ? [...closedRows.map((r) => ({ ...r, sent: 0, sent_net: 0, returned: 0, returned_net: 0 })), ...sentRows.results]
     : closedRows, cohort.results as CohortAgg[], mktAgg);
+  if (chiTeam) sections.mkt = buildSections([], [], { orders: 0, net: 0 }).mkt;
   const packed = await packedBySeller(db, { posIds, start, end, scope: { filters: { ...EMPTY_ORDER_FILTERS, productSegment } } });
   Object.assign(sections.sale, { packedOrders: packed.reduce((n, r) => n + r.packedOrders, 0), packedNet: packed.reduce((n, r) => n + r.packedNet, 0) });
-  if (grouped) Object.assign(sections.mkt, { newNet: grouped.newNet, cskhNet: grouped.cskhNet, otherNet: grouped.otherNet });
+  if (grouped && !chiTeam) Object.assign(sections.mkt, { newNet: grouped.newNet, cskhNet: grouped.cskhNet, otherNet: grouped.otherNet });
   if (summary) Object.assign(sections.mkt, {
     cost: summary.hasCost ? summary.cost : null, phones: summary.phones, leadOrders: summary.orders,
     costPerLead: summary.costPerLead, costPerClosed: summary.costPerClosed, roas: summary.roas, newNet: summary.newNet, cskhNet: summary.cskhNet, otherNet: summary.otherNet,

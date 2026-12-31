@@ -16,6 +16,7 @@ import {
   sortGroups,
 } from '@/lib/reports/product-groups';
 import { POS } from '@/lib/shared/report-model';
+import { teamDatabase } from '@/lib/shared/scope-filter';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { teamFilter, type HrUnit, type Team } from '@/lib/teams/team';
@@ -78,7 +79,7 @@ export async function productGroupsBody(user: { role: Role }, p: URLSearchParams
     startUtc,
     endUtc,
   ];
-  const db = env.DB;
+  const db = p.has('mscope') ? teamDatabase(env.DB, p) : env.DB;
   // Kho phải là người khác với người được tính Đơn chốt trên trang này.
   const warehouseConfirmed = `${WH_CONFIRMED_SQL()} AND NULLIF(o.first_confirmed_by,'') IS NOT NULL AND o.first_confirmed_by<>${staffCol}`;
   const whColumns = {

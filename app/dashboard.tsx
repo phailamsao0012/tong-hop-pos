@@ -1765,7 +1765,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
         <RefreshStick busy={refresh.busy} />
         <main className={`${refreshClass} ${presenting ? 'w-full px-8 pb-20 pt-6' : 'mx-auto w-full max-w-[1360px] 2xl:max-w-[2400px] px-4 pt-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:pt-6 md:px-6 md:pb-12'}`} style={presenting ? { zoom: 1.15 } : undefined}>
           <DangXemOwner value={barOwns}><PageTitleCtx.Provider value={pageNames}>
-          {(user.phamVi?.trangThai !== 'ok' || !['security', 'voucher'].includes(view)) && <DongPhamVi view={view} />}
+          {(user.phamVi?.trangThai !== 'ok' || !['security', 'voucher'].includes(view)) && <DongPhamVi />}
           {team !== 'all' && !hrUnit && !user.phamVi && !['config', 'audit', 'thoi-quen-xem'].includes(view) && (
             <div className="notice warn mb-4 items-center justify-between" role="status">
               <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />

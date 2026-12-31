@@ -4,6 +4,7 @@ import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { audit } from '@/lib/ops/audit';
 import { buildVanDonS3Bundle, loadCarrierDetailS3b } from '@/lib/reports/app-s2-s3';
 import type { CarrierKey } from '@/lib/reports/van-don-carriers';
+import { coPhamViTeam, teamDatabase } from '@/lib/shared/scope-filter';
 import { DATE_RE, todayVn } from '@/lib/shared/report-time';
 
 const CARRIER_KEYS: readonly CarrierKey[] = ['VTP', 'SPX', 'J&T', 'GHN', 'GHTK', 'Khác'];
@@ -62,8 +63,10 @@ export async function GET(request: Request) {
   const moi = p.get('moi') === '1';
   const carrierFilter = CARRIER_KEYS.find((c) => c === p.get('carrier')) ?? null;
 
+  // Leader, Mentor: mọi số tính lại từ đơn của team, không dùng bản giữ sẵn của cả công ty.
+  const pv = scoped.url.searchParams, chiTeam = coPhamViTeam(pv), db = teamDatabase(env.DB, pv);
   if (carrierFilter) {
-    const detail = await loadCarrierDetailS3b(env.DB, posIds, start, end, carrierFilter, { today, monthStart, moi });
+    const detail = await loadCarrierDetailS3b(db, posIds, start, end, carrierFilter, chiTeam ? undefined : { today, monthStart, moi });
     await audit({
       action: 'carrier.orders.view',
       target: `carrier:${carrierFilter}`,
@@ -77,6 +80,6 @@ export async function GET(request: Request) {
     return Response.json(detail, { headers: { 'Cache-Control': 'private, no-store' } });
   }
 
-  const bundle = await buildVanDonS3Bundle(env.DB, posIds, today, monthStart, start, end, moi);
+  const bundle = await buildVanDonS3Bundle(db, posIds, today, monthStart, start, end, moi, chiTeam);
   return Response.json(bundle, { headers: { 'Cache-Control': 'private, no-store' } });
 }
