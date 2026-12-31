@@ -136,7 +136,8 @@ object Sync {
     val tone get() = when { pos.isEmpty() -> C.gray; hasError -> C.bad; maxAge > 15 -> C.warn; else -> C.good }
     val title get() = when { pos.isEmpty() -> "Đang kiểm tra"; hasError -> "Lỗi đồng bộ"; maxAge > 15 -> "Đồng bộ chậm"; else -> "Đồng bộ OK" }
     val subtitle get() = if (pos.isEmpty()) "…" else maxAge.let { m -> when { m <= 1 -> "Cập nhật vừa xong"; m < 60 -> "$m phút trước"; m < 1440 -> "${m / 60} giờ trước"; else -> "${m / 1440} ngày trước" } }
-    suspend fun refresh() { runCatching { Api.syncStatus() }.onSuccess { pos = it.list } }
+    // 31/12/2026: tài khoản giới hạn (Leader, Mentor, nhân viên) hỏi bản nhẹ: chỉ giờ đồng bộ, lỗi, trạng thái.
+    suspend fun refresh() { runCatching { Api.syncStatus(ChanQuyen.khongSoCongTy(Auth.info)) }.onSuccess { pos = it.list } }
 }
 
 /** Đầu trang kiểu Gemini: nền trang, MEGATECH + khẩu hiệu, ô đồng bộ, chuông (Android 1.0). */

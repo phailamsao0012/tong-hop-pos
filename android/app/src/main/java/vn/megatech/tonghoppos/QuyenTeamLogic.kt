@@ -14,6 +14,10 @@ object ChanQuyen {
     fun la403(e: Throwable?): Boolean = e is ApiError && e.code == 403
     /** Trang chủ hỏi Doanh thu hôm nay (pancake-ref): có quyền trang và không phải tài khoản giới hạn. */
     fun hoiRef(coQuyenTrang: Boolean, me: MeInfo?): Boolean = coQuyenTrang && !khongSoCongTy(me)
+    /** Trạng thái đồng bộ: tài khoản giới hạn chỉ được bản nhẹ ?lite=1 (bản đủ trả 403, lib/auth/staff-paths.ts staffOpen). */
+    fun syncPath(lite: Boolean): String = if (lite) "/api/sync/pos?lite=1" else "/api/sync/pos"
+    /** Đuôi " · N bản ghi"; bản nhẹ không có records thì bỏ, không ghi "0 bản ghi". */
+    fun banGhi(records: Double?): String = records?.let { " · ${Fmt.int(it)} bản ghi" } ?: ""
 }
 
 /** Chữ phạm vi cho tài khoản xem theo team (Vận đơn, Top): không để chữ "mọi POS" đứng một mình như số cả công ty. */
@@ -42,4 +46,34 @@ object PhamViChu {
     fun vdTong(tenKhoi: String, theoTeam: Boolean): String = if (theoTeam) "Cả team $tenKhoi" else "Cả $tenKhoi"
     fun vdTrong(theoTeam: Boolean): String =
         if (theoTeam) "Không có đơn của người trong team trong kỳ và POS đang chọn." else VdctChu.TRONG
+}
+
+/** Tổng quan của Leader, Mentor chỉ còn bộ phận của mình và Vận đơn (máy chủ thu số về team, ô MKT của team Sale / CSKH để trống).
+ *  Chữ trên màn nói đúng bộ phận đang hiện, không ghi "4 bộ phận" như cả công ty. Khoá bộ phận: sale, cskh, mkt, vandon. */
+object TongQuanPhamVi {
+    val TAT_CA = listOf("sale", "cskh", "mkt", "vandon")
+    fun ten(k: String): String = when (k) { "sale" -> "Sale"; "cskh" -> "CSKH"; "mkt" -> "MKT"; "vandon" -> "Vận đơn"; else -> k }
+    /** Bộ phận hiện ở Tổng quan, đúng thứ tự. Tài khoản không giới hạn: đủ 4. */
+    fun boPhan(me: MeInfo?): List<String> {
+        if (!ChanQuyen.khongSoCongTy(me)) return TAT_CA
+        return when (me?.phamVi?.boPhan) { "sale" -> listOf("sale", "vandon"); "cskh" -> listOf("cskh", "vandon"); "mkt" -> listOf("mkt", "vandon"); else -> listOf("sale", "cskh", "vandon") }
+    }
+    /** "Sale và Vận đơn", "Sale, CSKH và Vận đơn". */
+    fun tenDs(ds: List<String>): String {
+        val t = ds.map { ten(it) }
+        return if (t.size <= 1) t.firstOrNull() ?: "" else t.dropLast(1).joinToString(", ") + " và " + t.last()
+    }
+    /** "4 bộ phận" hoặc "Team A · Sale và Vận đơn". */
+    fun tieuDe(me: MeInfo?): String {
+        if (!ChanQuyen.khongSoCongTy(me)) return "4 bộ phận"
+        val ds = tenDs(boPhan(me))
+        return if (PhamViChu.theoTeam(me?.phamVi)) "${PhamViChu.tenTeam(me?.phamVi)} · $ds" else ds
+    }
+    fun nhanDoan(me: MeInfo?): String = if (ChanQuyen.khongSoCongTy(me)) "Bộ phận" else "Bốn bộ phận"
+    /** "Tiến độ tháng, ba bộ phận" hoặc "Tiến độ tháng, Sale (team)". */
+    fun tienDo(me: MeInfo?): String {
+        if (!ChanQuyen.khongSoCongTy(me)) return "Tiến độ tháng, ba bộ phận"
+        val ds = boPhan(me).filter { it != "vandon" }
+        return if (ds.isEmpty()) "Tiến độ tháng" else "Tiến độ tháng, ${tenDs(ds)}" + if (PhamViChu.theoTeam(me?.phamVi)) " (team)" else ""
+    }
 }

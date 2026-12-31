@@ -661,13 +661,13 @@ private fun deptInfo(posScope: String) = listOf(
     val (title, detail, tone) = when {
         p == null -> Triple("? $name · Chưa có số", "Máy chủ chưa trả trạng thái POS này", C.inkSoft)
         p["lastError"].sn != null -> Triple("! $name · Lỗi đồng bộ", p["lastError"].s, C.bad)
-        p["status"].s == "pending" -> Triple("↻ $name · Đang đồng bộ", "Đang cập nhật bản ghi mới · ${Fmt.int(p["records"].d)} bản ghi", C.blue)
+        p["status"].s == "pending" -> Triple("↻ $name · Đang đồng bộ", "Đang cập nhật bản ghi mới${ChanQuyen.banGhi(p["records"].dn)}", C.blue)
         else -> {
             val age = Sync.age(p)
             val at = Fmt.parse(p["lastSyncAt"].sn)?.atZone(Fmt.tz)?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "—"
             val errs = if (p["errors24h"].d > 0) " · ${Fmt.int(p["errors24h"].d)} lỗi trong ngày" else ""
             if (age > 15) Triple("! $name · Chậm", "$at · chậm ${if (age < 60) "$age phút" else "${age / 60} giờ"}$errs", C.warn)
-            else Triple("✓ $name · Đã cập nhật", "$at · ${Fmt.int(p["records"].d)} bản ghi$errs", C.good)
+            else Triple("✓ $name · Đã cập nhật", "$at${ChanQuyen.banGhi(p["records"].dn)}$errs", C.good)
         }
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.cell).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

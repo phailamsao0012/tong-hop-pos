@@ -228,7 +228,7 @@ object Api {
     suspend fun orders(q: OrderQuery, page: Int) = get("/api/raw/orders?" + q.queryString + "&page=$page&size=50")
     suspend fun order(id: String) = get("/api/raw/orders/detail?id=${enc(id)}")
     suspend fun customer(posId: String, phone: String) = get("/api/reports/customers/detail?posId=$posId&phone=${enc(phone)}")
-    suspend fun syncStatus() = get("/api/sync/pos")
+    suspend fun syncStatus(lite: Boolean = false) = get(ChanQuyen.syncPath(lite))
     suspend fun cskhBadge(posIds: List<String> = emptyList()) = get("/api/reports/cskh-badge?posIds=${posIds.joinToString(",")}")
     suspend fun sections(start: String, end: String, posIds: List<String> = emptyList(), product: String = "all") = get("/api/reports/sections?start=$start&end=$end&posIds=${posIds.joinToString(",")}&productSegment=$product")
     suspend fun mktAnalytics(start: String, end: String, posIds: List<String> = emptyList()) = get("/api/marketing/analytics?start=$start&end=$end&posIds=${posIds.joinToString(",")}")

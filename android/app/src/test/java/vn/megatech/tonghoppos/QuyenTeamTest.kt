@@ -50,4 +50,24 @@ class QuyenTeamTest {
         // Vận đơn không gọi là bán hàng, chốt hay doanh thu.
         listOf(PhamViChu.vdTrong(true), PhamViChu.vdTong("CSKH", true)).forEach { s -> listOf("bán", "doanh thu", "chốt").forEach { assertFalse(s.lowercase().contains(it)) } }
     }
+
+    @Test fun dongBoBanNhe() {
+        assertEquals("/api/sync/pos?lite=1", ChanQuyen.syncPath(ChanQuyen.khongSoCongTy(lead)))
+        assertEquals("/api/sync/pos", ChanQuyen.syncPath(ChanQuyen.khongSoCongTy(gd)))
+        assertEquals("/api/sync/pos", ChanQuyen.syncPath(ChanQuyen.khongSoCongTy(null)))
+        // Bản nhẹ không có records: không ghi "0 bản ghi".
+        val lite = J.parse("""[{"posId":"p1","fetchedAt":null,"lastSyncAt":"2026-12-31T01:00:00Z","lastError":null,"status":"ok","backfillCursor":null}]""").list.first()
+        assertEquals("", ChanQuyen.banGhi(lite["records"].dn)); assertEquals(0.0, lite["errors24h"].d, 0.0)
+        assertEquals(" · 12 bản ghi", ChanQuyen.banGhi(12.0))
+    }
+
+    @Test fun tongQuan() {
+        assertEquals(listOf("sale", "vandon"), TongQuanPhamVi.boPhan(lead)); assertEquals(TongQuanPhamVi.TAT_CA, TongQuanPhamVi.boPhan(gd))
+        assertEquals("Team ảo · Sale và Vận đơn", TongQuanPhamVi.tieuDe(lead)); assertEquals("4 bộ phận", TongQuanPhamVi.tieuDe(gd)); assertEquals("4 bộ phận", TongQuanPhamVi.tieuDe(null))
+        assertEquals("Sale, CSKH và Vận đơn", TongQuanPhamVi.tenDs(listOf("sale", "cskh", "vandon")))
+        assertEquals("Bộ phận", TongQuanPhamVi.nhanDoan(lead)); assertEquals("Bốn bộ phận", TongQuanPhamVi.nhanDoan(gd))
+        assertEquals("Tiến độ tháng, Sale (team)", TongQuanPhamVi.tienDo(lead)); assertEquals("Tiến độ tháng, ba bộ phận", TongQuanPhamVi.tienDo(gd))
+        val cskhAll = me("""{"userId":"u5","role":"lead","phamVi":{"xem":"team","boPhan":"tat_ca","team":[],"trangThai":"ok"}}""")
+        assertEquals(listOf("sale", "cskh", "vandon"), TongQuanPhamVi.boPhan(cskhAll)); assertEquals("Team của bạn · Sale, CSKH và Vận đơn", TongQuanPhamVi.tieuDe(cskhAll))
+    }
 }
