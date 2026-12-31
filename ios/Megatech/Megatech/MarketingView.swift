@@ -150,6 +150,8 @@ struct MarketingView: View {
     /// POS của số đang hiện (trong lúc tải bộ lọc mới, số cũ vẫn là của POS cũ).
     @State private var dataPos = ""
     @State private var error: String?
+    /// Bản 34 (31/12/2026): máy chủ trả 403 (tài khoản không có số MKT): hiện "Không có số cho tài khoản này", không nút Thử lại.
+    @State private var chan = false
     @State private var loading = false
     /// Lần tải mới nhất: lần cũ xong sau không tắt cờ đang tải của lần mới.
     @State private var gen = 0
@@ -239,6 +241,8 @@ struct MarketingView: View {
                 #endif
 
                 Text(source(d)).mtFont(.caption).foregroundStyle(Color.inkSoft).fixedSize(horizontal: false, vertical: true).chuTrenNen()
+            } else if let error, chan {
+                StateView(empty: error)
             } else if let error {
                 StateView(error: error) { await load() }
             } else {
@@ -822,7 +826,7 @@ struct MarketingView: View {
             guard k == key else { return }
             data = d
             monthPeopleData = needMonthPeople ? loadedMonthPeople : d
-            targets = loadedTargets; dataKey = k; dataPos = p; error = nil
+            targets = loadedTargets; dataKey = k; dataPos = p; error = nil; chan = false
             #if DEBUG
             if MktNvTour.active {
                 print("[MKTQ] path=\(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: mid, teamId: tid, product: prod))")
@@ -832,9 +836,11 @@ struct MarketingView: View {
             }
             #endif
         } catch {
-            guard k == key, !Task.isCancelled, let text = LoadError.text(error) else { return }
+            guard k == key, !Task.isCancelled, let text = ChanQuyen.cauMkt(error) else { return }
             self.error = text
-            if dataKey != k { data = nil; dataPos = "" }
+            chan = ChanQuyen.la403(error)
+            // 403: không giữ số cũ của bộ lọc khác dưới câu "Không có số".
+            if dataKey != k || chan { data = nil; dataPos = "" }
             #if DEBUG
             if MktNvTour.active { MktNvTour.failed = true; print("[MKT] moc=loi-tai") }
             #endif
