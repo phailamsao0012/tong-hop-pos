@@ -34,11 +34,14 @@ data class TopDong(val hang: Int?, val ten: String?, val minh: Boolean?, val so:
 data class TopBao(
     val boPhan: String?, val caBang: Boolean?, val chiSo: String?, val ten: String?, val donVi: String?, val cach: String?,
     val toiThieu: Double?, val start: String?, val end: String?, val dong: List<TopDong>, val minh: TopDong?, val soNguoi: Double?,
+    /** 31/12/2026: máy chủ đã xếp hạng lại chỉ trong team của người xem (nhân viên, mentor, leader). null = máy chủ cũ. */
+    val trongTeam: Boolean? = null,
 ) {
     companion object {
         fun from(j: J): TopBao? = if (!j.isObject) null else TopBao(
             j["boPhan"].str, j["caBang"].bn, j["chiSo"].str, j["ten"].str, j["donVi"].str, j["cach"].str, j["toiThieu"].dn,
             j["start"].str, j["end"].str, j["dong"].list.mapNotNull { TopDong.from(it) }, TopDong.from(j["minh"]), j["soNguoi"].dn,
+            j["trongTeam"].bn,
         )
     }
 }
