@@ -576,7 +576,11 @@ private fun filterSuffix(pos: String, product: String) = buildString {
     val ids = if (pos.isEmpty()) emptyList() else listOf(pos)
     val hom = period == Period.Today
     val key = "${period.key}|$a|$b|$pos"
+    // 31/12/2026: Leader, Mentor không có Doanh thu công ty (máy chủ đóng pancake-ref): không gọi, thẻ ẩn hẳn.
+    if (ChanQuyen.khongSoCongTy(Auth.info)) return
     val ref = load("dtct", key, lamMoi) { key to DoanhThuCongTy.tinh(Api.pancakeRef(a, b, ids)) }
+    // 403: số không mở cho tài khoản này, không phải lỗi mạng: ẩn thẻ, không hiện "Bấm để thử lại".
+    if (ref.code == 403 && ref.error != null) return
     // Số của bộ lọc đang chọn; đang tải bộ lọc mới thì để khung chờ, không để số chênh của kỳ cũ dưới nhãn kỳ mới.
     val so = ref.data?.takeIf { it.first == key }?.second
     val loi = so == null && ref.error != null && !ref.loading

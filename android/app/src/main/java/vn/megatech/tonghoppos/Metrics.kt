@@ -148,7 +148,10 @@ private fun refSum(list: List<J>, ch: String): RefSum {
 
 /** Số tham chiếu Pancake cho kỳ + POS đang xem (luôn theo cách Pancake tính, không đổi theo "Cách tính"). */
 @Composable fun PancakeRefBlock(a: String, b: String, posIds: List<String>) {
+    // 31/12/2026: số cả công ty không mở cho Leader, Mentor; máy chủ trả 403 thì khối ẩn hẳn, không "Thử lại".
+    if (ChanQuyen.khongSoCongTy(Auth.info)) return
     val d = load(a, b, posIds.joinToString(",")) { Api.pancakeRef(a, b, posIds) }
+    if (d.code == 403 && d.error != null) return
     var ch by remember { mutableStateOf("total") }
     Panel {
         val cur = d.data?.get("current")?.list; val prv = d.data?.get("previous")?.list ?: emptyList()

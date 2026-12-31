@@ -284,7 +284,9 @@ fun Modifier.anchor(map: MutableMap<String, Int>, id: String): Modifier = onGlob
 
 // ---------- Tab Trang chủ: Hôm nay ----------
 
-private class TodayData(val ref: J?, val sale: J?, val cskh: J?, val mkt: J?, val vd: J?, val error: String?, val at: String)
+private class TodayData(val ref: J?, val sale: J?, val cskh: J?, val mkt: J?, val vd: J?, val error: String?, val at: String,
+    /** 31/12/2026: máy chủ trả 403 cho Doanh thu hôm nay (số cả công ty): thẻ ẩn hẳn, không báo lỗi. */
+    val refDong: Boolean = false)
 
 private fun refPartOf(p: J): J = if (p["pancake"].isNull) p["web"] else p["pancake"]
 private class RefTotals(val revenue: Double, val orders: Double, val fromWeb: Int)
@@ -303,7 +305,8 @@ private fun weekday(): String {
     val canAny = { v: List<String> -> v.any { Auth.canView(it) } }
     val team = Auth.me?.get("team")?.sn ?: "all"
     val overviewApi = canAny(listOf("overview", "center", "monthly", "compare", "custom", "batches", "cskh-overview", "sale-overview"))
-    val canRef = canAny(listOf("overview", "center", "cskh-overview", "sale-overview"))
+    // 31/12/2026: pancake-ref là số cả công ty, đóng với tài khoản giới hạn (Leader, Mentor): không hỏi.
+    val canRef = ChanQuyen.hoiRef(canAny(listOf("overview", "center", "cskh-overview", "sale-overview")), Auth.info)
     val showSale = team != "cskh" && overviewApi
     val showCskh = team != "sale" && overviewApi
     val canMkt = Auth.canView("mkt-roas")
@@ -322,8 +325,9 @@ private fun weekday(): String {
             val v = async { if (canVd) runCatching { Api.vanDon(day, day, ids) } else null }
             val parts = listOf(s.await(), c.await(), m.await(), v.await())
             val err = parts.firstNotNullOfOrNull { it?.exceptionOrNull() }?.let { loadErrorText(it) }
-            TodayData(r.await()?.getOrNull(), s.await()?.getOrNull(), c.await()?.getOrNull(), m.await()?.getOrNull(), v.await()?.getOrNull(), err,
-                LocalTime.now(Fmt.tz).format(DateTimeFormatter.ofPattern("HH:mm")))
+            val rr = r.await()
+            TodayData(rr?.getOrNull(), s.await()?.getOrNull(), c.await()?.getOrNull(), m.await()?.getOrNull(), v.await()?.getOrNull(), err,
+                LocalTime.now(Fmt.tz).format(DateTimeFormatter.ofPattern("HH:mm")), refDong = ChanQuyen.la403(rr?.exceptionOrNull()))
         }
     }
     val data = d.data
@@ -356,7 +360,7 @@ private fun weekday(): String {
             T(scopeLine, 13.sp, FontWeight.SemiBold, C.ink, 1, Modifier.weight(1f))
             Box(Modifier.size(7.dp).clip(CircleShape).background(Sync.tone)); Spacer(Modifier.width(6.dp)); T(Sync.title, 13.sp, FontWeight.SemiBold, Sync.tone, 1)
         }
-        if (canRef) RevenueHero(data, d.loading, scopeLine) { info = it }
+        if (canRef && data?.refDong != true) RevenueHero(data, d.loading, scopeLine) { info = it }
         if (showSale || showCskh || canMkt) Card18 {
             Row(verticalAlignment = Alignment.Top) {
                 CardTitle("Theo bộ phận", "Xem riêng, không cộng lại · So cùng giờ hôm qua", Modifier.weight(1f))

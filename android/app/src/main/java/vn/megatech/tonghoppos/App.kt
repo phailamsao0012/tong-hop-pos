@@ -542,17 +542,22 @@ val LocalNoBack = staticCompositionLocalOf { false }
 }
 
 // ---------- Tải dữ liệu ----------
-class Loader<V> { var data by mutableStateOf<V?>(null); var error by mutableStateOf<String?>(null); var loading by mutableStateOf(false); var tick by mutableIntStateOf(0); fun reload() { tick++ } }
+class Loader<V> {
+    var data by mutableStateOf<V?>(null); var error by mutableStateOf<String?>(null); var loading by mutableStateOf(false); var tick by mutableIntStateOf(0)
+    /** Mã HTTP của lượt lỗi gần nhất (0: không lỗi hoặc lỗi mạng). 31/12/2026: 403 = số không mở cho tài khoản này, khối tự ẩn. */
+    var code by mutableIntStateOf(0)
+    fun reload() { tick++ }
+}
 
 @Composable fun <V> load(vararg keys: Any?, block: suspend () -> V): Loader<V> {
     val l = remember { Loader<V>() }
     // Khoá thêm "Cách tính": đổi cách tính là mọi màn báo cáo tải lại.
     LaunchedEffect(*keys, MetricPrefs.query, l.tick) {
         l.loading = true
-        try { l.data = block(); l.error = null }
-        catch (e: ApiError) { l.error = loadErrorText(e); if (e.code == 401) Auth.state = Auth.State.SignedOut }
+        try { l.data = block(); l.error = null; l.code = 0 }
+        catch (e: ApiError) { l.error = loadErrorText(e); l.code = e.code; if (e.code == 401) Auth.state = Auth.State.SignedOut }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { l.error = loadErrorText(e) }
+        catch (e: Exception) { l.error = loadErrorText(e); l.code = 0 }
         finally { l.loading = false }
     }
     return l
