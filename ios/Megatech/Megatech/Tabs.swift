@@ -810,17 +810,18 @@ struct AlertsPage: View {
         guard let pos = sync.pos.first(where: { $0.posId == id }) else {
             return ("? \(name) · Chưa có số", "Máy chủ chưa trả trạng thái POS này", Color.inkSoft, false)
         }
-        let records = "\(Fmt.int(pos.records)) bản ghi"
+        // Bản 34: bản nhẹ (?lite=1, tài khoản giới hạn) không có số bản ghi, số lỗi: bỏ phần đó, không ghi "0 bản ghi".
+        let records = pos.records.map { " · \(Fmt.int($0)) bản ghi" } ?? ""
         let at = pos.lastSyncAt.flatMap(Fmt.parseISO).map(Fmt.hm) ?? "—"
-        let errors = pos.errors24h > 0 ? " · \(Fmt.int(pos.errors24h)) lỗi trong ngày" : ""
+        let errors = (pos.errors24h ?? 0) > 0 ? " · \(Fmt.int(pos.errors24h ?? 0)) lỗi trong ngày" : ""
         if let err = pos.lastError { return ("! \(name) · Lỗi đồng bộ", err, Color.bad, true) }
-        if pos.status == "pending" { return ("↻ \(name) · Đang đồng bộ", "Đang cập nhật bản ghi mới · \(records)", Palette.info, false) }
+        if pos.status == "pending" { return ("↻ \(name) · Đang đồng bộ", "Đang cập nhật bản ghi mới\(records)", Palette.info, false) }
         let age = sync.age(pos)
         if age > 15 {
             let late = age < 60 ? "\(age) phút" : "\(age / 60) giờ"
             return ("! \(name) · Chậm", "\(at) · chậm \(late)\(errors)", Color.warn, false)
         }
-        return ("✓ \(name) · Đã cập nhật", "\(at) · \(records)\(errors)", Color.good, false)
+        return ("✓ \(name) · Đã cập nhật", "\(at)\(records)\(errors)", Color.good, false)
     }
     /// Cảnh báo trong ca về đồng bộ đã có ở khối Đồng bộ Pancake (từng POS), không lặp ở Trong ca.
     private func isSyncAlert(_ title: String) -> Bool { title.lowercased().contains("đồng bộ") }

@@ -613,11 +613,13 @@ struct BellButton: View {
     @ObservationIgnored private var lastAt: Date?
     @ObservationIgnored private var running: Task<Void, Never>?
     /// maxAge: bỏ qua nếu lần hỏi được gần nhất chưa quá chừng này giây (0 = hỏi ngay, như kéo để làm mới).
-    @MainActor func refresh(maxAge: TimeInterval = 0) async {
+    /// me: tài khoản đang dùng (thiếu thì lấy bản nhớ của phiên). Tài khoản giới hạn hỏi bản nhẹ ?lite=1 (bản 34).
+    @MainActor func refresh(maxAge: TimeInterval = 0, me: API.Me? = nil) async {
         if let t = lastAt, Date.now.timeIntervalSince(t) < maxAge { return }
         if let running { await running.value; return }
+        let lite = (me ?? SessionStore.cachedMe)?.khongSoCongTy == true
         let task = Task { @MainActor in
-            guard let s = try? await API.syncStatus() else { return }
+            guard let s = try? await API.syncStatus(lite: lite) else { return }
             self.pos = s
             self.alertCount = s.filter { $0.lastError != nil || self.age($0) > 15 }.count
             self.lastAt = .now

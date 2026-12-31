@@ -1657,8 +1657,11 @@ enum API {
     static func candidate(id: String) async throws -> CandidateDetail { try await request("/api/recruit/candidates?id=\(encodeParam(id))") }
 
     // MARK: Trung tâm: tình trạng đồng bộ, việc cần xử lý
-    struct SyncPos: Decodable, Identifiable { let posId: String; let records: Double; let lastSyncAt: String?; let lastError: String?; let status: String; let errors24h: Double; var id: String { posId } }
-    static func syncStatus() async throws -> [SyncPos] { try await request("/api/sync/pos") }
+    /// Bản 34 (31/12/2026): bản nhẹ (?lite=1) không có records, errors24h (chỉ giờ đồng bộ, lỗi, trạng thái): hai ô đó là nil.
+    struct SyncPos: Decodable, Identifiable { let posId: String; let records: Double?; let lastSyncAt: String?; let lastError: String?; let status: String; let errors24h: Double?; var id: String { posId } }
+    /// Tài khoản giới hạn (Leader, Mentor, nhân viên) chỉ được bản nhẹ; bản đủ trả 403 cho họ (lib/auth/staff-paths.ts staffOpen).
+    static func syncStatusPath(lite: Bool) -> String { lite ? "/api/sync/pos?lite=1" : "/api/sync/pos" }
+    static func syncStatus(lite: Bool = false) async throws -> [SyncPos] { try await request(syncStatusPath(lite: lite)) }
     struct CskhBadge: Decodable { let callsToday: Double; let over20: Double }
     /// posIds: máy chủ chưa nhận tham số này (Tổ web tổng đang sửa) thì bỏ qua, trả số mọi POS như cũ.
     static func cskhBadge(posIds: [String] = []) async throws -> CskhBadge { try await request("/api/reports/cskh-badge?posIds=\(posIds.map(encodeParam).joined(separator: ","))") }

@@ -557,7 +557,7 @@ struct HomeFeed: View {
         let me = auth.me
         await runTogether([
             { await load(force: true) },
-            { await sync.refresh() },
+            { await sync.refresh(me: me) },
             { await alerts.refresh(maxAge: force ? 0 : 60, me: me) },
         ])
     }
