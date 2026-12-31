@@ -634,9 +634,10 @@ export function useTableCardLabels() {
         const labels = Array.from({ length: columns }, (_, column) =>
           [...new Set(headers.map((row) => row[column]).filter(Boolean))].join(' · '));
         for (const body of [...Array.from(table.tBodies), ...(table.tFoot ? [table.tFoot] : [])]) {
-          const occupied: number[] = [];
+          const occupied: number[] = [], xepHang = body !== table.tFoot && /^(#|hạng|stt|tt)$/i.test(labels[0] ?? '');
           for (const [rowIndex, row] of Array.from(body.rows).entries()) {
             let column = 0;
+            row.toggleAttribute('data-hang', xepHang && row.cells.length > 2 && row.cells[0].colSpan === 1 && row.cells[1].colSpan === 1);
             for (const cell of Array.from(row.cells)) {
               while ((occupied[column] ?? 0) > 0) column++;
               const label = cell.colSpan === 1 ? labels[column] ?? '' : '';

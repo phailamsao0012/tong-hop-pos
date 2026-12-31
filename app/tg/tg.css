@@ -151,6 +151,7 @@
 :where(.tg) .tg-xu-truc b { color: var(--ink); }
 :where(.tg) .tg-nho { display: flex; flex-direction: column; gap: 6px; padding: 14px 13px 14px 15px; }
 :where(.tg) .tg-duoi-o { display: flex; flex: 1; align-items: flex-end; justify-content: space-between; gap: 10px; }
+@media (max-width: 767px) { :where(.tg) .tg-duoi-o { flex-direction: column; justify-content: flex-start; } :where(.tg) .tg-duoi-o > :not(b) { margin: auto 0 0 auto; min-width: 0; max-width: 100%; } }
 :where(.tg) .tg-duoi-o b { align-self: flex-start; font-size: 25px; line-height: 30px; letter-spacing: -.035em; color: var(--ink); }
 :where(.tg) .tg-cot-nho { display: flex; align-items: flex-end; gap: 2px; height: 36px; width: 82px; flex: none; margin-right: 6px; }
 :where(.tg) .tg-cot-nho i { flex: 1; max-width: 9px; min-width: 0; border-radius: 2px 2px 0 0; background: var(--tg-mo); }
@@ -375,6 +376,7 @@
 .tg table.tbl :is(th.sticky, th):first-child { background: var(--surface); }
 .tg table.tbl td { height: 42px; padding-block: 6px; border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent); }
 .tg table.tbl td.n { font-weight: 500; }
+@media (max-width: 1023px) { .tg table.tbl thead th { height: 32px; padding: 0 10px !important; border-radius: 999px; background: var(--tg-nen); box-shadow: none; } }
 .tg table.tbl tbody tr:last-child td { border-bottom: 0; }
 .tg table.tbl tfoot td { background: var(--surface); border-top-color: var(--line); }
 .tg table.tbl tbody tr:is(:hover, :focus-within) td:first-child { box-shadow: none; }
@@ -399,6 +401,7 @@
   :where(.tg) .tg-2 > * + *, :where(.tg) .tg-3 > * + * { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; }
   :where(.tg) .tg-tab { padding: 12px 14px 14px; }
   :where(.tg) .tg-chia-so > * { padding: 0 12px; }
+@media (max-width: 767px) { :where(.tg) .tg-chia-so small { white-space: normal; padding-right: 6px; } }
 }
 
 /* Danh sách trong nút nhỏ, cột bộ phận, bảng trong thẻ */

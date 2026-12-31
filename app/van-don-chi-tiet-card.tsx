@@ -100,7 +100,7 @@ function Bang({ ten, dong, tong, cot, xem, onMo }: { ten: string; dong: CtDong[]
       const k = d.ma ?? 'tong', dang = mo === k;
       return <li key={k}>
         <button type="button" className="tap grid w-full grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3 py-2.5 text-left" aria-expanded={dang} onClick={() => setMo(dang ? null : k)}>
-          <span className="min-w-0"><span className="block text-[14px] font-semibold text-ink"><TenNguoi d={d} /></span><span className="num block text-[12.5px] text-ink-3">{vi.format(d.chuyenDi.don)} đơn chuyển đi</span></span>
+          <span className="min-w-0"><span className="block whitespace-normal text-[14px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]"><TenNguoi d={d} /></span><span className="num block text-[12.5px] text-ink-3">{vi.format(d.chuyenDi.don)} đơn chuyển đi</span></span>
           <span className="num text-right"><span className={`block text-[14px] font-semibold ${mauHoan(d.tiLe.hoan, 'don')}`}>Hoàn {pct(d.tiLe.hoan.don)}</span><span className="block text-[12.5px] text-ink-3">{short(d.chuyenDi.tien)}</span></span>
           <ChevronDown size={16} className={`text-ink-3 transition-transform ${dang ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>

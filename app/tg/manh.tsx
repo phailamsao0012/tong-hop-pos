@@ -108,7 +108,7 @@ export function CongDonGio({ g, homNay, cat }: { g: HaiNgay; homNay: boolean; /*
 export function ChiaPhan({ ds }: { ds: { ten: string; so: string; ti: number; onClick?: () => void; goi?: ReactNode }[] }) {
   return <>
     <span className="tg-chia" aria-hidden="true">{ds.map((r) => <i key={r.ten} style={{ width: `${r.ti}%` }} />)}</span>
-    <div className="tg-chia-so">{ds.map((r) => <Vo key={r.ten} className="" onClick={r.onClick} goi={r.goi}><small><i aria-hidden="true" />{r.ten} {Math.round(r.ti)}%</small><b className="num">{r.so}</b></Vo>)}</div>
+    <div className="tg-chia-so">{ds.map((r) => <Vo key={r.ten} className="" onClick={r.onClick} goi={r.goi}><small><i aria-hidden="true" />{r.ten.replace(/ (?=\S+$)/, '\u00a0')} {Math.round(r.ti)}%</small><b className="num">{r.so}</b></Vo>)}</div>
   </>;
 }
 
