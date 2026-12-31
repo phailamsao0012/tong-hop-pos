@@ -3,6 +3,7 @@
 // số khách (đếm SĐT khác nhau) đọc bảng đơn theo index.
 import { lensDatabase, type MktLens } from '@/lib/shared/scope-filter';
 import { POS } from '@/lib/shared/report-model';
+import { thuHepLens } from '@/lib/reports/loc-ids';
 import { compareWindow, comparePeriod, vnRangeUtc } from '@/lib/shared/report-time';
 import { PRODUCT_COLUMNS, STAT_COLUMNS, STATUS_GROUPS, sellerProductStatsReady, type GroupKey } from '@/lib/reports/stats';
 import { parseCursor } from '@/lib/pancake/sync';
@@ -149,6 +150,22 @@ export type OverviewOptions = {
   compare?: 'none' | 'previous' | 'year' | { start: string; end: string };
 };
 
+/** Khối thẻ gọi bảy báo cáo cùng lúc, chỉ khác nhóm sản phẩm: bản "mọi sản phẩm" và bảng nhóm sản phẩm giống hệt nhau nên tính một lần (31/12/2026). */
+const phanChung = new WeakMap<D1Database, Map<string, { at: number; data: Promise<unknown> }>>();
+function dungChung<T>(database: D1Database, key: string, tinh: () => Promise<T>): Promise<T> {
+  let so = phanChung.get(database);
+  if (!so) { so = new Map(); phanChung.set(database, so); }
+  const now = Date.now();
+  for (const [k, v] of so) if (now - v.at > 60_000) so.delete(k);
+  let hit = so.get(key);
+  if (!hit) {
+    hit = { at: now, data: tinh() };
+    so.set(key, hit);
+    hit.data.catch(() => so.delete(key));
+  }
+  return hit.data as Promise<T>;
+}
+
 async function buildLensReport(database: D1Database, options: OverviewOptions, lens: MktLens) {
   const db = lensDatabase(database, lens);
   const posIds = options.posIds.length ? options.posIds : POS.map((p) => p.id);
@@ -163,14 +180,15 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
   const grouped = !!options.filters && options.filters.productSegment !== 'all';
   const allProducts = grouped ? { ...options.filters!, productSegment: 'all' as const } : undefined;
   const unit = options.unit ?? null;
+  const khoaChung = (ten: string) => JSON.stringify([ten, { ...options, filters: { ...(options.filters ?? EMPTY_ORDER_FILTERS), productSegment: 'all' } }, lens.sql, lens.rawSql ?? '', khoaPhamVi()]);
   const now = (f: OrderFilters | undefined) => periodReport(db, posIds, start, end, groupBy, employeeIds, options.team ?? 'all', f, null, unit);
   const before = (f: OrderFilters | undefined) => cmpWindow
     ? periodReport(db, posIds, cmpWindow.start, cmpWindow.end, groupBy, employeeIds, options.team ?? 'all', f, cmpWindow.cutoff ? cmpWindow.endUtc : null, unit) : null;
   const [currentRaw, previousRaw, currentBase, previousBase, shops, names, products, left, nightCheck] = await Promise.all([
     now(options.filters),
     before(options.filters),
-    grouped ? now(allProducts) : null,
-    grouped ? before(allProducts) : null,
+    grouped ? dungChung(database, khoaChung('now'), () => now(allProducts)) : null,
+    grouped && cmpWindow ? dungChung(database, khoaChung('before'), () => before(allProducts)!) : null,
     db.prepare(`SELECT id,shop_id,status,last_sync_at,history_start,cursor,enabled,last_error FROM pos_shops WHERE id IN (${posIds.map(() => '?').join(',')})`)
       .bind(...posIds).all<{ id: string; shop_id: string | null; status: string; last_sync_at: string | null; history_start: string | null; cursor: string | null; enabled: number; last_error: string | null }>(),
     db.prepare('SELECT user_id,name,department,sale_group FROM pos_users WHERE name<>\'\'').all<{ user_id: string; name: string; department: string | null; sale_group: string | null }>(),
@@ -194,7 +212,7 @@ async function buildLensReport(database: D1Database, options: OverviewOptions, l
   };
   const segs = segmentsFor(posIds);
   const [productSummaries, originSummary] = await Promise.all([
-    options.team === 'sale' ? db.batch(segs.map(productSegment => querySummary({ ...filters, productSegment }))) : null,
+    options.team === 'sale' ? dungChung(database, khoaChung('nhom'), () => db.batch(segs.map(productSegment => querySummary({ ...filters, productSegment })))) : null,
     options.team === 'cskh' ? querySummary({ ...filters, orderOrigin: 'all', marketerId: '' }, 'cskh', 'GROUP BY 1').all<Row>() : null,
   ]);
   const nameMap = new Map(names.results.map((r) => [r.user_id, r.name]));
@@ -266,7 +284,7 @@ export async function lensOrders(database: D1Database, options: OverviewOptions,
   const key = JSON.stringify([options, lens.sql, lens.rawSql ?? '', khoaPhamVi()]);
   const cached = entries.get(key);
   if (cached && Date.now() - cached.at < 5 * 60000) return structuredClone(cached.report);
-  const report = await buildLensReport(database, options, lens);
+  const report = await buildLensReport(database, options, await thuHepLens(database, lens, options));
   entries.set(key, { at: Date.now(), report: structuredClone(report) });
   if (entries.size > 100) entries.delete(entries.keys().next().value!);
   return report;

@@ -13,6 +13,7 @@ Yêu cầu: anh giao 31/12/2026. Người thực hiện: Tổ web tổng. Nền:
 1. Ép phạm vi xem ở máy chủ (`lib/auth/access.ts`, `lib/auth/loc-team.ts`, `lib/shared/scope-filter.ts`, `worker.ts`).
 2. Giao diện ẩn khối đã đóng, xếp lại lưới (`app/quyen-xem.tsx` và các trang).
 3. Bài kiểm soi JSON cho từng vai, và so JSON trước, sau khi xoá hết đơn ngoài team (`tests/pham-vi-vai-tro.test.ts`).
+4. Bổ sung sau khi thử dữ liệu thật: ép phạm vi xem ở phần Khách hàng, đọc được đơn có JSON gốc hỏng, tăng tốc Tổng quan khi lọc và Chi tiết khách (`lib/reports/loc-ids.ts`, `lib/reports/customer-timeline.ts`). Số của chủ hệ thống giữ nguyên.
 
 ## Tiêu chí xong
 - Bộ kiểm, lint, typecheck, build, build:pc, build:chat đạt trên đúng commit nộp.

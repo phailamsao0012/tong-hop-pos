@@ -14,20 +14,21 @@ export const LOC_OPTION_DAYS = 60;
 const memos = new WeakMap<D1Database, Map<string, { at: number; value: LocOptions }>>();
 const TTL = 30 * 60000;
 
-export async function locOptions(db: D1Database, posIds: string[], today = todayVn()): Promise<LocOptions> {
+/** team: xem theo phạm vi thì thẻ và marketer chỉ lấy từ đơn của team (db đã thu về đơn của team), nhớ riêng theo khoá. */
+export async function locOptions(db: D1Database, posIds: string[], today = todayVn(), team?: { db: D1Database; khoa: string }): Promise<LocOptions> {
   let memo = memos.get(db);
   if (!memo) memos.set(db, memo = new Map());
-  const key = `${[...posIds].sort().join(',')}|${today}`;
+  const key = `${[...posIds].sort().join(',')}|${today}|${team?.khoa ?? ''}`, don = team?.db ?? db;
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
   const ph = posIds.map(() => '?').join(',');
   const since = vnDayStartUtc(addDays(today, -(LOC_OPTION_DAYS - 1)));
   const [tags, marketers, staff] = posIds.length ? await Promise.all([
-    db.prepare(`SELECT TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)) AS name, COUNT(*) AS n
+    don.prepare(`SELECT TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)) AS name, COUNT(*) AS n
       FROM raw_pos_orders o, json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g
       WHERE o.pos_id IN (${ph}) AND o.created_at>=? AND o.status_code<>7 GROUP BY 1 HAVING name<>'' ORDER BY n DESC, name LIMIT 150`)
       .bind(...posIds, since).all<{ name: string; n: number }>(),
-    db.prepare(`SELECT NULLIF(TRIM(o.marketer_id),'') AS id, COUNT(*) AS n FROM raw_pos_orders o
+    don.prepare(`SELECT NULLIF(TRIM(o.marketer_id),'') AS id, COUNT(*) AS n FROM raw_pos_orders o
       WHERE o.pos_id IN (${ph}) AND o.created_at>=? AND o.status_code<>7 GROUP BY 1 ORDER BY n DESC LIMIT 200`)
       .bind(...posIds, since).all<{ id: string | null; n: number }>(),
     db.prepare(`SELECT user_id, MAX(name) AS name FROM pos_users WHERE pos_id IN (${ph}) AND name<>''

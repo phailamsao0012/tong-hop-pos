@@ -7,6 +7,7 @@ import { vnRangeUtc } from '@/lib/shared/report-time';
 import { CLOSED, revenueDate } from '@/lib/reports/stats';
 import { docDuToi } from '@/lib/reports/du-toi';
 import { teamSubquery, type Team } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/trong-pham-vi';
 import { DAI_GIO_SO_O, hetCaPhut, khoaKhach, luatNgay, ngayVn, type DongCuoc, type TongNgay } from '@/lib/reports/calls-rules';
 
 // Lịch sử cuộc gọi (ghi chú) của một nhân viên trong kỳ, kèm đơn chốt cùng ngày của khách đó (để xuất Excel).
@@ -68,7 +69,10 @@ export async function callsHistory(authorId: string, start: string, end: string,
     ruleDay.set(d, r.tong);
   }
   const atOf = new Map(rows.map((n) => [n.id, n.created_at]));
+  // Xem theo phạm vi (31/12/2026): tên người giữ khách, người bán chỉ ghi khi khách do team giữ hoặc người đó trong team.
+  const duoc = await nguoiTrongPhamVi(env.DB, [...rows.map((n) => n.assigned_user_id), ...[...byKey.values()].flat().map((o) => o.seller_id)]);
   const items = rows.map((n) => {
+    const cuaTeam = !duoc || !!n.assigned_user_id && duoc.has(n.assigned_user_id);
     const day = new Date(Date.parse(`${n.created_at}Z`) + 7 * 3600000).toISOString().slice(0, 10);
     const r = rule.get(n.id);
     const same = n.phone ? (byKey.get(`${n.pos_id}:${n.phone}:${day}`) ?? []) : [];
@@ -78,8 +82,8 @@ export async function callsHistory(authorId: string, start: string, end: string,
     return {
       id: n.id, posId: n.pos_id, posName: POS.find((x) => x.id === n.pos_id)?.name ?? n.pos_id, day, createdAt: n.created_at, author: n.author_name ?? nameMap.get(authorId) ?? '',
       customer: n.customer_name ?? '', phone: n.phone, customerId: n.customer_id, message: n.message, source: n.source,
-      assignedTo: n.assigned_user_id ? nameMap.get(n.assigned_user_id) ?? null : null, customerSuccessOrders: n.succeed_order_count, customerPurchased: n.purchased_amount,
-      orders: own.map((o) => ({ id: o.id, orderId: o.source_order_id, statusName: ORDER_STATUS[Number(o.status_code)] ?? String(o.status_code), net: Number(o.net), confirmedAt: o.first_confirmed_at, items: o.items ?? '', seller: o.seller_id ? nameMap.get(o.seller_id) ?? null : null })),
+      assignedTo: n.assigned_user_id && cuaTeam ? nameMap.get(n.assigned_user_id) ?? null : null, customerSuccessOrders: n.succeed_order_count, customerPurchased: n.purchased_amount,
+      orders: own.map((o) => ({ id: o.id, orderId: o.source_order_id, statusName: ORDER_STATUS[Number(o.status_code)] ?? String(o.status_code), net: Number(o.net), confirmedAt: o.first_confirmed_at, items: o.items ?? '', seller: o.seller_id && (cuaTeam || duoc!.has(o.seller_id)) ? nameMap.get(o.seller_id) ?? null : null })),
       // Thêm 30/11/2026: nhãn cần soi, số lần không nghe máy, dòng này gộp vào cuộc nào (id + giờ ghi chú đầu cuộc), giờ VN để lọc theo ô giờ.
       nhan: r?.nhan ?? [], khongNgheMayLan: r?.khongNgheMayLan ?? null, gopVao: r?.gopVao ?? null, gopVaoLuc: r?.gopVao ? atOf.get(r.gopVao) ?? null : null, gio: r?.gio ?? null,
     };

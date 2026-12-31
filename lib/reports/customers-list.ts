@@ -2,7 +2,8 @@
 import { env } from 'cloudflare:workers';
 import { POS } from '@/lib/shared/report-model';
 import { vnRangeUtc } from '@/lib/shared/report-time';
-import { teamFilter, type Team } from '@/lib/teams/team';
+import { scopeTeams, teamFilter, type Team } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/trong-pham-vi';
 import { SUCCESS } from '@/lib/reports/customer-stats';
 import { escapeLike, phoneVariants } from '@/lib/shared/search-query';
 import { heavyQuery, singleFlight } from '@/lib/shared/heavy-query';
@@ -53,7 +54,7 @@ export async function periodTop({ posIds, q, sellerId, page, size, sort, start, 
   const filter = [`pos_id IN (${ph})`, SUCCESS, "phone IS NOT NULL AND phone<>''", 'created_at>=? AND created_at<?'];
   const binds: (string | number)[] = [...posIds, startUtc, endUtc];
   if (sellerId) { filter.push('seller_id=?'); binds.push(sellerId); }
-  if (team !== 'all') filter.push(teamFilter('seller_id', team).slice(5));
+  if (team !== 'all' || scopeTeams()) filter.push(teamFilter('seller_id', team).slice(5));
   if (q) { filter.push("(phone LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\')"); binds.push(`%${escapeLike(phoneVariants(q)[0] ?? (q.replace(/\D/g, '') || q))}%`, `%${escapeLike(q)}%`); }
   const where = filter.join(' AND ');
   const [rows, count, names] = await db.batch([
@@ -68,6 +69,8 @@ export async function periodTop({ posIds, q, sellerId, page, size, sort, start, 
   const stats = ids.length
     ? (await db.prepare(`SELECT id,name,seller_id,orders,closed_orders,success_orders,success_net,success_quantity,returned_orders,cancelled_orders,first_order_at,last_order_at,first_success_at,last_success_at,product_kinds,products_json FROM customer_stats WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<Row>()).results
     : [];
+  // Xem theo phạm vi (31/12/2026): khách mua của team nhưng nay người ngoài team giữ thì không ghi người giữ.
+  const duoc = await nguoiTrongPhamVi(db, stats.map((r) => r.seller_id));
   const statMap = new Map(stats.map((r) => [r.id, r]));
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
   const totals = count.results[0] as { n: number; net: number | null; orders: number | null };
@@ -79,7 +82,7 @@ export async function periodTop({ posIds, q, sellerId, page, size, sort, start, 
       const st = statMap.get(`${r.pos_id}:${r.phone}`);
       const last = r.last_at ? new Date(`${r.last_at}Z`) : null;
       const days = last ? Math.floor((Date.parse(`${today}T00:00:00Z`) - (last.getTime() - (last.getTime() % 86400000))) / 86400000) : null;
-      const sellerId = st?.seller_id ? String(st.seller_id) : null;
+      const sellerId = st?.seller_id && (!duoc || duoc.has(String(st.seller_id))) ? String(st.seller_id) : null;
       return {
         posId: r.pos_id, posName: POS.find((x) => x.id === r.pos_id)?.name ?? r.pos_id, phone: r.phone, name: String(st?.name ?? ''),
         sellerId, sellerName: sellerId ? nameMap.get(sellerId) ?? `NV ${sellerId.slice(0, 8)}` : '—',
@@ -192,7 +195,7 @@ export async function customersList(p: URLSearchParams, posIds: string[], q: str
   const binds: (string | number)[] = [...posIds];
   if (q) { where.push("(phone LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')"); binds.push(`%${escapeLike(phoneVariants(q)[0] ?? (q.replace(/\D/g, '') || q))}%`, `%${escapeLike(q)}%`); }
   if (sellerId) { where.push('seller_id=?'); binds.push(sellerId); }
-  if (team !== 'all') where.push(teamFilter('seller_id', team).slice(5));
+  if (team !== 'all' || scopeTeams()) where.push(teamFilter('seller_id', team).slice(5));
   const segment = p.get('segment') ?? '';
   if (segment && Object.hasOwn(SEGMENTS, segment)) { where.push(SEGMENTS[segment]); binds.push(...SEGMENT_BINDS[segment].map(() => today)); }
   if (group === 'never') where.push('success_orders=0');

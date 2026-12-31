@@ -11,7 +11,7 @@ import { allowedPos, canView } from '@/lib/auth/access';
 import { POS, posTenSo } from '@/lib/shared/report-model';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
 import { findNamed, foldVi, scoreText, taskNo } from '@/lib/shared/tim-kiem';
-import { teamFilter } from '@/lib/teams/team';
+import { scopeTeams, teamFilter } from '@/lib/teams/team';
 import { maskPhone } from '@/lib/bot/bot-guard-core';
 
 export const RECORD_KINDS = ['staff', 'customer', 'order', 'task', 'meeting', 'product', 'pos'] as const;
@@ -134,7 +134,7 @@ export async function findRecords(q: string, who: Who, deps: RecordDeps): Promis
         binds.splice(0, binds.length, ...ids);
       } else if (/^\d{3,8}$/.test(text)) { where.push("phone LIKE ? ESCAPE '\\'"); binds.push(`%${escapeLike(digits)}`); }
       else { const likes = likeVariants(text); where.push(likeAny('name', likes.length)); binds.push(...likes); }
-      const tf = who.team !== 'all' ? teamFilter('seller_id', who.team) : '';
+      const tf = who.team !== 'all' || scopeTeams() ? teamFilter('seller_id', who.team) : '';
       // Không ORDER BY: tìm theo tên dừng ngay khi đủ 5 dòng, không đọc hết bảng để sắp xếp.
       const rows = (await db.prepare(`SELECT id,pos_id,phone,name FROM customer_stats WHERE ${where.join(' AND ')}${tf} LIMIT ?`)
         .bind(...binds, RECORD_LIMIT).all<{ id: string; pos_id: string; phone: string; name: string }>()).results;
@@ -150,7 +150,7 @@ export async function findRecords(q: string, who: Who, deps: RecordDeps): Promis
   if (plan.has('order') && posIds.length) {
     put('order', async () => {
       const keys = orderKeys(text, posIds);
-      const tf = who.team !== 'all' ? teamFilter('seller_id', who.team) : '';
+      const tf = who.team !== 'all' || scopeTeams() ? teamFilter('seller_id', who.team) : '';
       const rows = (await db.prepare(`SELECT id,source_order_id,pos_id,phone,customer_name FROM raw_pos_orders WHERE id IN (${keys.map(() => '?').join(',')})${tf} LIMIT ?`)
         .bind(...keys, RECORD_LIMIT).all<{ id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null }>()).results;
       return rows.map((r) => ({

@@ -5,7 +5,7 @@ import { demoWorld } from './support/d1-sqlite';
 import { loadCarrierDetailS3b as oldDetail, loadRawOtherPartners, loadVanDonDailyMatrix } from './support/van-don-s3-cu';
 import { buildVanDonS3Bundle, loadCarrierDetailS3b, xoaVanDonS3San } from '../lib/reports/app-s2-s3';
 import { vanDonCarriers, type CarrierKey } from '../lib/reports/van-don-carriers';
-import { clearSentPartnerCache, resetSentPartnerWarm, sentGroups, warmSentPartners } from '../lib/reports/van-don-sent';
+import { clearSentPartnerCache, resetSentPartnerWarm, sentGroups, warmSentPartners, warmSentThangTruoc } from '../lib/reports/van-don-sent';
 import { POS } from '../lib/shared/report-model';
 import { addDays } from '../lib/shared/report-time';
 
@@ -94,4 +94,10 @@ void test('Vận đơn app: số bằng cách cũ, đơn chung chỉ mở JSON m
   assert.deepEqual(await warmSentPartners(spy, posIds, now + 60_000), { doc: 0, xong: true }, 'đang nghỉ');
   let moi = 0; do { luot = await warmSentPartners(spy, posIds, now + 11 * 60_000, 1); moi += luot.doc; } while (!luot.xong);
   assert.equal(moi, 1, 'chỉ đọc lại đơn vừa đổi');
+
+  // Tháng trước: chỉ đọc lúc phần tháng này đang nghỉ, xong rồi thì thôi.
+  const luc = now + 12 * 60_000, soTruoc = Number(raw.prepare("SELECT COUNT(*) AS n FROM raw_pos_orders WHERE first_sent_at>='2026-08-31T17:00:00' AND first_sent_at<'2026-09-30T17:00:00' AND status_code<>7").get()?.n);
+  let docTruoc = 0; for (let i = 0; i < 20; i++) docTruoc += await warmSentThangTruoc(spy, posIds, luc, 0);
+  assert.ok(soTruoc > 0); assert.equal(docTruoc, soTruoc);
+  assert.equal(await warmSentThangTruoc(spy, posIds, luc, 0), 0);
 });

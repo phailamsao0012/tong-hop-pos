@@ -1,7 +1,7 @@
 // Đơn đã giao cho hãng trong kỳ, gộp theo POS × ngày gửi × tên hãng (22/12/2026, plan 2026-12-22-kiem-so).
 // Tên hãng nằm trong JSON gốc (~10 KB/đơn). Màn Vận đơn của app trước đây mở JSON cả tháng ở nhiều câu cùng lúc nên tải hơn một phút.
 // Ở đây đọc cột thường trước, chỉ mở JSON của đơn chưa biết hãng; tên hãng nhớ theo fetched_at (đơn đổi thì fetched_at đổi, đọc lại).
-import { rawJsonJoin } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonJoin } from '@/lib/pancake/raw-json';
 import { NET } from '@/lib/reports/stats';
 import { addDays, todayVn, vnRangeUtc } from '@/lib/shared/report-time';
 
@@ -12,19 +12,20 @@ export type SentGroup = {
 
 /** Kỳ dài hơn thì để SQL gộp sẵn, không kéo từng đơn về. */
 const ROW_MODE_DAYS = 62;
-const CACHE_MAX = 60_000;
+const CACHE_MAX = 150_000;
 const CHUNK = 500;
 const cache = new Map<string, { at: string; partner: string }>();
 export const clearSentPartnerCache = () => cache.clear();
 
 const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-const rj = rawJsonJoin('o');
-const PARTNER = `TRIM(COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), ''))`;
+const rj = rawJsonJoin('o'), RJ = jsonDuoc(rj.expr);
+const PARTNER = `TRIM(COALESCE(json_extract(${RJ},'$.partner.partner_name'), json_extract(${RJ},'$.partner_name'), json_extract(${RJ},'$.partner.name'), ''))`;
 const DAY = "substr(datetime(o.first_sent_at, '+7 hours'), 1, 10)";
 const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
 const where = (n: number) => `o.pos_id IN (${Array.from({ length: n }, () => '?').join(',')}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7`;
 
-async function partnersOf(db: D1Database, rows: readonly { id: string; fetched_at: string | null }[]) {
+/** Tên hãng của từng đơn: đọc sổ nhớ trước, chỉ mở JSON của đơn chưa có hoặc đã đổi. */
+export async function partnersOf(db: D1Database, rows: readonly { id: string; fetched_at: string | null }[]) {
   const out = new Map<string, string>(), need: { id: string; fetched_at: string | null }[] = [];
   for (const r of rows) {
     const hit = cache.get(r.id);
@@ -80,8 +81,9 @@ export const WARM_PER_RUN = 1000;
 /** Mỗi câu chỉ 100 đơn rồi nghỉ: câu 500 đơn giữ luồng đọc của cron tới 8 giây, các câu báo cáo theo phút phải xếp hàng (đo 23/12/2026 10h46). */
 const WARM_CHUNK = 100, WARM_NGHI_MS = 250;
 const WARM_REST_MS = 10 * 60_000;
+let truocXong = '', truocCon: number[] | null = null;
 let warmRestUntil = 0, warming = false, viTri = 0, batDau = 0, daDiHet = false;
-export const resetSentPartnerWarm = () => { warmRestUntil = 0; viTri = 0; daDiHet = false; };
+export const resetSentPartnerWarm = () => { warmRestUntil = 0; viTri = 0; daDiHet = false; truocXong = ''; truocCon = null; };
 /** Đã đi hết danh sách ít nhất một lần từ lúc web khởi động. */
 export const sentPartnersReady = () => daDiHet;
 
@@ -117,5 +119,34 @@ export async function warmSentPartners(db: D1Database, posIds: string[], now = D
       console.log(`đọc sẵn tên hãng: đi hết ${list.length} đơn trong ${((Date.now() - batDau) / 1000).toFixed(1)} giây`);
     }
     return { doc, xong };
+  } finally { warming = false; }
+}
+
+/**
+ * Lúc phần tháng này đang nghỉ thì đọc dần tên hãng của đơn tháng trước, mỗi tháng một lần từ khi web khởi động (31/12/2026): Tổng quan lọc
+ * hãng so với kỳ trước, không đọc sẵn thì người mở đầu tiên phải mở JSON của cả tháng trước. Trả số tên hãng vừa đọc.
+ */
+export async function warmSentThangTruoc(db: D1Database, posIds: string[], now = Date.now(), nghiMs = WARM_NGHI_MS): Promise<number> {
+  const cuoi = addDays(`${todayVn(now).slice(0, 7)}-01`, -1), thang = cuoi.slice(0, 7);
+  if (warming || !daDiHet || now >= warmRestUntil || truocXong === thang || !posIds.length) return 0;
+  warming = true;
+  try {
+    if (!truocCon) {
+      const range = vnRangeUtc(`${thang}-01`, cuoi);
+      truocCon = (await db.prepare(`SELECT o.rowid AS r FROM raw_pos_orders o WHERE ${where(posIds.length)} ORDER BY o.first_sent_at DESC`)
+        .bind(...posIds, range.startUtc, range.endUtc).all<{ r: number }>()).results.map((x) => x.r);
+    }
+    let doc = 0;
+    const phan = truocCon.splice(0, WARM_PER_RUN);
+    for (let i = 0; i < phan.length; i += WARM_CHUNK) {
+      if (i && nghiMs) await new Promise((r) => setTimeout(r, nghiMs));
+      const rows = (await db.prepare('SELECT o.id, o.fetched_at FROM raw_pos_orders o WHERE o.rowid IN (SELECT value FROM json_each(?))')
+        .bind(JSON.stringify(phan.slice(i, i + WARM_CHUNK))).all<{ id: string; fetched_at: string | null }>()).results;
+      const need = rows.filter((r) => r.fetched_at && cache.get(r.id)?.at !== r.fetched_at);
+      await partnersOf(db, need);
+      doc += need.length;
+    }
+    if (!truocCon.length) { truocCon = null; truocXong = thang; }
+    return doc;
   } finally { warming = false; }
 }

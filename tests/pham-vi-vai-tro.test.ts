@@ -13,6 +13,8 @@ import { ALL_VIEWS, canView, pagesFor, scopeApi, trangMoThem, type Access } from
 import { locTheoTeam } from '../lib/auth/loc-team';
 import { CA_CONG_TY, LEADER_GET, MKT_GET, NHAN_VIEN_GET, STAFF_OPEN, TICK_THEM, TRANG_SO_CHUNG } from '../lib/auth/staff-paths';
 import { POS } from '../lib/shared/report-model';
+import { buildCustomerStatsMonth } from '../lib/reports/customer-stats';
+import { buildKhach360Dem } from '../lib/reports/khach-360-dem';
 import { countedFilter } from '../lib/teams/team';
 import { withSegLens } from '../lib/shared/seg-lens';
 
@@ -113,33 +115,65 @@ const THEM = { mktTeams: '/api/marketing-teams', appVanDon: '/api/app/van-don-s3
   mucTieu: '/api/targets?month={M}', kpi: '/api/kpi2?month={M}', trangThai: '/api/staff-status', thamNien: '/api/staff-tenure', caiDat: '/api/staff-settings', sheet: '/api/marketing/sheet', tomTat: '/api/ai/summary',
   vdThe: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=sent', vdDs: '/api/reports/van-don/cho?start={S}&end={E}&posIds={P}&ds=xong', vdNgoai: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=closed&hrTeam={T2}',
   nguoiNgoai: '/api/reports/overview?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', donNgoai: '/api/raw/orders?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', khachNgoai: '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=spend&assigned={NGOAI}',
-  xuHuongMkt: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=mkt', xuHuongVd: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=vandon' };
+  xuHuongMkt: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=mkt', xuHuongVd: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=vandon',
+  don: '/api/raw/orders/detail?id={DON}', donLa: '/api/raw/orders/detail?id={DONLA}', appDon: '/api/app/don-chi-tiet?id={DON}', appDonLa: '/api/app/don-chi-tiet?id={DONLA}', appDonThe: '/api/app/don-the?id={DON}', appDonTheLa: '/api/app/don-the?id={DONLA}',
+  khach: '/api/reports/customers/detail?posId={DONPOS}&phone={PHONE}', khachLa: '/api/reports/customers/detail?posId={LAPOS}&phone={LASDT}', khachDongLa: '/api/reports/customer-detail?posIds={P}&phone={LASDT}', appKhach: '/api/app/khach-chi-tiet?posId={DONPOS}&phone={PHONE}', appKhachLa: '/api/app/khach-chi-tiet?posId={LAPOS}&phone={LASDT}',
+  appTim: '/api/app/khach-tim?q={PHONE}', appTimLa: '/api/app/khach-tim?q={LASDT}', tim: '/api/search?q={PHONE}', timLa: '/api/search?q={LASDT}', timNguoi: '/api/search?q={TENLA}', ghiChu: '/api/reports/care/notes?posId={DONPOS}&customerId={KH}', ghiChuLa: '/api/reports/care/notes?posId={LAPOS}&customerId={KHLA}',
+  goiNv: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={CARE}', goiNvLa: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={NGOAI}', khach360: '/api/reports/customer360?posIds={P}', voucher: '/api/voucher', voucherBo: '/api/voucher/bo', caNhan: '/api/app/ca-nhan?thang={M}' };
+/** Tên người bộ phận khác được hiện: chỉ trên đơn của chính team (marketer, người xác nhận, người bán khi xem theo MKT), ghi đúng từng ô. */
+const DUOC_HIEN: [RegExp, RegExp][] = [
+  [/loc-options$/, /^\.marketer\[\]\.(value|label)$/], [/reports\/origin$/, /^\.staff\[\]\.marketers\[\]\.marketer(Id|Name)$/], [/reports\/overview$/, /^\.origins\[\]\.marketer(Id|Name)$/],
+  [/raw\/orders$/, /^\.marketers\[\]\.marketer(Id|Name)$/], [/(raw\/orders|staff-detail|customers\/detail|khach-chi-tiet|khach-tim)$/, /^\.orders\[\]\.(marketerId|marketerName|closerName|sellerName)$/],
+  [/(raw\/orders\/detail|don-chi-tiet|don-the)$/, /^\.(closerName|creatorName|marketerName|sellerName|history\[\]\.by)$/],
+  [/(reports\/marketing|marketing\/don|marketing\/orders)$/, /^\.(recentOrders|orders|phones)\[\]\.(seller|care)$/], [/khach-tim$/, /^\.customers\[\]\.assignedName$/],
+];
+/** Đường mở cho Leader, Mentor nhưng không gọi trong bài soi JSON, kèm lý do. */
+const KHONG_GOI: Record<string, string> = { '/api/voucher/kiem': 'tra đúng một mã voucher', '/api/app/khach-goi': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet', '/api/app/khach-the': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet' };
 
 void test('số ảo: Leader, Mentor tick mọi trang, soi thẳng JSON từng đường, không có người, team, đơn, khách ngoài team', { timeout: 300000 }, async (t) => {
   const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));
   try {
     const { env } = await import('cloudflare:workers') as unknown as { env: { DB: D1Database } };
+    Object.assign(env as object, { AUTH_SECRET: 'khoa-thu-pham-vi-chi-dung-cho-bai-kiem' });
     const nguoi = (hau: string, cot: string) => raw.prepare(`SELECT u.user_id AS id, COUNT(*) AS n FROM pos_users u JOIN raw_pos_orders o ON o.${cot}=u.user_id AND o.pos_id=u.pos_id WHERE u.name LIKE '% ${hau}' GROUP BY 1 ORDER BY n DESC, 1`).all().map((r) => String(r.id));
     const C = nguoi('CSKH', 'seller_id'), S = nguoi('SALE', 'seller_id'), M = nguoi('MKT', 'marketer_id');
+    // Dữ liệu thật không sạch: tài khoản thứ hai trùng tên người trong team, người không tên, mã không có trong danh bạ, khách của team do người ngoài giữ, JSON hỏng.
+    for (const p of POS) await buildCustomerStatsMonth(env.DB, p.id, '2026-12');
+    const LA = 'ma-la-khong-danh-ba', TRUNG = 'tai-khoan-hai', TRONG = 'nguoi-khong-ten';
+    for (const p of POS) {
+      raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,name,email,fetched_at) VALUES (?,?,?,?,?,?),(?,?,?,?,?,?)').run(`${p.id}:${TRUNG}`, p.id, TRUNG, String(raw.prepare('SELECT name FROM pos_users WHERE user_id=?').get(C[1])?.name), '', '2026-12-08', `${p.id}:${TRONG}`, p.id, TRONG, '', '', '2026-12-08');
+      const ds = raw.prepare("SELECT id, phone FROM raw_pos_orders WHERE pos_id=? AND seller_id IN (SELECT value FROM json_each(?)) ORDER BY id").all(p.id, JSON.stringify([...C.slice(0, 3), ...S.slice(0, 3)])).map((x) => ({ id: String(x.id), phone: String(x.phone) }));
+      ds.forEach((o, i) => {
+        raw.prepare('UPDATE raw_pos_orders SET first_confirmed_by=? WHERE id=?').run([LA, TRUNG, TRONG, C[4], S[4], C[0]][i % 6], o.id);
+        if (i % 5 === 0) raw.prepare('UPDATE pos_customers SET assigned_user_id=? WHERE pos_id=? AND phone=?').run([C[4], S[4], LA][i % 3], p.id, o.phone);
+        if (i % 5 < 2) raw.prepare('UPDATE customer_stats SET seller_id=? WHERE id=?').run([C[4], S[4], LA][i % 3], `${p.id}:${o.phone}`);
+        if (i % 7 === 0) raw.prepare('UPDATE raw_pos_order_json SET raw_json=? WHERE id=?').run('{hỏng', o.id);
+      });
+    }
+    raw.exec("UPDATE customer_stats SET success_orders=2, first_success_at=strftime('%Y-%m-%dT03:00:00','now','-39 days'), last_success_at=strftime('%Y-%m-%dT03:00:00','now','-20 days'), last_order_at=strftime('%Y-%m-%dT03:00:00','now','-20 days')");
+    await buildKhach360Dem(env.DB, POS.map((p) => p.id));
+    const giuTk = raw.prepare('SELECT seller_id AS id, phone FROM customer_stats').all().map((r) => ({ id: String(r.id), phone: String(r.phone) }));
     const moi = raw.prepare('SELECT user_id AS id, MAX(name) AS ten FROM pos_users GROUP BY 1').all().map((r) => ({ id: String(r.id), ten: String(r.ten) }));
-    const don = raw.prepare('SELECT id, source_order_id AS ma, seller_id AS ban, marketer_id AS mkt, phone FROM raw_pos_orders').all().map((r) => ({ ...r })) as Record<'id' | 'ma' | 'ban' | 'mkt' | 'phone', string | null>[];
-    const cham = raw.prepare('SELECT assigned_user_id AS id, phone FROM pos_customers').all().map((r) => ({ id: String(r.id), phone: String(r.phone) }));
+    const don = raw.prepare('SELECT id, pos_id AS pos, source_order_id AS ma, seller_id AS ban, marketer_id AS mkt, phone FROM raw_pos_orders').all().map((r) => ({ ...r })) as Record<'id' | 'pos' | 'ma' | 'ban' | 'mkt' | 'phone', string | null>[];
+    const cham = raw.prepare('SELECT assigned_user_id AS id, phone, pos_id AS pos, customer_id AS kh FROM pos_customers').all().map((r) => ({ id: String(r.id), phone: String(r.phone), pos: String(r.pos), kh: String(r.kh) }));
     const luu = (key: string, v: unknown) => raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(v), '2026-12-08');
-    const T2 = 'wt_00000000-0000-4000-8000-000000000002', dem: Record<string, number> = {};
-    for (const [role, dept, thay] of [['lead', 'cskh', C.slice(0, 2)], ['mentor', 'cskh', C.slice(1, 3)], ['lead', 'sale', S.slice(0, 2)], ['mentor', 'sale', S.slice(1, 3)], ['lead', 'mkt', M.slice(0, 2)], ['mentor', 'mkt', M.slice(1, 3)], ['lead', 'chua', []], ['mentor', 'chua', []]] as const) {
+    const T2 = 'wt_00000000-0000-4000-8000-000000000002', dem: Record<string, number> = {}, daGoi = new Set<string>();
+    let toiHan = 0;
+    for (const [role, dept, thay] of [['lead', 'cskh', C.slice(0, 2)], ['mentor', 'cskh', C.slice(1, 3)], ['lead', 'sale', S.slice(0, 2)], ['mentor', 'sale', S.slice(1, 3)], ['lead', 'mkt', M.slice(0, 2)], ['mentor', 'mkt', M.slice(1, 3)], ['lead', 'hai', [...C.slice(0, 2), ...S.slice(0, 2)]], ['mentor', 'hai', [...C.slice(1, 3), ...S.slice(1, 3)]], ['lead', 'chua', []], ['mentor', 'chua', []]] as const) {
       const id = await loginAs(raw, role, { views: ALL_VIEWS, team: dept === 'sale' || dept === 'cskh' ? dept : 'all' });
       // Mỗi vai một mã team riêng: vài số nhớ sẵn trong phút khoá theo mã team.
       const T0 = `${T1.slice(0, -2)}${role === 'lead' ? '1' : '2'}${dept === 'sale' ? '1' : '3'}`, cam = role === 'lead' ? { leaderUserId: id, mentorUserId: null } : { leaderUserId: null, mentorUserId: id };
-      luu('web_teams_v1', [{ id: T2, name: 'Doi Ngoai Pham Vi', dept: dept === 'sale' ? 'sale' : 'cskh', office: null, memberIds: (dept === 'sale' ? S : C).slice(3, 5), leaderUserId: null, mentorUserId: null }, ...(dept === 'sale' || dept === 'cskh' ? [{ id: T0, name: 'Team ảo', dept, office: null, memberIds: thay, ...cam }] : [])]);
+      luu('web_teams_v1', [{ id: T2, name: 'Doi Ngoai Pham Vi', dept: dept === 'sale' ? 'sale' : 'cskh', office: null, memberIds: (dept === 'sale' ? S : C).slice(3, 5), leaderUserId: null, mentorUserId: null }, ...(dept === 'sale' || dept === 'cskh' ? [{ id: T0, name: 'Team ảo', dept, office: null, memberIds: thay, ...cam }] : dept === 'hai' ? [{ id: `${T0.slice(0, -1)}7`, name: 'Team ảo C', dept: 'cskh', office: null, memberIds: thay.slice(0, 2), ...cam }, { id: `${T0.slice(0, -1)}8`, name: 'Team ảo S', dept: 'sale', office: null, memberIds: thay.slice(2), ...cam }] : [])]);
       luu('marketing_teams_v1', [{ id: 'mkt_ngoai', name: 'Mkt Ngoai Pham Vi', memberIds: M.slice(3, 5) }, ...(dept === 'mkt' ? [{ id: 'mkt_ao', name: 'MKT ảo', memberIds: thay, ...cam }] : [])]);
       const user = (await getSessionUser())!, cua = new Set<string>(user.nguoiXem ?? thay), k = `${role} ${dept}`;
       // Khách của team: có đơn của team, hoặc team đang cầm. Đơn và số điện thoại của mọi khách khác không được có trong JSON.
-      const soMinh = new Set([...don.filter((o) => cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '')).map((o) => o.phone), ...cham.filter((x) => dept !== 'mkt' && cua.has(x.id)).map((x) => x.phone)]);
+      const soMinh = new Set([...don.filter((o) => cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '')).map((o) => o.phone), ...[...cham, ...giuTk].filter((x) => dept !== 'mkt' && cua.has(x.id)).map((x) => x.phone)]);
       const cuaMinh = (o: typeof don[number]) => soMinh.has(o.phone) || cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '');
       const maMinh = new Set(don.filter(cuaMinh).map((o) => o.ma));
       const kin = new Set(don.filter((o) => !cuaMinh(o)).flatMap((o) => [o.id, o.phone, maMinh.has(o.ma) || String(o.ma ?? '').length < 6 ? null : o.ma]).filter((x): x is string => !!x).map(String));
-      const ngoai = moi.filter((x) => !cua.has(x.id)), maNgoai = new Set(ngoai.map((x) => x.id)), tenNgoai = new Set(ngoai.map((x) => x.ten).filter((x) => !moi.some((y) => cua.has(y.id) && y.ten === x)));
-      const cho = thay[0] ?? C[0], bien: Record<string, string> = { S: '2026-12-06', E: '2026-12-08', T: '2026-12-08', M: '2026-12', P: POS.map((p) => p.id).join(','), T2, SELLER: cho, CARE: cho, MKT: cho, NGOAI: dept === 'mkt' ? M[3] : dept === 'sale' ? S[3] : C[3], PHONE: String(don.find(cuaMinh)?.phone ?? '') };
+      const ngoai = moi.filter((x) => !cua.has(x.id)), maNgoai = new Set([LA, ...ngoai.map((x) => x.id)]), tenNgoai = new Set(ngoai.map((x) => x.ten).filter((x) => x && !moi.some((y) => cua.has(y.id) && y.ten === x)));
+      const minh = don.find((o) => cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '')), la = don.find((o) => !cuaMinh(o) && o.phone && o.ban)!, khCua = (o?: typeof don[number]) => cham.find((x) => x.phone === o?.phone && x.pos === o?.pos)?.kh ?? 'x';
+      const cho = thay[0] ?? C[0], bien: Record<string, string> = { S: '2026-12-06', E: '2026-12-08', T: '2026-12-08', M: '2026-12', P: POS.map((p) => p.id).join(','), T2, SELLER: cho, CARE: cho, MKT: cho, NGOAI: dept === 'mkt' ? M[3] : dept === 'sale' ? S[3] : C[3], PHONE: String(minh?.phone ?? ''), DON: minh?.id ?? '', DONPOS: minh?.pos ?? '', DONLA: la.id ?? '', LAPOS: la.pos ?? '', LASDT: la.phone ?? '', KH: khCua(minh), KHLA: khCua(la), TENLA: ngoai.find((x) => x.ten && x.id === (dept === 'sale' ? S[4] : C[4]))?.ten ?? '' };
       for (const [ten, mau] of Object.entries({ ...POS_SCOPE_ROUTES, ...XUAT_FILE, ...THEM })) {
         const r = scopeApi(user, 'GET', new URL(`https://x${mau.replace(/\{(\w+)\}/g, (_, b: string) => encodeURIComponent(bien[b]))}`));
         // Chưa gán team: Leader bị từ chối mọi đường số liệu; Mentor chỉ còn trang Team của tôi theo web nhân sự, chưa có team thì không ra người nào.
@@ -148,14 +182,15 @@ void test('số ảo: Leader, Mentor tick mọi trang, soi thẳng JSON từng �
         const { GET } = await import(`../app${r.url.pathname}/route.ts`) as { GET: (q: Request) => Promise<Response> };
         const res = await locTheoTeam(env.DB, user, 'GET', r.url, await withSegLens(r.url, () => GET(new Request(r.url))));
         assert.ok(res.status < 500, `${k} ${ten} ${res.status}`);
+        daGoi.add(r.url.pathname);
         if (res.status !== 200) continue;
+        if (ten === 'khach360') { const x = await res.clone().json() as { due?: unknown[] }; if (x.due) toiHan += x.due.length; }
         const thay2: string[] = [];
         const soi = (v: unknown, duong: string): void => {
           if (typeof v === 'string') {
             if (kin.has(v)) thay2.push(`${duong}: đơn hoặc khách ngoài team`);
             else if (/Ngoai Pham Vi/.test(v) || v === T2 || v === 'mkt_ngoai') thay2.push(`${duong}: team khác`);
-            // Đơn của chính team vẫn ghi ai chạy quảng cáo, ai lên đơn: chỉ cho ở đường đã thu về team, và chỉ tên bộ phận khác.
-            else if ((maNgoai.has(v) || tenNgoai.has(v)) && !((dept === 'mkt' ? MKT_GET : LEADER_GET).includes(r.url.pathname) && /market|origin|closer|loc-options|seller$|\.care$|value$|label$/i.test(`${duong}`) && !/^\.(staff|byEmployee|sellers|byMarketer)\[\]\.\w+$/.test(duong))) thay2.push(`${duong}: người ngoài team`);
+            else if ((maNgoai.has(v) || tenNgoai.has(v)) && !DUOC_HIEN.some(([p, o]) => p.test(r.url.pathname) && o.test(duong) && (dept === 'mkt' || !/seller|care|assigned/.test(duong)))) thay2.push(`${duong}: người ngoài team`);
           } else if (Array.isArray(v)) v.forEach((x) => soi(x, `${duong}[]`));
           else if (v && typeof v === 'object') for (const [b, x] of Object.entries(v)) { if (maNgoai.has(b) || b === T2) thay2.push(`${duong}{}: mã ngoài team`); soi(x, `${duong}.${b}`); }
         };
@@ -165,8 +200,10 @@ void test('số ảo: Leader, Mentor tick mọi trang, soi thẳng JSON từng �
       }
       logout();
     }
+    assert.ok(toiHan > 10, 'danh sách khách tới hạn phải có dòng mới soi được');
+    assert.deepEqual([...new Set([...LEADER_GET, ...MKT_GET, ...Object.values(TICK_THEM).flat()])].filter((p) => !daGoi.has(p) && !KHONG_GOI[p]), [], 'đường mở cho Leader, Mentor mà chưa được soi');
     t.diagnostic(JSON.stringify(dem));
-    assert.ok(['cskh', 'sale', 'mkt'].every((b) => ['lead', 'mentor'].every((v) => dem[`${v} ${b}`] > 25)), JSON.stringify(dem));
+    assert.ok(['cskh', 'sale', 'mkt', 'hai'].every((b) => ['lead', 'mentor'].every((v) => dem[`${v} ${b}`] > 25)), JSON.stringify(dem));
   } finally { raw.close(); }
 });
 

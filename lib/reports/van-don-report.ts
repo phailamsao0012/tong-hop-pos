@@ -12,7 +12,7 @@ const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_d
 // Đã qua bước Đã xác nhận: có giờ xác nhận, hoặc đang ở trạng thái sau đó (đơn thiếu lịch sử).
 const CONFIRMED = `CASE WHEN ${WH_CONFIRMED_SQL()} THEN 1 ELSE 0 END`;
 // Người bấm hủy (bước hủy gần nhất trong lịch sử), chỉ cho đơn hủy khi chưa xác nhận.
-const CANCEL_BY = `CASE WHEN o.status_code=6 AND o.first_confirmed_at IS NULL THEN (SELECT json_extract(h.value,'$.editor_id') FROM json_each(o.status_history_json) h
+const CANCEL_BY = `CASE WHEN o.status_code=6 AND o.first_confirmed_at IS NULL THEN (SELECT json_extract(h.value,'$.editor_id') FROM json_each(CASE WHEN json_valid(o.status_history_json) THEN o.status_history_json ELSE '[]' END) h
   WHERE json_extract(h.value,'$.status')=6 ORDER BY json_extract(h.value,'$.updated_at') DESC LIMIT 1) END`;
 /** Lý do không xác nhận được: thẻ đơn Pancake bắt đầu bằng "VĐ" hoặc "Vận đơn" (vd "VĐ: Không nghe máy"). */
 const REASON = `CASE WHEN o.status_code=6 AND o.first_confirmed_at IS NULL THEN (SELECT TRIM(SUBSTR(json_extract(t.value,'$.name'), INSTR(json_extract(t.value,'$.name'), ':')+1))

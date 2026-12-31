@@ -5,7 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { NET } from '@/lib/reports/stats';
-import { rawJsonJoin } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonJoin } from '@/lib/pancake/raw-json';
 
 export type CarrierKey = 'VTP' | 'SPX' | 'J&T' | 'GHN' | 'GHTK' | 'Khác';
 export type CarrierRow = { carrier: CarrierKey; orders: number; shipping: number; delivered: number; returned: number; cancelled: number; net: number; tagVtp: number; tagSpx: number };
@@ -28,7 +28,7 @@ export async function vanDonCarriers(posIds: string[], start: string, end: strin
   const ph = posIds.map(() => '?').join(',');
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
   const rj = rawJsonJoin('o');
-  const partner = `COALESCE(json_extract(${rj.expr},'$.partner.partner_name'), json_extract(${rj.expr},'$.partner_name'), json_extract(${rj.expr},'$.partner.name'), '')`;
+  const j = jsonDuoc(rj.expr), partner = `COALESCE(json_extract(${j},'$.partner.partner_name'), json_extract(${j},'$.partner_name'), json_extract(${j},'$.partner.name'), '')`;
   const tag = (t: string) => `EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(o.tags_json) THEN o.tags_json ELSE '[]' END) g WHERE UPPER(TRIM(COALESCE(json_extract(g.value,'$.name'), g.value)))='${t}')`;
   const rows = await db.prepare(`SELECT ${partner} AS partner, COUNT(*) AS orders,
       SUM(CASE WHEN o.status_code=2 THEN 1 ELSE 0 END) AS shipping,

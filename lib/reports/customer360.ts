@@ -7,6 +7,7 @@
 import { POS } from '@/lib/shared/report-model';
 import { DUE_MAX } from '@/lib/shared/due-max';
 import { vnDayStartUtc } from '@/lib/shared/report-time';
+import { scopeSet } from '@/lib/teams/team';
 
 export const STAGES = [
   { key: 'new', label: 'Khách mới', hint: 'Mua thành công 1 lần, lần gần nhất trong 60 ngày' },
@@ -23,14 +24,16 @@ export const GAP_BUCKETS = [
 
 export type Customer360 = Awaited<ReturnType<typeof customer360>>;
 
-/** Tính Khách hàng 360 cho các POS `posIds`, mốc "hôm nay" = `today` (YYYY-MM-DD giờ VN). Chỉ việc đêm gọi. */
-export async function customer360(db: D1Database, opts: { posIds: string[] }, today: string) {
+/** Tính Khách hàng 360 cho các POS `posIds`, mốc "hôm nay" = `today` (YYYY-MM-DD giờ VN). Cả công ty thì chỉ việc đêm gọi.
+ *  opts.scope: mã phạm vi của Leader, Mentor; chỉ tính khách người trong phạm vi đang giữ, đọc theo chỉ mục (pos_id, seller_id). */
+export async function customer360(db: D1Database, opts: { posIds: string[]; scope?: string[] }, today: string) {
   const ph = opts.posIds.map(() => '?').join(',');
+  const cua = opts.scope ? ` AND seller_id IN ${scopeSet(opts.scope)}` : '';
   const now = vnDayStartUtc(today); // mốc "hôm nay" theo giờ VN
   // Một dòng mỗi SĐT: gộp mọi POS đang chọn.
   const merged = `SELECT phone, COUNT(*) AS pos_n, MAX(name) AS name, SUM(orders) AS orders, SUM(success_orders) AS so, SUM(success_net) AS net,
       MIN(first_success_at) AS fs, MAX(last_success_at) AS ls, MAX(seller_id) AS seller_id, GROUP_CONCAT(pos_id) AS pos_list
-    FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>'' GROUP BY phone`;
+    FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>''${cua} GROUP BY phone`;
   const days = `(julianday(?) - julianday(ls))`;
   const stage = `CASE WHEN so=0 OR ls IS NULL THEN 'never' WHEN ${days}>90 THEN 'sleep' WHEN ${days}>60 THEN 'risk' WHEN so>=4 THEN 'loyal' WHEN so>=2 THEN 'repeat' ELSE 'new' END`;
   const gap = `((julianday(ls) - julianday(fs)) / (so - 1))`;
@@ -39,7 +42,7 @@ export async function customer360(db: D1Database, opts: { posIds: string[] }, to
     SELECT 'stage' AS kind, ${stage} AS k, COUNT(*) AS n, COALESCE(SUM(net),0) AS net, SUM(pos_n>1) AS multi FROM m GROUP BY 2
     UNION ALL SELECT 'gap', CASE ${GAP_BUCKETS.map((b) => `WHEN g<=${b.max} THEN '${b.key}'`).join(' ')} END, COUNT(*), 0, 0 FROM g GROUP BY 2
     UNION ALL SELECT 'median', NULL, g, 0, 0 FROM (SELECT g FROM g ORDER BY g LIMIT 1 OFFSET (SELECT COUNT(*) / 2 FROM g))
-    UNION ALL SELECT 'rows', NULL, (SELECT COUNT(*) FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>''), 0, 0`)
+    UNION ALL SELECT 'rows', NULL, (SELECT COUNT(*) FROM customer_stats WHERE pos_id IN (${ph}) AND phone<>''${cua}), 0, 0`)
     .bind(...opts.posIds, now, now, ...opts.posIds).all<{ kind: string; k: string | null; n: number; net: number; multi: number }>();
   const of = (kind: string) => sums.results.filter((r) => r.kind === kind);
   const stages = { results: of('stage').map((r) => ({ stage: String(r.k), n: r.n, net: r.net, multi: r.multi })) };

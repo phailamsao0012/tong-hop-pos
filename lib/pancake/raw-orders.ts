@@ -8,7 +8,7 @@ import { mktClosedSql } from '@/lib/reports/mkt-closed';
 import { CLOSED, NET, STATUS_GROUPS, type GroupKey } from '@/lib/reports/stats';
 import { MKT_STAFF, parseTeam, teamFilter } from '@/lib/teams/team';
 import { escapeLike, orderKeys, phoneVariants } from '@/lib/shared/search-query';
-import { hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
+import { jsonDuoc, hasRawJsonOf, rawJsonOf } from '@/lib/pancake/raw-json';
 import { locSql, parseLoc } from '@/lib/shared/loc-filter';
 import { AFTER_PACK_CANCELLED_SQL, AFTER_PACK_RETURNED_SQL, PACKED_SQL } from '@/lib/reports/van-don';
 import type { DungSo } from '@/lib/pancake/raw-orders-dung-so';
@@ -80,7 +80,7 @@ export async function rawOrdersPage(params: URLSearchParams, posIds: string[], p
   // M6 (17/12/2026): Chỉ đọc JSON gốc lấy hãng vận chuyển + mã vận đơn khi gọi theo ngày gửi (`basis=sent`) hoặc có cờ `withCarrier=1`.
   // Web mở danh sách đơn mặc định không cần 2 cột này nên bỏ qua `raw_pos_order_json` (~10 KB/đơn).
   const wantCarrier = basisParam === 'sent' || params.get('withCarrier') === '1';
-  const rjExpr = rawJsonOf('raw_pos_orders');
+  const rjExpr = jsonDuoc(rawJsonOf('raw_pos_orders'));
   const carrierSelect = wantCarrier
     ? `COALESCE(json_extract(${rjExpr},'$.partner.partner_name'), json_extract(${rjExpr},'$.partner_name'), json_extract(${rjExpr},'$.partner.name')) AS carrier_name,
       json_extract(${rjExpr},'$.partner.extend_code') AS tracking_code`

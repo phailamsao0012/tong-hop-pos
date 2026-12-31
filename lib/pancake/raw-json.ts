@@ -7,6 +7,9 @@ export const RAW_JSON_TABLE_SQL = 'CREATE TABLE IF NOT EXISTS raw_pos_order_json
 export const rawJsonOf = (alias: string) =>
   `COALESCE((SELECT j.raw_json FROM raw_pos_order_json j WHERE j.id=${alias}.id),${alias}.raw_json)`;
 
+/** JSON đọc được bằng json_extract: chuỗi hỏng hoặc trống coi như không có dữ liệu, không làm lỗi cả câu (31/12/2026). */
+export const jsonDuoc = (expr: string) => `CASE WHEN json_valid(${expr}) THEN ${expr} ELSE '{}' END`;
+
 /** Đơn có JSON gốc hay không (ở bảng mới hoặc cột cũ). */
 export const hasRawJsonOf = (alias: string) =>
   `(${alias}.raw_json IS NOT NULL OR EXISTS (SELECT 1 FROM raw_pos_order_json j WHERE j.id=${alias}.id))`;

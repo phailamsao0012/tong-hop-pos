@@ -5,6 +5,7 @@ import { allowedPos, canView, scopeApi } from '@/lib/auth/access';
 import { openPhoneRef } from '@/lib/auth/phone-privacy';
 import { audit } from '@/lib/ops/audit';
 import { customerIdPosAllowed, loadCustomerTimeline } from '@/lib/reports/customer-timeline';
+import { khachTrongPhamVi } from '@/lib/auth/khach-pham-vi';
 import { customerById, ownsCustomer } from '@/lib/reports/customer-lookup';
 import { POS } from '@/lib/shared/report-model';
 
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
     posIds = [customer.pos_id];
   }
   if (!/^\+?\d{9,12}$/.test(phone) || posIds.some((id) => !POS.some((pos) => pos.id === id))) return Response.json({ error: 'SĐT hoặc POS không hợp lệ.' }, { status: 400 });
+  if (!await khachTrongPhamVi(env.DB, user, posIds.length ? posIds : allowedPos(user), phone)) return Response.json({ error: 'Không tìm thấy khách.' }, { status: 404 });
   const detail = await loadCustomerTimeline(env.DB, user, phone, posIds);
   if (!detail) return Response.json({ error: 'Không tìm thấy khách.' }, { status: 404 });
   await audit({ action: 'customer.view', target: detail.target, userId: user.userId, name: user.displayName, request, status: 200 });

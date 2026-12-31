@@ -7,7 +7,7 @@ import { maskMiddlePhone, ownPosUserIds } from '@/lib/reports/order-access';
 import { revenueDate, sentAtReady } from '@/lib/reports/stats';
 import { vanDonByPos } from '@/lib/reports/van-don-by-pos';
 import { carrierKey, carrierTable, type CarrierKey } from '@/lib/reports/van-don-carriers';
-import { sentGroups, sentPartnersReady, warmSentPartners, type SentGroup } from '@/lib/reports/van-don-sent';
+import { sentGroups, sentPartnersReady, warmSentPartners, warmSentThangTruoc, type SentGroup } from '@/lib/reports/van-don-sent';
 import { vanDonReport } from '@/lib/reports/van-don-report';
 import { POS } from '@/lib/shared/report-model';
 import { giuSan } from '@/lib/shared/heavy-query';
@@ -59,7 +59,7 @@ let sanLuc = 0, dangSan = false;
 export const resetVanDonS3San = () => { sanLuc = 0; };
 export async function hamVanDonS3(db: D1Database, now = Date.now(), nghiMs?: number): Promise<boolean> {
   const posIds = POS.map((p) => p.id);
-  await warmSentPartners(db, posIds, now, nghiMs);
+  if (!(await warmSentPartners(db, posIds, now, nghiMs)).doc) await warmSentThangTruoc(db, posIds, now, nghiMs);
   // Chưa đọc sẵn hết tên hãng thì chưa tính: câu tính sẽ phải tự mở JSON cả tháng. Trừ 5 giây vì cron không chạy đúng từng giây.
   if (dangSan || !sentPartnersReady() || now - sanLuc < VAN_DON_SAN_MS - 5000) return false;
   dangSan = true; sanLuc = now;

@@ -7,7 +7,7 @@ import type { resolveMktLens } from '@/lib/shared/scope-filter';
 import { NET } from '@/lib/reports/stats';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
 import { POS } from '@/lib/shared/report-model';
-import { rawJsonJoin } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonJoin } from '@/lib/pancake/raw-json';
 import { saleItemPredicate, stageSql, STAGES, type MarketingStage } from '@/lib/reports/marketing-report';
 import { RAW_SOURCE } from '@/lib/reports/mkt-source';
 import { bothSides, orderHasSpKey } from '@/lib/reports/mkt-cskh-chot';
@@ -94,7 +94,7 @@ export async function mktCellOrders(p: URLSearchParams, posIds: string[], start:
   const rj = rawJsonJoin('o');
   const timeCol = base === cohort ? 'o.created_at' : `COALESCE(o.first_confirmed_at,o.created_at)`;
   const rows = (await env.DB.prepare(`SELECT o.id, o.source_order_id, o.pos_id, o.first_confirmed_at, o.created_at, o.seller_assigned_at, o.customer_name, o.phone, o.seller_id, o.status_code,
-      ${net} AS net, json_extract(${rj.expr},'$.shipping_address.province_name') AS province, json_extract(${rj.expr},'$.order_link') AS link,
+      ${net} AS net, json_extract(${jsonDuoc(rj.expr)},'$.shipping_address.province_name') AS province, json_extract(${jsonDuoc(rj.expr)},'$.order_link') AS link,
       (SELECT json_group_array(json_object('n',i.name,'q',i.quantity)) FROM raw_pos_order_items i WHERE i.order_id=o.id AND ${saleItemPredicate('i')}) AS items,
       COUNT(*) OVER () AS total_n, SUM(${net}) OVER () AS total_net,
       SUM(CASE WHEN o.status_code IN (2,3,16) THEN 1 ELSE 0 END) OVER () AS total_sent, SUM(CASE WHEN o.status_code IN (4,5,15,6) THEN 1 ELSE 0 END) OVER () AS total_bad

@@ -4,7 +4,7 @@ import { allowedPos, isOwner, NO_POS } from '@/lib/auth/access';
 import { openPhoneRef, phoneRef, redactPhones, seesFullPhone } from '@/lib/auth/phone-privacy';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { ORDER_STATUS } from '@/lib/pancake/pancake';
-import { rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonJoin, rawJsonOf } from '@/lib/pancake/raw-json';
 import { formatCustomerAuditInfo, isCallDelegationEnabled, resolveCustomerDialAccess, resolveEffectiveHolderPosUserId } from '@/lib/reports/call-access';
 import { customerDetail } from '@/lib/reports/customer-report';
 import { customerAuditTarget } from '@/lib/reports/customer-timeline';
@@ -382,7 +382,7 @@ export async function findCustomersAndOrders(
           `SELECT o.id,o.pos_id,o.source_order_id,o.phone,o.customer_id,o.customer_name,o.created_at,o.status_code,o.seller_id,o.care_id,o.creator_id,o.first_confirmed_at,o.first_confirmed_by,o.current_total,o.total_discount,o.net_total,o.total_quantity
            FROM raw_pos_orders o ${rj.join}
            WHERE o.pos_id IN (${ph(posIds)}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=?${upperClause}
-             AND UPPER(COALESCE(json_extract(${rj.expr},'$.partner.extend_code'),'')) LIKE ? ESCAPE '\\'
+             AND UPPER(COALESCE(json_extract(${jsonDuoc(rj.expr)},'$.partner.extend_code'),'')) LIKE ? ESCAPE '\\'
            ORDER BY o.first_sent_at DESC LIMIT 15`,
         )
         .bind(...binds)
@@ -474,8 +474,8 @@ export async function findCustomersAndOrders(
       db.prepare('SELECT name FROM raw_pos_order_items WHERE order_id=? ORDER BY id LIMIT 1').bind(o.id).first<{ name: string }>(),
       db
         .prepare(
-          `SELECT COALESCE(json_extract(${rawJsonOf('raw_pos_orders')},'$.partner.partner_name'), json_extract(${rawJsonOf('raw_pos_orders')},'$.partner_name')) AS carrier_name,
-                  json_extract(${rawJsonOf('raw_pos_orders')},'$.partner.extend_code') AS tracking_code
+          `SELECT COALESCE(json_extract(${jsonDuoc(rawJsonOf('raw_pos_orders'))},'$.partner.partner_name'), json_extract(${jsonDuoc(rawJsonOf('raw_pos_orders'))},'$.partner_name')) AS carrier_name,
+                  json_extract(${jsonDuoc(rawJsonOf('raw_pos_orders'))},'$.partner.extend_code') AS tracking_code
            FROM raw_pos_orders WHERE id=? LIMIT 1`,
         )
         .bind(o.id)
@@ -772,7 +772,7 @@ export async function loadAppCustomerDetail(
 
   const [dialAccess, detail, callLogs, target, ghiChu] = await Promise.all([
     resolveCustomerDialAccess(db, user, { posId, phone }),
-    customerDetail(posId, phone),
+    customerDetail(posId, phone, user.teamScope ? user.nguoiXem ?? [] : null),
     loadCustomerCallLogsIfAvailable(db, posId, phone),
     customerAuditTarget(phone, [posId]),
     // Ghi chú khách trên Pancake: đọc bảng ghi chú đã đồng bộ, bỏ ghi chú đã xoá (JSON của đơn chỉ là bản chụp lúc đơn đổi lần cuối). Trang web không đổi.

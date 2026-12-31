@@ -7,7 +7,7 @@
 import { SP_BY_KH, orderHasSpSql } from '@/lib/shared/san-pham-chung';
 import { STATUS_NAMES, STATUS_ORDER } from '@/lib/pancake/order-status';
 import type { CarrierKey } from '@/lib/reports/van-don-carriers';
-import { rawJsonOf } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonOf } from '@/lib/pancake/raw-json';
 
 export const LOC_FIELDS = ['product', 'tag', 'marketer', 'staff', 'status', 'carrier'] as const;
 export type LocField = (typeof LOC_FIELDS)[number];
@@ -61,6 +61,13 @@ export function carrierKeySql(partner: string) {
     + ` WHEN ${p} LIKE '%ghtk%' OR ${p} LIKE '%tiết kiệm%' OR ${p} LIKE '%tiet kiem%' THEN 'GHTK' ELSE 'Khác' END`;
 }
 
+/** Như carrierKeySql nhưng chạy trong máy chủ, cho tên hãng đã đọc sẵn: LOWER và LIKE của SQLite chỉ hạ chữ không dấu. */
+export function carrierKeyLike(partner: string): CarrierKey {
+  const p = ` ${partner.replace(/[A-Z]/g, (c) => c.toLowerCase())} `, co = (...x: string[]) => x.some((y) => p.includes(y));
+  return co('viettel', ' vtp ') ? 'VTP' : co('spx', 'shopee') ? 'SPX' : co('j&t', 'j & t', ' jt ') ? 'J&T'
+    : co('ghn', 'giao hàng nhanh', 'giao hang nhanh') ? 'GHN' : co('ghtk', 'tiết kiệm', 'tiet kiem') ? 'GHTK' : 'Khác';
+}
+
 /** Điều kiện "đơn khớp một trong các giá trị" của một trường (bí danh bảng đơn `a`). */
 function matchSql(rule: LocRule, a: string): string {
   const v = rule.v;
@@ -76,9 +83,9 @@ function matchSql(rule: LocRule, a: string): string {
     case 'staff': return `(${a}.seller_id IN (${list(v)}) OR ${a}.care_id IN (${list(v)}))`;
     case 'status': return `${a}.status_code IN (${v.map(Number).join(',')})`;
     case 'carrier': {
-      const j = rawJsonOf(a);
-      const partner = `COALESCE(json_extract(${j},'$.partner.partner_name'), json_extract(${j},'$.partner_name'), json_extract(${j},'$.partner.name'), '')`;
-      return `(${carrierKeySql(partner)}) IN (${list(v)})`;
+      // JSON gốc ~10 KB một đơn: mỗi đơn chỉ mở một lần (hai bảng tạm), rồi mới so tên hãng.
+      const j = jsonDuoc('j.x');
+      return `(WITH j(x) AS MATERIALIZED (SELECT ${rawJsonOf(a)}), p(t) AS MATERIALIZED (SELECT COALESCE(json_extract(${j},'$.partner.partner_name'), json_extract(${j},'$.partner_name'), json_extract(${j},'$.partner.name'), '') FROM j) SELECT ${carrierKeySql('p.t')} FROM p) IN (${list(v)})`;
     }
   }
 }

@@ -1,3 +1,5 @@
+import { env } from 'cloudflare:workers';
+import { khachTrongPhamVi } from '@/lib/auth/khach-pham-vi';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { allowedPos } from '@/lib/auth/access';
 import { openPhoneRef, privateJson, seesFullPhone } from '@/lib/auth/phone-privacy';
@@ -21,5 +23,6 @@ export async function GET(request: Request) {
   if (!POS.some((x) => x.id === posId) || !phone) return Response.json({ error: 'Thiếu POS hoặc SĐT.' }, { status: 400 });
   // POS lấy từ mã tham chiếu cũng phải thuộc phạm vi tài khoản (worker chỉ kiểm được posId trên URL).
   if (!allowedPos(user).includes(posId)) return Response.json({ error: 'POS này không thuộc phạm vi của bạn.' }, { status: 403 });
-  return privateJson(user.role, await customerDetail(posId, phone), { headers: { 'Cache-Control': 'private, no-store' } });
+  if (!await khachTrongPhamVi(env.DB, user, [posId], phone)) return Response.json({ error: 'Khách này không thuộc phạm vi của bạn.' }, { status: 403 });
+  return privateJson(user.role, await customerDetail(posId, phone, user.teamScope ? user.nguoiXem ?? [] : null), { headers: { 'Cache-Control': 'private, no-store' } });
 }

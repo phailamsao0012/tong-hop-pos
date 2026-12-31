@@ -14,7 +14,7 @@ const BO_PHAN = new Set(['sale', 'cskh', 'mkt', 'vandon', 'other', 'company', 'a
 const MA_NGUOI = ['sellerId', 'marketerId', 'staffId', 'employeeId', 'authorId', 'closerId', 'careId', 'assignedId', 'pos_user_id'];
 const BO = Symbol('bo');
 const laObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const chuan = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').normalize('NFC').trim();
+const chuan = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').normalize('NFC').replace(/\s+/g, ' ').trim();
 
 type Dien = { trong: Set<string>; tenTrong: Set<string>; ma: Set<string>; ten: Set<string>; tim: RegExp | null; team: Set<string> };
 
@@ -33,7 +33,7 @@ async function docDanhBa(db: D1Database) {
 }
 
 function dien(user: NguoiXem, ds: { id: string; ten: string }[]): Dien {
-  const trong = new Set(user.nguoiXem ?? []), tenTrong = new Set(ds.filter((x) => trong.has(x.id)).map((x) => x.ten));
+  const trong = new Set(user.nguoiXem ?? []), tenTrong = new Set(ds.filter((x) => x.ten && trong.has(x.id)).map((x) => x.ten));
   const ngoai = ds.filter((x) => !trong.has(x.id));
   const ten = new Set(ngoai.map((x) => x.ten).filter((t) => t && !tenTrong.has(t)));
   // Tên nằm giữa câu: chỉ dò tên đủ dài (từ hai chữ) để không bắt nhầm chữ thường.
@@ -41,11 +41,13 @@ function dien(user: NguoiXem, ds: { id: string; ten: string }[]): Dien {
   return { trong, tenTrong, ma: new Set(ngoai.map((x) => x.id).filter(Boolean)), ten, tim: dai.length ? new RegExp(dai.join('|')) : null, team: new Set((user.phamVi?.team ?? []).flatMap((t) => [t.id, chuan(t.ten)])) };
 }
 
-const laNgoai = (v: unknown, d: Dien): boolean => typeof v === 'string' && v !== '' && !d.trong.has(v) && (d.ma.has(v) || d.ten.has(chuan(v)) || !!d.tim && v.length >= 8 && d.tim.test(v.normalize('NFC')));
+const laNgoai = (v: unknown, d: Dien): boolean => typeof v === 'string' && v !== '' && !d.trong.has(v) && (d.ma.has(v) || d.ten.has(chuan(v)) || !!d.tim && v.length >= 8 && d.tim.test(chuan(v)));
 /** Dòng nói về người ngoài phạm vi: có mã hay tên người đó đứng thẳng trong dòng, hoặc ô mã người khác rỗng mà không thuộc phạm vi. */
 const dongNgoai = (o: Record<string, unknown>, d: Dien) => Object.values(o).some((v) => laNgoai(v, d)) || MA_NGUOI.some((k) => typeof o[k] === 'string' && o[k] !== '' && !d.trong.has(o[k]));
 const coTrong = (v: unknown, d: Dien): boolean => typeof v === 'string' ? d.trong.has(v) || d.tenTrong.has(chuan(v)) : laObj(v) && Object.values(v).some((x) => typeof x === 'string' && coTrong(x, d));
 const teamMinh = (v: unknown, d: Dien): boolean => typeof v === 'string' ? d.team.has(chuan(v)) || BO_PHAN.has(v) : laObj(v) && ['id', 'key', 'teamId', 'teamName', 'name', 'label'].some((k) => typeof v[k] === 'string' && teamMinh(v[k], d));
+/** Bảng người: dòng có ô mã thì mã phải thuộc phạm vi, dù tên trùng người trong team hay mã không có trong danh bạ. */
+const maLa = (x: unknown, d: Dien) => laObj(x) && ['key', 'ma', ...MA_NGUOI].some((k) => typeof x[k] === 'string' && x[k] !== '' && !d.trong.has(x[k]));
 /** Bảng "rows" dùng cho cả bảng người lẫn bảng theo ngày, hãng: chỉ coi là bảng người khi dòng mang mã người. */
 const laBangNguoi = (key: string, v: unknown[], d: Dien) => key === 'rows' || key === 'sale' || key === 'vd' ? v.some((x) => laObj(x) && dongNgoai(x, d)) : BANG_NGUOI.has(key);
 
@@ -53,7 +55,7 @@ function boNgoai(v: unknown, key: string, d: Dien): unknown {
   if (typeof v === 'string') return laNgoai(v, d) ? BO : v;
   if (Array.isArray(v)) {
     if (BO_HAN.has(key)) return [];
-    const giu = BANG_TEAM.has(key) ? v.filter((x) => teamMinh(x, d)) : laBangNguoi(key, v, d) ? v.filter((x) => coTrong(x, d)) : v;
+    const giu = BANG_TEAM.has(key) ? v.filter((x) => teamMinh(x, d)) : laBangNguoi(key, v, d) ? v.filter((x) => coTrong(x, d) && !maLa(x, d)) : v;
     return giu.filter((x) => !(laObj(x) && dongNgoai(x, d))).map((x) => boNgoai(x, '', d)).filter((x) => x !== BO);
   }
   if (!laObj(v)) return v;

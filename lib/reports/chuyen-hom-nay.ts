@@ -2,7 +2,7 @@
 // Đếm theo giờ gửi lần đầu first_sent_at của HÔM NAY (giờ VN), không theo kỳ đang chọn; tách theo đơn vị vận chuyển; POS đang chọn.
 // Câu nhẹ: chỉ đơn gửi hôm nay / hôm qua tới cùng giờ, đi chỉ mục sẵn có (pos_id, first_sent_at) (drizzle/0044), không thêm chỉ mục.
 import { NET } from '@/lib/reports/stats';
-import { rawJsonJoin } from '@/lib/pancake/raw-json';
+import { jsonDuoc, rawJsonJoin } from '@/lib/pancake/raw-json';
 import { addDays, todayVn, vnDayStartUtc } from '@/lib/shared/report-time';
 import { carrierKey, type CarrierKey } from '@/lib/reports/van-don-carriers';
 
@@ -24,7 +24,7 @@ const partnerOf = (expr: string) => `COALESCE(json_extract(${expr},'$.partner.pa
 
 export async function sentToday(db: D1Database, posIds: string[], now = Date.now()): Promise<SentToday> {
   const w = sentWindows(now), ph = posIds.map(() => '?').join(','), rj = rawJsonJoin('o');
-  const rows = posIds.length ? (await db.prepare(`SELECT ${partnerOf(rj.expr)} AS partner, CASE WHEN o.first_sent_at>=? THEN 1 ELSE 0 END AS is_today, COUNT(*) AS n
+  const rows = posIds.length ? (await db.prepare(`SELECT ${partnerOf(jsonDuoc(rj.expr))} AS partner, CASE WHEN o.first_sent_at>=? THEN 1 ELSE 0 END AS is_today, COUNT(*) AS n
     FROM raw_pos_orders o ${rj.join}
     WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.status_code<>7
       AND ((o.first_sent_at>=? AND o.first_sent_at<?) OR (o.first_sent_at>=? AND o.first_sent_at<?))
@@ -44,7 +44,7 @@ export async function sentTodayOrders(db: D1Database, posIds: string[], carrier:
   if (!posIds.length) return { orders: [], more: false };
   const w = sentWindows(now), ph = posIds.map(() => '?').join(','), rj = rawJsonJoin('o');
   const net = NET.replaceAll(/\b(net_total|current_total|total_discount)\b/g, 'o.$1');
-  const rows = (await db.prepare(`SELECT o.id, COALESCE(o.source_order_id, o.id) AS order_id, o.status_code AS status, ${net} AS net, o.first_sent_at AS sent_at, ${partnerOf(rj.expr)} AS partner
+  const rows = (await db.prepare(`SELECT o.id, COALESCE(o.source_order_id, o.id) AS order_id, o.status_code AS status, ${net} AS net, o.first_sent_at AS sent_at, ${partnerOf(jsonDuoc(rj.expr))} AS partner
     FROM raw_pos_orders o ${rj.join}
     WHERE o.pos_id IN (${ph}) AND o.first_sent_at IS NOT NULL AND o.first_sent_at>=? AND o.first_sent_at<? AND o.status_code<>7
     ORDER BY o.first_sent_at DESC LIMIT 2000`).bind(...posIds, ...w.today).all<{ id: string; order_id: string; status: number; net: number; sent_at: string; partner: string }>()).results;

@@ -11,6 +11,7 @@ import { POS } from '@/lib/shared/report-model';
 import { groupsOf, itemNames } from '@/lib/reports/product-groups';
 import { STATUS_GROUPS } from '@/lib/reports/stats';
 import { khoaPhamVi, teamSubquery } from '@/lib/teams/team';
+import { nguoiTrongPhamVi } from '@/lib/teams/trong-pham-vi';
 import { PRODUCT_SEGMENTS, SEGMENT_RULE_TEXT, isSegment, segmentKeyExpr, segmentsFor, type SegmentKey } from '@/lib/pancake/order-segments';
 
 export const LADDER_GROUPS = ['Kháng sinh', 'Combo'] as const;
@@ -139,8 +140,10 @@ export async function ladderMembers(members: LadderMember[], opts: { group: stri
   const userName = new Map(users.results.map((r) => [r.user_id, r.name]));
   // Người đang cầm khách (hồ sơ Pancake); khách có hồ sơ ở nhiều POS thì ưu tiên POS của đơn T0.
   const t0Pos = new Map(picked.map((m) => [m.phone, m.orders[0].pos]));
+  // Xem theo phạm vi (31/12/2026): chỉ nhận người giữ khách trong team; tên người bán đơn đầu chỉ ghi khi người đó trong team hoặc team đang giữ khách.
+  const duoc = await nguoiTrongPhamVi(env.DB, [...assigned.map((a) => a.u), ...picked.map((m) => m.orders[0].s)]);
   const careOf = new Map<string, string>();
-  for (const a of assigned) if (a.u && (!careOf.has(a.p) || a.pos === t0Pos.get(a.p))) careOf.set(a.p, a.u);
+  for (const a of assigned) if (a.u && (!duoc || duoc.has(a.u)) && (!careOf.has(a.p) || a.pos === t0Pos.get(a.p))) careOf.set(a.p, a.u);
   const posName = (id: string) => POS.find((x) => x.id === id)?.name ?? id;
   const now = Date.now();
   const customers = picked.map((m) => {
@@ -148,7 +151,7 @@ export async function ladderMembers(members: LadderMember[], opts: { group: stri
     const care = careOf.get(m.phone) ?? null;
     return {
       phone: m.phone, name: nameOf.get(m.phone) ?? '', group: m.group, pos: posName(first.pos), purchases: m.orders.length,
-      t0At: first.t, t0Seller: first.s ? userName.get(first.s) ?? first.s : null, lastAt: last.t, daysSinceLast: Math.floor((now - toMs(last.t)) / DAY),
+      t0At: first.t, t0Seller: first.s && (!duoc || care || duoc.has(first.s)) ? userName.get(first.s) ?? first.s : null, lastAt: last.t, daysSinceLast: Math.floor((now - toMs(last.t)) / DAY),
       net: m.orders.reduce((a, o) => a + (netOf.get(o.rid) ?? 0), 0), care: care ? userName.get(care) ?? care : null,
     };
   });

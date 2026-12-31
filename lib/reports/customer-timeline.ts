@@ -49,17 +49,26 @@ export async function loadCustomerTimeline(db: D1Database, user: Access, phone: 
   const posIds = allowedPos(user).filter((id) => !requested.length || requested.includes(id));
   if (!posIds.length) return null;
   const ph = posIds.map(() => '?').join(',');
-  const rows = await db.prepare('SELECT pos_id,name,orders,success_orders,success_net,returned_orders,cancelled_orders FROM customer_stats WHERE phone=? AND pos_id IN ('
-    + ph + ')' + teamFilter('seller_id', user.team, false)).bind(phone, ...posIds)
+  const rows = await db.prepare('SELECT pos_id,name,orders,success_orders,success_net,returned_orders,cancelled_orders FROM customer_stats WHERE id IN ('
+    + ph + ')' + teamFilter('+seller_id', user.team, false)).bind(...posIds.map((id) => id + ':' + phone))
     .all<{ pos_id: string; name: string; orders: number; success_orders: number; success_net: number; returned_orders: number; cancelled_orders: number }>();
   if (!rows.results.length) return null;
   const scoped = rows.results.map((r) => r.pos_id), placeholders = scoped.map(() => '?').join(',');
   // Mọi nguồn dùng cùng phạm vi khách; không đọc JSON gốc của đơn.
+  // Ghi chú không có chỉ mục theo SĐT (31/12/2026, trước đó quét cả bảng ghi chú 11 đến 15 giây): tìm mã khách của SĐT trước, rồi đọc theo
+  // chỉ mục (POS, mã khách). Đơn lưu mã source_customer_id của khách; đơn dùng SĐT khác hồ sơ khách thì mới phải dò cột đó.
+  const [hoSo, tuDon] = (await db.batch([
+    db.prepare('SELECT customer_id AS id,source_customer_id AS goc FROM pos_customers INDEXED BY idx_pos_customers_phone WHERE pos_id IN (' + placeholders + ') AND phone=?').bind(...scoped, phone),
+    db.prepare('SELECT DISTINCT customer_id AS id FROM raw_pos_orders INDEXED BY idx_raw_orders_phone WHERE pos_id IN (' + placeholders + ") AND phone=? AND customer_id<>''").bind(...scoped, phone),
+  ])).map((r) => r.results as { id: string; goc?: string | null }[]);
+  const maKhach = new Set([...hoSo, ...tuDon].map((r) => r.id)), daRo = new Set(hoSo.flatMap((r) => [r.id, r.goc])), chuaRo = tuDon.filter((r) => !daRo.has(r.id)).map((r) => r.id);
+  if (chuaRo.length) for (const r of (await db.prepare('SELECT customer_id AS id FROM pos_customers WHERE pos_id IN (' + placeholders + ') AND source_customer_id IN (SELECT value FROM json_each(?))').bind(...scoped, JSON.stringify(chuaRo)).all<{ id: string }>()).results) maKhach.add(r.id);
+  const ghiChu = 'SELECT n.id,n.created_at,n.message,n.author_name FROM customer_notes n INDEXED BY idx_customer_notes_customer WHERE n.pos_id IN (' + placeholders + ') AND ' + NOTE_LIVE('n.') + ' AND ';
   const [notes, orders] = await db.batch([
-    db.prepare('SELECT n.id,n.created_at,n.message,n.author_name FROM customer_notes n WHERE n.pos_id IN (' + placeholders
-      + ') AND (n.phone=? OR EXISTS (SELECT 1 FROM pos_customers c WHERE c.pos_id=n.pos_id AND c.customer_id=n.customer_id AND c.phone=?)) AND ' + NOTE_LIVE('n.') + ' ORDER BY n.created_at DESC,n.id').bind(...scoped, phone, phone),
-    db.prepare('SELECT id,source_order_id,status_history_json FROM raw_pos_orders WHERE phone=? AND pos_id IN (' + placeholders + ')'
-      + teamFilter('seller_id', user.team, false) + ' ORDER BY created_at DESC,id DESC LIMIT 20').bind(phone, ...scoped),
+    db.prepare('SELECT * FROM (' + ghiChu + 'n.customer_id IN (SELECT value FROM json_each(?)) AND (n.phone=? OR EXISTS (SELECT 1 FROM pos_customers c WHERE c.pos_id=n.pos_id AND c.customer_id=n.customer_id AND c.phone=?)) UNION ALL '
+      + ghiChu + 'n.customer_id IS NULL AND n.phone=?) ORDER BY created_at DESC,id').bind(...scoped, JSON.stringify([...maKhach]), phone, phone, ...scoped, phone),
+    db.prepare('SELECT id,source_order_id,status_history_json FROM raw_pos_orders INDEXED BY idx_raw_orders_phone WHERE phone=? AND pos_id IN (' + placeholders + ')'
+      + teamFilter('+seller_id', user.team, false) + ' ORDER BY created_at DESC,id DESC LIMIT 20').bind(phone, ...scoped),
   ]);
   const target = await customerAuditTarget(phone, scoped);
   // Nhật ký cũ chỉ giữ đuôi SĐT, không ghép đoán vì có thể trùng khách.

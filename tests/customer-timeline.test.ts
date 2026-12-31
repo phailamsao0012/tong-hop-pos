@@ -38,22 +38,27 @@ void test('bỏ JSON và ngày hỏng; giới hạn lịch sử 20 đơn', () =>
 void test('D1: đúng POS và tổng customer_stats; 20 đơn mới; không đọc raw_json', async () => {
   const raw = new DatabaseSync(':memory:');
   try {
-    raw.exec('CREATE TABLE customer_stats (pos_id TEXT,phone TEXT,name TEXT,seller_id TEXT,orders INTEGER,success_orders INTEGER,success_net INTEGER,returned_orders INTEGER,cancelled_orders INTEGER);'
-      + 'CREATE TABLE raw_pos_orders (id TEXT,source_order_id TEXT,pos_id TEXT,phone TEXT,seller_id TEXT,created_at TEXT,status_history_json TEXT);'
+    raw.exec('CREATE TABLE customer_stats (id TEXT,pos_id TEXT,phone TEXT,name TEXT,seller_id TEXT,orders INTEGER,success_orders INTEGER,success_net INTEGER,returned_orders INTEGER,cancelled_orders INTEGER);'
+      + 'CREATE TABLE raw_pos_orders (id TEXT,source_order_id TEXT,pos_id TEXT,phone TEXT,seller_id TEXT,created_at TEXT,status_history_json TEXT,customer_id TEXT);'
       + 'CREATE TABLE customer_notes (id TEXT,pos_id TEXT,phone TEXT,customer_id TEXT,created_at TEXT,message TEXT,author_name TEXT,removed_at TEXT);'
-      + 'CREATE TABLE pos_customers (pos_id TEXT,customer_id TEXT,phone TEXT);'
+      + 'CREATE TABLE pos_customers (pos_id TEXT,customer_id TEXT,phone TEXT,source_customer_id TEXT);'
+      + 'CREATE INDEX idx_pos_customers_phone ON pos_customers(pos_id,phone);CREATE INDEX idx_raw_orders_phone ON raw_pos_orders(pos_id,phone);CREATE INDEX idx_customer_notes_customer ON customer_notes(pos_id,customer_id);'
       + 'CREATE TABLE audit_log (id TEXT,at TEXT,action TEXT,name TEXT,target TEXT);');
-    for (const pos of ['thuy-san', 'other']) raw.prepare('INSERT INTO customer_stats VALUES (?,?,?,?,?,?,?,?,?)').run(pos, phone, 'Khách A', 'nv-a', 25, 10, 1000, 2, 3);
+    for (const pos of ['thuy-san', 'other']) raw.prepare('INSERT INTO customer_stats VALUES (?,?,?,?,?,?,?,?,?,?)').run(pos + ':' + phone, pos, phone, 'Khách A', 'nv-a', 25, 10, 1000, 2, 3);
     raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('n', 'thuy-san', phone, null, '2026-10-15', 'Ghi chú A', 'NV A', null);
     raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('hidden', 'other', phone, null, '2026-10-15', 'Ngoài POS', 'NV A', null);
     raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run('xoa', 'thuy-san', phone, null, '2026-10-15', 'Đã xoá trên Pancake', 'NV A', '2026-10-16T01:00:00');
-    for (let i = 1; i <= 21; i++) raw.prepare('INSERT INTO raw_pos_orders VALUES (?,?,?,?,?,?,?)').run(String(i), 'D' + i, 'thuy-san', phone, 'nv-a', '2026-10-' + String(i).padStart(2, '0'), JSON.stringify([{ old_status: 0, status: 17, updated_at: '2026-10-15T01:00:00Z' }]));
+    for (let i = 1; i <= 21; i++) raw.prepare('INSERT INTO raw_pos_orders VALUES (?,?,?,?,?,?,?,?)').run(String(i), 'D' + i, 'thuy-san', phone, 'nv-a', '2026-10-' + String(i).padStart(2, '0'), JSON.stringify([{ old_status: 0, status: 17, updated_at: '2026-10-15T01:00:00Z' }]), i === 1 ? 'goc-b' : i === 2 ? 'goc-a' : null);
+    // Ghi chú tìm theo hồ sơ khách (kể cả ghi chú ghi SĐT khác), và theo đơn dùng SĐT này của khách có hồ sơ ghi SĐT khác.
+    raw.exec(`INSERT INTO pos_customers VALUES ('thuy-san','a','${phone}','goc-a'),('thuy-san','b','0900000009','goc-b'),('thuy-san','c','0900000008','goc-c')`);
+    for (const [id, khach, sdt] of [['a1', 'a', '0900000007'], ['b1', 'b', phone], ['b2', 'b', '0900000009'], ['c1', 'c', '0900000008']]) raw.prepare('INSERT INTO customer_notes VALUES (?,?,?,?,?,?,?,?)').run(id, 'thuy-san', sdt, khach, '2026-10-14', 'Ghi chú', 'NV A', null);
     const target = await customerAuditTarget(phone, ['thuy-san']);
     raw.prepare('INSERT INTO audit_log VALUES (?,?,?,?,?)').run('a', '2026-10-15T03:00:00Z', 'customer.view', 'NV A', target);
     const access = { role: 'owner' as const, posIds: ['thuy-san'], team: 'all' as const, views: null };
     const result = await loadCustomerTimeline(d1(raw), access, phone, []);
     assert.deepEqual(result?.stats, { orders: 25, success: 10, net: 1000, returned: 2, cancelled: 3 });
-    assert.equal(result?.notes, 1);
+    assert.deepEqual(result?.timeline.filter((i) => i.kind === 'note').map((i) => i.id).sort(), ['note:a1', 'note:b1', 'note:n']);
+    assert.equal(result?.notes, 3);
     assert.equal(result?.timeline.filter((i) => i.kind === 'status').length, 20);
     assert.equal(result?.timeline.some((i) => i.id.startsWith('status:1:')), false);
     assert.equal(result?.timeline.some((i) => i.id === 'note:hidden'), false);
@@ -92,7 +97,7 @@ void test('customerId route: POS, assignment, seller, masking and audit', async 
     const add = raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,phone,assigned_user_id,fetched_at) VALUES (?,?,?,?,?,?)');
     add.run('foreign', 'other', 'c', '0900000001', 'seller-a', '2026-10-15');
     add.run('own', 'thuy-san', 'c', '0900000001', 'seller-a', '2026-10-15');
-    raw.prepare('INSERT INTO customer_stats (id,pos_id,phone,name,seller_id,updated_at) VALUES (?,?,?,?,?,?)').run('s', 'thuy-san', '0900000001', 'Customer A', 'other-seller', '2026-10-15');
+    raw.prepare('INSERT INTO customer_stats (id,pos_id,phone,name,seller_id,updated_at) VALUES (?,?,?,?,?,?)').run('thuy-san:0900000001', 'thuy-san', '0900000001', 'Customer A', 'other-seller', '2026-10-15');
     assert.equal((await GET(request('foreign'))).status, 403);
     assert.equal((await GET(request('missing'))).status, 403);
     const response = await GET(request('own'));

@@ -1,3 +1,5 @@
+import { env } from 'cloudflare:workers';
+import { khachTrongPhamVi } from '@/lib/auth/khach-pham-vi';
 import { getSessionUser } from '@/lib/auth/auth';
 import { allowedPos, isOwner } from '@/lib/auth/access';
 import { privateJson } from '@/lib/auth/phone-privacy';
@@ -23,6 +25,8 @@ export async function GET(request: Request) {
     const mine = await inTeam(team, o.seller_id, o.care_id);
     if (!mine) return notFound();
   }
+  // Leader, Mentor: đơn của người trong phạm vi, hoặc đơn của khách mà phạm vi đang giữ.
+  if (user.teamScope && ![o.seller_id, o.care_id, o.marketer_id].some((x) => x && user.nguoiXem?.includes(String(x))) && !await khachTrongPhamVi(env.DB, user, [String(o.pos_id)], String(o.phone ?? ''))) return notFound();
   const nameMap = new Map((names.results as { user_id: string; name: string }[]).map((r) => [r.user_id, r.name]));
   const who = (v: string | number | null) => v ? nameMap.get(String(v)) ?? `NV ${String(v).slice(0, 8)}` : null;
   const parse = (v: string | number | null) => { try { return v ? JSON.parse(String(v)) : null; } catch { return null; } };

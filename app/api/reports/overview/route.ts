@@ -1,3 +1,4 @@
+import { thuHepLens } from '@/lib/reports/loc-ids';
 import { lensOrders } from '@/lib/reports/lens-orders';
 import { segmentCombos } from '@/lib/reports/segment-combos';
 import { segmentSellerProducts } from '@/lib/reports/segment-seller-products';
@@ -114,7 +115,7 @@ async function overviewGet(request: Request) {
     const cards = lens ? await lensSegmentCards(env.DB, reportOptions, lens) : await segmentCardsReport(reportOptions);
     return Response.json(cards, { headers: { 'Cache-Control': 'private, no-store' } });
   }
-  const packedStaff = team === 'sale' ? await packedBySeller(db, packedOpts) : undefined;
+  const packedStaff = team === 'sale' ? await packedBySeller(lens ? lensDatabase(env.DB, await thuHepLens(env.DB, lens, reportOptions)) : db, packedOpts) : undefined;
   const report = lens ? await lensOrders(env.DB, reportOptions, lens) : await overviewReport(reportOptions);
   // ?gio=1, kỳ một ngày: kèm số từng giờ của ngày đó và ngày liền trước cho biểu đồ (30/12/2026). Cùng phạm vi, bộ lọc với số overview.
   const gio = params.get('gio') === '1' && start === end ? await tongQuanTheoGio(db, { posIds: packedOpts.posIds, day: start, employeeIds, team, unit, filters: reportOptions.filters }) : undefined;

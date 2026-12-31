@@ -8,7 +8,9 @@ import { locSql, parseLoc, type LocRule } from '@/lib/shared/loc-filter';
 
 export type MktLens = { id: string; name: string; sql: string; ordersSql?: string;
   /** Chỉ áp cho bảng đơn gốc raw_pos_orders (bộ lọc Bao gồm / Loại trừ, lib/shared/loc-filter.ts), cột ghi kèm tên bảng. */
-  rawSql?: string };
+  rawSql?: string;
+  /** Luật đã ghi vào rawSql và phần rawSql có trước đó, để lib/reports/loc-ids.ts xét bộ lọc một lần. */
+  loc?: readonly LocRule[]; rawNen?: string };
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
 /** Chỉ đọc bản sao local; danh sách team dùng cùng nguồn với trang MKT (B1). */
@@ -58,7 +60,7 @@ export function lensSql(sql: string, lens: MktLens): string {
 export function withLocLens(lens: MktLens | null, rules: readonly LocRule[]): MktLens | null {
   if (!rules.length) return lens;
   const rawSql = locSql(rules, 'raw_pos_orders');
-  return lens ? { ...lens, rawSql: (lens.rawSql ?? '') + rawSql } : { id: '__loc', name: '', sql: '', rawSql };
+  return lens ? { ...lens, rawSql: (lens.rawSql ?? '') + rawSql, loc: rules, rawNen: lens.rawSql } : { id: '__loc', name: '', sql: '', rawSql, loc: rules };
 }
 
 /** Đọc ?loc= của route và trả env.DB đã lọc (trang Vận đơn, ô Hôm nay đã chuyển đi); sai cú pháp → 400. */
