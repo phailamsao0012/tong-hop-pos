@@ -41,10 +41,12 @@ fun mktPosScope(pos: String): String = if (pos.isNotEmpty()) "POS ${Pos.name(pos
 private fun tien(v: Double?, an: Boolean) = v?.let { if (an) "•••" else Fmt.shortMoney(it) } ?: "—"
 private fun tienVnd(v: Double?, an: Boolean) = v?.let { if (an) "•••" else Fmt.shortVnd(it) } ?: "—"
 
-/** Tải số phân tích Marketing theo kỳ, POS và bộ lọc; 403/404/405 thì null (khối ẩn). */
-@Composable fun loadMktPhanTich(start: String, end: String, pos: String, marketerId: String?, teamId: String?, product: String?): Loader<MktPhanTich?> =
-    load("mkt-pt", start, end, pos, marketerId, teamId, product) {
-        try { MktPhanTich.from(Api.get(MktPhanTichChu.path(start, end, pos, marketerId, teamId, product))) } catch (e: Exception) { if (KhoiAn.an(e)) null else throw e }
+/** Tải số phân tích Marketing theo kỳ, POS và bộ lọc; 403/404/405 thì null (khối ẩn).
+ *  bao403: 403 để lại thành lỗi (Loader.code = 403) để màn MKT ghi "Không có số cho tài khoản này" (31/12/2026). */
+@Composable fun loadMktPhanTich(start: String, end: String, pos: String, marketerId: String?, teamId: String?, product: String?, bao403: Boolean = false): Loader<MktPhanTich?> =
+    load("mkt-pt", start, end, pos, marketerId, teamId, product, bao403) {
+        try { MktPhanTich.from(Api.get(MktPhanTichChu.path(start, end, pos, marketerId, teamId, product))) }
+        catch (e: Exception) { if (KhoiAn.an(e) && !(bao403 && ChanQuyen.la403(e))) null else throw e }
     }
 
 // ---------- Đang xem ----------

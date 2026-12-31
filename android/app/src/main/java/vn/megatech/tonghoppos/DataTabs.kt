@@ -230,7 +230,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     var teamId by rememberSaveable { mutableStateOf(initialTeam) }
     var product by rememberSaveable { mutableStateOf(initialProduct) }
     val sec = loadSections()
-    val an0 = loadMktPhanTich(a, b, pos, marketerId, teamId, product)
+    val an0 = loadMktPhanTich(a, b, pos, marketerId, teamId, product, bao403 = true)
     // Bảng KPI tháng luôn theo cả tháng này, mọi người (cùng POS); kỳ đang xem là cả tháng và không lọc thì dùng chung số.
     val today = VNDate.str(VNDate.today())
     val kpiYM = today.take(7)
@@ -266,7 +266,10 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         val d = an0.data
         MktDangXem(d, pos, marketerId, teamId, product, { ps.pos = "" }, { marketerId = null; teamId = null }, { product = null },
             { marketerId = null; teamId = null; product = null; ps.pos = "" })
-        ErrorLine(an0.error.takeIf { d == null })
+        // 31/12/2026: máy chủ trả 403 (tài khoản không có số MKT): ghi rõ, không báo như lỗi mạng.
+        val chan = d == null && an0.code == 403 && an0.error != null
+        if (chan) TheTrangKhoi { T(ChanQuyen.KHONG_CO_SO, 13.sp, color = P.muted) }
+        else ErrorLine(an0.error.takeIf { d == null })
         if (d != null) {
             val periodLabel = "${period.title} · ${Fmt.dayRange(d.start, d.end)}" + if (marketerId != null || teamId != null || product != null || pos.isNotEmpty()) " · đang lọc" else ""
             // Danh sách theo người đi theo kỳ đang chọn; bảng KPI tháng tách riêng ngay dưới (anh báo 28/12).
