@@ -195,12 +195,16 @@ import kotlinx.coroutines.launch
         else if (l.loading) Skeleton(120.dp)
         return
     }
+    // 31/12/2026: máy chủ xếp trong team thì ghi rõ; máy chủ cũ chưa gửi trongTeam thì theo phạm vi tài khoản.
+    val pv = Auth.info?.phamVi
+    val trongTeam = bao.trongTeam ?: PhamViChu.theoTeam(pv)
+    val tenTeam = if (trongTeam && PhamViChu.theoTeam(pv)) PhamViChu.tenTeam(pv) else "team"
     Panel {
         Row(verticalAlignment = Alignment.Bottom) {
-            T(if (bao.caBang == true) "Xếp hạng" else "Top ${CuaToiChu.tenBoPhan(boPhan)}", 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
+            T(PhamViChu.topTieuDe(bao.caBang == true, trongTeam, CuaToiChu.tenBoPhan(boPhan)), 15.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
             T("theo ${(bao.ten ?: "chỉ số đang đặt").lowercase()}", 12.sp, color = C.inkSoft)
         }
-        T("${if (truoc) "Tháng trước" else "Tháng này"} · ${if (posLoc.isEmpty()) "mọi POS" else "POS ${Pos.name(posLoc)}"}", 11.sp, color = C.inkSoft)
+        T(PhamViChu.topPhamVi(truoc, trongTeam, tenTeam, if (posLoc.isEmpty()) "mọi POS" else "POS ${Pos.name(posLoc)}"), 11.sp, color = C.inkSoft)
         if (bao.caBang == true) {
             bao.dong.forEach { d ->
                 Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

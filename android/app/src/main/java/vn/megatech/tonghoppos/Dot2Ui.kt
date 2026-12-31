@@ -60,18 +60,19 @@ import kotlinx.coroutines.launch
     TheTrangKhoi {
         T("Vận đơn theo người", 16.sp, FontWeight.Bold, P.ink)
         T(VdctChu.MO_TA, 12.sp, color = P.muted)
-        T("Người lên đơn · ${ScopeText.text(posScope().period, pos)}", 12.sp, color = P.muted)
+        val theoTeam = PhamViChu.theoTeam(Auth.info?.phamVi)
+        T("Người lên đơn · ${PhamViChu.kem(Auth.info?.phamVi, ScopeText.text(posScope().period, pos))}", 12.sp, color = P.muted)
         if (b == null) {
             if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
             return@TheTrangKhoi
         }
-        if (b.khoi.isEmpty()) T(VdctChu.TRONG, 13.sp, color = C.inkSoft)
+        if (b.khoi.isEmpty()) T(PhamViChu.vdTrong(theoTeam), 13.sp, color = C.inkSoft)
         else {
             if (b.khoi.size > 1) Segmented(b.khoi.firstOrNull { it.ma == khoi }?.ma ?: b.khoi[0].ma, b.khoi.map { it.ma to VdctChu.tenKhoi(it) }) { khoi = it }
             val k = b.khoi.firstOrNull { it.ma == khoi } ?: b.khoi[0]
             k.tong?.let { t ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    T("Cả ${VdctChu.tenKhoi(k)}", 13.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
+                    T(PhamViChu.vdTong(VdctChu.tenKhoi(k), theoTeam), 13.sp, FontWeight.Bold, modifier = Modifier.weight(1f))
                     T(VdctChu.tomTat(t, HideMoney.on), 11.sp, color = if (VdctChu.hoanDo(t)) C.bad else C.inkSoft, maxLines = 2)
                 }
             }

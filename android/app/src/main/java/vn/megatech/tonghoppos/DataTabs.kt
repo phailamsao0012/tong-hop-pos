@@ -317,7 +317,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
     val d = load("van-don", period.key, pos, applied?.id) {
         try { Api.vanDonReport(a, b, ps.ids, applied?.id) } catch (e: Exception) { if (hidden(e)) null else throw e }
     }
-    val scope = ScopeText.text(period, pos, "all", grantedPos())
+    // 31/12/2026: Leader, Mentor chỉ có đơn của team: ghi tên team trước phạm vi, không để như số cả công ty.
+    val pv = Auth.info?.phamVi
+    val scope = PhamViChu.kem(pv, ScopeText.text(period, pos, "all", grantedPos()))
     var info by remember { mutableStateOf(false) }
     TabPage(refreshing = d.loading && d.data != null, onRefresh = { d.reload() }, header = { BigHeader("Vận đơn", "Tính riêng, không cộng vào tổng công ty") { HideMoneyAction() } }) {
         // 29/12: chép theo iPhone bản 32 (VanDonTabView.theXanh): thẻ xanh Đơn chuyển đi trên cùng, rồi thanh kỳ, POS.
@@ -327,7 +329,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         val moDon = { nav.push(Screen.Orders(if (sent) DrillDown.chuyenDi(period, pos) else DrillDown.vanDon(period, pos))) }
         if (v != null && t != null) {
             val an = HideMoney.on
-            TheXanhChinh("Đơn chuyển đi", TheXanhChu.phamVi(period, pos, "all", grantedPos()) + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng",
+            TheXanhChinh("Đơn chuyển đi", PhamViChu.kem(pv, TheXanhChu.phamVi(period, pos, "all", grantedPos())) + (if (sent) " · theo ngày gửi hàng" else " · theo ngày vào Chờ xác nhận") + " · tính riêng",
                 t.sent, { TheXanhChu.don(it) }, money = false,
                 vien = TheXanhChu.vienHoan(t.returnRate), vienYeu = Nguong.hoanDo(t.returnRate), vienGhiChu = if (t.returnRate != null) "tỷ lệ hoàn theo số đơn" else null,
                 stats = listOf(
@@ -342,6 +344,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             }
             if (VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)) GhiChuNho(VdBasis.SHORT_NOTE)
             GhiChuNho("Chạm số đơn để xem danh sách đơn vào Chờ xác nhận trong kỳ.")
+            PhamViChu.vanDonGhiChu(pv)?.let { GhiChuNho(it) }
         } else if (d.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(applied != null, "Tất cả")
