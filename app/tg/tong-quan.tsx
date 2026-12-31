@@ -4,8 +4,8 @@
 // không gọi thêm API, không đổi cách tính. Bấm vào số nào thì mở trang tính ra số đó; kỳ và cửa hàng là bộ lọc chung nên giữ nguyên.
 import { useState, type ReactNode } from 'react';
 import { BadgeDollarSign, Check, ChevronRight, Package, Percent, ShoppingBag, type LucideIcon } from 'lucide-react';
-import { Skeleton, Tooltip, delta, pct, short, shortMoney, vi } from '../ui-kit';
-import { CongDonGio, Nhan, ONho as OSo, TheNgay, XepHang } from './manh';
+import { Skeleton, Tooltip, delta, dmy, pct, short, shortMoney, vi } from '../ui-kit';
+import { CongDon, CongDonGio, Nhan, ONho as OSo, TheNgay, XepHang } from './manh';
 import { cotGio, type HaiNgay } from './gio';
 import { congDon, mocTruc, theoNgay, theoTuan, tomTat, TEN_MUC, type Muc, type ThangSo } from './so-tong-quan';
 
@@ -25,6 +25,8 @@ export type TongQuanProps = {
   tao: ONho | null; chot: ONho | null; tiLe: ONho | null; giao: ONho | null;
   viec: ViecCanXem[];
   boPhan: BoPhanSo[] | null; hoan: string; huy: string;
+  /** Leader, Mentor: doanh thu theo ngày vẫn là số cả công ty, phải ghi rõ và không vẽ chung ô doanh thu của team. */ chung?: boolean;
+  /** Leader, Mentor: doanh thu từng ngày của team trong kỳ, vẽ cộng dồn ở ô doanh thu. */ ngayTeam?: { day: string; closedNet: number }[];
   /** Bộ phận người này không được xem thì không có. */ top: Partial<Record<BpTop, { tai?: boolean; nguoi: NguoiTop[]; cuoi: { nhan: string; value: string; view: string } | null }>>;
   onNavigate: (view: string) => void;
 };
@@ -62,14 +64,15 @@ export function TongQuan(p: TongQuanProps) {
           {p.doanhThu ? <>
             <span className="tg-dau"><i className="tg-ic"><BadgeDollarSign size={16} strokeWidth={1.7} aria-hidden="true" /></i><span>{p.doanhThu.nhan}</span><Nhan d={p.doanhThu.delta} /></span>
             <span className="tg-to"><b className="num">{p.doanhThu.value}</b>{p.caThang && mucTieu > 0 && <span>trên {short(mucTieu)}</span>}</span>
-            {!p.gio && t && tt && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
+            {!p.gio && t && tt && !p.chung && mucTieu > 0 && <span className="tg-phu">{pct(t.total.net / mucTieu * 100, 0)} KPI tháng{p.ghiChuThang}{p.doanhThu.muc && <span className={`tg-muc-dg ${p.doanhThu.muc}`} title={p.doanhThu.goi}>{TEN_MUC[p.doanhThu.muc]}</span>}</span>}
           </> : <Skeleton className="h-24 w-full" />}
-          {p.gio ? <CongDonGio g={p.gio} homNay={!!p.homNay} /> : t && tt && <span className="tg-xu" aria-hidden="true">
+          {p.gio ? <CongDonGio g={p.gio} homNay={!!p.homNay} /> : t && tt && !p.chung && <span className="tg-xu" aria-hidden="true">
             {mucTieu > 0 && <span className="tg-xu-kpi" style={{ bottom: `${mucTieu / dinh * 100}%` }}><em>KPI {short(mucTieu)}</em></span>}
             {don.map((v, i) => <span key={i} className="tg-xu-n" style={{ left: `${(i + 0.5) / t.daysInMonth * 100}%`, height: `${v / dinh * 100}%` }}>
               {(i === don.length - 1 || (i === giua && don.length > 8)) && <em className={i === don.length - 1 ? 'cuoi' : ''}>{short(v)}</em>}</span>)}
           </span>}
-          {!p.gio && t && <span className="tg-xu-truc" aria-hidden="true"><span>01/{m2}</span><span>15/{m2}</span><b>{d2(t.daysInMonth)}/{m2}</b></span>}
+          {!p.gio && !!p.ngayTeam && p.ngayTeam.length > 1 && <CongDon day={p.ngayTeam.map((r) => r.closedNet)} soNgay={p.ngayTeam.length} dau={dmy(p.ngayTeam[0].day)} cuoi={dmy(p.ngayTeam[p.ngayTeam.length - 1].day)} />}
+          {!p.gio && t && !p.chung && <span className="tg-xu-truc" aria-hidden="true"><span>01/{m2}</span><span>15/{m2}</span><b>{d2(t.daysInMonth)}/{m2}</b></span>}
         </button>
         <Nho icon={ShoppingBag} ten="Đơn tạo mới" o={p.tao} kieu="cot" onNavigate={onNavigate} />
         <Nho icon={Check} ten="Đơn chốt" o={p.chot} kieu="cot" onNavigate={onNavigate} />
@@ -95,7 +98,7 @@ export function TongQuan(p: TongQuanProps) {
           canhTen={<span className="tg-cong-tac"><button type="button" aria-pressed={true}>Giờ</button><button type="button" aria-pressed={false} onClick={() => { setXemNgay(true); setTuan(false); }}>Ngày</button><button type="button" aria-pressed={false} onClick={() => { setXemNgay(true); setTuan(true); }}>Tuần</button></span>}
           tk={t && tt ? [{ ten: `Tháng ${Number(m2)}`, so: <>{short(t.total.net)}<Nhan d={delta(t.total.net, t.prevNet)} /></> }, ...(mucTieu > 0 ? [{ ten: 'KPI tháng', so: pct(t.total.net / mucTieu * 100, 0) }] : []), ...(tt.canMoiNgay !== null ? [{ ten: 'Cần mỗi ngày', so: short(tt.canMoiNgay) }] : [])] : undefined} />
         : <section className="tg-the tg-ngay" aria-label="Doanh thu so với KPI">
-          <header><h2>Theo {tuan ? 'tuần' : 'ngày'} <span className="tg-nhat-chu">tháng {Number(m2) || ''}</span></h2>
+          <header><h2>Theo {tuan ? 'tuần' : 'ngày'} <span className="tg-nhat-chu">tháng {Number(m2) || ''}{p.chung && ', cả công ty'}</span></h2>
             <span className="tg-chu-giai"><i />Doanh thu{kpiNgay > 0 && <><i className="gach" />KPI</>}</span>
             <span className="tg-cong-tac">{p.gio && <button type="button" aria-pressed={false} onClick={() => setXemNgay(false)}>Giờ</button>}<button type="button" aria-pressed={!tuan} onClick={() => setTuan(false)}>Ngày</button><button type="button" aria-pressed={tuan} onClick={() => setTuan(true)}>Tuần</button></span></header>
           {t && tt ? <>

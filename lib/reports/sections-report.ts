@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { mktAnalytics } from '@/lib/reports/mkt-analytics';
 import { branchFilter } from '@/lib/teams/branch';
-import { lensDatabase, type resolveMktLens } from '@/lib/shared/scope-filter';
+import { lensDatabase, MSCOPE_LENS, mscopeIds, type resolveMktLens } from '@/lib/shared/scope-filter';
 import { packedBySeller } from '@/lib/reports/sale-packed';
 import { parseTeam } from '@/lib/teams/team';
 import { vnRangeUtc } from '@/lib/shared/report-time';
@@ -58,7 +58,7 @@ export async function sectionsReport(p: URLSearchParams, posIds: string[], start
         WHERE o.pos_id IN (${ph}) AND ${revenueDate('o.')}>=? AND ${revenueDate('o.')}<? AND ${IS_CONFIRMED} AND NULLIF(TRIM(o.marketer_id),'') IS NOT NULL AND o.marketer_id IN ${MKT_STAFF}${seg}`).bind(...posIds, startUtc, endUtc)]),
     ]),
     whole ? lens
-      ? mktAnalytics({ posIds, start, end, team: parseTeam(p.get('team')), teamId: lens.id, db: mktDb }).then(({ current }) => ({ ...current, hasCost: current.cost > 0 }))
+      ? mktAnalytics({ posIds, start, end, team: parseTeam(p.get('team')), teamId: lens.id === MSCOPE_LENS ? null : lens.id, chiNguoi: mscopeIds(p), db: mktDb }).then(({ current }) => ({ ...current, hasCost: current.cost > 0 }))
       : mktSummary({ posIds, start, end, team: parseTeam(p.get('team')) }) : Promise.resolve(null),
     bySent ? db.prepare(`SELECT ${team} AS team, ${mkt} AS mkt, 0 AS closed, 0 AS net, 0 AS received, 0 AS received_net, COUNT(*) AS sent, COALESCE(SUM(${NET}),0) AS sent_net,
         SUM(CASE WHEN ${returned} THEN 1 ELSE 0 END) AS returned, COALESCE(SUM(CASE WHEN ${returned} THEN ${NET} END),0) AS returned_net

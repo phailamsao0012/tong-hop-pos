@@ -30,6 +30,7 @@ import { downloadDeck, pctText, trieu, vnMoney, vnNum, SLIDE_COLORS, type Deck }
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { MonthlyCompare } from './monthly-compare';
+import { useXemTeam } from './quyen-xem';
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Metrics = OverviewReport['current']['total'];
@@ -48,6 +49,7 @@ const fmtInt = (n: number) => vi.format(Math.round(n));
 type EmpKey = 'name' | 'assignedOrders' | 'closedOrders' | 'closeRate' | 'closedNet' | 'averageOrder' | 'deliveredOrders' | 'deliveredNet' | 'returned';
 
 export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột tuần / tháng mở Tổng quan POS). */ onNavigate?: (view: string) => void } = {}) {
+  const xemTeam = useXemTeam();
   const ms = useMetricSettings();
   const today = todayVn();
   const team = useTeam();
@@ -355,7 +357,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
             </TableWrap>
           </ChartCard>
 
-          <ChartCard icon={CheckCircle2} title="Nhân viên" subtitle="Top 30 theo doanh thu giao thành công · bấm tiêu đề cột để sắp xếp">
+          {(!xemTeam || !!empRows.length) && <ChartCard icon={CheckCircle2} title="Nhân viên" subtitle="Top 30 theo doanh thu giao thành công · bấm tiêu đề cột để sắp xếp">
             <TableWrap minWidth={team !== 'cskh' ? 1080 : 880} maxHeight="32rem" stickyFirst>
               <table className="tbl">
                 <thead>
@@ -386,7 +388,7 @@ export function MonthlyView({ onNavigate }: { /** Mở trang khác (bấm cột 
                 </tbody>
               </table>
             </TableWrap>
-          </ChartCard>
+          </ChartCard>}
         </>
       )}
     </div>

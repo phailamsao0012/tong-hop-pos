@@ -2,7 +2,7 @@
 import { POS } from '@/lib/shared/report-model';
 import type { Team } from '@/lib/teams/team';
 import type { TeamScope } from '@/lib/teams/web-teams';
-import { CA_CONG_TY, LEADER_GET, TRANG_SO_CHUNG, MKT_GET, nhanVienDuoc, staffOpen } from '@/lib/auth/staff-paths';
+import { CA_CONG_TY, LEADER_GET, TICK_THEM, TRANG_SO_CHUNG, MKT_GET, nhanVienDuoc, staffOpen } from '@/lib/auth/staff-paths';
 
 export type Role = 'owner' | 'director' | 'lead' | 'mentor' | 'staff';
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Chủ hệ thống', director: 'Giám đốc', lead: 'Trưởng nhóm', mentor: 'Mentor', staff: 'Nhân viên' };
@@ -110,8 +110,13 @@ export const teamKpiViews = (a: Access): string[] => a.teamScope && (a.role === 
 const ticked = (a: Access, view: string) => !OWNER_VIEWS.includes(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => (a.views ?? []).includes(v));
 /** Trang ngoài bộ phận mà Mentor / Leader có nhờ ô tick (anh Vũ 07/12/2026 "tích thì theo tích", chốt giữ 28/12/2026).
  *  Khối nào của trang chia được theo team thì vẫn thu về team; khối tính chung cả công ty chỉ mở qua các trang này. */
+/** Trang chỉ gồm số từng người, từng đơn của cả công ty: không mở cho Leader, Mentor dù được tick (31/12/2026). */
+export const TRANG_DONG_THEO_TEAM = ['uncounted', 'custom'];
+/** Leader, Mentor MKT: chỉ các trang còn số tổng chung hoặc tính được theo marketer; trang Sale, CSKH toàn số từng người nên đóng. */
+const TRANG_THEM_MKT = ['overview', 'center', 'monthly', 'van-don', 'pipeline', 'products', 'mkt-roas'];
 export function trangMoThem(a: Access, view: string): boolean {
   const s = a.teamScope;
+  if (TRANG_DONG_THEO_TEAM.includes(view) || s?.dept === 'mkt' && !TRANG_THEM_MKT.includes(view)) return false;
   if (!s?.ids.length || (a.role !== 'lead' && a.role !== 'mentor') || OWNER_VIEWS.includes(view) || DIRECTOR_VIEWS.includes(view)) return false;
   const ngoai = (v: string) => !scopeViews(s).includes(v) && !tickDuoc(s, v);
   return ngoai(view) && [view, ...(IMPLIED[view] ?? [])].some((v) => ngoai(v) && (a.views ?? []).includes(v));
@@ -248,17 +253,31 @@ export const MENTOR_APP_POST = [
 /** Tham số chỉ người ở các đường số liệu. */
 const THAM_SO_NGUOI = ['sellerId', 'assigned', 'authorId', 'marketerId', 'staffId', 'staffIds', 'careId', 'mkt'];
 const SO_LIEU = /^\/api\/(?:reports|marketing|raw|data|search|targets|kpi2|voucher|teams|marketing-teams|employees|staff-|top$|app\/(?:khach|don|cuoc|cskh|van))/;
+const NGOAI_TEAM = 'Phần này có số của người ngoài team, không mở cho tài khoản của bạn.';
+const chungChung = (v: string) => !v || v === 'all' || v === '__all';
+/** Đường mở qua trang tick thêm: tham số chọn riêng một người, một team (hoặc loại trừ để suy ra) thì từ chối. */
+function tachRieng(s: TeamScope, p: URLSearchParams, path: string, trong: readonly string[]): string | null {
+  // Vận đơn đã thu về đơn của team: được mở danh sách của từng người trong team.
+  if (path === '/api/reports/van-don/chi-tiet' ? p.getAll('nguoi').some((v) => v && !trong.includes(v)) : p.has('nguoi')) return NGOAI_TEAM;
+  for (const k of [...THAM_SO_NGUOI, 'staff', 'row', 'detail', 'teamId', 'mktTeam', 'marketingTeamId']) if (p.getAll(k).some((v) => !chungChung(v))) return NGOAI_TEAM;
+  if ((p.get('hrTeam') ?? '').split(',').some((v) => v && !s.ids.includes(v))) return 'Team này ngoài phạm vi tài khoản của bạn.';
+  if (/"f"\s*:\s*"(?:marketer|staff)"/.test(p.get('loc') ?? '')) return NGOAI_TEAM;
+  if (path === '/api/app/van-don-s3' && p.has('carrier')) return NGOAI_TEAM;
+  return null;
+}
 /** Câu từ chối khi yêu cầu vượt phạm vi của tài khoản có teamScope (nhân viên, Mentor / Leader); null = được. */
 function ngoaiPhamViXem(a: Access & { userId?: string }, s: TeamScope, method: string, url: URL): string | null {
   const path = url.pathname, p = url.searchParams;
+  if (path.startsWith('/api/ai/') && method === 'GET') return 'Bản tóm tắt tính cho cả công ty, không mở cho phạm vi team.';
   if (path === '/api/sync/pos' && method === 'GET' && p.get('lite') !== '1' && !(a.role !== 'staff' && s.ids.length && ticked(a, 'raw-orders'))) return 'Bảng đồng bộ đầy đủ không mở cho phạm vi team.';
   if (!SO_LIEU.test(path)) return null;
   // Voucher giấy (tài khoản kho không gắn người bán): theo ô tick, lib/voucher tự che tên và số của khách ngoài phạm vi.
   if (!s.ids.length && !(a.role === 'staff' && path.startsWith('/api/voucher'))) return 'Tài khoản chưa được cấp phạm vi xem. Nhờ chủ hệ thống gán ở Team & tài khoản.';
   if (a.role === 'staff' && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !(method === 'GET' && nhanVienDuoc(s.dept, path))) return 'Tài khoản nhân viên không dùng được phần này.';
   if (path === '/api/top' && s.dept !== 'all' && p.has('boPhan') && p.get('boPhan') !== s.dept) return 'Top 1-2-3 của bộ phận khác không mở cho tài khoản này.';
-  // Đường không chia được theo team: mở khi trang chứa nó được tick thêm, giống trước 28/12/2026; không tick thì đóng.
-  if (method === 'GET' && !(s.dept === 'mkt' ? MKT_GET : LEADER_GET).includes(path) && [...trangCuaDuong(path), ...(TRANG_SO_CHUNG[path] ?? [])].some((v) => trangMoThem(a, v))) return null;
+  // Đường ngoài bộ phận: chỉ mở đường đã khai ở TICK_THEM và khi trang chứa nó được tick thêm; không cho tách số một người, một team ra khỏi số tổng.
+  if (method === 'GET' && !(s.dept === 'mkt' ? MKT_GET : LEADER_GET).includes(path) && TICK_THEM[s.dept].includes(path) && [...trangCuaDuong(path), ...(TRANG_SO_CHUNG[path] ?? [])].some((v) => trangMoThem(a, v))) return tachRieng(s, p, path, a.nguoiXem ?? []);
+  if (path === '/api/reports/trend-cards' && p.get('detail') === 'mkt') return NGOAI_TEAM;
   if (s.dept === 'mkt' && path.startsWith('/api/') && !staffOpen(method, url) && !path.startsWith('/api/voucher') && !MKT_GET.includes(path)) return 'Phần này chưa mở cho phạm vi team Marketing.';
   if (a.role !== 'staff' && s.dept !== 'mkt' && method === 'GET' && !LEADER_GET.includes(path)) return 'Phần này là số của cả công ty, không mở cho phạm vi team.';
   if (a.role === 'staff' && p.get('assigned') === '__none') return 'Khách chưa ai cầm không thuộc phạm vi tài khoản của bạn.';

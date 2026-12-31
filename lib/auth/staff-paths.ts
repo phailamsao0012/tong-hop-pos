@@ -31,6 +31,21 @@ export const LEADER_GET: readonly string[] = [
   '/api/app/khach-chi-tiet', '/api/app/khach-goi', '/api/app/khach-the', '/api/app/khach-tim', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/cuoc-goi-nv', '/api/app/cskh-s2',
 ];
 export const nhanVienDuoc = (dept: string, path: string): boolean => (NHAN_VIEN_GET[dept as keyof typeof NHAN_VIEN_GET] ?? []).includes(path);
+/** Trang Vận đơn: máy chủ chỉ tính đơn của team (lib/shared/scope-filter.ts locDatabase). */
+const VAN_DON_TEAM = ['/api/reports/van-don', '/api/reports/van-don/chi-tiet', '/api/reports/van-don/cho', '/api/reports/van-don-carriers', '/api/reports/chuyen-hom-nay'];
+/** Số tổng chung, không tách được theo team: giữ số tổng, mọi dòng của người, team, đơn ngoài phạm vi bị bỏ trước khi trả (lib/auth/loc-team.ts). */
+const TONG_CHUNG = [
+  '/api/reports/kpi-day', '/api/reports/pancake-ref', '/api/reports/products', '/api/reports/delivered-products', '/api/reports/sections', '/api/reports/trends', '/api/reports/exec', '/api/reports/shipping-lines',
+  '/api/reports/pipeline', '/api/app/van-don-s3', '/api/marketing/analytics', '/api/marketing/roas', '/api/marketing/trend', '/api/marketing-teams',
+];
+/** Leader, Mentor (31/12/2026, anh Vũ "không ai được xem của team khác cả"): đường ngoài bộ phận mở qua trang tick thêm. Không ghi ở đây thì đóng, dù trang được tick. */
+export const TICK_THEM: Record<'sale' | 'cskh' | 'all' | 'mkt', readonly string[]> = (() => {
+  const chung = [...VAN_DON_TEAM, ...TONG_CHUNG, '/api/reports/data-moi', '/api/reports/marketing', '/api/reports/marketing/products', '/api/reports/marketing/cskh'];
+  return { sale: chung, cskh: chung, all: chung, mkt: [...VAN_DON_TEAM, ...TONG_CHUNG, '/api/reports/marketing/cskh', '/api/reports/overview', '/api/reports/trend-cards', '/api/reports/product-groups'] };
+})();
+/** Danh sách đơn của Vận đơn: đơn đã đúng phạm vi, chỉ che tên người ngoài team đứng trên đơn. */
+export const laDanhSachDon = (url: URL): boolean => VAN_DON_TEAM.includes(url.pathname) && ['card', 'cot', 'ds', 'list'].some((k) => url.searchParams.has(k));
+
 /** Số của cả công ty, không lọc theo người: đóng với nhân viên; Leader, Mentor chỉ mở khi trang chứa khối được tick thêm (trangMoThem trong access.ts). */
 export const CA_CONG_TY: readonly string[] = ['/api/reports/chuyen-hom-nay', '/api/reports/van-don-carriers', '/api/reports/kpi-day', '/api/reports/data-moi', '/api/reports/pancake-ref', '/api/reports/advisor'];
 

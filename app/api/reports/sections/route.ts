@@ -1,4 +1,4 @@
-import { resolveMktLens } from '@/lib/shared/scope-filter';
+import { resolveScopeLens } from '@/lib/shared/scope-filter';
 import { env } from 'cloudflare:workers';
 import { getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { POS } from '@/lib/shared/report-model';
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const requested = (p.get('posIds') ?? '').split(',').filter(Boolean);
   if (requested.some((id) => !validPos.has(id))) return Response.json({ error: 'POS không hợp lệ.' }, { status: 400 });
   const posIds = requested.length ? requested : POS.map((x) => x.id);
-  const lens = await resolveMktLens(env.DB, p);
+  const lens = await resolveScopeLens(env.DB, p);
   if (lens instanceof Response) return lens;
   return Response.json(await sectionsReport(p, posIds, start, end, lens), { headers: { 'Cache-Control': 'private, no-store' } });
 }

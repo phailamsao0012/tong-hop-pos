@@ -36,6 +36,7 @@ const COT: Cot[] = [
   { nhom: 'len', cot: 'daLenDaChuyen', kieu: 'tien', tiLe: 'daChuyen', ten: 'Giá trị đã chuyển', sep: 'Gồm cả đơn hoàn' },
   { nhom: 'len', cot: 'daLenTruHoan', kieu: 'tien', tiLe: 'truHoan', ten: 'Giá trị đã chuyển, trừ hoàn', sep: 'Tỉ lệ chuyển/chốt' },
 ];
+const tongNguoi = (n: number) => n ? `Tổng ${vi.format(n)} người` : 'Tổng';
 type Xem = 'gop' | 'don' | 'tien' | 'du';
 /** Bảng gọn: mỗi ô là số đơn kèm phần trăm, dưới là giá trị kèm phần trăm. Đủ cột chỉ mở ở màn rộng để không phải kéo ngang. */
 const XEM: { value: Xem; label: string }[] = [{ value: 'gop', label: 'Đơn và giá trị' }, { value: 'don', label: 'Chỉ số đơn' }, { value: 'tien', label: 'Chỉ giá trị' }, { value: 'du', label: 'Đủ cột' }];
@@ -77,14 +78,14 @@ function BangGon({ dong, tong, xem, onMo }: { dong: CtDong[]; tong: CtSo; xem: X
         <tr><Th rowSpan={2}>Người lên đơn</Th><th colSpan={4} className="border-l border-line text-center text-ink">Đơn chuyển đi</th><th colSpan={3} className="border-l border-line text-center text-ink">Từ lên đơn tới chuyển đi</th></tr>
         <tr>{GON.map((c) => <Th key={c.cot} className={`n ${c.cot === 'chuyenDi' || c.cot === 'daLen' ? 'border-l border-line' : ''}`}><span className="block" title={TOI_GIAN ? `Bảng của sếp: ${c.sep}` : undefined}>{c.ten}</span>{!TOI_GIAN && <span className="block text-[11px] font-normal text-ink-3">{c.sep}</span>}</Th>)}</tr>
       </thead>
-      <tbody>{dong.map((d) => hang(d.ten, d, d))}{hang(`Tổng ${vi.format(dong.length)} người`, tong, null)}</tbody>
+      <tbody>{dong.map((d) => hang(d.ten, d, d))}{hang(tongNguoi(dong.length), tong, null)}</tbody>
     </table></TableWrap>
   );
 }
 
 function Bang({ ten, dong, tong, cot, xem, onMo }: { ten: string; dong: CtDong[]; tong: CtSo; cot: Cot[]; xem: Xem; onMo: (c: CtCot, d: CtDong | null) => void }) {
   const [mo, setMo] = useState<string | null>(null);
-  const tatCa: (CtDong | (CtSo & { ma: null; ten: string }))[] = [...dong, { ma: null, ten: `Tổng ${vi.format(dong.length)} người`, ...tong }];
+  const tatCa: (CtDong | (CtSo & { ma: null; ten: string }))[] = [...dong, { ma: null, ten: tongNguoi(dong.length), ...tong }];
   return <>
     {TOI_GIAN && <BangSep ten={ten} dong={dong} tong={tong} onMo={onMo} />}
     {xem !== 'du' ? <div className={TOI_GIAN ? 'xl:hidden' : ''}><BangGon dong={dong} tong={tong} xem={xem} onMo={onMo} /></div> : <TableWrap className="hidden lg:block"><table className="tbl compact">

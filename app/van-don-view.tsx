@@ -24,7 +24,7 @@ import { takeNavHint } from './nav-focus';
 import { Th, ChartCard, Definitions, EmptyState, ErrorBox, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, TableWrap, dmy, money, pct, shortMoney, toast, useSort, vi } from './ui-kit';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegmentHintNote } from './segment-hint-note';
-import { useMo } from './quyen-xem';
+import { useMo, useXemTeam } from './quyen-xem';
 import { TOI_GIAN } from './tg/co';
 import { ChoTai, HangSo, TheTab } from './tg/manh';
 import { NutXuat } from './tg/nut-loc';
@@ -268,7 +268,7 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
   const confirmers = report ? level === 'person' ? report.confirmers : level === 'team' ? report.confirmerTeams : report.confirmerDepts : [];
   const first = level === 'person' ? 'Họ và tên' : level === 'team' ? 'Team' : 'Bộ phận';
   const maxReason = Math.max(1, ...(report?.reasons ?? []).map((r) => r.n));
-  const mo = useMo(), [xem, setXem] = useState<{ url: string; v: MoVd } | null>(null);
+  const mo = useMo(), xemTeam = useXemTeam(), [xem, setXem] = useState<{ url: string; v: MoVd } | null>(null);
   const coXu = TOI_GIAN && !mktLens && mo('/api/reports/trend-cards'), xu = useTrendCards(['vandon'], undefined, undefined, !coXu).data;
 
   async function exportExcel() {
@@ -322,8 +322,8 @@ export function VanDonView({ owner = false }: { owner?: boolean }) {
             choUrl={choUrl} posIds={posIds} coXuHuong={coXu} mo={dangXem} onMo={moDon} />
           {dangXem && <div className="tg-don-xem mt-4"><DonDangXem key={JSON.stringify(dangXem)} mo={dangXem} url={url} choUrl={choUrl} period={period} posIds={posIds} onDong={() => setXem(null)} /></div>}
           <TheTab ids={{ 'vd-xac-nhan': 'xac-nhan', 'theo-don-vi-van-chuyen': 'hang', 'vd-cho-xac-nhan': 'cho', 'vd-ly-do-khong-xac-nhan': 'khong', 'vd-return': 'hoan' }} tabs={[
-            { id: 'xac-nhan', ten: 'Người xác nhận', noi: <div id="vd-xac-nhan" className="tg-khit">{chonCap}<LineTable rows={confirmers} cols={CONFIRMER_GON} level={level} first={first} /></div> },
-            { id: 'len-don', ten: 'Người lên đơn', noi: <div className="tg-khit">{chonCap}<LineTable rows={sellers} cols={SELLER_GON} level={level} first={first} /></div> },
+            (!xemTeam || !!report.confirmers.length) && { id: 'xac-nhan', ten: 'Người xác nhận', noi: <div id="vd-xac-nhan" className="tg-khit">{chonCap}<LineTable rows={confirmers} cols={CONFIRMER_GON} level={level} first={first} /></div> },
+            (!xemTeam || !!report.sellers.length) && { id: 'len-don', ten: 'Người lên đơn', noi: <div className="tg-khit">{chonCap}<LineTable rows={sellers} cols={SELLER_GON} level={level} first={first} /></div> },
             { id: 'hang', ten: 'Hãng gửi', noi: <VanDonCarriersCard start={start} end={end} posIds={posIds} /> },
             { id: 'cho', ten: 'Thời gian chờ', noi: <ChoXacNhanCard url={choUrl} period={period} owner={owner} /> },
             { id: 'khong', ten: 'Không xác nhận', noi: <div id="vd-ly-do-khong-xac-nhan">

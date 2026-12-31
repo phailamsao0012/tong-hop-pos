@@ -22,6 +22,7 @@ import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { ShippingLines } from './shipping-lines';
 import { Th, ChartCard, ErrorBox, EmptyState, Funnel, PageHeader, SegmentedControl, SkeletonTable, SortTh, StatusChip, TableWrap, dmy, money, pct, posName, posVar, shortMoney, toast, vi, type SortState } from './ui-kit';
+import { useCoNguoi } from './quyen-xem';
 import { saveXlsx } from '@/app/save-xlsx';
 
 type Bucket = { orders: number; net: number; gross: number };
@@ -63,6 +64,7 @@ const GROUP_OPTIONS: { value: 'all' | ColGroup; label: string }[] = [{ value: 'a
 const BASIS_OPTIONS: { value: 'confirmed' | 'created'; label: string; title: string }[] = [{ value: 'confirmed', label: 'Giờ chốt đơn', title: 'Theo giờ chốt đơn (như Pancake)' }, { value: 'created', label: 'Ngày tạo đơn', title: 'Theo ngày tạo đơn' }];
 
 export function PipelineView() {
+  const coNguoi = useCoNguoi();
   const team = useTeam();
   const { orderOrigin, marketerId } = useOrderOrigin(team);
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
@@ -92,9 +94,10 @@ export function PipelineView() {
   }, [report, department, sortKey]);
   const totals = useMemo(() => {
     const t: Buckets = Object.fromEntries((Object.keys(report?.total ?? {}) as BucketKey[]).map((k) => [k, { orders: 0, net: 0, gross: 0 }])) as Buckets;
+    if (!rows.length && department === 'all' && report) return report.total; // Tài khoản không có người bán nào trong phạm vi: chỉ có số tổng.
     for (const e of rows) for (const k of Object.keys(t) as BucketKey[]) { t[k].orders += e.buckets[k].orders; t[k].net += e.buckets[k].net; t[k].gross += e.buckets[k].gross; }
     return t;
-  }, [rows, report]);
+  }, [rows, report, department]);
   const T = report ? totals : null;
   const cell = (c: typeof COLS[number], b: Buckets) => { const v = c.get(b); return c.group === 'rate' ? pct(v) : c.money ? money(v) : vi.format(v ?? 0); };
   const shownCols = colGroup === 'all' ? COLS : COLS.filter((c) => c.group === colGroup);
@@ -220,7 +223,7 @@ export function PipelineView() {
             </The>
           </div></div>
           <TheTab tabs={[
-            { id: 'nguoi', ten: 'Nhân viên', so: rows.length, noi: bangNguoi },
+            (coNguoi('sale') || coNguoi('cskh')) && { id: 'nguoi', ten: 'Nhân viên', so: rows.length, noi: bangNguoi },
             { id: 'pos', ten: 'Cửa hàng', noi: bangPos },
             { id: 'van-chuyen', ten: 'Dòng sản phẩm', noi: <ShippingLines start={start} end={end} posIds={posIds} basis={basis} team={team} /> },
           ]} />

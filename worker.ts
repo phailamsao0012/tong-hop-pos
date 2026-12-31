@@ -7,6 +7,7 @@ import { maybeDailyTrendNotes } from '@/lib/ai/ai-trends';
 import { SyncScheduler } from '@/lib/ops/scheduler';
 import { cleanApiPath, cleanPos, cleanTeam, flushViewLog, logView, periodOfParams } from '@/lib/ops/view-log';
 import { getSessionUserFromRequest } from '@/lib/auth/auth';
+import { locTheoTeam } from '@/lib/auth/loc-team';
 import { cacheScopeFor, scopeApi } from '@/lib/auth/access';
 import { khoaNguong, napNguong } from '@/lib/canh-bao/kho';
 import { DUONG_CHE_SDT, privateResponse, seesFullPhone } from '@/lib/auth/phone-privacy';
@@ -178,6 +179,8 @@ function heavyRun(request: Request, pathname: string, user: SessionUser | null, 
 }
 /** Nhân viên thấy SĐT đã che ở mọi đường số liệu (28/12/2026), kể cả đường mới viết quên che. */
 const cheSdt = async (user: SessionUser | null, pathname: string, res: Response) => user && !seesFullPhone(user.role) && DUONG_CHE_SDT.test(pathname) ? privateResponse(user.role, res) : res;
+/** Phần theo từng người xem, chạy sau bộ nhớ đệm: bỏ dòng ngoài team của Leader, Mentor (lib/auth/loc-team.ts) rồi che SĐT. */
+const theoNguoiXem = async (env: Cloudflare.Env, user: SessionUser | null, method: string, url: URL, res: Response) => cheSdt(user, url.pathname, await locTheoTeam(env.DB, user, method, url, res));
 async function cachedReport(request: Request, env: Cloudflare.Env, ctx: ExecutionContext, pathname: string, run: () => Promise<Response>, user: SessionUser | null = null) {
   if (request.method !== 'GET' || !cacheable(pathname) || !user) return run();
   const wrote = recentWrite(request);
@@ -361,7 +364,7 @@ async function batchReports(request: Request, env: Cloudflare.Env, ctx: Executio
     const sub = new Request(r.url.toString(), { method: 'GET', headers: h });
     const subStarted = Date.now();
     try {
-      const res = await cheSdt(user, subUrl.pathname, await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user));
+      const res = await theoNguoiXem(env, user, 'GET', r.url, await cachedReport(sub, env, ctx, subUrl.pathname, () => heavyRun(sub, subUrl.pathname, user, () => withSegLens(r.url, () => handler.fetch(sub, env, ctx))), user));
       // Sổ lượt xem cho từng URL con (Đợt C 09/12/2026: trước đây lượt đi qua gộp báo cáo không vào sổ, vd. /api/reports/care).
       if (VIEW_LOG_API.test(subUrl.pathname)) {
         const sp = r.url.searchParams;
@@ -492,7 +495,7 @@ export default {
     try {
       const goi = () => cachedReport(scoped, env, ctx, pathname, () => heavyRun(scoped, pathname, sessionUser, () => withSegLens(new URL(scoped.url), () => handler.fetch(scoped, env, ctx))), sessionUser);
       const dau = await goi();
-      const upstream = await cheSdt(sessionUser, pathname, request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau);
+      const upstream = await theoNguoiXem(env, sessionUser, request.method, new URL(scoped.url), request.method === 'GET' && isLongPending(dau) && laAppIos(request) ? await choKyDaiChoApp(dau, goi) : dau);
       // HSTS: trình duyệt nhớ 1 năm là chỉ dùng https với tên miền này (kể cả gõ http lần sau).
       let response = local ? upstream : withHsts(upstream);
       if (request.method !== 'GET' && request.method !== 'HEAD' && pathname.startsWith('/api/') && response.status < 400) {

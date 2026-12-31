@@ -26,6 +26,14 @@ export function KhiMo({ duong, children }: { duong: `/api/${string}`; children: 
 /** Như KhiMo, cho chỗ cần biết trước khi dựng (tab của một thẻ). */
 export const useMo = () => { const u = useContext(Ctx); return (duong: `/api/${string}`) => biDong(u, duong) === null; };
 
+/** Leader, Mentor chỉ có người của một bộ phận: bảng theo người của bộ phận khác không có dòng nào, nên không dựng (31/12/2026). */
+export const useCoNguoi = () => {
+  const p = useContext(Ctx)?.phamVi;
+  return (boPhan: 'sale' | 'cskh' | 'mkt') => p?.xem !== 'team' || p.boPhan === 'tat_ca' || p.boPhan === boPhan;
+};
+/** Leader, Mentor đang xem trong phạm vi team: khối còn tính chung cả công ty phải ghi rõ. */
+export const useXemTeam = () => useContext(Ctx)?.phamVi?.xem === 'team';
+
 /** Dòng đầu trang cho tài khoản có phạm vi: số đang xem là của ai. Chưa được cấp thì nói phải nhờ ai làm gì. */
 export function DongPhamVi({ view }: { view: string }) {
   const u = useContext(Ctx), p = u?.phamVi;
@@ -33,7 +41,7 @@ export function DongPhamVi({ view }: { view: string }) {
   if (p.trangThai !== 'ok') return (
     <div className="card mb-4 flex items-start gap-3 p-5">
       <UserRoundX size={22} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
-      <div className="min-w-0"><b className="block text-base text-ink">Chưa xem được số</b><p className="mt-1 text-sm text-ink-2">{p.loiNhac}</p></div>
+      <div className="min-w-0"><b className="block text-base text-ink">{p.ly_do === 'chua_gan_team' ? 'Chưa gán team' : 'Chưa xem được số'}</b><p className="mt-1 text-sm text-ink-2">{p.loiNhac}</p></div>
     </div>
   );
   const team = p.team.map((t) => t.ten).join(', ');
@@ -42,7 +50,7 @@ export function DongPhamVi({ view }: { view: string }) {
       <Eye size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
       {p.xem === 'minh'
         ? <span><b>Số của bạn</b> ({p.nguoi.map((x) => x.ten).join(', ')}). Trang chỉ tính đơn và khách của bạn; Top 1-2-3 xếp trong team.</span>
-        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Trang này mở thêm theo ô tick: khối chia được theo team chỉ tính team bạn, khối còn lại là số chung.' : '. Trang không tính người ngoài team.'}</span>}
+        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Không hiện người ngoài team; vài số tổng là của cả công ty.' : '. Trang không tính người ngoài team.'}</span>}
     </p>
   );
 }

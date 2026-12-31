@@ -65,7 +65,7 @@ export function trendQueries(posIds: string[], start: string, end: string, fromS
   ];
 }
 /** source: nguồn đọc (mặc định chọn theo kỳ, lib/reports/mkt-source.ts); test truyền thẳng để so hai nguồn. */
-export async function mktTrend(opts: { start: string; end: string; posIds: string[]; marketerId?: string | null; teamId?: string | null; bucket: Bucket; team?: string; source?: MktSource }) {
+export async function mktTrend(opts: { start: string; end: string; posIds: string[]; marketerId?: string | null; teamId?: string | null; bucket: Bucket; team?: string; source?: MktSource; chiNguoi?: string[] | null }) {
   // Vite loại các import máy chủ khỏi bundle trình duyệt; node:test không có env.
   const server = (import.meta as ImportMeta & { env?: { SSR: boolean } }).env?.SSR !== false ? await Promise.all([import('cloudflare:workers'), import('@/lib/ops/ad-costs')]) : null;
   if (!server) throw new Error('mktTrend chỉ chạy trên máy chủ');
@@ -80,7 +80,7 @@ export async function mktTrend(opts: { start: string; end: string; posIds: strin
     db.prepare('SELECT value FROM app_settings WHERE key=?').bind(MARKETING_TEAMS_KEY),
   ]);
   const teams = parseMarketingTeams((setting.results[0] as { value?: string } | undefined)?.value);
-  const picked = (id: string) => (!opts.marketerId || id === opts.marketerId) && (!opts.teamId || (opts.teamId === UNASSIGNED_TEAM ? !teams.some(t => t.memberIds.includes(id)) : teams.some(t => t.id === opts.teamId && t.memberIds.includes(id))));
+  const picked = (id: string) => (!opts.chiNguoi || opts.chiNguoi.includes(id)) && (!opts.marketerId || id === opts.marketerId) && (!opts.teamId || (opts.teamId === UNASSIGNED_TEAM ? !teams.some(t => t.memberIds.includes(id)) : teams.some(t => t.id === opts.teamId && t.memberIds.includes(id))));
   type Row = { m: string; day: string; cost?: number; newOrders?: number; newNet?: number };
   const costRows = costs.results as Row[], amounts = new Map<string, number>();
   for (const r of costRows) amounts.set(r.m, (amounts.get(r.m) ?? 0) + Number(r.cost));

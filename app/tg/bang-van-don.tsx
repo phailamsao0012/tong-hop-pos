@@ -47,7 +47,7 @@ export function BangSep({ ten, dong, tong, onMo }: { ten: string; dong: CtDong[]
         <tr>{COT_SEP.map((c) => { const k = khoa(c), on = sort.key === k; return <th key={k} className={`n ${c.dau ? 'dau' : ''} ${c.tiLe ? 'ti' : ''}`} aria-sort={on ? (sort.desc ? 'descending' : 'ascending') : undefined}><button type="button" title={`Bảng của sếp: ${c.sep}. Bấm để sắp xếp`} onClick={() => sort.toggle(k)}>{c.ten}</button></th>; })}</tr>
       </thead>
       <tbody>{sort.apply(dong, lay).map((d) => <tr key={d.ma}><td title={d.quang ? `${d.ten}, đơn lên ${d.quang}` : d.ten}>{tenGon(d.ten)}{d.quang && <small> {d.quang}</small>}</td>{COT_SEP.map((c) => o(d, c, d))}</tr>)}</tbody>
-      <tfoot><tr><td>Tổng {vi.format(dong.length)} người</td>{COT_SEP.map((c) => o(tong, c, null))}</tr></tfoot>
+      <tfoot><tr><td>{dong.length ? `Tổng ${vi.format(dong.length)} người` : 'Tổng'}</td>{COT_SEP.map((c) => o(tong, c, null))}</tr></tfoot>
     </table></div>
   );
 }

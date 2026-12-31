@@ -14,10 +14,10 @@ import { PackedRevenue, PACKED_HELP } from '../sale-analytics-view';
 import { useKpiDay } from '../kpi-day-strip';
 import { focusAfterNav } from '../nav-focus';
 import { useApi } from '../use-api';
-import { DeltaPill, STATUS_LABELS, SortTh, TableWrap, Th, delta, money, pct, posName, short, shortMoney, useSort, vi } from '../ui-kit';
+import { DeltaPill, STATUS_LABELS, SortTh, TableWrap, Th, delta, dmy, money, pct, posName, short, shortMoney, useSort, vi } from '../ui-kit';
 import { todayVn } from '@/lib/shared/report-time';
 import { duGio, trucGio } from './gio';
-import { ChiaPhan, ChoTai, DsThanh, ONho, The, TheLon } from './manh';
+import { ChiaPhan, ChoTai, CongDon, DsThanh, ONho, The, TheLon } from './manh';
 
 type M = OverviewReport['current']['total'];
 const TEN_NHOM: Record<keyof M['groups'], string> = { new: 'Mới', confirmed: 'Đã chốt', shipping: 'Đang giao', delivered: 'Đã giao', returned: 'Hoàn', cancelled: 'Hủy' };
@@ -65,6 +65,8 @@ export function TheoPos({ report, sec, start, end, posIds, onPos, mktLens, produ
   for (const r of report.current.byProduct) { const k = r.name.trim().toLowerCase(), c = sp.get(k); sp.set(k, { ten: r.name, tien: (c?.tien ?? 0) + r.closedTotal, sl: (c?.sl ?? 0) + r.closedQuantity, don: (c?.don ?? 0) + r.orders }); }
   const spTop = [...sp.values()].sort((a, b) => b.tien - a.tien).slice(0, 7);
 
+  const theoKy = [...report.current.series.reduce((m, r) => m.set(r.bucket, (m.get(r.bucket) ?? 0) + r.closedNet), new Map<string, number>())].sort(([a], [b]) => a.localeCompare(b));
+
   return (
     <div className="tg-luoi">
       <div className="tg-hang1">
@@ -74,6 +76,7 @@ export function TheoPos({ report, sec, start, end, posIds, onPos, mktLens, produ
             <p>{!ref.data ? 'Đang lấy từ Pancake.' : tuPancake === soPos ? `Ô Tổng cộng trên Pancake, cộng ${soPos} POS.` : tuPancake ? `${tuPancake} POS lấy từ Pancake, ${soPos - tuPancake} POS web tự tính.` : `Web tự tính như Pancake, ${soPos} POS.`}</p>
             {sec && <p>Web cộng đơn chốt: {shortMoney(web)}{cty !== null && productSegment === 'all' ? `, lệch Pancake ${cty - web >= 0 ? '+' : '−'}${shortMoney(Math.abs(cty - web))}. Cả hai theo ngày tạo đơn; web tính từ Chờ xác nhận, Pancake từ Đã xác nhận` : ''}.</p>}
             <p>Đơn Marketing đưa về nằm sẵn trong Sale và CSKH nên không cộng thêm.{productSegment !== 'all' ? ' Đang lọc nhóm đơn: số lớn vẫn là mọi đơn.' : ''}</p></>}>
+          {mktLens && !report.gio && theoKy.length > 1 && <CongDon day={theoKy.map(([, v]) => v)} soNgay={theoKy.length} dau={theoKy[0][0].length === 10 ? dmy(theoKy[0][0]) : theoKy[0][0]} cuoi={theoKy[theoKy.length - 1][0].length === 10 ? dmy(theoKy[theoKy.length - 1][0]) : theoKy[theoKy.length - 1][0]} />}
           {!mktLens && sec && <ChiaPhan ds={[
             { ten: 'Sale', so: short(sec.sale.net), ti: ti(sec.sale.net), onClick: di && (() => di('sale.revenue')), goi: `${vi.format(sec.sale.orders)} đơn chốt.${nhan(sec.sale)}` },
             { ten: 'CSKH', so: short(sec.cskh.net), ti: ti(sec.cskh.net), onClick: di && (() => di('cskh.revenue')), goi: `${vi.format(sec.cskh.orders)} đơn chốt.${nhan(sec.cskh)}` },

@@ -25,6 +25,7 @@ import { VaoKhe } from './tg/khe';
 import { Nut } from './tg/nut-loc';
 import { SegmentHintNote } from './segment-hint-note';
 import { NumDetail } from './num-detail';
+import { useCoNguoi, useXemTeam } from './quyen-xem';
 import { mktCellDetail, type MktCell, type MktNumbers } from '@/lib/shared/num-detail';
 
 type Roas = Awaited<ReturnType<typeof roasReport>>;
@@ -44,6 +45,7 @@ function excelDay(v: unknown): string | null {
 }
 
 export function MktRoasView({ owner = false }: { owner?: boolean }) {
+  const coMkt = useCoNguoi()('mkt'), xemTeam = useXemTeam();
   const today = todayVn();
   const team = useTeam();
   const { preset, start, end, setPreset, setStart, setEnd } = usePeriod();
@@ -217,22 +219,23 @@ export function MktRoasView({ owner = false }: { owner?: boolean }) {
     return (
       <div className="tg-kpi">
         <PageHeader eyebrow={periodLabel} title="Chi phí & ROAS" subtitle="ROAS và chi phí mỗi đơn tính theo đơn New" />
-        <VaoKhe ten="hanh-dong"><Nut icon={Plus} ten="Nhập chi phí" chu="Nhập chi phí" disabled={!r}>{() => <div className="tg-nhap">{formNhap}</div>}</Nut></VaoKhe>
+        {coMkt && <VaoKhe ten="hanh-dong"><Nut icon={Plus} ten="Nhập chi phí" chu="Nhập chi phí" disabled={!r}>{() => <div className="tg-nhap">{formNhap}</div>}</Nut></VaoKhe>}
         <PosChips posIds={posIds} onChange={setPosIds} />
         <SegmentHintNote />
         {error && !r && <ErrorBox error={error} onRetry={reload} />}
         {!r ? !error && <ChoTai /> : <>
           <div className="tg-luoi tg-hs-luoi"><div className="tg-hang1">
-            <TheLon icon={Wallet} ten="Chi phí quảng cáo" so={shortMoney(r.total.cost)} kem={`${vi.format(r.entries.length)} dòng`} i={`${r.definitions.cost}${posIds.length < POS.length ? ' Đang chọn một phần cửa hàng: chi phí mỗi ngày của marketer chia theo số điện thoại về từng cửa hàng.' : ''}`}>
+            <TheLon icon={Wallet} ten="Chi phí quảng cáo" so={shortMoney(r.total.cost)} kem={xemTeam ? undefined : `${vi.format(r.entries.length)} dòng`} i={`${r.definitions.cost}${posIds.length < POS.length ? ' Đang chọn một phần cửa hàng: chi phí mỗi ngày của marketer chia theo số điện thoại về từng cửa hàng.' : ''}`}>
               <CotNgay nhan="Chi phí theo ngày" ds={days.map((d) => ({ key: d.day, v: d.amount, goi: `${dmy(d.day)}: ${money(d.amount)}` }))} dau={dmy(start)} cuoi={dmy(end)} />
             </TheLon>
-            <ONho icon={ICON.revenue} ten="Doanh thu MKT" so={shortMoney(r.total.net)} phu={`${vi.format(r.total.closed)} đơn`} goi={<><b>Doanh thu từ số Marketing</b><span className="r"><span>New</span><span className="num">{shortMoney(r.total.newNet)}</span></span><span className="r"><span>CSKH</span><span className="num">{shortMoney(r.total.cskhNet)}</span></span><span className="r"><span>Khác</span><span className="num">{shortMoney(r.total.otherNet)}</span></span></>} />
+            <ONho icon={ICON.revenue} ten="Doanh thu MKT" so={shortMoney(r.total.net)} phu={`${vi.format(r.total.closed)} đơn`} goi={!coMkt ? 'Doanh thu từ số Marketing do team bạn chốt.' : <><b>Doanh thu từ số Marketing</b><span className="r"><span>New</span><span className="num">{shortMoney(r.total.newNet)}</span></span><span className="r"><span>CSKH</span><span className="num">{shortMoney(r.total.cskhNet)}</span></span><span className="r"><span>Khác</span><span className="num">{shortMoney(r.total.otherNet)}</span></span></>} />
             <ONho icon={ICON.rate} ten="ROAS" so={roasText(r.total.roas)} phu={`${r.total.covered.marketers} người chạy`} goi={`${r.definitions.roas}${team === 'cskh' ? ' Chi phí quảng cáo tính cho đơn New, xem ở nút Sale.' : ''}`} />
             <ONho icon={ICON.customers} ten="Chi phí mỗi số" so={shortMoney(r.total.costPerLead)} phu={`${vi.format(r.total.covered.phones)} số`} goi={r.definitions.leads} />
             <ONho icon={ICON.closed} ten="Chi phí mỗi đơn" so={shortMoney(r.total.costPerClosed)} phu={`${vi.format(r.total.covered.closed)} đơn`} goi={r.definitions.roas} />
-            <The lop="tg-viec" ten="ROAS cao nhất">{top.length ? <DsSo ds={top.map((x) => ({ ten: tenGon(x.name), so: roasText(x.roas), phu: shortMoney(x.cost) }))} /> : <p className="tg-trong">Chưa nhập chi phí.</p>}</The>
+            {!coMkt && <The lop="tg-viec" ten="Số của ai"><DsSo ds={[{ ten: 'Chi phí', so: 'Cả công ty' }, { ten: 'Doanh thu', so: 'Team bạn' }, { ten: 'Số, đơn', so: 'Team bạn' }]} /></The>}
+            {coMkt && <The lop="tg-viec" ten="ROAS cao nhất">{top.length ? <DsSo ds={top.map((x) => ({ ten: tenGon(x.name), so: roasText(x.roas), phu: shortMoney(x.cost) }))} /> : <p className="tg-trong">Chưa nhập chi phí.</p>}</The>}
           </div></div>
-          <TheTab tabs={[{ id: 'nguoi', ten: 'Marketer', so: rows.length, noi: bangRoas }, { id: 'dong', ten: 'Dòng chi phí', so: r.entries.length, noi: cacDong }, { id: 'sheet', ten: 'Google Sheet', noi: <SheetCostLink owner={owner} onChanged={reload} /> }]} />
+          {coMkt && <TheTab tabs={[{ id: 'nguoi', ten: 'Marketer', so: rows.length, noi: bangRoas }, { id: 'dong', ten: 'Dòng chi phí', so: r.entries.length, noi: cacDong }, { id: 'sheet', ten: 'Google Sheet', noi: <SheetCostLink owner={owner} onChanged={reload} /> }]} />}
         </>}
       </div>
     );

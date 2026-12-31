@@ -1,5 +1,5 @@
 import { branchFilter, BRANCH_RE } from '@/lib/teams/branch';
-import { parseTeam, teamFilter, type HrUnit } from '@/lib/teams/team';
+import { parseTeam, scopeSet, teamFilter, type HrUnit } from '@/lib/teams/team';
 import type { Team } from '@/lib/teams/team';
 import { mktTeams } from '@/lib/teams/mkt-teams-source';
 import { marketingTeamFilter } from '@/lib/teams/marketing-teams';
@@ -38,6 +38,14 @@ export const mscopeSql = (p: URLSearchParams, cot: string): string => {
   return ids === null ? '' : ids.length ? ` AND ${cot} IN (${ids.map(literal).join(',')})` : ' AND 0=1';
 };
 
+/** Như resolveMktLens, thêm phạm vi của Leader, Mentor MKT (31/12/2026): Tổng quan của họ chỉ tính đơn của marketer trong team. */
+export async function resolveScopeLens(db: D1Database, params: URLSearchParams): Promise<MktLens | Response | null> {
+  const lens = await resolveMktLens(db, params), sql = mscopeSql(params, 'marketer_id');
+  if (!sql || lens instanceof Response) return lens;
+  return { id: lens?.id ?? MSCOPE_LENS, name: lens?.name ?? '', sql: (lens?.sql ?? '') + sql };
+}
+export const MSCOPE_LENS = '__mscope';
+
 /** Lọc ngay nguồn đơn, giữ nguyên bind và thời gian sự kiện của câu báo cáo cũ. */
 export function lensSql(sql: string, lens: MktLens): string {
   // mkt_orders_slim: bảng gọn Marketing (báo cáo kỳ dài, lib/reports/mkt-source.ts) lọc đúng như bảng đơn gốc.
@@ -57,7 +65,14 @@ export function withLocLens(lens: MktLens | null, rules: readonly LocRule[]): Mk
 export function locDatabase(db: D1Database, params: URLSearchParams, lens: MktLens | null = null): D1Database | Response {
   const rules = parseLoc(params.get('loc'));
   if (!Array.isArray(rules)) return Response.json({ error: rules.error }, { status: 400 });
-  return lensDatabase(db, withLocLens(lens, rules));
+  const loc = withLocLens(lens, rules), team = teamScopeSql(params);
+  return lensDatabase(db, team ? { ...(loc ?? { id: '__team', name: '', sql: '' }), rawSql: (loc?.rawSql ?? '') + team } : loc);
+}
+
+/** Trang Vận đơn của Leader, Mentor (31/12/2026): chỉ đơn có người lên đơn thuộc team (wscope), team MKT thì theo ô Marketer (mscope). */
+function teamScopeSql(params: URLSearchParams): string {
+  const team = parseScope(params.get('wscope'));
+  return (team ? ` AND raw_pos_orders.seller_id IN ${scopeSet(team)}` : '') + mscopeSql(params, 'raw_pos_orders.marketer_id');
 }
 
 export function lensDatabase(db: D1Database, lens: MktLens | null): D1Database {

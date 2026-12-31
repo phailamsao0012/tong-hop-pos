@@ -8,8 +8,10 @@ import { loginAs, logout } from './support/session';
 import { POS_SCOPE_ROUTES } from './support/pos-scope-routes';
 import { getSessionUser } from '../lib/auth/auth';
 import { ALL_VIEWS, canView, pagesFor, scopeApi, trangMoThem, type Access } from '../lib/auth/access';
-import { CA_CONG_TY, LEADER_GET, MKT_GET, NHAN_VIEN_GET, STAFF_OPEN, TRANG_SO_CHUNG } from '../lib/auth/staff-paths';
+import { locTheoTeam } from '../lib/auth/loc-team';
+import { CA_CONG_TY, LEADER_GET, MKT_GET, NHAN_VIEN_GET, STAFF_OPEN, TICK_THEM, TRANG_SO_CHUNG } from '../lib/auth/staff-paths';
 import { POS } from '../lib/shared/report-model';
+import { countedFilter } from '../lib/teams/team';
 import { withSegLens } from '../lib/shared/seg-lens';
 
 const files = readdirSync('app/api', { recursive: true, encoding: 'utf8' }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('/route.ts'));
@@ -49,10 +51,17 @@ void test('Leader, Mentor giữ trang đang tick; bỏ tick thì trang và số 
       for (const t of trang) { assert.ok(canView(a(v), t), `${role} ${t}`); assert.ok(trangMoThem(a(v), t), t); assert.equal(canView(a([]), t), false, t); }
       for (const p of duong) { assert.equal(chan(a(v), p), undefined, `${role} ${v.join()} ${p}`); assert.ok(chan(a([]), p), p); assert.ok(chan({ ...a(v), role: 'staff' }, p), `staff ${p}`); }
     };
-    co(['overview'], ['overview', 'sale-overview', 'products', 'uncounted'], ['/api/reports/sections', '/api/reports/trends', '/api/reports/kpi-day', '/api/reports/chuyen-hom-nay', '/api/reports/pancake-ref', '/api/reports/advisor', '/api/reports/data-moi', '/api/reports/products']);
+    co(['overview'], ['overview', 'sale-overview', 'products'], ['/api/reports/sections', '/api/reports/trends', '/api/reports/kpi-day', '/api/reports/chuyen-hom-nay', '/api/reports/pancake-ref', '/api/reports/data-moi', '/api/reports/products']);
     co(['van-don'], ['van-don'], ['/api/reports/van-don', '/api/reports/van-don/cho', '/api/reports/van-don/chi-tiet', '/api/reports/van-don-carriers', '/api/reports/chuyen-hom-nay', '/api/app/van-don-s3']);
     co(['pipeline'], ['pipeline', 'van-don'], ['/api/reports/pipeline', '/api/reports/shipping-lines']);
-    co(['marketing'], ['marketing', 'mkt-roas'], ['/api/reports/marketing', '/api/marketing/roas', '/api/marketing/analytics', '/api/marketing/sheet-check']);
+    co(['marketing'], ['marketing', 'mkt-roas'], ['/api/reports/marketing', '/api/marketing/roas', '/api/marketing/analytics']);
+    // 31/12/2026: đường chỉ gồm số từng người, từng đơn của cả công ty đóng hẳn dù tick mọi trang; số tổng thì không cho tách riêng một người, một team.
+    for (const p of ['/api/reports/uncounted', '/api/reports/advisor', '/api/data', '/api/ai/summary', '/api/marketing/sheet', '/api/marketing/sheet-check', '/api/marketing/cross', '/api/marketing/costs', '/api/marketing/orders', '/api/marketing/marketer-detail', '/api/reports/marketing/don']) assert.ok(chan(a(ALL_VIEWS), p), `${role} ${p}`);
+    for (const t of ['uncounted', 'custom']) assert.equal(canView(a(ALL_VIEWS), t), false, t);
+    for (const q of ['marketing?marketerId=m', 'marketing?marketingTeamId=x', 'marketing/cskh?row=m:x', 'sections?mktTeam=x', `sections?hrTeam=${T1.slice(0, -1)}9`, `products?loc=${encodeURIComponent('[{"f":"marketer","m":"out","v":["m"]}]')}`, 'trend-cards?detail=mkt'])
+      assert.ok(chan(a(ALL_VIEWS), `/api/reports/${q}`), `${role} ${q}`);
+    assert.equal(chan(a(ALL_VIEWS), `/api/reports/sections?mktTeam=__all&hrTeam=${T1}`), undefined);
+    assert.ok(chan(a(ALL_VIEWS), '/api/app/van-don-s3?carrier=VTP'));
     // Chỉ tick trang của bộ phận mình thì khối số chung trên trang đó vẫn đóng.
     for (const p of ['/api/reports/advisor', '/api/reports/pancake-ref', '/api/reports/kpi-day']) assert.ok(chan(a(['cskh-overview', 'calls']), p), p);
     // Đường chia được theo team vẫn mang phạm vi và vẫn chặn mã người ngoài team, kể cả gọi từ trang tick thêm.
@@ -67,6 +76,9 @@ void test('Leader, Mentor giữ trang đang tick; bỏ tick thì trang và số 
   const mk = (views: string[]) => ({ ...pham('lead', 'mkt', ['ng_a'], ['a']), views });
   assert.deepEqual([canView(mk(['marketing']), 'mkt-roas'), !!chan(mk(['marketing']), '/api/marketing/analytics')], [false, true]);
   assert.deepEqual([canView(mk(['mkt-roas']), 'mkt-roas'), chan(mk(['mkt-roas']), '/api/marketing/analytics')], [true, undefined]);
+  // Tick mọi trang, Leader MKT vẫn không mở được trang và đường toàn số từng người Sale, CSKH.
+  for (const t of ['calls', 'care', 'customers', 'raw-orders', 'shift', 'sale-overview', 'cskh-overview', 'uncounted']) assert.equal(canView(mk(ALL_VIEWS), t), false, t);
+  for (const p of ['/api/reports/calls', '/api/reports/customers', '/api/raw/orders', '/api/reports/shift', '/api/reports/staff-detail', '/api/search', '/api/reports/sale-analytics', '/api/reports/trend-cards?detail=sale', '/api/reports/overview?sellerId=b']) assert.ok(chan(mk(ALL_VIEWS), p), p);
   for (const [p, trang] of Object.entries(TRANG_SO_CHUNG)) { assert.ok(gets.includes(p), p); for (const v of trang) assert.ok(ALL_VIEWS.includes(v), v); }
 });
 
@@ -90,6 +102,84 @@ void test('mã người, mã team ngoài phạm vi gửi lên thì từ chối',
   // Phạm vi tự gửi lên từ trình duyệt bị thay bằng phạm vi của phiên.
   const r = scopeApi(nv, 'GET', new URL('https://x/api/reports/overview?wscope=ng_b&mscope=ng_b&team=all')).url.searchParams;
   assert.deepEqual([r.get('wscope'), r.get('mscope'), r.get('team')], ['ng_a', null, 'cskh']);
+});
+
+/** Đường không có trong POS_SCOPE_ROUTES mà Leader, Mentor có thể gọi được. */
+const THEM = { mktTeams: '/api/marketing-teams', appVanDon: '/api/app/van-don-s3?start={S}&end={E}&posIds={P}', appCskh: '/api/app/cskh-s2?start={S}&end={E}&posIds={P}', nhanVien: '/api/employees', team: '/api/teams',
+  mucTieu: '/api/targets?month={M}', kpi: '/api/kpi2?month={M}', trangThai: '/api/staff-status', thamNien: '/api/staff-tenure', caiDat: '/api/staff-settings', sheet: '/api/marketing/sheet', tomTat: '/api/ai/summary',
+  vdThe: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=sent', vdDs: '/api/reports/van-don/cho?start={S}&end={E}&posIds={P}&ds=xong', vdNgoai: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=closed&hrTeam={T2}',
+  nguoiNgoai: '/api/reports/overview?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', donNgoai: '/api/raw/orders?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', khachNgoai: '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=spend&assigned={NGOAI}',
+  xuHuongMkt: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=mkt', xuHuongVd: '/api/reports/trend-cards?start={S}&end={E}&posIds={P}&detail=vandon' };
+
+void test('số ảo: Leader, Mentor tick mọi trang, soi thẳng JSON từng đường, không có người, team, đơn, khách ngoài team', { timeout: 300000 }, async (t) => {
+  const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));
+  try {
+    const { env } = await import('cloudflare:workers') as unknown as { env: { DB: D1Database } };
+    const nguoi = (hau: string, cot: string) => raw.prepare(`SELECT u.user_id AS id, COUNT(*) AS n FROM pos_users u JOIN raw_pos_orders o ON o.${cot}=u.user_id AND o.pos_id=u.pos_id WHERE u.name LIKE '% ${hau}' GROUP BY 1 ORDER BY n DESC, 1`).all().map((r) => String(r.id));
+    const C = nguoi('CSKH', 'seller_id'), S = nguoi('SALE', 'seller_id'), M = nguoi('MKT', 'marketer_id');
+    const moi = raw.prepare('SELECT user_id AS id, MAX(name) AS ten FROM pos_users GROUP BY 1').all().map((r) => ({ id: String(r.id), ten: String(r.ten) }));
+    const don = raw.prepare('SELECT id, source_order_id AS ma, seller_id AS ban, marketer_id AS mkt, phone FROM raw_pos_orders').all().map((r) => ({ ...r })) as Record<'id' | 'ma' | 'ban' | 'mkt' | 'phone', string | null>[];
+    const cham = raw.prepare('SELECT assigned_user_id AS id, phone FROM pos_customers').all().map((r) => ({ id: String(r.id), phone: String(r.phone) }));
+    const luu = (key: string, v: unknown) => raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(v), '2026-12-08');
+    const T2 = 'wt_00000000-0000-4000-8000-000000000002', dem: Record<string, number> = {};
+    for (const [role, dept, thay] of [['lead', 'cskh', C.slice(0, 2)], ['mentor', 'cskh', C.slice(1, 3)], ['lead', 'sale', S.slice(0, 2)], ['mentor', 'sale', S.slice(1, 3)], ['lead', 'mkt', M.slice(0, 2)], ['mentor', 'mkt', M.slice(1, 3)], ['lead', 'chua', []], ['mentor', 'chua', []]] as const) {
+      const id = await loginAs(raw, role, { views: ALL_VIEWS, team: dept === 'sale' || dept === 'cskh' ? dept : 'all' });
+      // Mỗi vai một mã team riêng: vài số nhớ sẵn trong phút khoá theo mã team.
+      const T0 = `${T1.slice(0, -2)}${role === 'lead' ? '1' : '2'}${dept === 'sale' ? '1' : '3'}`, cam = role === 'lead' ? { leaderUserId: id, mentorUserId: null } : { leaderUserId: null, mentorUserId: id };
+      luu('web_teams_v1', [{ id: T2, name: 'Doi Ngoai Pham Vi', dept: dept === 'sale' ? 'sale' : 'cskh', office: null, memberIds: (dept === 'sale' ? S : C).slice(3, 5), leaderUserId: null, mentorUserId: null }, ...(dept === 'sale' || dept === 'cskh' ? [{ id: T0, name: 'Team ảo', dept, office: null, memberIds: thay, ...cam }] : [])]);
+      luu('marketing_teams_v1', [{ id: 'mkt_ngoai', name: 'Mkt Ngoai Pham Vi', memberIds: M.slice(3, 5) }, ...(dept === 'mkt' ? [{ id: 'mkt_ao', name: 'MKT ảo', memberIds: thay, ...cam }] : [])]);
+      const user = (await getSessionUser())!, cua = new Set<string>(user.nguoiXem ?? thay), k = `${role} ${dept}`;
+      // Khách của team: có đơn của team, hoặc team đang cầm. Đơn và số điện thoại của mọi khách khác không được có trong JSON.
+      const soMinh = new Set([...don.filter((o) => cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '')).map((o) => o.phone), ...cham.filter((x) => dept !== 'mkt' && cua.has(x.id)).map((x) => x.phone)]);
+      const cuaMinh = (o: typeof don[number]) => soMinh.has(o.phone) || cua.has((dept === 'mkt' ? o.mkt : o.ban) ?? '');
+      const maMinh = new Set(don.filter(cuaMinh).map((o) => o.ma));
+      const kin = new Set(don.filter((o) => !cuaMinh(o)).flatMap((o) => [o.id, o.phone, maMinh.has(o.ma) || String(o.ma ?? '').length < 6 ? null : o.ma]).filter((x): x is string => !!x).map(String));
+      const ngoai = moi.filter((x) => !cua.has(x.id)), maNgoai = new Set(ngoai.map((x) => x.id)), tenNgoai = new Set(ngoai.map((x) => x.ten).filter((x) => !moi.some((y) => cua.has(y.id) && y.ten === x)));
+      const cho = thay[0] ?? C[0], bien: Record<string, string> = { S: '2026-12-06', E: '2026-12-08', T: '2026-12-08', M: '2026-12', P: POS.map((p) => p.id).join(','), T2, SELLER: cho, CARE: cho, MKT: cho, NGOAI: dept === 'mkt' ? M[3] : dept === 'sale' ? S[3] : C[3], PHONE: String(don.find(cuaMinh)?.phone ?? '') };
+      for (const [ten, mau] of Object.entries({ ...POS_SCOPE_ROUTES, ...XUAT_FILE, ...THEM })) {
+        const r = scopeApi(user, 'GET', new URL(`https://x${mau.replace(/\{(\w+)\}/g, (_, b: string) => encodeURIComponent(bien[b]))}`));
+        // Chưa gán team: Leader bị từ chối mọi đường số liệu; Mentor chỉ còn trang Team của tôi theo web nhân sự, chưa có team thì không ra người nào.
+        if (dept === 'chua' && role === 'lead' && SO_LIEU.test(r.url.pathname)) assert.ok(r.blocked, `${k} ${ten}`);
+        if (r.blocked) continue;
+        const { GET } = await import(`../app${r.url.pathname}/route.ts`) as { GET: (q: Request) => Promise<Response> };
+        const res = await locTheoTeam(env.DB, user, 'GET', r.url, await withSegLens(r.url, () => GET(new Request(r.url))));
+        assert.ok(res.status < 500, `${k} ${ten} ${res.status}`);
+        if (res.status !== 200) continue;
+        const thay2: string[] = [];
+        const soi = (v: unknown, duong: string): void => {
+          if (typeof v === 'string') {
+            if (kin.has(v)) thay2.push(`${duong}: đơn hoặc khách ngoài team`);
+            else if (/Ngoai Pham Vi/.test(v) || v === T2 || v === 'mkt_ngoai') thay2.push(`${duong}: team khác`);
+            // Đơn của chính team vẫn ghi ai chạy quảng cáo, ai lên đơn: chỉ cho ở đường đã thu về team, và chỉ tên bộ phận khác.
+            else if ((maNgoai.has(v) || tenNgoai.has(v)) && !((dept === 'mkt' ? MKT_GET : LEADER_GET).includes(r.url.pathname) && /market|origin|closer|loc-options|seller$|\.care$|value$|label$/i.test(`${duong}`) && !/^\.(staff|byEmployee|sellers|byMarketer)\[\]\.\w+$/.test(duong))) thay2.push(`${duong}: người ngoài team`);
+          } else if (Array.isArray(v)) v.forEach((x) => soi(x, `${duong}[]`));
+          else if (v && typeof v === 'object') for (const [b, x] of Object.entries(v)) { if (maNgoai.has(b) || b === T2) thay2.push(`${duong}{}: mã ngoài team`); soi(x, `${duong}.${b}`); }
+        };
+        soi(await res.json(), '');
+        assert.deepEqual([...new Set(thay2)], [], `${k} ${ten}`);
+        dem[k] = (dem[k] ?? 0) + 1;
+      }
+      logout();
+    }
+    t.diagnostic(JSON.stringify(dem));
+    assert.ok(['cskh', 'sale', 'mkt'].every((b) => ['lead', 'mentor'].every((v) => dem[`${v} ${b}`] > 25)), JSON.stringify(dem));
+  } finally { raw.close(); }
+});
+
+void test('trang Vận đơn của Leader chỉ cộng đơn của team; đường tick thêm mới chưa khai thì đóng', async () => {
+  const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));
+  try {
+    const ai = raw.prepare("SELECT seller_id AS id FROM raw_pos_orders o JOIN pos_users u ON u.user_id=o.seller_id AND u.pos_id=o.pos_id WHERE u.name LIKE '% SALE' GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 2").all().map((r) => String(r.id));
+    const id = await loginAs(raw, 'lead', { views: ['van-don'], team: 'sale' });
+    raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run('web_teams_v1', JSON.stringify([{ id: T1, name: 'Team ảo', dept: 'sale', office: null, memberIds: ai, leaderUserId: id, mentorUserId: null }]), '2026-12-08');
+    const user = (await getSessionUser())!;
+    const goi = async (u: string) => { const r = scopeApi(user, 'GET', new URL(`https://x${u}`)); assert.equal(r.blocked, undefined); const { GET } = await import(`../app${r.url.pathname}/route.ts`) as { GET: (q: Request) => Promise<Response> }; return (await GET(new Request(r.url))).json() as Promise<{ total: { closed: number } }>; };
+    const n = raw.prepare("SELECT COUNT(*) AS n FROM raw_pos_orders WHERE seller_id IN (?,?) AND first_closed_at>='2026-12-05T17:00:00' AND first_closed_at<'2026-12-08T17:00:00' AND status_code NOT IN (0,7)").get(...ai)?.n;
+    const het = raw.prepare("SELECT COUNT(*) AS n FROM raw_pos_orders WHERE first_closed_at>='2026-12-05T17:00:00' AND first_closed_at<'2026-12-08T17:00:00' AND status_code NOT IN (0,7)").get()?.n;
+    assert.ok(Number(n) > 0 && Number(n) < Number(het));
+    assert.equal((await goi('/api/reports/van-don?start=2026-12-06&end=2026-12-08')).total.closed, n);
+  } finally { raw.close(); }
+  for (const ds of Object.values(TICK_THEM)) for (const p of ds) assert.ok(existsSync(`app${p}/route.ts`), p);
 });
 
 void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, không thấy người ngoài phạm vi', { timeout: 300000 }, async (t) => {
@@ -136,4 +226,36 @@ void test('số ảo: nhân viên và Leader gọi từng đường báo cáo, k
     t.diagnostic(`${soLuot} lượt gọi`);
     assert.ok(soLuot > 60 && goi > 0 && xuat >= 6);
   } finally { raw.close(); }
+});
+
+void test('Leader MKT tick Tổng quan, Chi phí & ROAS, Vận hành đơn: số tổng đúng bằng đơn của marketer trong team', async () => {
+  const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));
+  try {
+    const M = raw.prepare("SELECT marketer_id AS id FROM raw_pos_orders o JOIN pos_users u ON u.user_id=o.marketer_id AND u.pos_id=o.pos_id WHERE u.name LIKE '% MKT' GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 2").all().map((r) => String(r.id));
+    const id = await loginAs(raw, 'lead', { views: ALL_VIEWS, team: 'all' });
+    raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run('marketing_teams_v1', JSON.stringify([{ id: 'mkt_ao', name: 'MKT ảo', memberIds: M, leaderUserId: id, mentorUserId: null }]), '2026-12-08');
+    const user = (await getSessionUser())!;
+    type So = { rows: { marketerId: string; net: number }[]; daily: { amount: number }[]; total: { net: number; cost: number; closed: { orders: number } }; current: { net: number; cost: number; total: { orders: number } }; mkt: { net: number } };
+    const goi = async (u: string): Promise<So> => { const r = scopeApi(user, 'GET', new URL(`https://x${u}${u.includes('?') ? '&' : '?'}start=2026-12-06&end=2026-12-08`)); assert.equal(r.blocked, undefined, u); const { GET } = await import(`../app${r.url.pathname}/route.ts`) as { GET: (q: Request) => Promise<Response> }; return (await withSegLens(r.url, () => GET(new Request(r.url)))).json() as Promise<So>; };
+    const dem = (dk: string, chi = true) => Number(raw.prepare(`SELECT COUNT(*) AS n FROM raw_pos_orders WHERE status_code<>7 AND ${dk}${chi ? ` AND marketer_id IN ('${M.join("','")}')` : ''}`).get()?.n);
+    const tao = "created_at>='2026-12-05T17:00:00' AND created_at<'2026-12-08T17:00:00'", chot = "first_closed_at>='2026-12-05T17:00:00' AND first_closed_at<'2026-12-08T17:00:00' AND status_code<>0";
+    assert.ok(dem(tao) > 0 && dem(tao) < dem(tao, false));
+    // Tổng quan chỉ đếm đơn có người bán được tính doanh số (tên có hậu tố).
+    const tinh = countedFilter('seller_id');
+    assert.equal((await goi('/api/reports/overview')).current.total.orders, dem(tao + tinh));
+    assert.equal((await goi('/api/reports/pipeline?basis=confirmed')).total.closed.orders, dem(chot));
+    const roas = await goi('/api/marketing/roas'), tich = await goi('/api/marketing/analytics'), muc = await goi('/api/reports/sections');
+    assert.deepEqual(roas.rows.map((r) => r.marketerId).sort(), [...M].sort());
+    assert.equal(roas.total.net, roas.rows.reduce((t, r) => t + r.net, 0));
+    assert.deepEqual([tich.current.net, tich.current.cost, muc.mkt.net], [roas.total.net, roas.total.cost, roas.total.net]);
+    assert.equal(roas.daily.reduce((t, d) => t + d.amount, 0), roas.total.cost);
+    logout();
+  } finally { raw.close(); }
+});
+
+void test('Vận đơn: Leader mở được danh sách đơn của người trong team, không mở được của người khác', () => {
+  const a = pham('lead', 'sale', [T1], ['a']);
+  assert.equal(chan(a, '/api/reports/van-don/chi-tiet?cot=chuyenDi&bp=sale&nguoi=a'), undefined);
+  assert.ok(chan(a, '/api/reports/van-don/chi-tiet?cot=chuyenDi&bp=sale&nguoi=b'));
+  assert.ok(chan(a, '/api/reports/van-don/cho?nguoi=a'));
 });

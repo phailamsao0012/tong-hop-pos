@@ -2,7 +2,7 @@ import { lensOrders } from '@/lib/reports/lens-orders';
 import { segmentCombos } from '@/lib/reports/segment-combos';
 import { segmentSellerProducts } from '@/lib/reports/segment-seller-products';
 import { longOrNow } from '@/lib/ops/long-response';
-import { resolveMktLens, lensDatabase, withLocLens } from '@/lib/shared/scope-filter';
+import { resolveScopeLens, lensDatabase, withLocLens } from '@/lib/shared/scope-filter';
 import { LOC_MAX_DAYS, locTooLong, parseLoc } from '@/lib/shared/loc-filter';
 import { packedBySeller, packedOrderPage } from '@/lib/reports/sale-packed';
 import { parseOrderFilters } from '@/lib/pancake/order-segments';
@@ -65,7 +65,7 @@ async function overviewGet(request: Request) {
   const scope = await resolveHrUnit(params, parseTeam(params.get('team')));
   if (scope instanceof Response) return scope;
   const { team, unit } = scope;
-  const mktLens = await resolveMktLens(env.DB, params);
+  const mktLens = await resolveScopeLens(env.DB, params);
   if (mktLens instanceof Response) return mktLens;
   const loc = parseLoc(params.get('loc'));
   if (!Array.isArray(loc)) return Response.json({ error: loc.error }, { status: 400 });

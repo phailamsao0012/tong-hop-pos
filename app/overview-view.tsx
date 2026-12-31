@@ -82,6 +82,7 @@ const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
 import { PRESETS, PRESET_SHORT, compareText, presetRange, type PresetKey } from '@/lib/shared/periods';
 import { saveXlsx } from '@/app/save-xlsx';
 import { SegBadge } from './sp-badge';
+import { useCoNguoi, useXemTeam } from './quyen-xem';
 export { PRESETS, presetRange };
 const PRESET_OPTIONS = (Object.keys(PRESETS) as PresetKey[]).map((k) => ({ value: k as string, label: PRESET_SHORT[k], title: PRESETS[k], icon: k === 'custom' ? CalendarDays : undefined }));
 const GROUPS = { day: 'Theo ngày', week: 'Theo tuần', month: 'Theo tháng' };
@@ -200,7 +201,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
   const today = todayVn();
   const team = useTeam();
   const hrUnit = useHrUnit(), unit = unitFor(hrUnit, team);
-  const mktLens = useMktTeam();
+  const mktLens = useMktTeam(), coNguoi = useCoNguoi(), xemTeam = useXemTeam();
   const { orderOrigin, marketerId } = useOrderOrigin(team);
   const [productSegment, setProductSegment] = useState<ProductSegment>('all');
   const motionOn = useMotionOK();
@@ -612,7 +613,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
           <StaleChip stale={stale} at={at} loading={loading} error={report ? error : null} onRetry={reload} />
           {report?.pos.some((p) => posIds.includes(p.id) && !p.backfillDone) && <span className="tg-vien-nho vang" title="Lịch sử cũ đang được lấy dần; số các tháng trước có thể chưa đủ.">Đang lấy lịch sử</span>}
         </VaoKhe>
-        {error && !report ? <ErrorBox error={error} onRetry={reload} /> : <TheoPos report={report} sec={sec.data} start={start} end={end} posIds={posIds} onPos={setPosIds} mktLens={!!mktLens} productSegment={productSegment}
+        {error && !report ? <ErrorBox error={error} onRetry={reload} /> : <TheoPos report={report} sec={sec.data} start={start} end={end} posIds={posIds} onPos={setPosIds} mktLens={!!mktLens || xemTeam} productSegment={productSegment}
           rateBase={ms.rateBase} targets={targets} targetMonth={targetMonth} onNavigate={onNavigate} cmpLabel={cmpLabel} />}
         <ReconcileLine check={report?.nightCheck} />
         <TheTab ids={{ 'pancake-ref': 'pancake', 'du-doan-khuyen-nghi': 'du-doan', 'san-pham-ban-chay': 'san-pham' }}
@@ -624,7 +625,7 @@ export function OverviewView({ onNavigate, canRewriteAi = false }: {
             !!kNguonCskh && { id: 'nguon', ten: 'Nguồn đơn', noi: kNguonCskh },
             { id: 'xu-huong', ten: 'Xu hướng', noi: <>{!mktLens && <TrendNotes canRewrite={canRewriteAi} onOpen={onNavigate ? (d) => onNavigate(DEPT_VIEW[d]) : undefined} />}<div className={statusStyle === 'days' || statusStyle === 'stream' ? 'grid gap-6' : 'tg-2'}><div>{kXuHuong}</div><div>{kTrangThai}</div></div></> },
             { id: 'theo-ngay', ten: 'Từng cửa hàng', noi: kTungPos },
-            { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
+            (coNguoi('sale') || coNguoi('cskh')) && { id: 'nhan-vien', ten: 'Nhân viên', noi: kNhanVien },
             { id: 'san-pham', ten: 'Sản phẩm', noi: <div id="san-pham-ban-chay">{kSanPham}</div> },
             { id: 'van-don', ten: 'Vận đơn', noi: <><SentTodayTile posIds={posIds} /><TabVanDon sec={sec.data} productSegment={productSegment} onNavigate={onNavigate} /></> },
             { id: 'du-doan', ten: 'Dự đoán', noi: <AdvisorPanel /> },

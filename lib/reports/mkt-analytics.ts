@@ -83,6 +83,7 @@ function bucketKey(day: string, b: Bucket) {
 /** source: nguồn đọc (mặc định chọn theo kỳ, lib/reports/mkt-source.ts); test truyền thẳng để so hai nguồn. */
 export async function mktAnalytics(opts: { posIds: string[]; start: string; end: string; marketerId?: string | null; teamId?: string | null; product?: string | null; team?: Team; db?: D1Database; saleTeam?: string | null; untilUtc?: string;
   /** Chỉ tính đơn đã chốt (xác nhận lần đầu) trước mốc này; mặc định = untilUtc (báo cáo sếp cắt giờ). Không có thì không cắt. */ closedUntilUtc?: string; source?: MktSource;
+  /** Phạm vi của Leader, Mentor MKT: chỉ các marketer này; null = không giới hạn. */ chiNguoi?: string[] | null;
   /** Kèm chi phí từng người từng ngày (file "Xuất theo ngày", 29/12/2026). */ theoNgay?: boolean; /** Kỳ một ngày: kèm số từng giờ của ngày đó và trọn ngày liền trước (30/12/2026). */ gio?: boolean }) {
   await ensureAdCostSchema();
   const db = opts.db ?? env.DB;
@@ -128,6 +129,7 @@ export async function mktAnalytics(opts: { posIds: string[]; start: string; end:
   const who = (id: string) => names.get(id) ?? (id.startsWith('sheet:') ? `${id.slice(6)} (Sheet)` : `NV ${id.slice(0, 8)}`);
   // Người đang xem: một marketer, một team, nhóm "Chưa phân team", hoặc tất cả.
   const picked = (id: string) => {
+    if (opts.chiNguoi && !opts.chiNguoi.includes(id)) return false;
     if (opts.marketerId) return id === opts.marketerId;
     if (opts.teamId === UNASSIGNED_TEAM) return !teamOf.has(id);
     if (opts.teamId) return teamOf.get(id)?.id === opts.teamId;
