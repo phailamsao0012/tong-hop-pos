@@ -35,7 +35,10 @@ after(logout);
 type Role = 'owner' | 'director' | 'lead' | 'staff';
 const ALL_VIEWS = ['customers', 'care', 'calls', 'raw-orders', 'custom', 'repurchase', 'customer360', 'cskh-overview'];
 const call = async (role: Role, mod: string, url: string, opts: { posIds?: string[] } = {}) => {
-  await loginAs(raw, role, { views: ALL_VIEWS, posIds: opts.posIds });
+  const id = await loginAs(raw, role, { views: ALL_VIEWS, posIds: opts.posIds });
+  // Trưởng nhóm phải có team mới xem được khách, đơn (31/12/2026): cho giữ mọi người Sale, CSKH của dữ liệu thử.
+  const doi = (dept: string, i: number) => ({ id: `wt_00000000-0000-4000-8000-00000000000${i}`, name: `Team thử ${i}`, dept, office: null, leaderUserId: id, mentorUserId: null, memberIds: raw.prepare('SELECT DISTINCT pos_user_id AS id FROM hr_pos_team WHERE team=?').all(dept).map((r) => String(r.id)) });
+  if (role === 'lead') raw.prepare('INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run('web_teams_v1', JSON.stringify([doi('sale', 1), doi('cskh', 2)]), '2026-10-01');
   const { GET } = await import(mod) as { GET: (r: Request) => Promise<Response> };
   const res = await GET(new Request(`https://x${url}`));
   return { status: res.status, text: await res.text() };

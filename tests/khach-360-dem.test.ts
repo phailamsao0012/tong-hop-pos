@@ -83,10 +83,11 @@ void test('Khách 360: gộp 2 lượt ra đúng số câu cũ; đêm tính đ�
   } finally { logout(); raw.close(); }
 });
 
-void test('route Khách 360 không nạp hàm tính', async () => {
+void test('route Khách 360 chỉ tính ban ngày khi có phạm vi team, bản cả công ty chỉ đọc bản đêm', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../app/api/reports/customer360/route.ts', import.meta.url), 'utf8');
-  assert.ok(!/customer360\(|lib\/reports\/customer360'/.test(src));
+  assert.deepEqual(src.match(/customer360\([^)]*\)/g), ['customer360(env.DB, { posIds: ids, scope: scope ?? [] }, day)']);
+  assert.ok(src.indexOf('customer360(env.DB') > src.indexOf('if (user.teamScope || scope)'));
 });
 
 void test('Tới hạn gọi lại: số khách là số thật, danh sách giữ đủ người mua nhiều nhất', async () => {
