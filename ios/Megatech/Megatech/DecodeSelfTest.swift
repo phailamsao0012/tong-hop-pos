@@ -938,6 +938,38 @@ enum DecodeSelfTest {
             } else { r.check("V31Q_LUU_DEM", false) }
             r.check("V31_XEM_CHA", XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").cha == "Vận đơn"
                     && XemQuery(loai: .vdNguoi, id: "k", ten: "NV Mẫu", dept: "vandon").tieuDe == "NV Mẫu")
+            // Bản 34 (31/12/2026): Leader, Mentor chỉ còn số của team; số cả công ty (pancake-ref) không hỏi, 403 thì ẩn.
+            let leadOv = try? JSONDecoder().decode(API.Me.self, from: Data(#"{"userId":"u2","email":"a@b.c","displayName":"Leader Mẫu","role":"lead","pages":["overview","van-don"],"phamVi":{"vaiTro":"leader","boPhan":"sale","xem":"team","team":[{"id":"t1","ten":"Team ảo","boPhan":"sale"}],"muc":["team","tong-quan","van-don"],"trangThai":"ok"}}"#.utf8))
+            let gdOv = try? JSONDecoder().decode(API.Me.self, from: Data(#"{"userId":"u3","email":"a@b.c","displayName":"GĐ Mẫu","role":"director","pages":["overview","van-don"],"phamVi":{"vaiTro":"giam_doc","xem":"tat_ca","trangThai":"ok"}}"#.utf8))
+            r.check("V34_KHONG_SO_CONG_TY", leadOv?.khongSoCongTy == true && leadOv?.xemTheoTeam == true && nv?.khongSoCongTy == true && nv?.xemTheoTeam == false
+                    && gdOv?.khongSoCongTy == false && meCu?.khongSoCongTy == false)
+            let ngay = "2026-12-31"
+            let pLead = HomeSources(leadOv).paths(day: ngay), pGd = HomeSources(gdOv).paths(day: ngay)
+            r.check("V34_KHONG_TAI_REF", HomeSources(leadOv).ref == false && !pLead.contains { $0.hasPrefix("/api/reports/pancake-ref") }
+                    && pLead.contains { $0.hasPrefix("/api/reports/van-don") }
+                    && HomeSources(gdOv).ref == true && pGd.contains { $0.hasPrefix("/api/reports/pancake-ref") })
+            let cam = API.APIError(message: "Tài khoản chưa được xem phần này", status: 403)
+            r.check("V34_403", ChanQuyen.la403(cam) && !ChanQuyen.la403(API.APIError(message: "x", status: 500)) && !ChanQuyen.la403(URLError(.timedOut))
+                    && ChanQuyen.cauMkt(cam) == "Không có số cho tài khoản này"
+                    && ChanQuyen.cauMkt(API.APIError(message: API.cauMentor, status: 403)) == API.cauMentor
+                    && ChanQuyen.cauMkt(API.APIError(message: "x", status: 500)) != "Không có số cho tài khoản này"
+                    && !TaiLaiDoanhThu.goiLaiDuoc(cam))
+            r.check("V34_CHU_TEAM", PhamViChu.kem(leadOv?.phamVi, "Tháng này · Mọi POS") == "Team ảo · Tháng này · Mọi POS"
+                    && PhamViChu.kem(gdOv?.phamVi, "Mọi POS") == "Mọi POS" && PhamViChu.kem(nil, "Mọi POS") == "Mọi POS"
+                    && PhamViChu.tenTeam(API.PhamVi(xem: "team", team: [.init(id: "a", ten: "A"), .init(id: "b", ten: "B")])) == "Team của bạn"
+                    && PhamViChu.vanDonGhiChu(leadOv?.phamVi)?.contains("Team ảo") == true && PhamViChu.vanDonGhiChu(gdOv?.phamVi) == nil
+                    && !(PhamViChu.vanDonGhiChu(leadOv?.phamVi) ?? "").lowercased().contains("doanh thu"))
+            let topTeam = try? JSONDecoder().decode(API.TopBao.self, from: Data(#"{"boPhan":"sale","caBang":true,"trongTeam":true,"dong":[]}"#.utf8))
+            r.check("V34_TOP_TEAM", topTeam?.trongTeam == true && tp?.trongTeam == nil
+                    && CuaToiChu.topTieuDe(caBang: true, trongTeam: true, tenBoPhan: "Sale") == "Xếp hạng trong team"
+                    && CuaToiChu.topTieuDe(caBang: false, trongTeam: true, tenBoPhan: "Sale") == "Top Sale trong team"
+                    && CuaToiChu.topTieuDe(caBang: false, trongTeam: false, tenBoPhan: "CSKH") == "Top CSKH"
+                    && CuaToiChu.topPhamVi(truoc: false, trongTeam: true, tenTeam: "Team ảo", posLoc: "") == "Tháng này · chỉ người trong Team ảo · mọi POS"
+                    && CuaToiChu.topPhamVi(truoc: true, trongTeam: false, tenTeam: "team", posLoc: "p1") == "Tháng trước · POS đang chọn")
+            if let k = vd?.khoi?.first {
+                r.check("V34_VD_TEAM", VdctChu.tongNhan(k, theoTeam: true) == "Cả team Sale" && VdctChu.tongNhan(k, theoTeam: false) == "Cả Sale"
+                        && VdctChu.rong(theoTeam: true).contains("trong team") && !VdctChu.rong(theoTeam: false).contains("team"))
+            } else { r.check("V34_VD_TEAM", false) }
         }
 
         // Bản 25: mốc giờ Cuộc gọi (duToi, duToiNhan), 403 nguyên văn, khoá nút voucher, ghi chú mục.
