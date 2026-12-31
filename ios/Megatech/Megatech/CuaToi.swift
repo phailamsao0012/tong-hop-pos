@@ -60,6 +60,8 @@ extension API {
         var dong: [TopDong]?
         var minh: TopDong?
         var soNguoi: Double?
+        /// Bản 34 (31/12/2026): máy chủ đã xếp hạng lại chỉ trong team của người xem (nhân viên, mentor, leader).
+        var trongTeam: Bool?
     }
 
     static func caNhanSoPath(thang: String?) -> String {
@@ -128,6 +130,16 @@ enum CuaToiChu {
                     ("CSKH chốt đơn của tôi", p(s.tiLeCskhChotDon), "\(n(s.donCskhChot)) đơn · \(p(s.tiLeCskhChotDoanhThu)) doanh thu", false)]
         default: return []
         }
+    }
+    /// Bản 34 (31/12/2026): tiêu đề khối Top. Máy chủ xếp trong team thì ghi "trong team", không để như số cả bộ phận.
+    static func topTieuDe(caBang: Bool, trongTeam: Bool, tenBoPhan: String) -> String {
+        if caBang { return trongTeam ? "Xếp hạng trong team" : "Xếp hạng" }
+        return trongTeam ? "Top \(tenBoPhan) trong team" : "Top \(tenBoPhan)"
+    }
+    /// Dòng phạm vi dưới tiêu đề Top: tháng, team (khi xếp trong team), POS.
+    static func topPhamVi(truoc: Bool, trongTeam: Bool, tenTeam: String, posLoc: String) -> String {
+        let phan: [String?] = [truoc ? "Tháng trước" : "Tháng này", trongTeam ? "chỉ người trong \(tenTeam)" : nil, posLoc.isEmpty ? "mọi POS" : "POS đang chọn"]
+        return phan.compactMap { $0 }.joined(separator: " · ")
     }
     /// Số lớn trên thẻ xanh.
     static func chinh(_ s: API.SoThang) -> (String, Double?) {
@@ -327,6 +339,7 @@ struct TopKhoi: View {
     let truoc: Bool
     let caBang: Bool
     @Environment(AppNav.self) private var nav
+    @Environment(AuthModel.self) private var auth: AuthModel?
     @AppStorage("thp_hide_money") private var hideMoney = false
     @State private var bao: API.TopBao?
     @State private var an = false
@@ -361,13 +374,16 @@ struct TopKhoi: View {
     @ViewBuilder private func noiDung(_ b: API.TopBao) -> some View {
         let ten = b.ten ?? "chỉ số đang đặt"
         let ds = b.dong ?? []
+        // Bản 34: máy chủ cũ chưa gửi trongTeam thì theo phạm vi tài khoản (Leader, Mentor xem theo team).
+        let trongTeam = b.trongTeam ?? (auth?.me?.xemTheoTeam == true)
+        let tenTeam = trongTeam && auth?.me?.xemTheoTeam == true ? PhamViChu.tenTeam(auth?.me?.phamVi) : "team"
         Panel {
             HStack(alignment: .firstTextBaseline) {
-                Text(b.caBang == true ? "Xếp hạng" : "Top \(tenBoPhan)").mtFont(.cardHeader)
+                Text(CuaToiChu.topTieuDe(caBang: b.caBang == true, trongTeam: trongTeam, tenBoPhan: tenBoPhan)).mtFont(.cardHeader)
                 Spacer()
                 Text("theo \(ten.lowercased())").mtFont(.caption).foregroundStyle(Palette.muted)
             }
-            Text("\(truoc ? "Tháng trước" : "Tháng này") · \(posLoc.isEmpty ? "mọi POS" : "POS đang chọn")")
+            Text(CuaToiChu.topPhamVi(truoc: truoc, trongTeam: trongTeam, tenTeam: tenTeam, posLoc: posLoc))
                 .font(.caption2).foregroundStyle(Palette.muted)
             if b.caBang == true {
                 ForEach(ds) { d in dongBang(d, b) }

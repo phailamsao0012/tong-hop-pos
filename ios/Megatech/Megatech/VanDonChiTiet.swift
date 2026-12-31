@@ -85,6 +85,14 @@ enum VdctChu {
         if let t = k.ten, !t.isEmpty { return t }
         switch k.ma { case "sale": return "Sale"; case "cskh": return "CSKH"; case "mkt": return "MKT"; default: return k.ma.uppercased() }
     }
+    /// Bản 34 (31/12/2026): dòng tổng của khối. Leader, Mentor chỉ có đơn của team: "Cả team Sale", không để như cả bộ phận.
+    static func tongNhan(_ k: API.VdctKhoi, theoTeam: Bool) -> String {
+        theoTeam ? "Cả team \(tenKhoi(k))" : "Cả \(tenKhoi(k))"
+    }
+    static func rong(theoTeam: Bool) -> String {
+        theoTeam ? "Không có đơn của người trong team trong kỳ và POS đang chọn."
+            : "Không có đơn của người Sale, CSKH, MKT trong kỳ và POS đang chọn."
+    }
 }
 
 struct VdctMo: Identifiable {
@@ -102,6 +110,7 @@ struct VanDonChiTietKhoi: View {
     let pos: String
 
     @AppStorage("thp_hide_money") private var hideMoney = false
+    @Environment(AuthModel.self) private var auth: AuthModel?
     @State private var bao: API.VdctBao?
     @State private var anKhoi = false
     @State private var loi: String?
@@ -143,7 +152,7 @@ struct VanDonChiTietKhoi: View {
             Text("Đơn chuyển đi, đã nhận, đang giao, hoàn tính theo ngày gửi hàng. Đơn đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó.")
                 .mtFont(.caption).foregroundStyle(Palette.muted)
             if cacKhoi.isEmpty {
-                Text("Không có đơn của người Sale, CSKH, MKT trong kỳ và POS đang chọn.").mtFont(.body).foregroundStyle(Palette.muted)
+                Text(VdctChu.rong(theoTeam: auth?.me?.xemTheoTeam == true)).mtFont(.body).foregroundStyle(Palette.muted)
             } else {
                 if cacKhoi.count > 1 {
                     Picker("Bộ phận", selection: $khoi) {
@@ -170,7 +179,7 @@ struct VanDonChiTietKhoi: View {
 
     private func dongTong(_ t: API.VdctSo, _ k: API.VdctKhoi) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("Cả \(VdctChu.tenKhoi(k))").mtFont(.body).bold()
+            Text(VdctChu.tongNhan(k, theoTeam: auth?.me?.xemTheoTeam == true)).mtFont(.body).bold()
             Spacer()
             Text(tomTat(t)).mtFont(.caption).monospacedDigit().foregroundStyle(VdctChu.hoanDo(t) ? Palette.bad : Color.inkSoft)
         }

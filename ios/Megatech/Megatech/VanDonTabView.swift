@@ -548,7 +548,8 @@ struct VanDonTabView: View {
         // Ngưỡng đỏ giữ như bản 22, tô riêng từng số: hoàn từ 7%, huỷ từ 5%.
         return VStack(alignment: .leading, spacing: 6) {
             TheXanhNhan(text: title)
-            Text("\(sub) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
+            // Bản 34 (31/12/2026): Leader, Mentor chỉ có đơn của team: ghi tên team trước kỳ.
+            Text("\(PhamViChu.kem(auth?.me?.phamVi, sub)) · hoàn \(Fmt.pct(retPct)), huỷ \(Fmt.pct(canPct)) trong tháng").coChu(13).foregroundStyle(.white.opacity(0.86))
             DonLink(value: Route.orders(OrderQuery.chuyenDi(start: range.0, end: range.1, posIds: posIds, title: title))) {
                 TheXanhSo(value: "\(Fmt.int(val)) đơn", money: false, size: 40,
                           so: val, khoa: "\(period.khoa)|\(pos)", dang: { "\(Fmt.int($0)) đơn" }).loadingPlaceholder(loading)
@@ -571,7 +572,7 @@ struct VanDonTabView: View {
         .theXanh()
         // Bản 29: thẻ cuộn khuất thì số chính ghim lên đầu màn, đúng chuỗi đang hiện trên thẻ, kèm kỳ và POS đang lọc.
         .ghimKhiCuon(loading ? nil : SoGhim(nhan: title, so: "\(Fmt.int(val)) đơn",
-                                             phamVi: "\(isMonth ? firstLabel : period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[pos] ?? pos))",
+                                             phamVi: PhamViChu.kem(auth?.me?.phamVi, "\(isMonth ? firstLabel : period.title) · \(pos.isEmpty ? "Mọi POS" : (PosBreakdown.short[pos] ?? pos))"),
                                              tien: false))
     }
 
@@ -980,7 +981,9 @@ struct VanDonTabView: View {
     // MARK: 6. Dòng Chú Thích Cuối Đúng Nguyên Văn Hình Mẫu S3.7
 
     private var footnoteText: some View {
-        Text("Đơn chuyển đi là đơn giao cho hãng vận chuyển lần đầu trong tháng, tính theo ngày chuyển đi. Đây là số riêng của Vận đơn, không cộng vào doanh thu. Sale và CSKH tính theo người lên đơn. Bấm vào số nào thì ra danh sách đơn của số đó.")
+        // Bản 34 (31/12/2026): tài khoản xem theo team thì nói rõ đây là số của team, không phải cả công ty.
+        Text("Đơn chuyển đi là đơn giao cho hãng vận chuyển lần đầu trong tháng, tính theo ngày chuyển đi. Đây là số riêng của Vận đơn, không cộng vào doanh thu. Sale và CSKH tính theo người lên đơn. Bấm vào số nào thì ra danh sách đơn của số đó."
+             + (PhamViChu.vanDonGhiChu(auth?.me?.phamVi).map { " " + $0 } ?? ""))
             .font(.system(size: 12, weight: .regular))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -1225,7 +1228,7 @@ struct CarrierDetailView: View {
                 Text(carrier.fullName)
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Palette.ink)
-                Text(query.start == query.end ? Fmt.day(query.start) : "\(Fmt.day(query.start)) – \(Fmt.day(query.end))")
+                Text(PhamViChu.kem(auth?.me?.phamVi, query.start == query.end ? Fmt.day(query.start) : "\(Fmt.day(query.start)) – \(Fmt.day(query.end))"))
                     .mtFont(.caption)
                     .foregroundStyle(Palette.muted)
             }
