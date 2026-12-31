@@ -141,17 +141,19 @@ private class DeptData(val sections: J, val mkt: J?)
             CapNhatLuc(dept.data?.sections?.get("syncedAt")?.sn, dept.loading)
         }
         LuoiChucNang(period, pos)
-        TenMuc("4 bộ phận")
+        // 31/12/2026: Leader, Mentor chỉ thấy bộ phận của mình và Vận đơn: tên khối nói đúng phần đang hiện.
+        val me = Auth.info
+        TenMuc(TongQuanPhamVi.tieuDe(me))
         if (dept.error != null && dept.data == null) ErrorLine(dept.error)
         BonTheBoPhan(dept.data, product, dept.error != null && dept.data == null)
         CanChuY(lamMoi)
         TenMuc("Chi tiết")
-        ThanhChon(seg, listOf("departments" to "Bốn bộ phận", "metrics" to "Số liệu & KH", "pos" to "Theo POS")) { seg = it }
+        ThanhChon(seg, listOf("departments" to TongQuanPhamVi.nhanDoan(me), "metrics" to "Số liệu & KH", "pos" to "Theo POS")) { seg = it }
         when (seg) {
             "departments" -> {
                 DeptProgressCard(dept.data, period, pos)
                 DeptBoards(dept.data, period, pos, product, dept.error != null, anchors)
-                dept.data?.let { DeptFootnote(it.sections) }
+                dept.data?.let { DeptFootnote(it.sections, me) }
             }
             "metrics" -> MetricsSegment(center, period, pos, product, anchors)
             else -> PosSegment(center, period, product)
@@ -202,6 +204,8 @@ private class DeptData(val sections: J, val mkt: J?)
     val ym = today.toString().take(7)
     val day = today.dayOfMonth; val dim = today.lengthOfMonth()
     val monthView = period == Period.Month
+    val me = Auth.info
+    val chi = TongQuanPhamVi.boPhan(me)
     val src = load("kpi", ym, pos.isEmpty()) {
         coroutineScope {
             val t = async { runCatching { Api.targets(ym) } }
@@ -218,7 +222,7 @@ private class DeptData(val sections: J, val mkt: J?)
     }.data
     // 29/12: chép theo iPhone bản 32: kỳ khác Tháng này thì chỉ một dòng gọn (KPI tháng nếu có), không ba hàng trống.
     if (!monthView) {
-        val parts = listOf("Sale" to "sale", "CSKH" to "cskh", "MKT" to "mkt").mapNotNull { (n, k) -> src?.let { deptKpi(it, k, pos, day, dim) }?.let { "$n ${HideMoney.money(it.goal)}" } }
+        val parts = listOf("Sale" to "sale", "CSKH" to "cskh", "MKT" to "mkt").filter { it.second in chi }.mapNotNull { (n, k) -> src?.let { deptKpi(it, k, pos, day, dim) }?.let { "$n ${HideMoney.money(it.goal)}" } }
         val text = if (parts.isEmpty()) "Tiến độ tháng · Chọn kỳ Tháng này để so với KPI tháng" else "KPI tháng (${parts.joinToString(" · ")}) · Chọn Tháng này để so tiến độ"
         Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).clip(RoundedCornerShape(14.dp)).background(P.card).border(1.dp, C.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.Top) {
@@ -228,7 +232,7 @@ private class DeptData(val sections: J, val mkt: J?)
         return
     }
     Card18 {
-        CardTitle("Tiến độ tháng, ba bộ phận")
+        CardTitle(TongQuanPhamVi.tienDo(me))
         val s = data?.sections
         if (s == null) { repeat(3) { Skeleton(44.dp, border = false) }; return@Card18 }
         val m = data.mkt?.get("current")
@@ -236,7 +240,7 @@ private class DeptData(val sections: J, val mkt: J?)
             Triple("sale", "Sale · ${Fmt.int(s["sale"]["orders"].d)} đơn chốt", s["sale"]["net"].d),
             Triple("cskh", "CSKH · ${Fmt.int(s["cskh"]["orders"].d)} đơn chốt", s["cskh"]["net"].d),
             Triple("mkt", "Marketing · ${Fmt.int(m?.get("closed")?.dn ?: s["mkt"]["orders"].d)} đơn XN", m?.get("net")?.dn ?: s["mkt"]["net"].d),
-        )
+        ).filter { it.first in chi }
         var multi = 0
         rows.forEach { (key, label, net) ->
             val k = src?.let { deptKpi(it, key, pos, day, dim) }
@@ -320,14 +324,15 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
 @Composable private fun DeptBoards(data: DeptData?, period: Period, pos: String, product: String, failed: Boolean, anchors: MutableMap<String, Int>) {
     val nav = LocalNav.current
     val s = data?.sections
-    if (s == null) { if (!failed) repeat(4) { Skeleton(150.dp) }; return }
+    val chi = TongQuanPhamVi.boPhan(Auth.info)
+    if (s == null) { if (!failed) repeat(chi.size) { Skeleton(150.dp) }; return }
     val defs = s["definitions"]
     val selectTab = LocalSelectTab.current
     fun open(d: String): (() -> Unit)? = if (canOpenDept(d)) ({ selectTab(when (d) { "sale" -> MainTab.Sale; "cskh" -> MainTab.Cskh; "mkt" -> MainTab.Mkt; else -> MainTab.Ops }) }) else null
     val gap = Arrangement.spacedBy(8.dp)
     // Sale
     val sale = s["sale"]
-    DeptBoard("Doanh thu · Sale", sale["net"].d, "", defs["Sale"].sn, onClick = open("sale")) {
+    if ("sale" in chi) DeptBoard("Doanh thu · Sale", sale["net"].d, "", defs["Sale"].sn, onClick = open("sale")) {
         Row(horizontalArrangement = gap) {
             BoardCell("Đơn chốt", "${Fmt.int(sale["orders"].d)} đơn", "chờ XN + đã XN", Modifier.weight(1f))
             BoardCell("Tỷ lệ chốt", null, "${Fmt.int(sale["closedNow"].d)} ÷ ${Fmt.int(sale["created"].d)}", Modifier.weight(1f)) { RateChip(sale["rate"].dn, "close") }
@@ -336,7 +341,7 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     }
     // CSKH
     val c = s["cskh"]
-    DeptBoard("CSKH", c["net"].d, "${Fmt.int(c["orders"].d)} đơn chốt · AOV ${c["aov"].dn?.let { HideMoney.money(it) } ?: "—"}", defs["CSKH"].sn, onClick = open("cskh")) {
+    if ("cskh" in chi) DeptBoard("CSKH", c["net"].d, "${Fmt.int(c["orders"].d)} đơn chốt · AOV ${c["aov"].dn?.let { HideMoney.money(it) } ?: "—"}", defs["CSKH"].sn, onClick = open("cskh")) {
         Row(horizontalArrangement = gap) {
             BoardCell("Tự upsell", "${Fmt.int(c["self"]["orders"].d)} đơn · ${HideMoney.money(c["self"]["net"].d)}", modifier = Modifier.weight(1f))
             BoardCell("Từ MKT", "${Fmt.int(c["fromMkt"]["orders"].d)} đơn · ${HideMoney.money(c["fromMkt"]["net"].d)}", modifier = Modifier.weight(1f))
@@ -345,7 +350,7 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     // Marketing
     val posLimited = pos.isNotEmpty() || (!Auth.isOwner && (Auth.me?.get("posIds")?.strings ?: emptyList()).isNotEmpty())
     val a = data.mkt?.get("current")
-    Box(Modifier.anchor(anchors, "bo-phan-2")) {
+    if ("mkt" in chi) Box(Modifier.anchor(anchors, "bo-phan-2")) {
         if (a != null && !a.isNull) {
             DeptBoard("Marketing", a["net"].d, "${Fmt.int(a["closed"].d)} đơn đã xác nhận", defs["MKT"].sn, onClick = open("mkt")) {
                 val r = !posLimited
@@ -425,20 +430,23 @@ else "Vận đơn tính riêng, không cộng vào tổng công ty. Đơn vào C
     }
 }
 
-@Composable private fun DeptFootnote(s: J) {
+@Composable private fun DeptFootnote(s: J, me: MeInfo?) {
+    val chi = TongQuanPhamVi.boPhan(me)
+    val tieuDe = TongQuanPhamVi.tieuDe(me)
     var info by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            T("Cách tính 4 bộ phận", 15.sp, FontWeight.Bold)
+            T("Cách tính $tieuDe", 15.sp, FontWeight.Bold)
             T("Chạm vào bộ phận để xem chi tiết" + (s["syncedAt"].sn?.let { " · số Pancake đồng bộ ${Fmt.time(it).take(5)}" } ?: ""), 12.sp, color = C.inkSoft)
         }
         CornerSquare(Icons.Outlined.Info) { info = true }
     }
     if (info) {
         val defs = s["definitions"]
-        val body = listOf("Sale" to defs["Sale"].sn, "CSKH" to defs["CSKH"].sn, "MKT" to defs["MKT"].sn, "Vận đơn" to vanDonDefinitionText(s["sentBasis"].s == "sent"))
+        val body = listOf("sale" to defs["Sale"].sn, "cskh" to defs["CSKH"].sn, "mkt" to defs["MKT"].sn, "vandon" to vanDonDefinitionText(s["sentBasis"].s == "sent"))
+            .filter { it.first in chi }.map { (k, d) -> TongQuanPhamVi.ten(k) to d }
             .mapNotNull { (t, d) -> d?.let { "$t\n$it" } }.joinToString("\n\n")
-        InfoSheet("Cách tính 4 bộ phận", body) { info = false }
+        InfoSheet("Cách tính $tieuDe", body) { info = false }
     }
 }
 
@@ -715,20 +723,30 @@ private fun oManHinh(id: String, a: String, b: String, ids: List<String>): Scree
     val mkt = data?.mkt?.get("current")?.takeIf { !it.isNull }
     val k = SoMkt.chon(if (product == "all") mkt else null, s?.get("mkt"))
     val gap = Arrangement.spacedBy(12.dp)
+    // 31/12/2026: Leader, Mentor chỉ có thẻ bộ phận của mình và Vận đơn; xếp hai cột theo đúng số thẻ.
+    val chi = TongQuanPhamVi.boPhan(Auth.info)
     Column(verticalArrangement = gap) {
-        Row(horizontalArrangement = gap) {
-            TheBoPhan("Sale", v(s?.get("sale")?.get("net")?.dn), Icons.Filled.PhoneInTalk, Modifier.weight(1f),
-                phu = s?.get("sale")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("sale"))
-            TheBoPhan("CSKH", v(s?.get("cskh")?.get("net")?.dn), Icons.Filled.HeadsetMic, Modifier.weight(1f),
-                phu = s?.get("cskh")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("cskh"))
-        }
-        Row(horizontalArrangement = gap) {
-            // Số mkt-analytics là mọi sản phẩm; đang chọn nhóm đơn thì dùng số của bảng chung (đã lọc nhóm), bỏ dòng "số new".
-            TheBoPhan("MKT, ${k.nhan}", v(k.so), Icons.Filled.Campaign, Modifier.weight(1f),
-                phu = if (product == "all") mkt?.get("phones")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} số new" } else null, onClick = open("mkt"))
-            val sh = s?.get("shipping")?.get("total")
-            TheBoPhan("Đơn chuyển đi", if (s == null) (if (failed) "—" else null) else Fmt.int(sh?.get("orders")?.d ?: 0.0), Icons.Filled.LocalShipping, Modifier.weight(1f), money = false,
-                phu = sh?.get("net")?.d?.takeIf { it > 0 }?.let { "${Fmt.shortMoney(it)} chuyển đi" }, phuMoney = true, onClick = open("vandon"))
+        chi.chunked(2).forEach { hang ->
+            Row(horizontalArrangement = gap) {
+                hang.forEach { d ->
+                    when (d) {
+                        "sale" -> TheBoPhan("Sale", v(s?.get("sale")?.get("net")?.dn), Icons.Filled.PhoneInTalk, Modifier.weight(1f),
+                            phu = s?.get("sale")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("sale"))
+                        "cskh" -> TheBoPhan("CSKH", v(s?.get("cskh")?.get("net")?.dn), Icons.Filled.HeadsetMic, Modifier.weight(1f),
+                            phu = s?.get("cskh")?.get("orders")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} đơn chốt" }, onClick = open("cskh"))
+                        // Số mkt-analytics là mọi sản phẩm; đang chọn nhóm đơn thì dùng số của bảng chung (đã lọc nhóm), bỏ dòng "số new".
+                        "mkt" -> TheBoPhan("MKT, ${k.nhan}", v(k.so), Icons.Filled.Campaign, Modifier.weight(1f),
+                            phu = if (product == "all") mkt?.get("phones")?.d?.takeIf { it > 0 }?.let { "${Fmt.int(it)} số new" } else null, onClick = open("mkt"))
+                        else -> {
+                            val sh = s?.get("shipping")?.get("total")
+                            TheBoPhan("Đơn chuyển đi", if (s == null) (if (failed) "—" else null) else Fmt.int(sh?.get("orders")?.d ?: 0.0), Icons.Filled.LocalShipping, Modifier.weight(1f), money = false,
+                                phu = sh?.get("net")?.d?.takeIf { it > 0 }?.let { "${Fmt.shortMoney(it)} chuyển đi" }, phuMoney = true, onClick = open("vandon"))
+                        }
+                    }
+                }
+                // Hàng lẻ (3 thẻ): ô trống giữ thẻ cuối đúng nửa bề ngang.
+                if (hang.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }
