@@ -1,6 +1,6 @@
 # Đặt lương cơ bản theo team, mốc bằng tiền
 
-Ngày: 30/12/2026. Người yêu cầu: anh Vũ, theo ý sếp. Người làm: Tổ web tổng. Nền: bản web 7b17831c. Trạng thái: chờ anh duyệt.
+Ngày: 30/12/2026. Người yêu cầu: anh Vũ, theo ý sếp. Người làm: Tổ web tổng. Nền: bản web 7b17831c. Trạng thái: anh đã duyệt, đã lên web.
 
 ## 1. Vì sao làm
 Trang Lương đang đặt mốc bằng phần trăm KPI ("đạt từ bao nhiêu phần trăm KPI"), khó hình dung và khó nhập. Sếp muốn đặt thẳng bằng tiền: đạt đủ một mức doanh số thì nhận đủ lương cơ bản, thấp hơn thì nhận một số tiền hoặc một phần trăm lương cơ bản. Đặt được nhanh cho cả team.
@@ -44,4 +44,6 @@ Trang Lương đang đặt mốc bằng phần trăm KPI ("đạt từ bao nhiê
 Làm một gói, chụp ảnh, Đầu não kiểm một lần, gửi anh một thẻ lên web.
 
 ## 8. Kết quả
-Chưa làm.
+Đã lên web thật 07h17 ngày 31/12/2026: bản 3a99bf63, quay lại 7b17831c. Bộ kiểm 2.075/2.075 bài đạt, không migration. Lương tháng 12 của từng người trước và sau khi lên khớp nhau.
+
+Quay lại sau khi đã nhập mốc bằng tiền hoặc mức team thì phải trả các khoá `luong_` từ bản sao lưu và hỏi anh trước.
