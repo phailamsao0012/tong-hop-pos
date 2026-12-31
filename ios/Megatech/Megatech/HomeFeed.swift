@@ -17,6 +17,8 @@ struct HomeFeed: View {
     /// Ô Tổng cộng trong Thống kê Pancake của từng POS hôm nay (/api/reports/pancake-ref); refLoaded: đã hỏi xong (có hay không).
     @State private var ref: API.PancakeRef?
     @State private var refLoaded = false
+    /// Bản 34 (31/12/2026): máy chủ trả 403 cho số cả công ty: thẻ Doanh thu hôm nay ẩn hẳn, không báo lỗi.
+    @State private var refDong = false
     @State private var error: String?
     @State private var loading = false
     @State private var loadedAt: Date?
@@ -116,7 +118,7 @@ struct HomeFeed: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: MT.cardGap) {
-            if canRef { revenueHero }
+            if canRef && !refDong { revenueHero }
             if !vdOnly { deptCard }
             else if let error { StateView(error: error, compact: true) { await reload(force: true) } }
         }.environment(\.thinking, loading && (sale != nil || cskh != nil))
@@ -496,7 +498,7 @@ struct HomeFeed: View {
                 case .ref(let r):
                     switch r {
                     case .success(let v)?: await MainActor.run { ref = v; refLoaded = true }; ok = true; LaunchClock.mark("so-dau-tien")
-                    case .failure?: await MainActor.run { ref = nil; refLoaded = true }
+                    case .failure(let e)?: await MainActor.run { ref = nil; refLoaded = true; if ChanQuyen.la403(e) { refDong = true } }
                     case nil: await MainActor.run { ref = nil; refLoaded = true }
                     }
                 case .sale(let r):
@@ -676,7 +678,8 @@ struct HomeSources {
         func canAny(_ v: [String]) -> Bool { v.contains { me.canView($0) } }
         let team = me.team ?? "all"
         let overviewApi = canAny(["overview", "center", "monthly", "compare", "custom", "batches", "cskh-overview", "sale-overview"])
-        ref = canAny(["overview", "center", "cskh-overview", "sale-overview"])
+        // Bản 34 (31/12/2026): pancake-ref là số cả công ty, đóng với tài khoản giới hạn (Leader, Mentor): không hỏi.
+        ref = canAny(["overview", "center", "cskh-overview", "sale-overview"]) && !me.khongSoCongTy
         sale = team != "cskh" && overviewApi
         cskh = team != "sale" && overviewApi
         mkt = me.canView("mkt-roas")

@@ -88,7 +88,8 @@ final class UnlockPrefetch: @unchecked Sendable {
             let r = (NavMemory.open == .home ? Period.today : NavMemory.period).range, pos = NavMemory.pos, ids = pos.isEmpty ? [] : [pos]
             var out = [API.sectionsPath(start: r.0, end: r.1, posIds: ids, product: NavMemory.product)]
             // Bản 25: ô Doanh thu công ty dùng chung kết quả này (cùng lúc với sections), không gọi thêm.
-            out.append(API.pancakeRefPath(start: r.0, end: r.1, posIds: ids))
+            // Bản 34 (31/12/2026): tài khoản giới hạn (Leader, Mentor) không có số cả công ty, máy chủ trả 403: không tải trước.
+            if !me.khongSoCongTy { out.append(API.pancakeRefPath(start: r.0, end: r.1, posIds: ids)) }
             if me.canView("mkt-roas") { out.append(API.mktAnalyticsPath(start: r.0, end: r.1, posIds: ids, marketerId: nil, teamId: nil, product: nil)) }
             return out
         case .overview, .home:

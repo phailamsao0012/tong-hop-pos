@@ -103,3 +103,42 @@ enum PhamViTab {
         return out
     }
 }
+
+// Leader, Mentor chỉ còn số của team mình (31/12/2026, anh Vũ "không ai được xem của team khác cả"; máy chủ:
+// plan 2026-12-31-quyen-xem-theo-team). Đường số cả công ty (/api/reports/pancake-ref, kpi-day, data-moi, advisor…) trả 403
+// cho tài khoản giới hạn: app không gọi trước, khối số cả công ty tự ẩn, không hiện "Thử lại".
+extension API.Me {
+    /// Tài khoản giới hạn (xem mình hoặc team): không có số cả công ty.
+    var khongSoCongTy: Bool { phamVi?.gioiHan == true }
+    /// Leader, Mentor xem theo team.
+    var xemTheoTeam: Bool { phamVi?.xem == "team" }
+}
+
+enum ChanQuyen {
+    /// Câu của màn MKT khi máy chủ trả 403.
+    static let khongCoSo = "Không có số cho tài khoản này"
+    /// Máy chủ từ chối theo quyền (403).
+    static func la403(_ e: Error) -> Bool { (e as? API.APIError)?.status == 403 }
+    /// Câu hiện khi tải số MKT lỗi: 403 thì "Không có số cho tài khoản này" (riêng Mentor chưa gán team giữ câu của máy chủ).
+    static func cauMkt(_ e: Error) -> String? {
+        if let a = e as? API.APIError, a.status == 403 { return a.message == API.cauMentor ? a.message : khongCoSo }
+        return LoadError.text(e)
+    }
+}
+
+/// Chữ phạm vi cho tài khoản xem theo team (Vận đơn, Top): không để chữ "mọi POS" đứng một mình như số cả công ty.
+enum PhamViChu {
+    /// "Team A" khi máy chủ gửi tên team (một team), không thì "Team của bạn".
+    static func tenTeam(_ p: API.PhamVi?) -> String {
+        let ten = (p?.team ?? []).compactMap { $0.ten?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return ten.count == 1 ? ten[0] : "Team của bạn"
+    }
+    /// Đuôi phạm vi: thêm tên team trước nhãn POS khi xem theo team. ("Mọi POS" → "Team A · Mọi POS")
+    static func kem(_ p: API.PhamVi?, _ nhan: String) -> String {
+        p?.xem == "team" ? "\(tenTeam(p)) · \(nhan)" : nhan
+    }
+    /// Câu thêm ở chân màn Vận đơn khi xem theo team.
+    static func vanDonGhiChu(_ p: API.PhamVi?) -> String? {
+        p?.xem == "team" ? "Tài khoản của bạn chỉ xem đơn của team mình (\(tenTeam(p))), không phải số cả công ty." : nil
+    }
+}
