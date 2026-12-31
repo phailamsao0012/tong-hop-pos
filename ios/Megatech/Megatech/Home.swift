@@ -80,8 +80,9 @@ struct HomeView: View {
                             if let error, sections == nil {
                                 StateView(error: error) { await load(force: true) }
                             } else {
-                                if let s = sections { footnote(s).padding(.horizontal, 4) } else { TenMuc(title: "4 bộ phận") }
-                                BonTheBoPhan(data: dataKey == key ? sections : nil, mkt: dataKey == key ? mkt?.current : nil, period: period, pos: pos, product: product, me: auth.me)
+                                if let s = sections { footnote(s).padding(.horizontal, 4) } else { TenMuc(title: TongQuanPhamVi.tieuDe(auth.me)) }
+                                BonTheBoPhan(data: dataKey == key ? sections : nil, mkt: dataKey == key ? mkt?.current : nil, period: period, pos: pos, product: product, me: auth.me,
+                                             chi: TongQuanPhamVi.boPhan(auth.me))
                                     .id("bo-phan")
                             }
                             }
@@ -90,13 +91,13 @@ struct HomeView: View {
                                 .vaoTheoTang(5, khi: daMoKhoa)
                             VStack(alignment: .leading, spacing: 14) {
                             TenMuc(title: "Chi tiết")
-                            MTSegmentedControl(selection: $overviewSegment, options: [("departments", "Bốn bộ phận"), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
+                            MTSegmentedControl(selection: $overviewSegment, options: [("departments", TongQuanPhamVi.nhanDoan(auth.me)), ("metrics", "Số liệu & KH"), ("pos", "Theo POS")])
                             if overviewSegment == "departments" {
                                 VStack(alignment: .leading, spacing: MT.cardGap) {
                                     if sections != nil || error == nil {
-                                        DeptProgressCard(data: sections, mkt: mkt?.current, period: period, pos: pos)
+                                        DeptProgressCard(data: sections, mkt: mkt?.current, period: period, pos: pos, me: auth.me)
                                         DeptBoards(data: sections, mkt: mkt?.current, mktRatios: !posLimited, mktNote: product == "all" ? nil : "MKT chưa lọc được theo nhóm đơn: số của mọi sản phẩm.",
-                                                   period: period, pos: pos, product: product, me: auth.me, failed: error != nil)
+                                                   period: period, pos: pos, product: product, me: auth.me, failed: error != nil, chi: TongQuanPhamVi.boPhan(auth.me))
                                             .environment(\.thinking, loading && sections != nil)
                                     }
                                 }
@@ -147,11 +148,13 @@ struct HomeView: View {
         }
     }
     private func footnote(_ s: API.Sections) -> some View {
-        let definitions = CompanyDept.allCases.compactMap { dept -> String? in
+        // Bản 34: Leader, Mentor chỉ thấy bộ phận của mình và Vận đơn: cách tính chỉ của các bộ phận đó.
+        let definitions = TongQuanPhamVi.boPhan(auth.me).compactMap { dept -> String? in
             let text = dept == .vandon ? CompanyDept.vanDonDefinition(VdBasis(s.sentBasis)) : s.definitions?[dept.definitionKey]
             return text.map { "\(dept.title)\n\($0)" }
         }.joined(separator: "\n\n")
-        return GroupTitle(title: "4 bộ phận", subtitle: nil, info: InfoText(title: "Cách tính 4 bộ phận", body: definitions))
+        let tieuDe = TongQuanPhamVi.tieuDe(auth.me)
+        return GroupTitle(title: tieuDe, subtitle: nil, info: InfoText(title: "Cách tính \(tieuDe)", body: definitions))
     }
 
     /// Lần tải đầu (kỳ, POS, nhóm đơn nhớ từ lần mở trước, NavMemory) được tải trước lúc hộp Face ID đang hiện: đổi cách tải thì

@@ -142,3 +142,38 @@ enum PhamViChu {
         p?.xem == "team" ? "Tài khoản của bạn chỉ xem đơn của team mình (\(tenTeam(p))), không phải số cả công ty." : nil
     }
 }
+
+/// Bản 34 (31/12/2026): Tổng quan của Leader, Mentor chỉ còn bộ phận của mình và Vận đơn (máy chủ thu số về team,
+/// ô MKT của team Sale / CSKH để trống). Chữ trên màn nói đúng số bộ phận đang hiện, không ghi "4 bộ phận" như cả công ty.
+enum TongQuanPhamVi {
+    /// Bộ phận hiện ở Tổng quan, đúng thứ tự. Tài khoản không giới hạn (chủ, giám đốc, máy chủ cũ): đủ 4.
+    static func boPhan(_ me: API.Me?) -> [CompanyDept] {
+        guard let me, me.khongSoCongTy else { return Array(CompanyDept.allCases) }
+        switch me.phamVi?.boPhan {
+        case "sale": return [.sale, .vandon]
+        case "cskh": return [.cskh, .vandon]
+        case "mkt": return [.mkt, .vandon]
+        default: return [.sale, .cskh, .vandon]
+        }
+    }
+    /// "Sale và Vận đơn", "Sale, CSKH và Vận đơn".
+    static func ten(_ ds: [CompanyDept]) -> String {
+        let t = ds.map(\.title)
+        guard t.count > 1 else { return t.first ?? "" }
+        return t.dropLast().joined(separator: ", ") + " và " + t[t.count - 1]
+    }
+    /// Tiêu đề khối bộ phận: "4 bộ phận" hoặc "Team A · Sale và Vận đơn".
+    static func tieuDe(_ me: API.Me?) -> String {
+        guard me?.khongSoCongTy == true else { return "4 bộ phận" }
+        let ds = ten(boPhan(me))
+        return me?.xemTheoTeam == true ? "\(PhamViChu.tenTeam(me?.phamVi)) · \(ds)" : ds
+    }
+    /// Nhãn phần "Chi tiết": "Bốn bộ phận" hoặc "Bộ phận".
+    static func nhanDoan(_ me: API.Me?) -> String { me?.khongSoCongTy == true ? "Bộ phận" : "Bốn bộ phận" }
+    /// Tiêu đề khối tiến độ tháng (không có Vận đơn): "Tiến độ tháng, ba bộ phận" hoặc "Tiến độ tháng, Sale".
+    static func tienDo(_ me: API.Me?) -> String {
+        guard me?.khongSoCongTy == true else { return "Tiến độ tháng, ba bộ phận" }
+        let ds = boPhan(me).filter { $0 != .vandon }
+        return ds.isEmpty ? "Tiến độ tháng" : "Tiến độ tháng, \(ten(ds))" + (me?.xemTheoTeam == true ? " (team)" : "")
+    }
+}

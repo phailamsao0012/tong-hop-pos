@@ -966,6 +966,18 @@ enum DecodeSelfTest {
                     && CuaToiChu.topTieuDe(caBang: false, trongTeam: false, tenBoPhan: "CSKH") == "Top CSKH"
                     && CuaToiChu.topPhamVi(truoc: false, trongTeam: true, tenTeam: "Team ảo", posLoc: "") == "Tháng này · chỉ người trong Team ảo · mọi POS"
                     && CuaToiChu.topPhamVi(truoc: true, trongTeam: false, tenTeam: "team", posLoc: "p1") == "Tháng trước · POS đang chọn")
+            // Bản 34: tài khoản giới hạn hỏi trạng thái đồng bộ bản nhẹ; bản nhẹ thiếu records, errors24h vẫn đọc được.
+            r.check("V34_SYNC_PATH", API.syncStatusPath(lite: true) == "/api/sync/pos?lite=1" && API.syncStatusPath(lite: false) == "/api/sync/pos"
+                    && API.syncStatusPath(lite: leadOv?.khongSoCongTy == true).hasSuffix("lite=1") && API.syncStatusPath(lite: gdOv?.khongSoCongTy == true) == "/api/sync/pos")
+            let liteSync = try? JSONDecoder().decode([API.SyncPos].self, from: Data(#"[{"posId":"p1","fetchedAt":null,"lastSyncAt":"2026-12-31T01:00:00Z","lastError":null,"status":"ok","backfillCursor":null}]"#.utf8))
+            let fullSync = try? JSONDecoder().decode([API.SyncPos].self, from: Data(#"[{"posId":"p1","records":12,"lastSyncAt":null,"lastError":"x","status":"error","errors24h":2}]"#.utf8))
+            r.check("V34_SYNC_LITE", liteSync?.first?.records == nil && liteSync?.first?.errors24h == nil && liteSync?.first?.status == "ok"
+                    && fullSync?.first?.records == 12 && fullSync?.first?.errors24h == 2)
+            // Bản 34: Tổng quan của Leader chỉ ghi bộ phận đang hiện.
+            r.check("V34_TONG_QUAN", TongQuanPhamVi.boPhan(leadOv) == [.sale, .vandon] && TongQuanPhamVi.boPhan(gdOv) == Array(CompanyDept.allCases)
+                    && TongQuanPhamVi.tieuDe(leadOv) == "Team ảo · Sale và Vận đơn" && TongQuanPhamVi.tieuDe(gdOv) == "4 bộ phận" && TongQuanPhamVi.tieuDe(nil) == "4 bộ phận"
+                    && TongQuanPhamVi.ten([.sale, .cskh, .vandon]) == "Sale, CSKH và Vận đơn" && TongQuanPhamVi.nhanDoan(leadOv) == "Bộ phận"
+                    && TongQuanPhamVi.tienDo(leadOv) == "Tiến độ tháng, Sale (team)" && TongQuanPhamVi.tienDo(gdOv) == "Tiến độ tháng, ba bộ phận")
             if let k = vd?.khoi?.first {
                 r.check("V34_VD_TEAM", VdctChu.tongNhan(k, theoTeam: true) == "Cả team Sale" && VdctChu.tongNhan(k, theoTeam: false) == "Cả Sale"
                         && VdctChu.rong(theoTeam: true).contains("trong team") && !VdctChu.rong(theoTeam: false).contains("team"))

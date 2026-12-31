@@ -421,9 +421,11 @@ struct BonTheBoPhan: View {
     var pos = ""
     var product = "all"
     var me: API.Me?
+    /// Bản 34: bộ phận được hiện (Leader, Mentor: bộ phận của mình và Vận đơn).
+    var chi: [CompanyDept] = Array(CompanyDept.allCases)
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(CompanyDept.allCases) { d in
+            ForEach(chi) { d in
                 let the = the(d)
                 Group {
                     if d.canOpen(me) {

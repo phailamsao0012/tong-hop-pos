@@ -187,10 +187,12 @@ struct DeptBoards: View {
     /// Người dùng: bảng chỉ chạm được khi xem được trang chi tiết của bộ phận đó (như mục Phòng ban).
     var me: API.Me? = nil
     var failed = false
+    /// Bản 34: bộ phận được hiện (Leader, Mentor: bộ phận của mình và Vận đơn).
+    var chi: [CompanyDept] = Array(CompanyDept.allCases)
     var body: some View {
         if let d = data {
             VStack(spacing: 12) {
-                ForEach(Array(CompanyDept.allCases.enumerated()), id: \.element) { i, dept in
+                ForEach(Array(chi.enumerated()), id: \.element) { i, dept in
                     Group {
                         if dept.canOpen(me) {
                             NavigationLink(value: Route.dept(dept, period: period, pos: pos, product: product)) { board(dept, d) }.buttonStyle(.bam)
@@ -205,7 +207,7 @@ struct DeptBoards: View {
         } else if !failed {
             // Chờ số lần đầu: 4 bảng đúng dáng V1, số thành khung xám (redacted), chưa chạm được.
             VStack(spacing: 12) {
-                ForEach(CompanyDept.allCases) { dept in
+                ForEach(chi) { dept in
                     DeptBoard(dept: dept, heroLabel: "Đang tải", hero: "000.000.000", heroNote: "đang tải số liệu") {
                         HStack(alignment: .top, spacing: 8) {
                             ForEach(0..<3, id: \.self) { _ in DeptTile(icon: "circle.fill", label: "Đang tải", value: "0.000", note: "đang tải") }

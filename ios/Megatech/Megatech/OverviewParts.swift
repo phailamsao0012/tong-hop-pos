@@ -68,6 +68,9 @@ struct DeptProgressCard: View {
     let period: Period
     /// POS đang chọn: KPI team chưa gắn POS nên vẫn là KPI cả bộ phận (ghi rõ dưới khối).
     var pos = ""
+    /// Bản 34: Leader, Mentor chỉ thấy vòng của bộ phận mình.
+    var me: API.Me? = nil
+    private var chi: [CompanyDept] { TongQuanPhamVi.boPhan(me) }
     @AppStorage("thp_hide_money") private var hideMoney = false
     @Environment(\.thinking) private var thinking
     @State private var targets: [API.Target]?
@@ -199,15 +202,17 @@ struct DeptProgressCard: View {
             if monthView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 6) {
-                        Text("Tiến độ tháng, ba bộ phận").coChu(15, .bold).foregroundStyle(Palette.ink)
+                        Text(TongQuanPhamVi.tienDo(me)).coChu(15, .bold).foregroundStyle(Palette.ink)
                     }
                     if let d = data {
                         HStack(alignment: .top, spacing: 8) {
-                            ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net)
-                            ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net)
+                            if chi.contains(.sale) { ringCell(.sale, "sale", "\(Fmt.int(d.sale.orders)) đơn chốt", d.sale.net) }
+                            if chi.contains(.cskh) { ringCell(.cskh, "cskh", "\(Fmt.int(d.cskh.orders)) đơn chốt", d.cskh.net) }
                             // KPI MKT tính bằng DT New như web; thiếu newNet thì ghi số net, không phần trăm KPI.
-                            let m = SoMkt.chon(mkt, d.mkt)
-                            ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN, \(m.nhan)", m.so ?? 0, coKpi: m.laNew)
+                            if chi.contains(.mkt) {
+                                let m = SoMkt.chon(mkt, d.mkt)
+                                ringCell(.mkt, "mkt", "\(Fmt.int(mkt?.closed ?? d.mkt.orders)) đơn XN, \(m.nhan)", m.so ?? 0, coKpi: m.laNew)
+                            }
                         }
                         if !pos.isEmpty {
                             Text("KPI của \(PosBreakdown.short[pos] ?? pos) = cộng KPI từng người của POS này."
@@ -227,6 +232,7 @@ struct DeptProgressCard: View {
             } else {
                 let goalsSummary: String = {
                     let parts = [("Sale", kpi("sale")?.goal), ("CSKH", kpi("cskh")?.goal), ("MKT", kpi("mkt")?.goal)]
+                        .filter { name, _ in chi.contains { $0.title == name } }
                         .compactMap { name, g in g.map { "\(name) \(money($0))" } }
                     return parts.isEmpty
                         ? "Tiến độ tháng · Chọn kỳ Tháng này để so với KPI tháng"
