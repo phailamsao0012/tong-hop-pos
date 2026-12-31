@@ -1,7 +1,7 @@
 // Bảng nhập mốc doanh số bằng tiền (30/12/2026): chữ trong ô ↔ mốc lưu. Hàm thuần, dùng chung cho team, nhóm, văn phòng, từng người.
 import type { KpiLuong, MocKpi } from '@/lib/luong/hoa-hong-rules';
 import { docPhan, docTien, docTrieu } from '@/lib/luong/doc-so';
-import { tienMoc } from '@/lib/luong/muc-luong';
+import { kpiSan, tienMoc } from '@/lib/luong/muc-luong';
 
 /** Một hàng: doanh số từ bao nhiêu triệu, nhận bao nhiêu (% hoặc đ). Hàng cuối là phần dưới mốc thấp nhất, không có ô doanh số. */
 export type HangNhap = { id: number; tu: string; nhan: string; kieu: '%' | 'đ' };
@@ -9,9 +9,16 @@ const chuSo = (n: number, le = 0) => n.toLocaleString('vi-VN', { maximumFraction
 export const chuTrieu = (n: number) => chuSo(n / 1e6, 6);
 export const chuTien = (n: number) => chuSo(Math.round(n));
 
+/** Ô mức sàn và ô tối thiểu → mốc để lưu; sàn để trống là chưa đặt, tối thiểu để trống là không có. */
+export function kpiTuSan(chu: string, chuToiThieu = ''): { kpi: KpiLuong | null; loi?: string } {
+  if (!chu.trim()) return chuToiThieu.trim() ? { kpi: null, loi: 'Chưa ghi đủ lương từ bao nhiêu' } : { kpi: null };
+  const n = docTrieu(chu), it = chuToiThieu.trim() ? docTien(chuToiThieu) : undefined;
+  if (n && it === null) return { kpi: null, loi: 'Mức tối thiểu chưa đúng' };
+  return n ? { kpi: kpiSan(n, it ?? undefined) } : { kpi: null, loi: 'Doanh số chưa đúng' };
+}
 /** Mốc đã lưu → hàng, cao xuống thấp. Chưa có mốc thì để ô trống, không tự điền số. */
 export function hangTuKpi(kpi: KpiLuong | null): HangNhap[] {
-  if (kpi?.xet !== 'tien') return [1, 2, 3, 4].map((id) => ({ id, tu: '', nhan: '', kieu: '%' as const }));
+  if (kpi?.xet !== 'tien' || kpi.tyLe) return [1, 2, 3, 4].map((id) => ({ id, tu: '', nhan: '', kieu: '%' as const }));
   return [...kpi.moc].reverse().map((m, i) => ({ id: i + 1, tu: m.tu ? chuTrieu(m.tu) : '', nhan: m.tien === undefined ? chuSo(m.nhan, 3) : chuTien(m.tien), kieu: m.tien === undefined ? '%' as const : 'đ' as const }));
 }
 const nhanCua = (h: HangNhap): Pick<MocKpi, 'nhan' | 'tien'> | null => {

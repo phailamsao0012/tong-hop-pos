@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { BoPhanLuong, KpiLuong } from '@/lib/luong/hoa-hong-rules';
-import { KPI_KHONG_XET, tinhMocTien } from '@/lib/luong/muc-luong';
+import { KPI_KHONG_XET, sanCua, tinhMocTien } from '@/lib/luong/muc-luong';
 import { docTien, docTrieu } from '@/lib/luong/doc-so';
-import { chuTien, chuTrieu, doiKieu, hangTuKpi, kpiTuHang, themHang, tienHang, xepHang, type HangNhap } from '@/lib/luong/nhap-moc';
+import { chuTien, chuTrieu, doiKieu, hangTuKpi, kpiTuHang, kpiTuSan, themHang, tienHang, xepHang, type HangNhap } from '@/lib/luong/nhap-moc';
 import { SuaKpi } from './luong-o-sua';
 import { SegmentedControl, vi } from './ui-kit';
 
@@ -24,15 +24,22 @@ export type NoiDat = {
 };
 
 export function KhungMoc({ noi, onLuu, onDong, veChung }: { noi: NoiDat; onLuu: (d: DatMoc) => void; onDong: () => void; /** Nút bỏ mức của nơi này; chưa đặt gì thì không có. */ veChung?: () => void }) {
+  const sanDau = sanCua(noi.kpi), [cach, setCach] = useState<'ty-le' | 'moc'>(noi.kpi?.xet === 'tien' && !sanDau ? 'moc' : 'ty-le'), [san, setSan] = useState(sanDau ? chuTrieu(sanDau) : ''), [it, setIt] = useState(noi.kpi?.toiThieu ? chuTien(noi.kpi.toiThieu) : '');
   const cbDau = noi.coBan === null ? '' : chuTien(noi.coBan);
   const [cb, setCb] = useState(cbDau), [hang, setHang] = useState<HangNhap[]>(() => hangTuKpi(noi.kpi)), [thu, setThu] = useState<string | null>(null), [loi, setLoi] = useState('');
   const so = docTien(cb), coBan = cb.trim() ? so : noi.dangAp, doi = (id: number, p: Partial<HangNhap>) => { setLoi(''); setHang((l) => l.map((h) => (h.id === id ? { ...h, ...p } : h))); };
-  const { kpi } = kpiTuHang(hang), thap = docTrieu(hang.at(-2)?.tu ?? ''), cao = kpi ? kpi.moc[kpi.moc.length - 1].tu : 0;
+  const doc = () => (cach === 'ty-le' ? kpiTuSan(san, it) : kpiTuHang(hang)), { kpi } = doc(), thap = docTrieu(hang.at(-2)?.tu ?? ''), cao = kpi ? kpi.moc[kpi.moc.length - 1].tu : 0;
   // Chưa gõ gì thì thử sẵn mức hơi hụt mốc cao nhất, để thấy ngay người chưa đạt nhận bao nhiêu.
   const thuHien = thu ?? (cao ? chuTrieu(Math.round((cao * 0.85) / 1e5) * 1e5) : ''), chot = docTrieu(thuHien);
   const kq = kpi && chot !== null ? tinhMocTien(coBan ?? 0, kpi, { chot, ngay: 1, soNgay: 1 }) : null, m = kq && kpi!.moc[kq.moc ?? 0];
+  // Đổi cách thì mang doanh số đã gõ sang, khỏi gõ lại.
+  const doiCach = (c: 'ty-le' | 'moc') => {
+    setLoi(''); setCach(c);
+    if (c === 'moc' && docTrieu(san) && hang.every((h) => !h.tu.trim() && !h.nhan.trim())) setHang((l) => l.map((h, i) => (i ? h : { ...h, tu: san, nhan: '100' })));
+    if (c === 'ty-le' && !san.trim()) setSan(hang[0].tu);
+  };
   const luu = () => {
-    const moi = kpiTuHang(hang), d: DatMoc = {};
+    const moi = doc(), d: DatMoc = {};
     if (cb.trim() && so === null) { setLoi('Lương cơ bản chưa đúng'); return; }
     if (moi.loi) { setLoi(moi.loi); return; }
     if (cb.trim() !== cbDau && (so !== null || !noi.nhieu)) d.luongCoBan = so;
@@ -47,7 +54,13 @@ export function KhungMoc({ noi, onLuu, onDong, veChung }: { noi: NoiDat; onLuu: 
         <p className="text-[12px] text-ink-3">{noi.phu}</p>
         <div className="mt-4 text-[12px] text-ink-3"><span className="mb-1 block">Lương cơ bản</span>
           <span className="luong-o w-[190px]"><input aria-label="Lương cơ bản" inputMode="decimal" autoComplete="off" value={cb} placeholder={noi.goi} onChange={(e) => { setCb(e.target.value); setLoi(''); }} onBlur={() => so !== null && setCb(chuTien(so))} /><i>đ</i></span></div>
-        <div className="luong-bac mt-4 text-[12px] text-ink-3"><span>Doanh số từ</span><span>Nhận</span></div>
+        <div className="mt-4"><SegmentedControl size="sm" ariaLabel="Cách nhận lương cơ bản" value={cach} onChange={doiCach} options={[{ value: 'ty-le', label: 'Theo tỷ lệ đạt' }, { value: 'moc', label: 'Theo từng mốc' }]} /></div>
+        {cach === 'ty-le' ? <div className="mt-3 text-[12px] text-ink-3"><div className="grid grid-cols-2 gap-2.5"><div><span className="mb-1 block">Đủ lương từ</span>
+          <span className="luong-o w-full"><input aria-label="Đủ lương từ" inputMode="decimal" autoComplete="off" value={san} onChange={(e) => { setSan(e.target.value); setLoi(''); }} onBlur={() => { const n = docTrieu(san); if (n) setSan(chuTrieu(n)); }} /><i>triệu</i></span></div>
+          <div><span className="mb-1 block">Tối thiểu nhận</span>
+          <span className="luong-o w-full"><input aria-label="Tối thiểu nhận" inputMode="decimal" autoComplete="off" value={it} placeholder="Không có" onChange={(e) => { setIt(e.target.value); setLoi(''); }} onBlur={() => { const n = docTien(it); if (n) setIt(chuTien(n)); }} /><i>đ</i></span></div></div>
+          <p className="mt-2 text-[13px] text-ink-2">Dưới mức này: đạt bao nhiêu % nhận bấy nhiêu %</p></div> : <>
+        <div className="luong-bac mt-3 text-[12px] text-ink-3"><span>Doanh số từ</span><span>Nhận</span></div>
         {hang.map((h, i) => {
           const cuoi = i === hang.length - 1, t = tienHang(h, coBan);
           return (
@@ -61,10 +74,10 @@ export function KhungMoc({ noi, onLuu, onDong, veChung }: { noi: NoiDat; onLuu: 
             </div>
           );
         })}
-        <button type="button" className="btn mt-1 justify-self-start" onClick={() => setHang(themHang)}><Plus size={14} />Thêm mốc</button>
+        <button type="button" className="btn mt-1 justify-self-start" onClick={() => setHang(themHang)}><Plus size={14} />Thêm mốc</button></>}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[14px] bg-surface-2 px-3.5 py-3 text-[13px] text-ink-2">
           <span>Nếu một người đạt <span className="luong-o ml-1.5 w-[112px] align-middle"><input aria-label="Thử doanh số" inputMode="decimal" autoComplete="off" value={thuHien} onChange={(e) => setThu(e.target.value)} /><i>triệu</i></span></span>
-          <output>nhận <b className="num text-[18px] font-semibold text-primary">{!kq || !m ? '–' : coBan === null ? (m.tien === undefined ? `${pt(m.nhan)} lương cơ bản` : `${chuTien(m.tien)}đ`) : `${chuTien(kq.tien)}đ`}</b></output>
+          <output>nhận <b className="num text-[18px] font-semibold text-primary">{!kq || !m ? '–' : coBan === null ? (kq.san ? `${pt(Math.min(100, kq.san.dat))} lương cơ bản${kpi!.toiThieu && kq.san.dat < 100 ? `, ít nhất ${chuTien(kpi!.toiThieu)}đ` : ''}` : m.tien === undefined ? `${pt(m.nhan)} lương cơ bản` : `${chuTien(m.tien)}đ`) : `${chuTien(kq.tien)}đ`}</b>{kq?.san?.toiThieu && ' (tối thiểu)'}</output>
         </div>
         {loi && <p role="alert" className="mt-3 text-[13px] text-bad">{loi}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -84,6 +97,7 @@ export function MocCoBan({ kpi, dat, boPhan, khoa, noi, onLuu }: { kpi: KpiLuong
     <div>
       {theoKpi ? <SuaKpi kpi={kpi} dat={dat} boPhan={boPhan} khoa={khoa} onLuu={(k) => onLuu({ kpi: k })} />
         : kpi.xet === 'khong' ? <p className="text-[13px] text-ink-2">Luôn nhận đủ</p>
+        : sanCua(kpi) ? <p className="px-2 py-1.5 text-[13px] text-ink-2"><b className="block font-semibold text-ink">Đủ lương từ {chuTrieu(sanCua(kpi)!)} triệu</b>Dưới mức này: đạt bao nhiêu % nhận bấy nhiêu %{kpi.toiThieu ? `, tối thiểu ${chuTien(kpi.toiThieu)}đ` : ''}</p>
         : <ul className="text-[13px]">{kpi.moc.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => (
           <li key={x.tu} className={`flex justify-between gap-3 rounded-lg px-2 py-1.5 ${i === dat ? 'bg-primary/10 font-semibold text-ink' : 'text-ink-2'}`}><span>{x.tu ? `Từ ${chuTrieu(x.tu)} triệu` : `Dưới ${chuTrieu(kpi.moc[1]?.tu ?? 0)} triệu`}</span><span className="num">{x.tien === undefined ? pt(x.nhan) : `${chuTien(x.tien)}đ`}</span></li>
         ))}</ul>}

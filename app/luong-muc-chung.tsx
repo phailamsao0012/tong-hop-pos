@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BO_PHAN_CO_CHE, DU_AN, MA_CO_CHE, TEN_CO_CHE, TEN_DU_AN, TEN_VAN_PHONG, VAN_PHONG, duAnCuaPos, type BoPhanLuong, type DuAn, type KpiLuong, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
-import { KPI_KHONG_XET, TEN_KPI, chuMocTien, mocTuBac, type SuaLuong } from '@/lib/luong/muc-luong';
+import { KPI_KHONG_XET, TEN_KPI, chuMocTien, mocTuBac, sanCua, type SuaLuong } from '@/lib/luong/muc-luong';
+import { chuTrieu } from '@/lib/luong/nhap-moc';
 import { POS } from '@/lib/shared/report-model';
 import type { BaoCaoHoaHong } from '@/lib/luong/hoa-hong-report';
 import { OSo, SuaMoc } from './luong-o-sua';
@@ -42,7 +43,7 @@ export function MucChung({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: boo
                 <button type="button" aria-expanded={dangMo} onClick={() => setMo(dangMo ? null : ma)} className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 py-2 text-left">
                   <span className="text-[14px] font-semibold text-ink">{c?.ten ?? TEN_CO_CHE[ma]} <span className="font-normal text-ink-3">{vi.format(nguoi)} người</span>
                     {data.chepTu[ma] && <span className="ml-1.5 rounded bg-warn-bg px-1.5 text-[11.5px] font-medium text-warn" title="Mốc đang chép tạm từ cơ chế cũ, chưa ai sửa">chép từ {data.chepTu[ma]}</span>}</span>
-                  <span className="flex items-center gap-2 text-[12.5px] text-ink-3"><span className="num">Cơ bản {VAN_PHONG.map((v) => `${v.toUpperCase()} ${vi.format(c?.vanPhong?.[v]?.luongCoBan ?? c?.luongCoBan ?? 0)}`).join(', ')} · {c?.bac.length ? `${mocTuBac(c.bac).length} mốc` : 'chưa có mốc'} · {kpi.xet === 'khong' ? 'không xét KPI' : kpi.xet === 'tien' ? <span title={chuMocTien(kpi.moc)}>mốc doanh số</span> : `xét KPI ${TEN_KPI(kpi.xet, bp)}`}</span>
+                  <span className="flex items-center gap-2 text-[12.5px] text-ink-3"><span className="num">Cơ bản {VAN_PHONG.map((v) => `${v.toUpperCase()} ${vi.format(c?.vanPhong?.[v]?.luongCoBan ?? c?.luongCoBan ?? 0)}`).join(', ')} · {c?.bac.length ? `${mocTuBac(c.bac).length} mốc` : 'chưa có mốc'} · {kpi.xet === 'khong' ? 'không xét KPI' : kpi.xet === 'tien' ? <span title={chuMocTien(kpi)}>{sanCua(kpi) ? `đủ lương từ ${chuTrieu(sanCua(kpi)!)} triệu` : 'mốc doanh số'}</span> : `xét KPI ${TEN_KPI(kpi.xet, bp)}`}</span>
                     <ChevronDown size={16} className={`shrink-0 transition-transform ${dangMo ? 'rotate-180' : ''}`} /></span>
                 </button>
                 {dangMo && (

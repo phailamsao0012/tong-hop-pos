@@ -3,6 +3,7 @@
 //   - Mỗi người theo mức chung của nhóm (8 cơ chế); số nào đặt riêng thì thay số của nhóm.
 //   - Lương cơ bản theo KPI: đạt từ X% KPI thì nhận Y% lương cơ bản; chưa có KPI thì nhận đủ.
 //   - Lương cơ bản theo mốc tiền (30/12/2026): doanh số chốt của từng người từ X đồng thì nhận Y% hoặc Z đồng.
+//   - Mức sàn (31/12/2026): đạt sàn nhận đủ, dưới sàn đạt bao nhiêu % sàn thì nhận bấy nhiêu % lương cơ bản, có thể đặt mức tối thiểu.
 //   - Lương cơ bản và mốc của nó lấy riêng từng phần: riêng người, team, văn phòng, nhóm.
 // Repo công khai: không ghi số lương, mốc thật ở đây.
 import { WEB_TEAM_ID } from '@/lib/teams/web-teams';
@@ -21,6 +22,10 @@ export type NoiDungLuong = { coChe: CoChe[]; posDuAn: PosDuAn; nguoi: NguoiRieng
 export type TeamMuc = Record<string, MucTeam>;
 
 export const KPI_KHONG_XET: KpiLuong = { xet: 'khong', moc: [{ tu: 0, nhan: 100 }] };
+/** Mức sàn: nhận theo tỷ lệ đạt, ít nhất `toiThieu` đồng (không có thì bỏ trống). */
+export const kpiSan = (san: number, toiThieu?: number): KpiLuong => ({ xet: 'tien', moc: [{ tu: 0, nhan: 0 }, { tu: san, nhan: 100 }], tyLe: true, ...(toiThieu ? { toiThieu } : {}) });
+/** Doanh số sàn; không phải kiểu mức sàn thì null. */
+export const sanCua = (k: KpiLuong | null | undefined): number | null => (k?.xet === 'tien' && k.tyLe ? k.moc[k.moc.length - 1].tu : null);
 export const MAX_MOC = 45, MAX_NGUOI = 2000, MAX_TEAM = 200;
 const MAX_TIEN = 1e13;
 
@@ -80,6 +85,7 @@ export type KetQuaCoBan = {
   dat: number | null; so: SoKpi | null; moc: number | null; ke: MocKpi | null;
   /** Mốc tiền: còn thiếu bao nhiêu doanh số lên mốc kế (tháng đang chạy: tính tới phần phải có hôm nay). */ thieu?: number;
   /** Người tick "không tính KPI": nhận đủ, không xét mốc tiền. */ mien?: boolean;
+  /** Mức sàn: sàn cả tháng, phần phải có đến hôm nay, doanh số chốt, % đạt (1 số lẻ, làm tròn xuống, vượt thì trên 100); toiThieu: đang nhận mức tối thiểu vì tỷ lệ ra thấp hơn. */ san?: { muc: number; can: number; chot: number; dat: number; toiThieu: boolean };
 };
 /** Doanh số chốt của một người và phần tháng đã qua (tính cả hôm nay), để xét mốc tiền. */
 export type SoChot = { chot: number; ngay: number; soNgay: number };
@@ -90,6 +96,13 @@ export function tinhMocTien(du: number, kpi: KpiLuong, so: SoChot | null): KetQu
   const day = { du, nhan: 100, tien: du, xet: kpi.xet, thieuKpi: false, dat: null, so: null, moc: null, ke: null };
   if (!kpi.moc.length) return day;
   if (!so || !(so.ngay > 0)) return { ...day, mien: true };
+  const san = sanCua(kpi);
+  if (san) {
+    // So hai số nguyên: chốt × số ngày của tháng với sàn × số ngày đã qua.
+    const co = Math.max(0, so.chot) * so.soNgay, can = san * so.ngay, du100 = co >= can, pct = Math.floor((co * 1000) / can) / 10;
+    const theoTyLe = du100 ? du : Math.round(du * (co / can)), tien = Math.min(du, Math.max(theoTyLe, kpi.toiThieu ?? 0)), toiThieu = tien > theoTyLe;
+    return { ...day, nhan: tien === du ? 100 : toiThieu ? Math.round((tien / du) * 1000) / 10 : pct, tien, moc: du100 ? 1 : 0, ke: du100 ? null : kpi.moc[1], ...(du100 ? {} : { thieu: Math.ceil(can / so.soNgay - so.chot) }), san: { muc: san, can: Math.ceil(can / so.soNgay), chot: so.chot, dat: pct, toiThieu } };
+  }
   // Nhân chéo số nguyên để đúng mốc là đạt, không lệch vì phép chia.
   const dat = (tu: number) => so.chot * so.soNgay >= tu * so.ngay;
   let i = 0;
@@ -131,7 +144,13 @@ export function kiemMoc(input: unknown): Moc[] | null {
 /** Mốc KPI hợp lệ: mốc đầu luôn từ 0%, tự xếp tăng dần. */
 export function kiemKpi(input: unknown): KpiLuong | null {
   const r = obj(input);
-  if (r?.xet === 'tien') return kiemMocTien(r.moc);
+  if (r?.xet === 'tien') {
+    const k = kiemMocTien(r.moc);
+    if (r.tyLe !== true) return k;
+    // Mức sàn chỉ có đúng một mốc; mọi phần khác không được gửi kèm.
+    const it = r.toiThieu === undefined || r.toiThieu === null ? undefined : tien(r.toiThieu);
+    return k && it !== null && k.moc.length === 2 && JSON.stringify(k.moc) === JSON.stringify(kpiSan(k.moc[1].tu).moc) ? kpiSan(k.moc[1].tu, it) : null;
+  }
   if (!r || !(KPI_XET as readonly unknown[]).includes(r.xet) || !Array.isArray(r.moc) || !r.moc.length || r.moc.length > MAX_MOC) return null;
   const moc: MocKpi[] = [];
   for (const x of r.moc) {
@@ -324,9 +343,9 @@ const soMocHoaHong = (a: Moc[], b: Moc[]) => soMoc(a, b, so, (x, y) => [
   ...(x.phanTram === y.phanTram ? [] : [`từ ${so(y.tu)} ăn ${pt(x.phanTram)} thành ${pt(y.phanTram)}`]),
   ...(x.thuong === y.thuong ? [] : [`thưởng mốc từ ${so(y.tu)}: ${so(x.thuong)} thành ${so(y.thuong)}`]),
 ], (m) => `ăn ${pt(m.phanTram)}${m.thuong ? `, thưởng ${so(m.thuong)}` : ''}`);
-/** Mốc tiền thành chữ: "từ 80 triệu nhận 80%, dưới 80 triệu nhận 3.000.000". */
-export const chuMocTien = (moc: MocKpi[]) => [...moc].reverse().map((m, i, l) => `${m.tu ? `từ ${so(m.tu / 1e6)} triệu` : l[i - 1] ? `dưới ${so(l[i - 1].tu / 1e6)} triệu` : 'mọi doanh số'} nhận ${m.tien === undefined ? pt(m.nhan) : so(m.tien)}`).join(', ');
-const taKpi = (k: KpiLuong, bp: BoPhanLuong | null) => (k.xet === 'tien' ? chuMocTien(k.moc) : k.xet === 'khong' ? 'luôn nhận đủ' : `theo KPI ${bp ? TEN_KPI(k.xet, bp) : 'cũ'}`);
+/** Mốc tiền thành chữ: "từ 80 triệu nhận 80%, dưới 80 triệu nhận 3.000.000"; mức sàn: "đủ lương từ 80 triệu, dưới đó theo tỷ lệ đạt". */
+export const chuMocTien = (k: KpiLuong) => sanCua(k) ? `đủ lương từ ${so(sanCua(k)! / 1e6)} triệu, dưới đó theo tỷ lệ đạt${k.toiThieu ? `, tối thiểu ${so(k.toiThieu)}` : ''}` : [...k.moc].reverse().map((m, i, l) => `${m.tu ? `từ ${so(m.tu / 1e6)} triệu` : l[i - 1] ? `dưới ${so(l[i - 1].tu / 1e6)} triệu` : 'mọi doanh số'} nhận ${m.tien === undefined ? pt(m.nhan) : so(m.tien)}`).join(', ');
+const taKpi = (k: KpiLuong, bp: BoPhanLuong | null) => (k.xet === 'tien' ? chuMocTien(k) : k.xet === 'khong' ? 'luôn nhận đủ' : `theo KPI ${bp ? TEN_KPI(k.xet, bp) : 'cũ'}`);
 const soKpi = (a: KpiLuong, b: KpiLuong, bp: BoPhanLuong) => a.xet === 'tien' || b.xet === 'tien' ? (taKpi(a, bp) === taKpi(b, bp) ? [] : [`mốc lương cơ bản: ${taKpi(a, bp)} thành ${taKpi(b, bp)}`]) : [
   ...(a.xet === b.xet ? [] : [`KPI để xét lương cơ bản: ${TEN_KPI(a.xet, bp)} thành ${TEN_KPI(b.xet, bp)}`]),
   ...soMoc(a.moc, b.moc, (n) => `${pt(n)} KPI`, (x, y) => (x.nhan === y.nhan ? [] : [`đạt từ ${pt(y.tu)} KPI nhận ${pt(x.nhan)} thành ${pt(y.nhan)} lương cơ bản`]), (m) => `nhận ${pt(m.nhan)} lương cơ bản`),

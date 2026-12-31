@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { officeLabel } from '@/lib/teams/web-teams';
 import type { BaoCaoHoaHong, TeamLuong } from '@/lib/luong/hoa-hong-report';
-import type { SuaLuong } from '@/lib/luong/muc-luong';
+import { sanCua, type SuaLuong } from '@/lib/luong/muc-luong';
 import { chuTien, chuTrieu } from '@/lib/luong/nhap-moc';
 import { KhungMoc, type NoiDat } from './luong-khung-moc';
 import { EmptyState, vi } from './ui-kit';
@@ -42,7 +42,7 @@ export function MucTheoTeam({ data, khoa, onSua }: { data: BaoCaoHoaHong; khoa: 
               <span><b>{t.ten}</b><small>{phuTeam(t)}</small></span>
               <span className="num" data-n="Lương cơ bản">{cb !== null ? `${chuTien(cb)}đ` : t.chung ? `${chuTien(t.chung[0])} đến ${chuTien(t.chung[1])}đ` : '–'}</span>
               <span className="num" data-n="Đủ lương từ">{moc ? `${chuTrieu(moc[0].tu)} triệu` : k?.xet === 'khong' ? 'Luôn nhận đủ' : 'Theo mức chung'}</span>
-              <span className="num" data-n="Dưới mốc">{moc && moc.length > 1 ? moc.slice(1).map((m) => (m.tien === undefined ? pt(m.nhan) : `${chuTrieu(m.tien)} triệu`)).join(' / ') : '–'}</span>
+              <span className="num" data-n="Dưới mốc">{sanCua(k) ? <>Theo tỷ lệ đạt{k?.toiThieu && <small>tối thiểu {chuTien(k.toiThieu)}đ</small>}</> : moc && moc.length > 1 ? moc.slice(1).map((m) => (m.tien === undefined ? pt(m.nhan) : `${chuTrieu(m.tien)} triệu`)).join(' / ') : '–'}</span>
               <span className="nut">{!khoa && <button type="button" className="btn" aria-label={`Sửa ${t.ten}`} onClick={() => setMo([t.id])}>Sửa</button>}</span>
             </div>
           );

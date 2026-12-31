@@ -69,7 +69,9 @@ export const KPI_XET = ['doanh-so', 'ti-le', 'so-don', 'khong'] as const;
 export type KpiXet = (typeof KPI_XET)[number] | 'tien';
 /** Đạt từ `tu` % KPI ('tien': từ `tu` đồng doanh số chốt) thì nhận `nhan` % lương cơ bản; có `tien` thì nhận đúng số tiền đó, không vượt lương cơ bản. */
 export type MocKpi = { tu: number; nhan: number; tien?: number };
-export type KpiLuong = { xet: KpiXet; moc: MocKpi[] };
+/** tyLe (chỉ với 'tien', 31/12/2026): mức sàn. Đạt sàn (mốc cao) thì nhận đủ, dưới sàn đạt bao nhiêu % thì nhận bấy nhiêu %, không theo bậc.
+ *  toiThieu (chỉ với tyLe): tiền ít nhất được nhận, không vượt lương cơ bản của người đó. */
+export type KpiLuong = { xet: KpiXet; moc: MocKpi[]; tyLe?: true; toiThieu?: number };
 
 export type GiaiDoan = 'thu-viec-1' | 'thu-viec-2' | 'chinh-thuc';
 export const TEN_GIAI_DOAN: Record<GiaiDoan, string> = { 'thu-viec-1': 'Thử việc tháng 1', 'thu-viec-2': 'Thử việc tháng 2', 'chinh-thuc': 'Chính thức' };
