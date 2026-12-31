@@ -38,6 +38,7 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
   // Các chỉ số còn lại của ba người đầu, để biết vì sao đứng Top.
   const phu = d ? (Object.keys(CHI_SO[dept]) as ChiSoTop[]).filter((k) => k !== d.chiSo).slice(0, 2) : [];
   const minhNgoaiTop = d?.minh && (d.minh.hang === null || d.minh.hang > 3) ? d.minh : null;
+  const trongPhamVi = d?.trongTeam ? 'chỉ người trong team' : `cả bộ phận ${TEN_BO_PHAN[dept]}`;
   const kBang = d?.caBang ? (
         <TableWrap>
           <table className="tbl compact">
@@ -59,18 +60,18 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
     const goi = (r: DongTop) => `${r.ten}. ` + phu.map((k) => `${moTaChiSo(dept, k).ten}: ${hien(dept, k, r, true)}`).join(', ');
     return (
       <section id={id} className="tg-the tg-top tg-viec thap" aria-label="Top nhân viên">
-        <h2>Top nhân viên{d && <InfoTip text={`Xếp theo ${d.ten.toLowerCase()}, cả bộ phận ${TEN_BO_PHAN[dept]} trên cửa hàng đang chọn. ${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''}`} />}</h2>
+        <h2>{d?.trongTeam ? 'Top trong team' : 'Top nhân viên'}{d && <InfoTip text={`Xếp theo ${d.ten.toLowerCase()}, ${trongPhamVi} trên cửa hàng đang chọn. ${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''}`} />}</h2>
         {api.error && !d ? <ErrorBox error={api.error} onRetry={api.reload} /> : !d ? <SkeletonTable rows={5} cols={2} /> : !xep[0] ? <p>Chưa có số.</p> : <>
           <XepHang ds={xep.map((r) => ({ id: r.id ?? null, name: r.ten, so: ngan(r), hang: r.hang!, goi: goi(r) }))} />
           {minhNgoaiTop && !xep.some((r) => r.minh) && <p className="tg-cuoi-top"><span>{minhNgoaiTop.hang === null ? `Bạn: ${LY_DO(minhNgoaiTop, d.toiThieu)}` : `Bạn hạng ${minhNgoaiTop.hang}/${d.soNguoi}`}</span><b className="num">{hien(dept, d.chiSo, minhNgoaiTop, true)}</b></p>}
           {d.caBang && d.dong.length > xep.length && <button type="button" className="tg-cuoi-top" onClick={() => setMoBang(true)}><span>Xem cả bảng</span><b className="num">{d.soNguoi} người</b></button>}
-          <Dialog open={moBang} onOpenChange={setMoBang}><DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Xếp hạng {TEN_BO_PHAN[dept]}, {ky}</DialogTitle></DialogHeader>{moBang && kBang}</DialogContent></Dialog>
+          <Dialog open={moBang} onOpenChange={setMoBang}><DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Xếp hạng {d.trongTeam ? 'trong team' : TEN_BO_PHAN[dept]}, {ky}</DialogTitle></DialogHeader>{moBang && kBang}</DialogContent></Dialog>
         </>}
       </section>
     );
   }
   return (
-    <ChartCard id={id} icon={Trophy} title={`Top 1-2-3 ${TEN_BO_PHAN[dept]}${d ? ` · ${d.ten}` : ''}`} subtitle={`Cả bộ phận ${TEN_BO_PHAN[dept]} trên POS đang chọn · ${ky}`}
+    <ChartCard id={id} icon={Trophy} title={`Top 1-2-3 ${TEN_BO_PHAN[dept]}${d ? ` · ${d.ten}` : ''}`} subtitle={`${d?.trongTeam ? 'Trong team' : `Cả bộ phận ${TEN_BO_PHAN[dept]}`} trên POS đang chọn · ${ky}`}
       info={d ? `${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''} Chủ hệ thống đổi chỉ số ở Cài đặt, Mục tiêu & chỉ số.` : undefined}
       loading={api.loading && !d}
       action={d?.caBang && d.dong.length > 3 ? <Button size="sm" variant="outline" onClick={() => setMoBang((v) => !v)} aria-expanded={moBang}>{moBang ? 'Thu gọn' : `Xem cả ${d.soNguoi} người`}</Button> : undefined}>

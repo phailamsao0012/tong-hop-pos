@@ -73,7 +73,7 @@ export function xepTop(list: readonly NguoiTop[], c: CaiDatMot): DongXep[] {
 
 export type DongTop = { hang: number | null; ten: string; /** Chỉ có khi người xem được mở chi tiết người này. */ id?: string; minh: boolean; so: SoTop; lyDo?: LyDo };
 export type BangTop = { dong: DongTop[]; /** Dòng của chính người xem; null = tài khoản không phải người của bảng này. */ minh: DongTop | null; soNguoi: number };
-/** Cắt theo người xem. Nhân viên: đúng ba dòng đầu và dòng của mình. Leader, Mentor, giám đốc, chủ hệ thống: cả bảng. */
+/** Cắt theo người xem. Nhân viên: đúng ba dòng đầu và dòng của mình. Leader, Mentor, giám đốc, chủ hệ thống: cả bảng. Người ngoài team phải được bỏ trước khi xếp. */
 export function catTop(xep: readonly DongXep[], p: { caBang: boolean; minh: readonly string[]; /** null = mở được mọi người. */ xemDuoc: readonly string[] | null }): BangTop {
   const dong = (r: DongXep): DongTop => ({
     hang: r.hang, ten: r.ten, ...(!p.xemDuoc || p.xemDuoc.includes(r.id) ? { id: r.id } : {}), minh: p.minh.includes(r.id), so: r.so, ...(r.lyDo ? { lyDo: r.lyDo } : {}),
@@ -82,5 +82,5 @@ export function catTop(xep: readonly DongXep[], p: { caBang: boolean; minh: read
   return { dong: (p.caBang ? xep : xep.filter((r) => r.hang !== null && r.hang <= 3)).map(dong), minh: cuaMinh ? dong(cuaMinh) : null, soNguoi: xep.filter((r) => r.hang !== null).length };
 }
 /** Trả lời của GET /api/top. */
-export type TraLoiTop = BangTop & { boPhan: BoPhanTop; caBang: boolean; chiSo: ChiSoTop; ten: string; donVi: MoTa['donVi']; cach: string; toiThieu: number; start: string; end: string };
+export type TraLoiTop = BangTop & { boPhan: BoPhanTop; caBang: boolean; chiSo: ChiSoTop; ten: string; donVi: MoTa['donVi']; cach: string; toiThieu: number; start: string; end: string; /** true: chỉ xếp người trong team của người xem (anh Vũ 31/12/2026: không ai được xem số của team khác). */ trongTeam: boolean };
 export const moTaChiSo = (dept: BoPhanTop, c: ChiSoTop): MoTa => CHI_SO[dept][c] ?? CHI_SO[dept].doanh_thu!;

@@ -62,7 +62,7 @@ void test('số ảo: Top khớp trang bộ phận, từng vai trò nhận đún
       const trang = o.current.byEmployee.filter((r) => r.sellerId && r.closedNet > 0).sort((a, b) => b.closedNet - a.closedNet);
       assert.ok(trang.length > 3);
       assert.deepEqual(chu[dept].dong.filter((r) => r.hang).map((r) => [r.so.doanhThu, r.so.don]), trang.map((r) => [r.closedNet, r.closedOrders]));
-      assert.deepEqual([chu[dept].caBang, chu[dept].minh], [true, null]);
+      assert.deepEqual([chu[dept].caBang, chu[dept].minh, chu[dept].trongTeam], [true, null, false]);
     }
     const m = await (await goi(docMkt, `/api/reports/marketing?${ky}&basis=created&stage=confirmed`)).json() as { byMarketer: { marketerId: string; newNet: number; createdNewPhones: number }[] };
     const theoMa = new Map(m.byMarketer.map((r) => [r.marketerId, r]));
@@ -78,16 +78,29 @@ void test('số ảo: Top khớp trang bộ phận, từng vai trò nhận đún
     assert.equal((await top('mkt')).ten, 'Số về');
     logout();
 
-    // Nhân viên Sale đứng cuối bảng.
-    const cuoi = chu.sale.dong.filter((r) => r.hang).at(-1)!, thu4 = chu.sale.dong[3];
+    const ghiTeam = (key: string, v: unknown) => raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES (?,?,'2026-12-08') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, JSON.stringify(v));
+    const teamAo = (so: number, dept: string, memberIds: string[], them: object = {}) => ({ id: `wt_00000000-0000-4000-8000-00000000000${so}`, name: `Team ảo ${so}`, dept, office: null, memberIds, leaderUserId: null, mentorUserId: null, ...them });
+    /** Soi thẳng chữ trả về: không mã, tên của ai ngoài danh sách. */
+    const khongLo = (tra: TraLoiTop, ca: TraLoiTop, duoc: string[]) => {
+      const chuoi = JSON.stringify(tra), tenDuoc = new Set(ca.dong.filter((r) => duoc.includes(r.id!)).map((r) => r.ten));
+      for (const r of ca.dong) if (!duoc.includes(r.id!)) { assert.ok(!chuoi.includes(r.id!), 'lộ mã người ngoài team'); if (!tenDuoc.has(r.ten)) assert.ok(!chuoi.includes(JSON.stringify(r.ten)), 'lộ tên người ngoài team'); }
+      assert.ok(tra.soNguoi <= duoc.length && tra.trongTeam);
+    };
+
+    // Nhân viên Sale đứng cuối bộ phận, chưa vào team: chỉ thấy mình, hạng 1 trên 1.
+    const coHang = chu.sale.dong.filter((r) => r.hang), cuoi = coHang.at(-1)!;
     const nv = await loginAs(raw, 'staff', { views: ALL_VIEWS, team: 'sale' });
     raw.prepare('UPDATE pos_users SET email=(SELECT email FROM users WHERE id=?) WHERE user_id=?').run(nv, cuoi.id!);
+    const mot = await top('sale');
+    assert.deepEqual([mot.caBang, mot.soNguoi, mot.dong.map((r) => r.ten), mot.minh?.hang], [false, 1, [cuoi.ten], 1]);
+    khongLo(mot, chu.sale, [cuoi.id!]);
+    // Vào team năm người: xếp lại trong team, ba dòng đầu và dòng của mình; team khác và team CSKH không ảnh hưởng.
+    const cungTeam = [...coHang.slice(-5, -1).map((r) => r.id!), cuoi.id!], teamKhac = coHang.slice(0, 2).map((r) => r.id!);
+    ghiTeam('web_teams_v1', [teamAo(1, 'sale', cungTeam), teamAo(2, 'sale', teamKhac), teamAo(3, 'cskh', [cuoi.id!, ...teamKhac])]);
     const cua = await top('sale');
-    assert.deepEqual([cua.caBang, cua.dong.length, cua.minh?.ten], [false, 3, cuoi.ten]);
-    assert.ok(cua.minh!.hang! > 3 && cua.dong.every((r) => !r.id && !r.minh));
-    const chuoi = JSON.stringify(cua);
-    for (const r of chu.sale.dong) if (r.id !== cuoi.id) assert.ok(!chuoi.includes(r.id!), 'lộ mã người khác');
-    if (!cua.dong.some((r) => r.ten === thu4.ten) && thu4.id !== cuoi.id) assert.ok(!chuoi.includes(thu4.ten));
+    assert.deepEqual([cua.caBang, cua.soNguoi, cua.dong.map((r) => r.hang), cua.minh?.hang, cua.minh?.ten], [false, 5, [1, 2, 3], 5, cuoi.ten]);
+    khongLo(cua, chu.sale, cungTeam);
+    assert.ok(cua.dong.every((r) => !r.id && !r.minh));
     for (const khac of ['cskh', 'mkt']) assert.equal((await goi(docTop, `/api/top?boPhan=${khac}&${ky}`)).status, 403);
     assert.equal((await goi(docCaiDat, '/api/top-cai-dat')).status, 403);
     assert.equal((await docCaiDat()).status, 403);
@@ -98,13 +111,28 @@ void test('số ảo: Top khớp trang bộ phận, từng vai trò nhận đún
     assert.equal((await goi(docTop, `/api/top?boPhan=sale&${ky}`)).status, 403);
     logout();
 
-    // Leader CSKH: cả bảng bộ phận mình, chỉ mở chi tiết được người trong team; không có Sale, MKT.
-    const team = chu.cskh.dong.slice(0, 2).map((r) => r.id!);
-    const ld = await loginAs(raw, 'lead', { views: ALL_VIEWS, team: 'all' });
-    raw.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES ('web_teams_v1',?,'2026-12-08') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify([{ id: 'wt_00000000-0000-4000-8000-000000000001', name: 'Team ảo', dept: 'cskh', office: null, memberIds: team, leaderUserId: ld, mentorUserId: null }]));
-    const l = await top('cskh');
-    assert.deepEqual([l.caBang, l.dong.length, l.dong.filter((r) => r.id).map((r) => r.id)], [true, chu.cskh.dong.length, team]);
-    assert.equal((await goi(docTop, `/api/top?boPhan=sale&${ky}`)).status, 403);
+    // Leader và mentor CSKH: chỉ người trong team mình, xếp hạng lại từ 1; không có Sale, MKT. Tick đủ trang cũng vậy.
+    const team = chu.cskh.dong.filter((r) => r.hang).slice(1, 4).map((r) => r.id!);
+    for (const [vai, cot] of [['lead', 'leaderUserId'], ['mentor', 'mentorUserId']] as const) {
+      const ld = await loginAs(raw, vai, { views: ALL_VIEWS, team: 'all' });
+      ghiTeam('web_teams_v1', [teamAo(1, 'cskh', team, { [cot]: ld }), teamAo(2, 'cskh', [chu.cskh.dong[0].id!])]);
+      const l = await top('cskh');
+      assert.deepEqual([l.caBang, l.soNguoi, l.dong.map((r) => [r.id, r.hang])], [true, 3, team.map((id, i) => [id, i + 1])]);
+      khongLo(l, chu.cskh, team);
+      assert.equal((await goi(docTop, `/api/top?boPhan=sale&${ky}`)).status, 403);
+      // Chưa gán team nào: không có số.
+      ghiTeam('web_teams_v1', [teamAo(2, 'cskh', team)]);
+      logout(); await loginAs(raw, vai, { views: ALL_VIEWS, team: 'all' });
+      for (const d of ['sale', 'cskh', 'mkt']) assert.equal((await goi(docTop, `/api/top?boPhan=${d}&${ky}`)).status, 403);
+      logout();
+    }
+
+    // Leader MKT: chỉ marketer trong team.
+    const mktTeam = chu.mkt.dong.filter((r) => r.hang).slice(1, 3).map((r) => r.id!), lm = await loginAs(raw, 'lead', { views: ALL_VIEWS, team: 'all' });
+    ghiTeam('marketing_teams_v1', [{ id: 'mkt_ao', name: 'MKT ảo', memberIds: mktTeam, leaderUserId: lm }]);
+    const lmTop = await top('mkt');
+    assert.deepEqual(new Set(lmTop.dong.map((r) => r.id)), new Set(mktTeam));
+    khongLo(lmTop, chu.mkt, mktTeam);
     logout();
 
     // Giám đốc bị khoá một bộ phận thì không xem Top bộ phận khác.

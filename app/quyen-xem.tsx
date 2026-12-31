@@ -41,8 +41,8 @@ export function DongPhamVi({ view }: { view: string }) {
     <p className="mb-4 flex items-start gap-2 rounded-xl border border-primary/30 bg-tint px-3 py-2 text-[13px] text-ink">
       <Eye size={15} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
       {p.xem === 'minh'
-        ? <span><b>Số của bạn</b> ({p.nguoi.map((x) => x.ten).join(', ')}). Trang chỉ tính đơn và khách của bạn; riêng Top 1-2-3 tính cả bộ phận.</span>
-        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Trang này mở thêm theo ô tick: khối chia được theo team chỉ tính team bạn, khối còn lại là số chung.' : '. Trang không tính người ngoài team; riêng Top 1-2-3 tính cả bộ phận.'}</span>}
+        ? <span><b>Số của bạn</b> ({p.nguoi.map((x) => x.ten).join(', ')}). Trang chỉ tính đơn và khách của bạn; Top 1-2-3 xếp trong team.</span>
+        : <span><b>Số của team {team}</b>{p.nguoi.length ? ' và của bạn' : ''}{trangMoThem(u, view) ? '. Trang này mở thêm theo ô tick: khối chia được theo team chỉ tính team bạn, khối còn lại là số chung.' : '. Trang không tính người ngoài team.'}</span>}
     </p>
   );
 }

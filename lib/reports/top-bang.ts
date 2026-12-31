@@ -1,5 +1,5 @@
 // Số của bảng Top từng bộ phận (28/12/2026): lấy đúng báo cáo của trang bộ phận đó (Tổng quan Sale, CSKH: người bán; Tổng quan MKT: marketer),
-// không viết câu tính riêng, để Top và trang luôn cùng một số. Luôn tính cho cả bộ phận rồi mới cắt theo người xem (catTop).
+// không viết câu tính riêng, để Top và trang luôn cùng một số. Tính một lần cho cả bộ phận; route bỏ người ngoài team trước khi xếp hạng.
 import { marketingOverview } from '@/lib/reports/marketing-overview';
 import { companyMetrics } from '@/lib/reports/metric-prefs';
 import { closeRateBase, closeRateOf } from '@/lib/reports/metrics';
@@ -7,7 +7,9 @@ import { overviewReport } from '@/lib/reports/overview-report';
 import { TOP_KEY, docCaiDatTop, type BoPhanTop, type CaiDatTop, type NguoiTop } from '@/lib/reports/top-xep';
 import { heavyQuery } from '@/lib/shared/heavy-query';
 import { ngoaiPhamVi } from '@/lib/shared/seg-lens';
+import { MARKETING_TEAMS_KEY, parseMarketingTeams } from '@/lib/teams/marketing-teams';
 import { HIDDEN_STAFF_SQL } from '@/lib/teams/team';
+import { WEB_TEAMS_KEY, parseWebTeams } from '@/lib/teams/web-teams';
 
 async function docNguoi(db: D1Database, dept: BoPhanTop, posIds: string[], start: string, end: string): Promise<NguoiTop[]> {
   if (dept !== 'mkt') {
@@ -45,6 +47,13 @@ export function nguoiTop(db: D1Database, dept: BoPhanTop, posIds: string[], star
   kho.set(key, { at: now, value });
   value.catch(() => kho.delete(key));
   return value;
+}
+
+/** Người cùng team với các tài khoản POS này, gồm chính họ. Chưa vào team nào thì chỉ có chính họ. */
+export async function nguoiCungTeam(db: D1Database, dept: BoPhanTop, minh: readonly string[]): Promise<string[]> {
+  const v = (await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(dept === 'mkt' ? MARKETING_TEAMS_KEY : WEB_TEAMS_KEY).first<{ value: string }>())?.value;
+  const team: { memberIds: string[] }[] = dept === 'mkt' ? parseMarketingTeams(v) : parseWebTeams(v).filter((t) => t.dept === dept);
+  return [...new Set([...minh, ...team.filter((t) => t.memberIds.some((id) => minh.includes(id))).flatMap((t) => t.memberIds)])];
 }
 
 export const caiDatTop = async (db: D1Database): Promise<CaiDatTop> => docCaiDatTop((await db.prepare('SELECT value FROM app_settings WHERE key=?').bind(TOP_KEY).first<{ value: string }>())?.value);
