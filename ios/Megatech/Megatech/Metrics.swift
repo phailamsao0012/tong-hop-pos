@@ -244,7 +244,11 @@ struct PancakeRefCard: View {
     @State private var error: String?
     /// Khối nằm trên tab gốc Tổng quan: mở lại tab mà số chưa quá 60 giây thì không tải lại.
     @State private var fresh = Freshness()
+    /// Bản 34 (31/12/2026): số cả công ty không mở cho tài khoản này (giới hạn theo team, hoặc máy chủ trả 403): khối ẩn hẳn.
+    @State private var dong = false
+    @Environment(AuthModel.self) private var auth: AuthModel?
     private var key: String { "\(start)|\(end)|\(posIds.joined(separator: ","))" }
+    @MainActor private var an: Bool { dong || auth?.me?.khongSoCongTy == true || BoNhoTheXanh.dong.contains(auth?.me?.userId ?? "") }
 
     private struct Sum { var orders = 0.0, sales = 0.0, revenue = 0.0, profit: Double? = nil, quantity = 0.0 }
     private struct Agg { var total = Sum(), online = Sum(), counter = Sum(), returnedQty = 0.0 }
@@ -260,6 +264,10 @@ struct PancakeRefCard: View {
     private func pick(_ a: Agg) -> Sum { channel == "online" ? a.online : channel == "counter" ? a.counter : a.total }
 
     var body: some View {
+        if an { EmptyView() } else { khoi }
+    }
+
+    private var khoi: some View {
         Panel {
             HStack(alignment: .center) {
                 Text("Số tham chiếu Pancake").font(.title3.weight(.bold)).foregroundStyle(Color.ink)
@@ -318,6 +326,8 @@ struct PancakeRefCard: View {
             error = nil
             fresh.stamp(k)
         } catch {
+            // Bản 34: 403 là số không mở cho tài khoản này: ẩn khối, không hiện "Thử lại".
+            if ChanQuyen.la403(error) { BoNhoTheXanh.dong.insert(auth?.me?.userId ?? ""); dong = true; return }
             if let text = LoadError.text(error) { self.error = text; fresh.clear() }
         }
     }

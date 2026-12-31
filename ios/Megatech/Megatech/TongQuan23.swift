@@ -35,8 +35,10 @@ extension Optional {
 @MainActor enum BoNhoTheXanh {
     static var ref: [String: (Date, API.PancakeRef)] = [:]
     static var qua: [String: [Double]] = [:]
+    /// Bản 34 (31/12/2026): tài khoản (userId) máy chủ đã trả 403 cho số cả công ty: thẻ xanh và khối tham chiếu Pancake ẩn hẳn, không gọi lại.
+    static var dong: Set<String> = []
     /// Đăng xuất, đổi tài khoản, thoát số ảo: bỏ hết số đã nhớ.
-    static func xoa() { ref = [:]; qua = [:]; SoThangKhoi.nho = [:]; TopKhoi.nho = [:] }  // bản 32: xoá cả số "Của tôi" và Top đã nhớ khi đổi tài khoản
+    static func xoa() { ref = [:]; qua = [:]; dong = []; SoThangKhoi.nho = [:]; TopKhoi.nho = [:] }  // bản 32: xoá cả số "Của tôi" và Top đã nhớ khi đổi tài khoản
 }
 
 /// Thẻ xanh đầu Tổng quan.
@@ -60,6 +62,8 @@ struct TheDoanhThuCongTy: View {
     @State private var cu: SoKhoa<Date>?
     /// Bản 25: lượt tải lại tự động khi mở lại app / số bộ phận vừa về: chỉ một lượt gọi.
     @State private var motLuot = false
+    /// Bản 34: số cả công ty không mở cho tài khoản này (giới hạn theo team, hoặc máy chủ trả 403): thẻ ẩn hẳn.
+    @State private var dong = false
     @Environment(\.scenePhase) private var phase
     /// Bản 29 (A4, A5): tăng mỗi lần thẻ nhận số mới sau một lượt tải ép (kéo tải lại, thử lại, tự tải lại) lúc thẻ đang được xem:
     /// vệt sáng quét một lượt, nền chuyển nhẹ rồi đứng yên. Mở lại tab lấy số đã nhớ thì không tăng.
@@ -71,6 +75,15 @@ struct TheDoanhThuCongTy: View {
     private var hom: Bool { period == .today }
 
     var body: some View {
+        if dong || auth.me?.khongSoCongTy == true || BoNhoTheXanh.dong.contains(auth.me?.userId ?? "") {
+            // Bản 34 (31/12/2026): Leader, Mentor không có Doanh thu công ty; không khung lỗi, không "Bấm để thử lại".
+            EmptyView()
+        } else {
+            the
+        }
+    }
+
+    @ViewBuilder private var the: some View {
         let so = ref.cua(key).map(DoanhThuCongTy.tinh)
         let loi = so == nil && loiKhoa == key
         let d = duong.cua(key)
@@ -179,6 +192,12 @@ struct TheDoanhThuCongTy: View {
                 }
                 #endif
             } catch {
+                if !Task.isCancelled, ChanQuyen.la403(error) {
+                    // Bản 34: 403 là số không mở cho tài khoản này, không phải lỗi mạng: ẩn thẻ, không hiện Thử lại.
+                    BoNhoTheXanh.dong.insert(uid); dong = true
+                    print("[DTCT] 403, an the")
+                    return
+                }
                 if !Task.isCancelled {
                     loiKhoa = k
                     print("[DTCT] dung, hien nut thu lai: \(TaiLaiDoanhThu.maLoi(error))")
