@@ -97,12 +97,15 @@ private fun hom() = VNDate.str(VNDate.today())
 @Composable fun CskhKhachCamBlock(pos: String = "") {
     val nav = LocalNav.current
     var an by remember { mutableStateOf(false) }
-    val d = load("cskh-khach-cam", pos) { try { CskhHomNayChu.khachCam(Api.care("", "note_old", 0, "", 1, if (pos.isEmpty()) emptyList() else listOf(pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    val d = load("cskh-khach-cam", pos) { try { Api.care("", "note_old", 0, "", 1, if (pos.isEmpty()) emptyList() else listOf(pos)) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
     if (an) return
-    val (tong, rows) = d.data ?: (null to emptyList())
+    val (tong, rows) = d.data?.let { CskhHomNayChu.khachCam(it) } ?: (null to emptyList())
+    // 01/01/2027: số Cần note = summary.can (như Tổng quan và danh sách canNote=1); bấm mở danh sách đó.
+    val can = d.data?.let { CanNote.so(it["summary"]) }
     TenMuc("Khách đang cầm" + (tong?.let { " (${Fmt.int(it)})" } ?: ""), "Xem hết ›", onTrailing = { nav.push(Screen.SubTabPage("cskh", "care")) })
     TheTrangKhoi {
         if (d.data == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@TheTrangKhoi }
+        if (can != null && can > 0) T(CanNote.dongKhachCam(can), 13.sp, FontWeight.SemiBold, C.bad, modifier = Modifier.clickable { nav.push(Screen.Page(CanNote.TRANG)) })
         if (rows.isEmpty()) T("Chưa có khách được giao.", 12.sp, color = C.inkSoft)
         rows.forEachIndexed { i, r ->
             val dn = r["daysSinceNote"].dn

@@ -145,15 +145,17 @@ val CSKH_TABS = listOf(SubTab("calls", "Cuộc gọi CSKH"), SubTab("compare", "
 }
 
 // ---------- Khách theo nhân viên ----------
-@Composable fun CareContent() {
+/** moDau "20": mở sẵn ô Cần note (bấm từ Tổng quan, Thông báo, khối Khách đang cầm). */
+@Composable fun CareContent(moDau: String = "") {
     val nav = LocalNav.current; val ctx = LocalContext.current
     var assigned by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf("note_old") }
-    var minDays by remember { mutableIntStateOf(0) }
-    var prio by remember { mutableStateOf("") }
+    var minDays by remember { mutableIntStateOf(if (moDau == "20") CanNote.HAN_NGAY else 0) }
+    var prio by remember { mutableStateOf(moDau) }
     var q by remember { mutableStateOf("") }
     var tick by remember { mutableIntStateOf(0) }
-    val d = load(assigned, sort, minDays, tick) { Api.care(assigned, sort, minDays, q, 1) }
+    val canNote = CanNote.careCanNote(prio)
+    val d = load(assigned, sort, minDays, canNote, tick) { Api.care(assigned, sort, minDays, q, 1, canNote = canNote) }
     PageTitle("Khách theo nhân viên", "Phân công rõ ràng. Chăm sóc tốt hơn.", Icons.Filled.Groups)
     ErrorLine(d.error.takeIf { d.data == null })
     val data = d.data ?: run { if (d.error == null) { Thinking(); Skeleton() }; return }
@@ -171,9 +173,10 @@ val CSKH_TABS = listOf(SubTab("calls", "Cuộc gọi CSKH"), SubTab("compare", "
         }
     }
     T("Phân loại theo mức độ ưu tiên", 13.sp, FontWeight.Bold)
-    val over20 = cur?.get("over20")?.d ?: sm["over20"].d; val over7 = cur?.get("over7")?.d ?: staff.sumOf { it["over7"].d }; val never = cur?.get("neverNoted")?.d ?: sm["neverNoted"].d; val today = cur?.get("notedToday")?.d ?: staff.sumOf { it["notedToday"].d }
+    // 01/01/2027: ô Cần note đọc summary.can / can từng người (cùng nguồn với Tổng quan và danh sách canNote=1); thiếu thì như cũ.
+    val over20 = CanNote.soO(sm, cur); val over7 = cur?.get("over7")?.d ?: staff.sumOf { it["over7"].d }; val never = cur?.get("neverNoted")?.d ?: sm["neverNoted"].d; val today = cur?.get("notedToday")?.d ?: staff.sumOf { it["notedToday"].d }
     GridN(4, listOf(
-        { m -> PrioTile("Cần chăm sóc", over20, C.bad, prio == "20", m) { prio = if (prio == "20") "" else "20"; minDays = if (prio.isEmpty()) 0 else 20; sort = "note_old" } },
+        { m -> PrioTile(CanNote.NHAN, over20, C.bad, prio == "20", m) { prio = if (prio == "20") "" else "20"; minDays = if (prio.isEmpty()) 0 else 20; sort = "note_old" } },
         { m -> PrioTile("Có nguy cơ rời", over7, C.warn, prio == "7", m) { prio = if (prio == "7") "" else "7"; minDays = if (prio.isEmpty()) 0 else 7; sort = "note_old" } },
         { m -> PrioTile("Chưa ghi chú", never, C.blue, prio == "never", m) { prio = if (prio == "never") "" else "never"; minDays = 0 } },
         { m -> PrioTile("Vừa chăm sóc", today, C.good, prio == "today", m) { prio = if (prio == "today") "" else "today"; minDays = 0; sort = if (prio.isEmpty()) "note_old" else "note_new" } },

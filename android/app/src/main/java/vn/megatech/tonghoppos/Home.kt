@@ -125,8 +125,9 @@ class HomeData(val today: J?, val week: J?, val badge: J?, val trend: J?, val sh
             val un = t?.get("groups")?.get("new")?.get("orders")?.d ?: 0.0
             if (un > 0) add(Triple(Icons.Filled.PendingActions to Tone.Red, "${Fmt.int(un)} đơn chờ xác nhận" to "Tạo ${period.title.lowercase()} · Cần xử lý gấp", q("unconfirmed", "created", "Chờ xác nhận") as Screen))
             Sync.pos.filter { it["lastError"].sn != null || Sync.age(it) > 15 }.forEach { p -> add(Triple(Icons.Filled.Warning to Tone.Orange, "${Pos.short(p["posId"].s)} ${if (p["lastError"].sn != null) "lỗi đồng bộ" else "đang chậm"}" to (p["lastError"].sn ?: "Chưa đồng bộ ${Fmt.ago(p["lastSyncAt"].sn)} · Kiểm tra kết nối"), Screen.Page("config"))) }
-            val over20 = data?.badge?.get("over20")?.d ?: 0.0
-            if (over20 > 0 && Auth.canView("care")) add(Triple(Icons.Filled.PersonOff to Tone.Orange, "${Fmt.int(over20)} khách quá 20 ngày chưa ghi chú" to "CSKH · hôm nay đã ghi ${Fmt.int(data?.badge?.get("callsToday")?.d ?: 0.0)} cuộc gọi", Screen.Page("care")))
+            // 01/01/2027: huy hiệu over20 = số Cần note, bấm mở danh sách canNote=1 (cùng số).
+            val over20 = data?.badge?.let { CanNote.huyHieu(it) } ?: 0.0
+            if (over20 > 0 && Auth.canView("care")) add(Triple(Icons.Filled.PersonOff to Tone.Orange, CanNote.dongTongQuan(over20) to "CSKH · hôm nay đã ghi ${Fmt.int(data?.badge?.get("callsToday")?.d ?: 0.0)} cuộc gọi", Screen.Page(CanNote.TRANG)))
         }
         SectionHead("Hành động khẩn cấp", "Xem tất cả", actions.size) { nav.push(Screen.Alerts) }
         if (actions.isEmpty()) Panel { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.CheckCircle, null, tint = C.good); Spacer(Modifier.width(6.dp)); T("Không có việc khẩn cấp lúc này.", 13.sp, color = C.good) } }

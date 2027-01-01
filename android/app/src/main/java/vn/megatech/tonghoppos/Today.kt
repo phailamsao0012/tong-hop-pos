@@ -121,7 +121,7 @@ object Alerts {
         val got = o.isSuccess || s.isSuccess || b?.isSuccess == true
         o.getOrNull()?.let { unconfirmed = it["current"]["total"]["groups"]["new"]["orders"].d }
         s.getOrNull()?.let { shift = it }
-        b?.getOrNull()?.let { over20 = it["over20"].d; callsToday = it["callsToday"].d }
+        b?.getOrNull()?.let { over20 = CanNote.huyHieu(it); callsToday = it["callsToday"].d }
         if (!care) over20 = 0.0
         loaded = true; failed = !got
         failText = if (got) null else (o.exceptionOrNull() ?: s.exceptionOrNull())?.let { loadErrorText(it) } ?: "Không tải được"
@@ -145,7 +145,7 @@ object Alerts {
     /** Việc đang có (Trang chủ, số trên chuông). */
     fun items(): List<Item> = buildList {
         if (unconfirmed > 0) add(Item("unconfirmed", Icons.Filled.PendingActions, C.bad, "${Fmt.int(unconfirmed)} đơn mới chưa chốt", "Tạo hôm nay · đang ở trạng thái Mới", newOrders(), "Đơn mới chưa chốt", Fmt.int(unconfirmed)))
-        if (canCare && over20 > 0) add(Item("over20", Icons.Filled.PersonOff, DeptColor.orange, "${Fmt.int(over20)} khách quá 20 ngày chưa ghi chú", "CSKH · hôm nay đã ghi ${Fmt.int(callsToday)} cuộc gọi", Screen.Page("care"), "Khách quá 20 ngày chưa ghi chú", Fmt.int(over20)))
+        if (canCare && over20 > 0) add(Item("over20", Icons.Filled.PersonOff, DeptColor.orange, CanNote.dongTongQuan(over20), "CSKH · hôm nay đã ghi ${Fmt.int(callsToday)} cuộc gọi", Screen.Page(CanNote.TRANG), CanNote.NHAN, Fmt.int(over20)))
         if (hrPending > 0) add(Item("hr", Icons.Filled.Verified, C.purple, "$hrPending yêu cầu nhân sự chờ duyệt", "Phòng Nhân sự · thêm, đổi chức vụ, đổi trạng thái", null, "Yêu cầu nhân sự chờ duyệt", "$hrPending"))
         val issues = syncIssues()
         if (issues.isNotEmpty()) {
@@ -157,7 +157,7 @@ object Alerts {
     /** Hàng "Ưu tiên" ở trang Thông báo: luôn đủ các dòng theo quyền, dòng chưa có việc hiện số 0. */
     fun priority(): List<Item> = buildList {
         add(Item("unconfirmed", Icons.Filled.PendingActions, C.bad, "", "Tính theo ngày tạo đơn", newOrders(), "Đơn mới chưa chốt", Fmt.int(unconfirmed)))
-        if (canCare) add(Item("over20", Icons.Filled.PersonOff, DeptColor.orange, "", "CSKH phụ trách · hôm nay đã ghi ${Fmt.int(callsToday)} cuộc gọi", Screen.Page("care"), "Khách quá 20 ngày chưa ghi chú", Fmt.int(over20)))
+        if (canCare) add(Item("over20", Icons.Filled.PersonOff, DeptColor.orange, "", "CSKH phụ trách · hôm nay đã ghi ${Fmt.int(callsToday)} cuộc gọi", Screen.Page(CanNote.TRANG), CanNote.NHAN, Fmt.int(over20)))
         add(Item("hr", Icons.Filled.Verified, C.purple, "", "Đổi phòng / team, chức vụ, trạng thái", null, "Yêu cầu nhân sự chờ duyệt", "$hrPending"))
         val issues = syncIssues()
         add(Item("sync", Icons.Filled.Warning, C.warn, "", "Kiểm tra ở khối Đồng bộ Pancake bên dưới", syncRoute(), "Đồng bộ lỗi / chậm", if (issues.isEmpty()) "0" else issueNames(issues)))

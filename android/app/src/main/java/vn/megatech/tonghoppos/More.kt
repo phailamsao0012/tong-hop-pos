@@ -119,6 +119,7 @@ val MORE_GROUPS = listOf(
             "pipeline" -> SubPage("Vận hành đơn") { PipelineContent() }
             "calls" -> SubPage("Cuộc gọi CSKH") { CallsContent("cskh") }
             "care" -> SubPage("Khách theo nhân viên") { CareContent() }
+            CanNote.TRANG -> SubPage("Khách theo nhân viên") { CareContent("20") }
             "repurchase" -> SubPage("Mua lại & Upsell") { RepurchaseContent() }
             "dormant" -> SubPage("Khách lâu chưa mua") { DormantContent() }
             "cskh-kpi" -> SubPage("KPI CSKH") { KpiContent() }

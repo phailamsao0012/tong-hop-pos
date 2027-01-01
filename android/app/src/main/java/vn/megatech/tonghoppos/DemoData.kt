@@ -113,7 +113,9 @@ object DemoData {
             "/api/reports/marketing" -> marketing(::k)
             // Việc 9 (01/01/2027): các khối mới của tab CSKH (số ảo; người theo phạm vi của vai trò).
             "/api/reports/calls" -> callsAo(::k, nvPhamVi(role, q["team"] ?: "cskh"), start, end)
-            "/api/reports/care" -> careAo(nvPhamVi(role, "cskh"))
+            "/api/reports/care" -> careAo(nvPhamVi(role, "cskh"), q["canNote"] == "1")
+            "/api/reports/cskh-badge" -> o("callsToday" to callsAo(::k, nvPhamVi(role, "cskh"), t, t).getJSONArray("staff").let { st -> (0 until st.length()).sumOf { st.getJSONObject(it).optDouble("notes", 0.0) } },
+                "over20" to careSoCan(nvPhamVi(role, "cskh")), "luc" to "${t}T01:00:00Z")
             "/api/app/cskh-s2" -> o("day" to (q["day"] ?: t), "oldClosed" to o("orders" to 1, "net" to 360_000), "callLogsAvailable" to false, "summary" to null,
                 "callbacks" to a(o("id" to "hen-1", "customerRef" to "demo:1", "posId" to Pos.order[0], "posName" to Pos.name(Pos.order[0]), "customerName" to "Khách Mẫu 1",
                     "maskedPhone" to "09xx xxx 101", "callbackAt" to "15:30", "note" to "Hẹn gọi lại sau giờ trưa")))
@@ -283,10 +285,23 @@ object DemoData {
         "staff" to a(people.mapIndexed { i, n -> o("authorId" to n.id, "name" to n.ten, "department" to "CSKH", "notes" to k(12.0 - i * 3), "customers" to k(9.0 - i * 2),
             "assigned" to 40 - i * 5, "orders" to so(n, k).closed, "net" to so(n, k).net, "activeDays" to 1) }))
 
-    private fun careAo(people: List<Nv>): JSONObject = o("summary" to o("total" to 12, "buyers" to 8, "closedNet" to 3_200_000, "over20" to 3, "neverNoted" to 2),
-        "staff" to a(people.map { o("id" to it.id, "name" to it.ten, "assigned" to 4) }),
-        "rows" to a((1..6).map { i -> o("id" to "care-$i", "posId" to Pos.order[i % Pos.order.size], "posName" to Pos.name(Pos.order[i % Pos.order.size]), "name" to "Khách Mẫu $i",
-            "phone" to "09xx xxx ${100 + i}", "daysSinceNote" to (if (i == 1) null else 30.0 - i * 4), "assignedName" to people.getOrNull(i % maxOf(1, people.size))?.ten, "succeedOrders" to 1, "purchased" to 380_000) }))
+    // 01/01/2027: "Cần note" ảo như web (lib/reports/can-note.ts): chưa note hoặc quá 20 ngày, và từng mua kháng sinh (khách ảo 1, 2, 3).
+    // summary.can, can từng người, canNote=1 (total) và cskh-badge over20 cùng đếm bằng careCan, nên luôn bằng nhau.
+    private fun careDsn(i: Int): Double? = if (i == 1) null else 30.0 - i * 4
+    private fun careCan(i: Int): Boolean = i <= 3 && (careDsn(i)?.let { it >= CanNote.HAN_NGAY } ?: true)
+    private fun careNguoi(people: List<Nv>, i: Int) = people.getOrNull(i % maxOf(1, people.size))
+    private fun careSoCan(people: List<Nv>) = (1..6).count { careCan(it) }
+
+    private fun careAo(people: List<Nv>, canNote: Boolean = false): JSONObject {
+        val ids = (1..6).filter { !canNote || careCan(it) }
+        val can = careSoCan(people)
+        return o("total" to (if (canNote) can else 12), "canNote" to canNote,
+            "summary" to o("total" to (if (canNote) can else 12), "buyers" to 8, "closedNet" to 3_200_000, "over20" to 3, "neverNoted" to 2, "can" to can),
+            "staff" to a(people.map { n -> o("id" to n.id, "name" to n.ten, "assigned" to 4, "over20" to 1, "neverNoted" to 0,
+                "can" to (1..6).count { careCan(it) && careNguoi(people, it)?.id == n.id }) }),
+            "rows" to a(ids.map { i -> o("id" to "care-$i", "posId" to Pos.order[i % Pos.order.size], "posName" to Pos.name(Pos.order[i % Pos.order.size]), "name" to "Khách Mẫu $i",
+                "phone" to "09xx xxx ${100 + i}", "daysSinceNote" to careDsn(i), "assignedName" to careNguoi(people, i)?.ten, "succeedOrders" to 1, "purchased" to 380_000) }))
+    }
 
     private fun staffTable(k: (Double) -> Double, people: List<Nv>, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
         val rows = people.map { n ->
