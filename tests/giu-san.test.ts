@@ -158,7 +158,11 @@ void test('huy hiệu CSKH: trả ngay số cũ có đánh dấu và giờ, quá
     Object.assign(env as object, { DB: db });
     await loginAs(raw, 'owner');
     raw.prepare('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at,department) VALUES (?,?,?,?,1,?,?)').run('u', POS[0].id, 'u1', 'Người Ảo CSKH', '2026-01-01', 'CSKH');
-    const them = (id: string) => raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,name,assigned_user_id,last_note_at,fetched_at) VALUES (?,?,?,?,?,?,?)').run(id, POS[0].id, id, 'Khách ảo', 'u1', null, '2026-01-01');
+    // Huy hiệu đếm cùng ô Cần note: khách từng mua kháng sinh.
+    const them = (id: string) => {
+      raw.prepare('INSERT INTO pos_customers (id,pos_id,customer_id,name,phone,assigned_user_id,last_note_at,fetched_at) VALUES (?,?,?,?,?,?,?,?)').run(id, POS[0].id, id, 'Khách ảo', id, 'u1', null, '2026-01-01');
+      raw.prepare('INSERT INTO customer_stats (id,pos_id,phone,products_json,updated_at) VALUES (?,?,?,?,?)').run(`${POS[0].id}:${id}`, POS[0].id, id, JSON.stringify([{ name: 'Gentadox', total: 500 }]), '2026-01-01');
+    };
     const hoi = async () => { const r = await badge(new Request('http://local/api/reports/cskh-badge')); assert.equal(r.status, 200); return { cu: r.headers.get('x-thp-cu'), ...(await r.json() as { over20: number; luc: string }) }; };
     them('c1');
     const a = await hoi();

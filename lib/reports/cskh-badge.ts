@@ -6,8 +6,9 @@ import { todayVn } from '@/lib/shared/report-time';
 import { khoaPhamVi, teamFilter } from '@/lib/teams/team';
 import { demCuocTheoNgay } from '@/lib/reports/calls-count';
 import { ensureCareIndex } from '@/lib/reports/care-report';
+import { canNoteSql, QUA_HAN_NGAY } from '@/lib/reports/can-note';
 
-// Hai con số nhỏ hiện dưới nhóm CSKH trên menu: cuộc gọi hôm nay (sau gộp, gồm không nghe máy) và khách quá 20 ngày chưa note (của nhân viên CSKH).
+// Hai con số nhỏ hiện dưới nhóm CSKH trên menu: cuộc gọi hôm nay (sau gộp, gồm không nghe máy) và khách cần note (của nhân viên CSKH).
 /** Mọi màn đang mở hỏi lại 2 phút/lần: số cuộc hôm nay nhớ chung 2 phút theo (bộ POS, ngày, phạm vi người xem), gộp các lượt hỏi cùng lúc. */
 export const BADGE_CALLS_TTL_MS = 2 * 60000;
 const callsMemo = new WeakMap<D1Database, Map<string, { at: number; value: Promise<number> }>>();
@@ -36,15 +37,16 @@ const callsAt = (db: D1Database, posIds: string[], now: number) =>
 
 /** posIds: POS đang chọn (quy tắc POS 12/11/2026); rỗng = mọi POS. */
 export async function cskhBadge(posIds: string[] = []) {
-  const pos = posIds.length ? ` AND pos_id IN (${posIds.map(() => '?').join(',')})` : '';
-  const cutoff = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 19);
+  const pos = posIds.length ? ` AND c.pos_id IN (${posIds.map(() => '?').join(',')})` : '';
+  const cutoff = new Date(Date.now() - QUA_HAN_NGAY * 86400000).toISOString().slice(0, 19);
+  // Cùng số với ô Cần note (kháng sinh) ở trang Khách theo nhân viên (01/01/2027).
   // Đếm khách quá 20 ngày trên chỉ mục idx_pos_customers_care (đủ cột, không đọc bảng khách). PC đo 09/12/2026: câu đếm 18 s khi bộ
   // chọn chỉ mục đi đường khác. Tạo chỉ mục lỗi thì đếm như cũ.
   const careIndex = (await ensureCareIndex(env.DB)) ? ' INDEXED BY idx_pos_customers_care' : '';
   const now = Date.now(), calls = callsTodayShared(env.DB, posIds, now), luc = Math.min(now, callsAt(env.DB, posIds, now));
   const [callsToday, over] = await Promise.all([
     calls,
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM pos_customers${careIndex} WHERE assigned_user_id IS NOT NULL${pos}${teamFilter('assigned_user_id', 'cskh', false)} AND (last_note_at IS NULL OR last_note_at<?)`).bind(...posIds, cutoff).first<{ n: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM pos_customers c${careIndex} WHERE c.assigned_user_id IS NOT NULL${pos}${teamFilter('c.assigned_user_id', 'cskh', false)} AND ${canNoteSql('ks')}`).bind(...posIds, cutoff).first<{ n: number }>(),
   ]);
   return { callsToday, over20: Number(over?.n ?? 0), luc: new Date(luc).toISOString() };
 }

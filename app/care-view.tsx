@@ -410,7 +410,7 @@ export function CareView() {
           <div className="tg-o5" aria-busy={loading}>
             <ONho icon={Users} ten="Khách" so={vi.format(sm.total)} phu={assigned === 'all' ? 'theo bộ lọc' : tenGon(assignedLabel)} goi="Số khách được phân công khớp bộ lọc hiện tại." />
             <ONho icon={MessageSquareText} ten="Cần note" so={vi.format(can)} lop={can ? 'text-bad' : ''} nhan={{ chu: canNote ? 'đang lọc' : tenLoaiNote(loaiNote) }} phu={phan(can)} onClick={() => batCanNote(!canNote)}
-              goi={tip('Cần note', [], `${report.definitions.canNote} Bấm để lọc danh sách.`)} />
+              goi={canNote ? undefined : tip('Cần note', [], report.definitions.canNote)} />
             <ONho icon={Wallet} ten="Đã từng mua" so={vi.format(sm.buyers)} phu={phan(sm.buyers)} goi="Khách đã có đơn thành công theo hồ sơ khách Pancake, ai bán cũng tính." />
             <ONho icon={ICON.revenue} ten="Doanh thu đơn chốt" so={sm.closedNet === null ? '—' : short(sm.closedNet)} phu={sm.closedNet === null ? 'Lọc hẹp hơn để tính' : `${vi.format(sm.closedOrders ?? 0)} đơn`}
               goi={tip('Doanh thu đơn chốt', [['Doanh số theo hồ sơ', money(sm.purchased)]], 'Đơn chốt (sau giảm giá và quà) của các khách trong bộ lọc, ai bán cũng tính. Doanh số theo hồ sơ là số tiền đã chi Pancake ghi trên hồ sơ khách.')} />

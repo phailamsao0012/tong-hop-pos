@@ -99,6 +99,9 @@
 :where(.tg) .tg-cua .poschips { width: auto; flex: 0 1 auto; container-type: normal; }
 .tg .tg-cua .posrow { flex-wrap: nowrap; gap: 3px; padding: 2px; margin: 0; border-radius: 999px; background: var(--tg-ray); overflow-x: auto; }
 .tg .tg-cua .posrow > span { display: none; }
+/* Trang không có thanh lọc đầu trang (mentor): "Tất cả" cũng là viên, đứng đầu hàng. */
+.tg .posrow .tg-tat-ca { order: -1; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink-2); }
+.tg .posrow > span { order: -2; }
 .tg .tg-cua .poschip, .tg .tg-cua .posrow .tg-tat-ca { height: 24px; padding: 0 9px; border: 0; border-radius: 999px; background: none; box-shadow: none; font-size: 12px; font-weight: 500; color: var(--ink-2); text-decoration: none; }
 .tg .tg-cua .poschip :is(.pdot, .ck) { display: none; }
 .tg .tg-cua .posrow .tg-tat-ca { order: -1; }
@@ -872,8 +875,8 @@
 :where(.tg) .tg-dau-bang header { display: flex; align-items: center; gap: 6px; min-height: 28px; margin-bottom: 6px; padding: 0 3px; }
 :where(.tg) .tg-dau-bang h2 { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 :where(.tg) .tg-dau-bang header > span.num { margin-left: auto; font-size: var(--tg-nhan); color: var(--ink-2); text-align: right; }
-:where(.tg) .tg-dau-bang header > button { flex: none; height: 28px; padding: 0 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--tg-vien); font-size: var(--tg-nhan); color: var(--ink); }
-:where(.tg) .tg-dau-bang header > button:hover { border-color: var(--tg-xanh); }
+:where(.tg) .tg-dau-bang header > button:last-child { flex: none; height: 28px; padding: 0 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--tg-vien); font-size: var(--tg-nhan); color: var(--ink); }
+:where(.tg) .tg-dau-bang header > button:last-child:hover { border-color: var(--tg-xanh); }
 :where(.tg) .tg-dau-bang > p { color: var(--ink-3); padding: 12px 3px; }
 .tg .tg-dau-bang .tg-hang { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--tg-ho); margin: 0; }
 .tg .tg-dau-bang .tg-hang li { min-height: 60px; padding: 8px 16px; gap: 12px; }
@@ -885,7 +888,7 @@
   .tg .tg-dau-bang .tg-hang { grid-template-columns: minmax(0,1fr); gap: 6px; }
   .tg .tg-dau-bang .tg-hang li { min-height: 52px; }
   :where(.tg) .tg-dau-cho { height: 168px; }
-  :where(.tg) .tg-dau-bang header > button { height: 36px; }
+  :where(.tg) .tg-dau-bang header > button:last-child { height: 36px; }
 }
 
 /* KPI chia khối theo dự án: dòng cộng của khối đứng đầu khối. */
@@ -897,3 +900,4 @@
 .tg-loai-note button { height: 35px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--c-card, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
 .tg-loai-note button[aria-pressed="true"] { background: #186932; color: #fff; box-shadow: none; }
 .tg-loai-note button:focus-visible { outline: 2px solid #186932; outline-offset: 2px; }
+@media (max-width: 1023px) { .tg table.tbl tr.tg-kpi-khoi { background: var(--tg-nen); } .tg table.tbl tr.tg-kpi-khoi td { background: transparent; } }

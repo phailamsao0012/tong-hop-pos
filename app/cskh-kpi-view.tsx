@@ -404,7 +404,7 @@ function TeamKpiView({ team, readOnly }: { team: KpiTeam; readOnly: boolean }) {
       return <tr key={`cong-${ten}`} className={cuoi ? 'tg-kpi-tong' : 'tg-kpi-khoi'}><td><b>{ten}</b><small className="tg-nho-xam num">{vi.format(ds.length)} người</small></td>
         <td className="n">{an ? '–' : ct ? short(ct) : '—'}</td><td className="n">{an ? '–' : sd ? short(sd) : '—'}</td><td className="n">{report ? short(c(net)) : '—'}</td>
         <td>{an ? '–' : phanTram(c(net, (id) => ctCua(id) > 0), ct)}</td><td>{an ? '–' : phanTram(c(net, (id) => sdCua(id) > 0), sd)}</td>
-        <td className="n">{isCurrent && report ? short(c(todayNet)) : '—'}</td><td className="n">{!report || an || can.perDay === null ? '—' : can.people ? short(can.perDay) : 'Đạt'}</td></tr>;
+        <td className="n">{isCurrent && report ? short(c(todayNet)) : '—'}</td><td className="n">{!report || an || can.perDay === null || !(ct || sd) ? '—' : can.people ? short(can.perDay) : 'Đạt'}</td></tr>;
     };
     const mkt = [...new Map((report?.origins ?? []).filter((m) => m.marketerId).map((m) => [m.marketerId, m])).values()];
     const nguon: { value: string; label: string }[] = [...Object.entries(ORDER_ORIGINS).map(([value, label]) => ({ value, label })), ...mkt.map((m) => ({ value: `mkt:${m.marketerId}`, label: m.marketerName }))];

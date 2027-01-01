@@ -1619,7 +1619,7 @@ export default function Dashboard({ user, initialView, initialPath, demo = false
   }), [canNavigate, visibleDepts]);
   const badgeLuc = cskhBadge?.luc ? ` · cập nhật ${new Date(Date.parse(cskhBadge.luc) + 7 * 3600000).toISOString().slice(11, 16)}` : '';
   const navCounts: NavCounts = {
-    ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: `Cuộc gọi CSKH hôm nay${badgeLuc}` }, care: { value: cskhBadge.over20, hot: true, title: `Khách quá 20 ngày chưa note${badgeLuc}` } } : {}),
+    ...(cskhBadge && canView(user, 'calls') ? { calls: { value: cskhBadge.callsToday, title: `Cuộc gọi CSKH hôm nay${badgeLuc}` }, care: { value: cskhBadge.over20, hot: true, title: `Cần note: khách từng mua kháng sinh, quá 20 ngày chưa note${badgeLuc}` } } : {}),
   };
   const goTo = (id: View, deptKey?: string) => {
     if (!canView(user, id)) return;
