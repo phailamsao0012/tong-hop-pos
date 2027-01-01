@@ -2,7 +2,8 @@
 // không đụng script sẵn có của chủ file (tên đều có tiền tố thp, chỉ xoá lịch chạy của chính mình). Trang Chi phí & ROAS điền sẵn
 // địa chỉ web và mã nối rồi cho sao chép; mã nối không nằm trong repo. Script gửi nguyên các tab (tiêu đề + giá trị đang hiện),
 // máy chủ tự tìm hàng tiêu đề và cột (lib/sheet-costs.ts), nên đổi cách đọc không phải dán lại.
-export const sheetCostScript = (endpoint: string, key: string) => `/**
+/** kiemTrung: sheet phụ (team QA), dòng trùng với sheet khác thì web báo, không cộng. */
+export const sheetCostScript = (endpoint: string, key: string, kiemTrung = false) => `/**
  * MEGATECH · Tổng hợp POS: gửi chi phí MKT từ file này lên web (${endpoint.replace(/\/api\/.*$/, '')}).
  * File vẫn riêng tư: script chạy bằng tài khoản đang giữ file, chỉ GỬI số lên web, web không đọc được file.
  * Cài một lần: Apps Script của file → bấm dấu + cạnh "Tệp" → Tập lệnh → đặt tên (vd TongHopPOS) → dán toàn bộ
@@ -50,7 +51,7 @@ function thpGuiChiPhi() {
   var res = UrlFetchApp.fetch(THP_CAU_HINH.diaChi, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'X-Sheet-Key': THP_CAU_HINH.ma },
-    payload: JSON.stringify({ file: { id: ss.getId(), name: ss.getName() }, tz: ss.getSpreadsheetTimeZone(), tabs: tabs }),
+    payload: JSON.stringify({ file: { id: ss.getId(), name: ss.getName() }, tz: ss.getSpreadsheetTimeZone(), ${kiemTrung ? 'kiemTrung: true, ' : ''}tabs: tabs }),
   });
   PropertiesService.getScriptProperties().setProperty('thpLanGui', String(Date.now()));
   var text = res.getResponseCode() + ' ' + res.getContentText();

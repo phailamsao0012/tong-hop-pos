@@ -26,13 +26,13 @@ export async function ensureSheetCostSchema() {
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 
-/** Tạo khóa mới (khóa cũ hết dùng ngay). Trả khóa đúng một lần; web chỉ giữ SHA-256. */
-export async function newSheetKey(userId: string) {
+/** Tạo khóa mới cho một sheet (khóa cũ cùng mã hết dùng ngay, khóa sheet khác không đổi). Trả khóa đúng một lần; web chỉ giữ SHA-256. */
+export async function newSheetKey(userId: string, id = 'main') {
   await ensureSheetCostSchema();
   const bytes = crypto.getRandomValues(new Uint8Array(24));
   const key = `thp_${btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-  await env.DB.prepare('INSERT INTO sheet_cost_keys (id,hash,created_by,created_at) VALUES (\'main\',?,?,?) ON CONFLICT(id) DO UPDATE SET hash=excluded.hash, created_by=excluded.created_by, created_at=excluded.created_at')
-    .bind(await sha256(key), userId, new Date().toISOString()).run();
+  await env.DB.prepare('INSERT INTO sheet_cost_keys (id,hash,created_by,created_at) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET hash=excluded.hash, created_by=excluded.created_by, created_at=excluded.created_at')
+    .bind(id, await sha256(key), userId, new Date().toISOString()).run();
   return key;
 }
 
@@ -55,7 +55,8 @@ export async function checkSheetKey(given: string) {
 // Script gửi nguyên lưới giá trị của mỗi tab (`values`); bản cũ gửi sẵn `headers` + `rows`. Máy chủ tự tìm hàng tiêu đề và cách xếp:
 // dọc (mỗi dòng một ngày) hoặc ngang (mỗi cột một ngày, mỗi dòng một người), nên không cần ai mô tả file (anh Vũ 09/10: "nghiên cứu file").
 export type SheetTab = { name: string; values?: string[][]; headers?: string[]; rows?: string[][] };
-export type SheetPayload = { file: { id: string; name?: string }; tz?: string; tabs: SheetTab[] };
+export type SheetPayload = { file: { id: string; name?: string }; tz?: string; tabs: SheetTab[];
+  /** Sheet phụ (chi phí team QA, 01/01/2027): dòng cùng người, cùng ngày, cùng sản phẩm đã có ở sheet khác thì để riêng và báo, không cộng. */ kiemTrung?: boolean };
 type Role = 'day' | 'amount' | 'marketer' | 'campaign' | 'note' | 'phones' | 'orders' | 'revenue';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -330,20 +331,39 @@ export async function setSheetAlias(name: string, userId: string, by: string) {
   return { ok: true as const };
 }
 
+const khoaTrung = (day: string, nguoi: string, sp: string | null) => `${day}|${nguoi}|${fold(sp ?? '')}`;
+/** Dòng của sheet phụ trùng người, ngày, sản phẩm với sheet khác: tách ra để báo. Sheet kia sửa lại thì lượt gửi sau tự nhận. */
+async function tachTrung(db: D1Database, source: string, parsed: ReturnType<typeof parseSheet>) {
+  const [cp, st] = await db.batch([
+    db.prepare("SELECT DISTINCT day,marketer_id AS m,campaign AS p FROM ad_costs WHERE source LIKE 'sheet:%' AND source<>?").bind(source),
+    db.prepare('SELECT DISTINCT day,marketer_id AS m,product AS p FROM sheet_mkt_stats WHERE source<>?').bind(source),
+  ]);
+  const co = new Set((cp.results as { day: string; m: string; p: string | null }[]).map((r) => khoaTrung(r.day, r.m, r.p)));
+  const coSo = new Set([...co, ...(st.results as { day: string; m: string; p: string | null }[]).map((r) => khoaTrung(r.day, r.m, r.p))]);
+  const la = (r: SheetCostRow) => co.has(khoaTrung(r.day, r.marketerId, r.campaign));
+  const trung = parsed.rows.filter(la);
+  return { rows: parsed.rows.filter((r) => !la(r)), stats: parsed.stats.filter((r) => !coSo.has(khoaTrung(r.day, r.marketerId, r.product))), trung };
+}
+
 /** Nhận một lần gửi: thay toàn bộ dòng của file này (một giao dịch D1), ghi lại tình trạng để trang Chi phí & ROAS hiện. */
 export async function ingestSheet(p: SheetPayload) {
   await ensureSheetCostSchema();
   const db = env.DB;
   const [people, aliases] = await Promise.all([staffNames(), aliasMap()]);
   const parsed = parseSheet(p, nameMatcher(people, aliases));
-  const rows = parsed.rows.slice(0, 20000);
   const source = `sheet:${p.file.id}`;
+  const rieng = p.kiemTrung ? await tachTrung(db, source, parsed) : { rows: parsed.rows, stats: parsed.stats, trung: [] };
+  const rows = rieng.rows.slice(0, 20000), docDuoc = parsed.rows.length > 0;
+  if (rieng.trung.length) {
+    const ten = new Map(people.map((x) => [x.id, x.name])), vd = [...new Set(rieng.trung.map((r) => `${r.day.slice(8)}/${r.day.slice(5, 7)} ${ten.get(r.marketerId) ?? r.marketerId.replace(/^sheet:/, '')}${r.campaign ? ` ${r.campaign}` : ''}`))];
+    parsed.problems.unshift(`${rieng.trung.length} dòng trùng sheet khác, chưa cộng: ${vd.slice(0, 5).join('; ')}${vd.length > 5 ? `; còn ${vd.length - 5} chỗ nữa` : ''}.`);
+  }
   const now = new Date().toISOString();
   // Không đọc được dòng nào (IMPORTRANGE đang tải, tab đổi tên…) thì giữ nguyên số cũ, không xóa mất chi phí đã nhận.
   // SĐT / Đơn / DT trên sheet: thay cùng lúc với chi phí, cùng điều kiện (lần gửi không đọc được chi phí thì giữ cả hai như cũ).
-  const stats = rows.length ? parsed.stats.slice(0, 20000) : [];
+  const stats = docDuoc ? rieng.stats.slice(0, 20000) : [];
   const stmts: D1PreparedStatement[] = [];
-  if (rows.length) {
+  if (docDuoc) {
     // Chỉ thay những ngày có số đổi (anh Vũ 22/10/2026, hoá đơn Cloudflare): file gửi mỗi giờ, trước đây xoá rồi ghi lại cả file
     // (~0,9 triệu dòng D1/ngày) dù chỉ ngày gần nhất đổi.
     const [oldCosts, oldStats] = await db.batch([
@@ -393,7 +413,7 @@ export async function ingestSheet(p: SheetPayload) {
     .bind(p.file.id, (p.file.name ?? '').slice(0, 200), now,
       JSON.stringify(parsed.unmatched.slice(0, 50)), JSON.stringify(parsed.problems.slice(0, 40)), JSON.stringify(parsed.layouts).slice(0, 400_000), source));
   await db.batch(stmts);
-  return { rows: rows.length, stats: stats.length, amount, unmatched: parsed.unmatched.length, problems: parsed.problems };
+  return { rows: rows.length, stats: stats.length, amount, unmatched: parsed.unmatched.length, trung: rieng.trung.length, problems: parsed.problems };
 }
 
 export type SheetSource = { fileId: string; fileName: string | null; receivedAt: string; rows: number; amount: number; firstDay: string | null; lastDay: string | null;
