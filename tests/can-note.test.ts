@@ -42,7 +42,7 @@ void test('nhận đúng tên hàng: 6 kháng sinh, mọi kiểu viết; sát kh
 void test('số trên ô = tổng cột nhân viên = số dòng danh sách, ở từng loại hàng, từng cửa hàng, từng người', async () => {
   const { raw } = kho();
   for (const [loaiNote] of LOAI_NOTE) for (const posIds of [POSS, ...POSS.map((p) => [p])]) {
-    const mo = await xem({ posIds, loaiNote }), loc = await xem({ posIds, loaiNote, canNote: true }), ten = `${loaiNote} ${posIds}`;
+    const mo = await xem({ posIds, loaiNote }), loc = await xem({ posIds, loaiNote, canNote: true }), ten = `${loaiNote} ${posIds.join()}`;
     const dung = posIds.length * HANG.filter(([h]) => daMua(h, loaiNote)).length * 2 + (loaiNote === 'all' && posIds.includes('bio-nano') ? 2 : 0);
     assert.equal(mo.summary.can, dung, ten);
     assert.deepEqual([loc.summary.can, loc.total, loc.rows.length], [dung, dung, dung], ten);

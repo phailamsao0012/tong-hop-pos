@@ -236,9 +236,9 @@ export function CareView() {
           </div>
   );
   const hangLoai = (
-        <div className="tg-loai-note" role="group" aria-label="Cần note theo hàng đã mua">
+        <fieldset className="tg-loai-note" aria-label="Cần note theo hàng đã mua">
           {LOAI_NOTE.map(([k, ten]) => <button key={k} type="button" aria-pressed={loaiNote === k} onClick={() => setLoaiNote(k)}>{ten}</button>)}
-        </div>
+        </fieldset>
   );
   const bangNv = (
               <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 446px))' : '18rem'} minWidth={720}>

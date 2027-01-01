@@ -9,9 +9,6 @@
 // hoặc hậu tố tên; không sửa teamSubquery dùng chung.
 // Đọc: một câu gộp theo (người, POS) trên stats_daily cho mỗi bộ phận, theo chỉ mục (pos_id, day). Không đọc bảng đơn gốc: bảng tính sẵn chưa
 // dựng xong theo ngày tạo đơn thì trả chuaSanSang, không tính.
-import { POS } from '@/lib/shared/report-model';
-import { COUNTED, LEFT_STAFF_SQL, nameSuffixDept, teamSubquery } from '@/lib/teams/team';
-import { parseWebTeams, officeList, WEB_TEAMS_KEY } from '@/lib/teams/web-teams';
 import { staffTenure } from '@/lib/teams/tenure';
 import { revenueStatsReady } from '@/lib/reports/stats';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
