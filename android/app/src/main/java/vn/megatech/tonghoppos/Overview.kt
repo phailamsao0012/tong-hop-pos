@@ -43,9 +43,9 @@ private fun mktSuffix(name: String): Boolean {
 }
 
 /** KPI tháng của một bộ phận: cộng KPI các team (Mọi POS) hoặc KPI từng người làm ở POS đang chọn; mốc tới hôm nay như lib/kpi/kpi-pace.ts. */
-private class DeptKpi(val goal: Double, val pace: Double, val multiPos: Int = 0)
+internal class DeptKpi(val goal: Double, val pace: Double, val multiPos: Int = 0)
 
-private fun kpiSum(rows: List<J>, day: Int, dim: Int): Pair<Double, Double> {
+internal fun kpiSum(rows: List<J>, day: Int, dim: Int): Pair<Double, Double> {
     var goal = 0.0; var pace = 0.0
     rows.forEach { t ->
         val days = t["workingDays"].d.takeIf { it > 0 } ?: dim.toDouble()
@@ -54,9 +54,9 @@ private fun kpiSum(rows: List<J>, day: Int, dim: Int): Pair<Double, Double> {
     return goal to pace
 }
 
-private class KpiSource(val targets: List<J>, val teams: List<HrTeamItem>, val sale: List<J>?, val cskh: List<J>?, val all: List<J>?, val error: String?)
+internal class KpiSource(val targets: List<J>, val teams: List<HrTeamItem>, val sale: List<J>?, val cskh: List<J>?, val all: List<J>?, val error: String?)
 
-private fun deptKpi(src: KpiSource, dept: String, pos: String, day: Int, dim: Int): DeptKpi? {
+internal fun deptKpi(src: KpiSource, dept: String, pos: String, day: Int, dim: Int): DeptKpi? {
     if (pos.isEmpty()) {
         val ids = src.teams.filter { it.dept == dept }.mapNotNull { it.id }.toSet()
         val mine = src.targets.filter { it["scope"].s == "team" && it["refId"].s in ids && it["revenue"].d > 0 }

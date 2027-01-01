@@ -353,6 +353,22 @@ private class MkDong(val id: String, val ten: String, val phu: String, val tiLe:
     SubPage(title, d.loading && d.data != null, { d.reload() }) {
         val b = d.data
         if (b == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@SubPage }
+        if (b.laSo) {
+            // Ô Số ĐT về (việc 11): danh sách số điện thoại, như bấm ô Số về trên web.
+            T("${Fmt.int(b.count ?: b.phones.size.toDouble())} số điện thoại", 17.sp, FontWeight.Bold)
+            if (b.truncated) T("Hiện ${Fmt.int(b.phones.size)} số đầu.", 11.sp, color = C.inkSoft)
+            if (b.phones.isEmpty()) Panel { T("Không có số.", 13.sp, color = C.inkSoft) }
+            else Panel(0.dp) {
+                b.phones.forEachIndexed { i, p ->
+                    Column(Modifier.padding(12.dp)) {
+                        Row { T(p.phone, 13.sp, FontWeight.SemiBold, modifier = Modifier.weight(1f)); T(if (p.closed) "Đã chốt" else "Chưa chốt", 12.sp, color = if (p.closed) C.good else C.inkSoft) }
+                        T(listOfNotNull(p.seller?.let { "Sale $it" }, p.orders?.let { "${Fmt.int(it)} đơn" }, p.firstAt?.let { Fmt.day(it) }).joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
+                    }
+                    if (i < b.phones.lastIndex) Divider0()
+                }
+            }
+            return@SubPage
+        }
         T("${Fmt.int(b.count ?: b.orders.size.toDouble())} đơn · ${if (HideMoney.on) "•••" else Fmt.money(b.money ?: 0.0)}", 17.sp, FontWeight.Bold)
         if (b.truncated) T("Hiện ${Fmt.int(b.orders.size)} đơn đầu.", 11.sp, color = C.inkSoft)
         if (b.orders.isEmpty()) Panel { T("Không có đơn.", 13.sp, color = C.inkSoft) }

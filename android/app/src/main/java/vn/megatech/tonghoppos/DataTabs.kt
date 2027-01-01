@@ -198,9 +198,16 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         ScopeBar(team = true)
         HrTeamNotice(HrUnit.applies(currentTeam(), "cskh") != null, "CSKH")
         ErrorLine(sec.error.takeIf { sec.data == null })
-        TenMuc("Theo nhân viên CSKH")
-        GhiChuNho("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
-        StaffTableBlock("cskh", period, pos)
+        // Việc 9 (plan 2027-01-01-danh-muc-sep): Xếp hạng CSKH hôm nay, Cuộc gọi hôm nay, Khách đang cầm, KPI tháng CSKH,
+        // rồi Hẹn gọi lại, Mua lần đầu, công cụ. Hai khối "hôm nay" luôn tính hôm nay, không theo thanh kỳ.
+        TenMuc(CskhHomNayChu.XEP_HANG)
+        GhiChuNho("Số từng người · ${ScopeText.text(Period.Today, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
+        StaffTableBlock("cskh", Period.Today, pos)
+        CskhGoiHomNayBlock()
+        CskhKhachCamBlock()
+        CskhKpiThangBlock(pos, ps.ids)
+        CskhHenGoiBlock(pos)
+        CskhMuaDauBlock(period, pos)
         val links = CSKH_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
         NhomChuyenSau(NghiepVu.TEN_CSKH, links.map<SubTab, @Composable () -> Unit> { t ->
             val d = NghiepVu.cskh(t.id, t.title)
@@ -263,6 +270,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                 if (m["cost"].isNull) "chi phí quảng cáo chưa có số liệu" else if (pos.isNotEmpty()) "chi phí quảng cáo là của mọi POS" else null).joinToString(" · "))
         } else if (sec.loading) TheXanhCho()
         ScopeBar()
+        // Việc 10, 11 (01/01/2027): Xếp hạng MKT hôm nay lên đầu các khối; luôn hôm nay, cùng POS (và team đang lọc).
+        // Đang xem riêng một marketer thì không hiện bảng xếp hạng.
+        if (marketerId == null) XepHangMktBlock(pos, teamId)
         val d = an0.data
         MktDangXem(d, pos, marketerId, teamId, product, { ps.pos = "" }, { marketerId = null; teamId = null }, { product = null },
             { marketerId = null; teamId = null; product = null; ps.pos = "" })

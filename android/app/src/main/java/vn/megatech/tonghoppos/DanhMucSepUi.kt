@@ -1,0 +1,208 @@
+package vn.megatech.tonghoppos
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
+// Việc 9, 10, 11 (plan docs/plans/2027-01-01-danh-muc-sep, anh duyệt 01/01/2027): các khối mới của tab CSKH và MKT.
+// Logic thuần ở DanhMucSepLogic.kt. Khối bị 403/404/405 thì ẩn (máy chủ chặn theo quyền, app không mở rộng).
+
+private fun hom() = VNDate.str(VNDate.today())
+
+// ---------- Việc 10, 11: Xếp hạng MKT hôm nay ----------
+
+@Composable fun XepHangMktBlock(pos: String, teamId: String?) {
+    val nav = LocalNav.current
+    val ngay = hom()
+    val path = XhMktChu.path(ngay, pos, teamId)
+    var an by remember(path) { mutableStateOf(false) }
+    var het by remember(path) { mutableStateOf(false) }
+    val d = load("xh-mkt", path) {
+        try { XhMktChu.xep(XhMkt.list(Api.get(path))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e }
+    }
+    if (an) return
+    TheTrangKhoi {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(XhMktChu.TIEU_DE, 16.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f))
+            T(if (pos.isEmpty()) "Mọi POS" else Pos.short(pos), 12.sp, color = C.inkSoft)
+        }
+        T(XhMktChu.GIAI_THICH, 11.sp, color = C.inkSoft)
+        val ds = d.data
+        if (ds == null) {
+            if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
+            return@TheTrangKhoi
+        }
+        if (ds.isEmpty()) { T(XhMktChu.RONG, 12.sp, color = C.inkSoft); return@TheTrangKhoi }
+        val hien = if (het) ds else ds.take(10)
+        hien.forEachIndexed { i, x ->
+            Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (i < 3) { T("Top ${i + 1}", 11.sp, FontWeight.Bold, C.good); Spacer(Modifier.width(6.dp)) }
+                    T(x.ten, 13.sp, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    x.team?.let { T(it, 11.sp, color = C.inkSoft, maxLines = 1) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    XhMktChu.COT.forEach { c ->
+                        val mo = XhMktChu.moDuoc(x, c.ma)
+                        Column(Modifier.weight(1f).then(if (mo) Modifier.clickable {
+                            nav.push(Screen.MktOrders(XhMktChu.donPath(ngay, pos, c.ma, x.id), XhMktChu.tieuDeDon(c.ma, x.ten)))
+                        } else Modifier).padding(vertical = 2.dp)) {
+                            T(XhMktChu.chu(x, c.ma, HideMoney.on), 14.sp, if (c.ma == "dt") FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+                            T(c.ten, 11.sp, color = C.inkSoft, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            if (i < hien.lastIndex) Divider0()
+        }
+        if (ds.size > 10) OutlineButton(if (het) "Thu gọn" else "Xem hết ${ds.size} người") { het = !het }
+    }
+}
+
+// ---------- Việc 9: các khối tab CSKH ----------
+
+/** Cuộc gọi hôm nay (luôn hôm nay). Bấm mở trang Cuộc gọi CSKH (mặc định Hôm nay). */
+@Composable fun CskhGoiHomNayBlock() {
+    val nav = LocalNav.current
+    val ngay = hom()
+    var an by remember { mutableStateOf(false) }
+    val d = load("cskh-goi-hom-nay", ngay) { try { CskhHomNayChu.goi(Api.calls(ngay, ngay, "cskh")) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    if (an) return
+    TenMuc(CskhHomNayChu.CUOC_GOI, "Chi tiết ›") { nav.push(Screen.Calls("cskh")) }
+    TheTrangKhoi {
+        val g = d.data
+        if (g == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@TheTrangKhoi }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumCell("Tổng cuộc gọi", Fmt.int(g.cuocGoi), "${g.nguoiGoi} người gọi", modifier = Modifier.weight(1f)) { nav.push(Screen.Calls("cskh")) }
+            NumCell("Số khách đã gọi", Fmt.int(g.khach), "hôm nay", modifier = Modifier.weight(1f)) { nav.push(Screen.Calls("cskh")) }
+        }
+        g.top.forEachIndexed { i, (_, ten, n) ->
+            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Calls("cskh")) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(ten, 13.sp, maxLines = 1, modifier = Modifier.weight(1f)); T("${Fmt.int(n)} cuộc gọi", 13.sp, FontWeight.SemiBold)
+            }
+            if (i < g.top.lastIndex) Divider0()
+        }
+        GhiChuNho("Cuộc gọi = một ghi chú trên hồ sơ khách ở Pancake · hôm nay · mọi POS được xem")
+    }
+}
+
+/** Khách đang cầm: lâu chưa chăm lên đầu; bấm khách ra hồ sơ, bấm tiêu đề ra trang Khách theo nhân viên. */
+@Composable fun CskhKhachCamBlock() {
+    val nav = LocalNav.current
+    var an by remember { mutableStateOf(false) }
+    val d = load("cskh-khach-cam") { try { CskhHomNayChu.khachCam(Api.care("", "note_old", 0, "", 1)) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    if (an) return
+    val (tong, rows) = d.data ?: (null to emptyList())
+    TenMuc("Khách đang cầm" + (tong?.let { " (${Fmt.int(it)})" } ?: ""), "Xem hết ›") { nav.push(Screen.SubTabPage("cskh", "care")) }
+    TheTrangKhoi {
+        if (d.data == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@TheTrangKhoi }
+        if (rows.isEmpty()) T("Chưa có khách được giao.", 12.sp, color = C.inkSoft)
+        rows.forEachIndexed { i, r ->
+            val dn = r["daysSinceNote"].dn
+            Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Customer(r["posId"].s, r["phone"].s)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T(r["name"].sn ?: r["phone"].s, 13.sp, FontWeight.SemiBold, maxLines = 1)
+                    T(listOfNotNull(r["posName"].sn, r["assignedName"].sn).joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
+                }
+                T(if (dn != null) "${Fmt.int(dn)} ngày chưa chăm" else "chưa note", 12.sp, FontWeight.SemiBold, if (dn == null || dn > 20) C.bad else if (dn > 7) C.warn else C.good)
+            }
+            if (i < rows.lastIndex) Divider0()
+        }
+    }
+}
+
+/** KPI tháng CSKH: doanh thu CSKH cả tháng này so KPI tháng (cùng hàm KPI của Tổng quan). Bấm số ra đơn chốt CSKH tháng này. */
+@Composable fun CskhKpiThangBlock(pos: String, ids: List<String>) {
+    val nav = LocalNav.current
+    val today = VNDate.today()
+    val ym = today.toString().take(7); val day = today.dayOfMonth; val dim = today.lengthOfMonth()
+    val d = load("cskh-kpi-thang", ym, pos) {
+        coroutineScope {
+            val sec = async { runCatching { Api.sections("$ym-01", today.toString(), ids, "all") }.getOrNull() }
+            val t = async { runCatching { Api.targets(ym) } }
+            val l = async { runCatching { Api.hrTeams() } }
+            val c = async { if (pos.isNotEmpty()) runCatching { Api.employees("cskh") } else null }
+            val src = KpiSource(t.await().getOrNull()?.get("items")?.list ?: emptyList(), l.await().getOrNull() ?: emptyList(), null, c.await()?.getOrNull()?.list, null,
+                t.await().exceptionOrNull()?.let { loadErrorText(it) })
+            sec.await()?.get("cskh")?.takeIf { !it.isNull } to deptKpi(src, "cskh", pos, day, dim)
+        }
+    }
+    val (c, k) = d.data ?: (null to null)
+    if (d.data != null && c == null) return
+    TheTrangKhoi {
+        val net = c?.get("net")?.d ?: 0.0
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("KPI tháng CSKH", 16.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f))
+            T("tháng ${ym.drop(5)}/${ym.take(4)}", 12.sp, color = C.inkSoft)
+        }
+        if (c == null) { if (d.error != null) ErrorLine(d.error) else Thinking(); return@TheTrangKhoi }
+        SoDong("Đạt", HideMoney.money(net) + (k?.let { " / ${HideMoney.money(it.goal)}" } ?: "")) {
+            nav.push(Screen.Orders(DrillDown.cskhClosed(Period.Month, pos)))
+        }
+        if (k != null && k.goal > 0) {
+            Bar(minOf(1.0, net / k.goal), DeptColor.cskh, 8.dp)
+            val ok = net + 1 >= k.pace
+            T((if (ok) "Đạt ${Fmt.pct0(net / k.goal * 100)} · KPI thực tế tới nay " else "${Fmt.pct0(net / k.goal * 100)} · chậm hơn KPI thực tế (") + HideMoney.money(k.pace) + if (ok) "" else ")",
+                12.sp, FontWeight.SemiBold, if (ok) C.good else C.bad)
+        } else T("KPI tháng chưa chia chỉ tiêu trên web.", 12.sp, color = C.inkSoft)
+    }
+}
+
+@Composable private fun SoDong(nhan: String, so: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        T(nhan, 13.sp, color = C.inkSoft, modifier = Modifier.weight(1f)); T(so, 15.sp, FontWeight.Bold)
+    }
+}
+
+/** Hẹn gọi lại hôm nay (lịch hẹn thật máy chủ trả). */
+@Composable fun CskhHenGoiBlock(pos: String) {
+    val ngay = hom()
+    var an by remember { mutableStateOf(false) }
+    val d = load("cskh-hen", ngay, pos) { try { CskhHomNayChu.hen(Api.get(CskhHomNayChu.s2Path(ngay, pos)), pos) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    if (an) return
+    TheTrangKhoi {
+        T("Hẹn gọi lại hôm nay", 16.sp, FontWeight.Bold, P.ink)
+        val ds = d.data
+        if (ds == null) { if (d.error != null) ErrorLine(d.error) else Thinking(); return@TheTrangKhoi }
+        if (ds.isEmpty()) T("Chưa có lịch hẹn gọi lại nào đến giờ trong hôm nay.", 12.sp, color = C.inkSoft)
+        ds.forEachIndexed { i, h ->
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T(h.ten, 13.sp, FontWeight.SemiBold, maxLines = 1)
+                    T(listOfNotNull(h.so, Pos.short(h.posId), h.ghiChu).joinToString(" · "), 11.sp, color = C.inkSoft, maxLines = 1)
+                }
+                T(h.luc, 13.sp, FontWeight.Bold, C.good)
+            }
+            if (i < ds.lastIndex) Divider0()
+        }
+    }
+}
+
+/** Khách CSKH mua lần đầu gì (theo kỳ đang chọn). */
+@Composable fun CskhMuaDauBlock(period: Period, pos: String) {
+    val (a, b) = period.range
+    var an by remember(a, b, pos) { mutableStateOf(false) }
+    val d = load("cskh-mua-dau", a, b, pos) { try { CskhHomNayChu.muaDau(Api.get(CskhHomNayChu.originPath(a, b, pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    val m = d.data
+    if (an || (m != null && m.nhom.isEmpty())) return
+    TheTrangKhoi {
+        T("Khách CSKH mua lần đầu gì", 16.sp, FontWeight.Bold, P.ink)
+        if (m == null) { if (d.error != null) ErrorLine(d.error) else Thinking(); return@TheTrangKhoi }
+        T("Đơn đầu tiên trong đời của ${Fmt.int(m.tong)} khách mua lại · ${period.title}", 11.sp, color = C.inkSoft)
+        m.nhom.forEachIndexed { i, (ten, n) ->
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(ten, 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                T(Fmt.int(n), 13.sp, FontWeight.Bold, modifier = Modifier.width(56.dp))
+                T(CskhHomNayChu.tyTrong(n, m.tong), 12.sp, color = C.good, modifier = Modifier.width(56.dp))
+            }
+            if (i < m.nhom.lastIndex) Divider0()
+        }
+    }
+}
