@@ -65,6 +65,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
     val by = if (team == "cskh") "care" else "seller"
     val positions = if (pos.isEmpty()) emptyList() else listOf(pos)
     val comparison = rememberCompareState()
+    val phamViChu = scope
     val scope = rememberCoroutineScope()
     var compareResult by remember(start, end, team, pos, hrTeam) { mutableStateOf<StaffCompare?>(null) }
     var compareError by remember { mutableStateOf<String?>(null) }
@@ -293,7 +294,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
         if (!expanded && rows.size > 10) TextButton({ expanded = true }, Modifier.fillMaxWidth()) { T("Xem cả ${Fmt.int(rows.size)} người", 13.sp, FontWeight.SemiBold, P.accent) }
     }
     }
-    if (bangInfo) InfoSheet(GonChu.tenBang(team), GonChu.bangInfo(team, scope)) { bangInfo = false }
+    if (bangInfo) InfoSheet(GonChu.tenBang(team), GonChu.bangInfo(team, phamViChu)) { bangInfo = false }
     why?.let { explanation -> SafeSheet({ why = null }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
             T(explanation.title, 17.sp, FontWeight.Bold)
