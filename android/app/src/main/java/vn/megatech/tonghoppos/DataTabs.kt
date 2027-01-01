@@ -132,18 +132,17 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     ChiSoChan("Giá trị TB", aov?.let { if (HideMoney.on) "•••" else Fmt.shortMoney(it) } ?: "—"),
                     ChiSoChan("Số chia", Fmt.int(s["created"].d), onClick = created),
                 ),
-                onInfo = if (def != null) ({ info = true }) else null, onSo = closed)
-            GhiChuNho("Đơn chốt = chờ XN + đã XN · Giá trị TB = doanh thu Sale ÷ đơn chốt Sale")
-            if (Nguong.chotSaleDo(rate)) GhiChuNho("Tỷ lệ chốt dưới 40%: tô đỏ.", bao = true)
-            // Thẻ này tính mọi người bán có hậu tố SALE; bảng dưới chỉ người có mã (và theo team khi đang chọn team).
-            GhiChuNho(TeamScope.hero("Sale", HrUnit.applies(currentTeam(), "sale") != null))
+                onInfo = { info = true }, onSo = closed)
+            // 01/01/2027: chữ dưới thẻ xanh chuyển vào nút "i" (cách tính, ngưỡng đỏ, phạm vi thẻ so với bảng dưới).
+            if (info) InfoSheet("Doanh thu Sale", GonChu.theXanhSale(def, Nguong.chotSaleDo(rate), TeamScope.hero("Sale", HrUnit.applies(currentTeam(), "sale") != null))) { info = false }
         } else if (sec.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(HrUnit.applies(currentTeam(), "sale") != null, "Sale")
         ErrorLine(sec.error.takeIf { sec.data == null })
+        val saleScope = ScopeText.text(period, pos, product, grantedPos())
         TenMuc("Theo nhân viên Sale")
-        GhiChuNho("Số từng người · ${ScopeText.text(period, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
-        StaffTableBlock("sale", period, pos)
+        // 01/01/2027: dòng "Số từng người …" nằm trong nút "i" của bảng.
+        StaffTableBlock("sale", period, pos, scope = saleScope)
         val links = SALE_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
         NhomChuyenSau(NghiepVu.TEN_SALE, buildList<@Composable () -> Unit> {
             links.forEach { t ->
@@ -162,7 +161,6 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             }
         })
     }
-    if (info && def != null) InfoSheet("Doanh thu Sale", def) { info = false }
 }
 
 // ---------- CSKH ----------
@@ -188,21 +186,21 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     ChiSoChan("Tự chăm lại", tien(c["self"]["net"].d)),
                     ChiSoChan("Từ Marketing", tien(c["fromMkt"]["net"].d)),
                 ),
-                onInfo = if (def != null) ({ info = true }) else null, onSo = closed) {
+                onInfo = { info = true }, onSo = closed) {
                 T("Tự chăm lại ${TheXanhChu.don(c["self"]["orders"].d)} · Từ Marketing ${TheXanhChu.don(c["fromMkt"]["orders"].d)} · Giá trị TB ${c["aov"].dn?.let { tien(it) } ?: "—"}",
                     13.sp, color = Color.White.copy(alpha = .86f), maxLines = 2)
             }
-            GhiChuNho("Giá trị TB = doanh thu CSKH ÷ đơn chốt")
-            GhiChuNho(TeamScope.hero("CSKH", HrUnit.applies(currentTeam(), "cskh") != null))
+            // 01/01/2027: chữ dưới thẻ xanh chuyển vào nút "i".
+            if (info) InfoSheet("Doanh thu CSKH", GonChu.theXanhCskh(def, TeamScope.hero("CSKH", HrUnit.applies(currentTeam(), "cskh") != null))) { info = false }
         } else if (sec.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(HrUnit.applies(currentTeam(), "cskh") != null, "CSKH")
         ErrorLine(sec.error.takeIf { sec.data == null })
         // Việc 9 (plan 2027-01-01-danh-muc-sep): Xếp hạng CSKH hôm nay, Cuộc gọi hôm nay, Khách đang cầm, KPI tháng CSKH,
         // rồi Hẹn gọi lại, Mua lần đầu, công cụ. Hai khối "hôm nay" luôn tính hôm nay, không theo thanh kỳ.
-        TenMuc(CskhHomNayChu.XEP_HANG)
-        GhiChuNho("Số từng người · ${ScopeText.text(Period.Today, pos, product, grantedPos())}. Chạm số để xem đơn của người đó.")
-        StaffTableBlock("cskh", Period.Today, pos)
+        // Việc 9 (sếp 01/01/2027): ngay dưới tiêu đề là bảng xếp hạng Nhân sự · Đơn chốt · TL chốt · Doanh thu như iPhone;
+        // bảng đủ cột và So cùng kỳ nằm sau nút "So sánh" (ngay dưới bảng xếp hạng). Chữ giải thích ở nút "i".
+        CskhXepHangBlock(pos, ScopeText.text(Period.Today, pos, product, grantedPos()))
         CskhGoiHomNayBlock(pos)
         CskhKhachCamBlock(pos)
         CskhKpiThangBlock(pos, ps.ids)
@@ -222,7 +220,6 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             row
         })
     }
-    if (info && def != null) InfoSheet("Doanh thu CSKH", def) { info = false }
 }
 
 // ---------- Marketing ----------
@@ -265,9 +262,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     ChiSoChan("Đơn lên", Fmt.int(m["created"].d)) { nav.push(Screen.Orders(DrillDown.mktCreated(period, pos))) },
                     ChiSoChan("Giá trị TB", tien(m["aov"].dn)),
                 ),
-                onInfo = if (mktDef != null) ({ mktInfo = true }) else null)
-            GhiChuNho(listOfNotNull(if (k.laNew) "DT New = doanh thu MKT từ khách mới" else null, "Đơn lên = đơn MKT tạo trong kỳ", "Giá trị TB = doanh thu ÷ đơn XN",
-                if (m["cost"].isNull) "chi phí quảng cáo chưa có số liệu" else if (pos.isNotEmpty()) "chi phí quảng cáo là của mọi POS" else null).joinToString(" · "))
+                onInfo = { mktInfo = true })
+            // 01/01/2027: chữ dưới thẻ xanh chuyển vào nút "i".
+            if (mktInfo) InfoSheet("Doanh thu MKT", GonChu.theXanhMkt(mktDef, GonChu.mktGhiChu(k.laNew, m["cost"].isNull, pos.isNotEmpty()))) { mktInfo = false }
         } else if (sec.loading) TheXanhCho()
         ScopeBar()
         // Việc 10, 11 (01/01/2027): Xếp hạng MKT hôm nay lên đầu các khối; luôn hôm nay, cùng POS (và team đang lọc).
@@ -309,7 +306,6 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             GhiChuNho(MktPhanTichChu.nguon(d, mktPosScope(pos)))
         }
     }
-    if (mktInfo) sec.data?.get("definitions")?.get("MKT")?.sn?.let { InfoSheet("Doanh thu MKT", it) { mktInfo = false } }
 }
 
 // ---------- Vận đơn ----------
@@ -352,9 +348,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
                     (if (t.sent > 0) " · đã giao nhận ${Fmt.pct(t.delivered / t.sent * 100)} đơn chuyển đi" else "") +
                     (t.failRate?.let { " · không XN được ${Fmt.pct(it)} đơn vào chờ XN" } ?: ""), 13.sp, color = Color.White.copy(alpha = .86f), maxLines = 3)
             }
-            if (VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)) GhiChuNho(VdBasis.SHORT_NOTE)
-            GhiChuNho("Chạm số đơn để xem danh sách đơn vào Chờ xác nhận trong kỳ.")
-            PhamViChu.vanDonGhiChu(pv)?.let { GhiChuNho(it) }
+            // 01/01/2027: chữ dưới thẻ xanh chuyển vào nút "i" (cùng bảng Cách tính Vận đơn).
+            if (info) InfoSheet("Cách tính Vận đơn", GonChu.theXanhVanDon(vanDonDefinitionText(sent),
+                if (VdBasis.short(v["period"]["start"].str, v["period"]["end"].str, v["sentBasis"].str)) VdBasis.SHORT_NOTE else null, PhamViChu.vanDonGhiChu(pv))) { info = false }
         } else if (d.loading) TheXanhCho()
         ScopeBar(team = true)
         HrTeamNotice(applied != null, "Tất cả")
@@ -396,7 +392,6 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             reasons.forEach { r -> Row { T(r["reason"].s, 13.sp, modifier = Modifier.weight(1f)); T(Fmt.int(r["n"].d) + " đơn", 13.sp, FontWeight.SemiBold) } }
         }
         v["syncedAt"].sn?.let { GhiChuNho("Số Pancake · đồng bộ ${Fmt.dateTime(it)}") }
-        if (info) InfoSheet("Cách tính Vận đơn", vanDonDefinitionText(sent)) { info = false }
     }
 }
 

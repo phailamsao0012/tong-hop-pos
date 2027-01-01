@@ -2,7 +2,16 @@ package vn.megatech.tonghoppos
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -16,6 +25,65 @@ import kotlinx.coroutines.coroutineScope
 
 private fun hom() = VNDate.str(VNDate.today())
 
+/** Nút "i" nhỏ cạnh tên khối (như InfoButton của iPhone): bấm mở chữ giải thích. Vùng chạm 44. */
+@Composable fun NutI(ten: String, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { onClick() }
+        .semantics { contentDescription = "Giải thích: $ten" }, contentAlignment = Alignment.Center) {
+        Icon(Icons.Outlined.Info, null, Modifier.size(18.dp), tint = P.muted)
+    }
+}
+
+// ---------- Việc 9 (sếp 01/01/2027): Xếp hạng CSKH hôm nay, bảng ngay dưới tiêu đề như iPhone ----------
+
+/**
+ * Bảng Nhân sự · Đơn chốt · TL chốt · Doanh thu (hôm nay, cùng POS và team). Số lấy đúng dòng bảng từng nhân viên.
+ * "So sánh ›" mở bảng đủ cột có So cùng kỳ ngay dưới; chữ giải thích nằm ở nút "i".
+ */
+@Composable fun CskhXepHangBlock(pos: String, scope: String) {
+    val nav = LocalNav.current
+    val (start, end) = Period.Today.range
+    val positions = if (pos.isEmpty()) emptyList() else listOf(pos)
+    val hrTeam = HrUnit.applies(currentTeam(), "cskh")?.id
+    var info by remember { mutableStateOf(false) }
+    var soSanh by remember { mutableStateOf(false) }
+    val d = load("cskh-xep-hang", start, end, pos, hrTeam) { Api.staffTable(start, end, positions, "cskh", "care", hrTeam) }
+    TenMuc(CskhHomNayChu.XEP_HANG, if (soSanh) CskhXepHang.THU_GON else CskhXepHang.SO_SANH, onTrailing = { soSanh = !soSanh },
+        extra = { NutI(CskhHomNayChu.XEP_HANG) { info = true } })
+    TheTrangKhoi {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CskhXepHang.COT.forEachIndexed { i, c ->
+                T(c, 11.5.sp, FontWeight.SemiBold, C.inkSoft, 1, if (i == 0) Modifier.weight(1f) else Modifier.width(if (i == 3) 76.dp else 60.dp),
+                    align = if (i == 0) TextAlign.Start else TextAlign.End)
+            }
+        }
+        Divider0()
+        val t = d.data
+        if (t == null) {
+            if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()
+            return@TheTrangKhoi
+        }
+        val ds = CskhXepHang.xep(t.staff)
+        if (ds.isEmpty()) T(CskhXepHang.RONG, 13.sp, color = C.inkSoft)
+        ds.forEachIndexed { i, s ->
+            val id = s.sellerId
+            Row(Modifier.fillMaxWidth().then(if (id != null) Modifier.clickable {
+                nav.push(Screen.StaffOrders(StaffOrderQuery("cskh", "care", start, end, positions, id, false, hrTeam = hrTeam, title = "${s.name.orEmpty()} · tất cả đơn chốt")))
+            } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    if (i < 3) { T("Top ${i + 1}", 11.sp, FontWeight.Bold, C.good, 1); Spacer(Modifier.width(6.dp)) }
+                    T(s.name.orEmpty(), 13.sp, FontWeight.SemiBold, P.ink, 2)
+                }
+                T(CskhXepHang.don(s), 13.sp, color = P.ink, maxLines = 1, modifier = Modifier.width(60.dp), align = TextAlign.End)
+                T(CskhXepHang.tl(s), 13.sp, color = P.ink, maxLines = 1, modifier = Modifier.width(60.dp), align = TextAlign.End)
+                T(CskhXepHang.tien(s, HideMoney.on), 13.sp, FontWeight.Bold, P.ink, 1, Modifier.width(76.dp), align = TextAlign.End)
+            }
+            if (i < ds.lastIndex) Divider0()
+        }
+    }
+    if (soSanh) StaffTableBlock("cskh", Period.Today, pos, scope = scope, tieuDe = false)
+    if (info) InfoSheet(CskhHomNayChu.XEP_HANG, GonChu.bangInfo("cskh", scope)) { info = false }
+}
+
 // ---------- Việc 10, 11: Xếp hạng MKT hôm nay ----------
 
 @Composable fun XepHangMktBlock(pos: String, teamId: String?) {
@@ -24,16 +92,20 @@ private fun hom() = VNDate.str(VNDate.today())
     val path = XhMktChu.path(ngay, pos, teamId)
     var an by remember(path) { mutableStateOf(false) }
     var het by remember(path) { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
     val d = load("xh-mkt", path) {
         try { XhMktChu.xep(XhMkt.list(Api.get(path))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e }
     }
     if (an) return
     TheTrangKhoi {
+        // 01/01/2027: đoạn giải thích chuyển vào nút "i".
         Row(verticalAlignment = Alignment.CenterVertically) {
-            T(XhMktChu.TIEU_DE, 16.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f))
+            T(XhMktChu.TIEU_DE, 16.sp, FontWeight.Bold, P.ink, 1)
+            NutI(XhMktChu.TIEU_DE) { info = true }
+            Spacer(Modifier.weight(1f))
             T(if (pos.isEmpty()) "Mọi POS" else Pos.short(pos), 12.sp, color = C.inkSoft)
         }
-        T(XhMktChu.GIAI_THICH, 11.sp, color = C.inkSoft)
+        if (info) InfoSheet(XhMktChu.TIEU_DE, XhMktChu.GIAI_THICH) { info = false }
         val ds = d.data
         if (ds == null) {
             if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking()

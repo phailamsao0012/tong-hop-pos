@@ -50,8 +50,11 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
 }
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-/** forceTeam: team đặt sẵn của thẻ báo cáo (dòng "sale-team"), thay team đang chọn của app. */
-@Composable fun StaffTableBlock(team: String, period: Period, pos: String, forceTeam: HrUnit? = null) {
+/**
+ * forceTeam: team đặt sẵn của thẻ báo cáo (dòng "sale-team"), thay team đang chọn của app.
+ * scope: dòng phạm vi ("Số từng người · …") đưa vào nút "i". tieuDe false: không hiện tên bảng (tab CSKH đã có tiêu đề riêng).
+ */
+@Composable fun StaffTableBlock(team: String, period: Period, pos: String, forceTeam: HrUnit? = null, scope: String? = null, tieuDe: Boolean = true) {
     val nav = LocalNav.current
     val scopeProduct = posScope().product
     val applied = forceTeam ?: HrUnit.applies(currentTeam(), team)
@@ -119,6 +122,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
     var descending by remember { mutableStateOf(true) }
     var expanded by remember(start, end, team, pos, hrTeam) { mutableStateOf(false) }
     var why by remember(start, end, team, pos, hrTeam) { mutableStateOf<StaffWhy?>(null) }
+    var bangInfo by remember { mutableStateOf(false) }
     val horizontal = rememberScrollState()
     val bringIntoView = remember { BringIntoViewRequester() }
     val compareIntoView = remember { BringIntoViewRequester() }
@@ -224,8 +228,11 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(data.loading, { data.reload(); compareTick++ }) {
     // 29/12: chép theo iPhone bản 32 (StaffTableBlock): thẻ trắng, tên 16 đậm, dòng giải thích mờ; nhóm đơn đang lọc thì ghi bảng không lọc theo nhóm.
     TheTrangKhoi {
-        T(if (team == "cskh") "Từng nhân viên CSKH" else "Từng nhân viên Sale", 16.sp, FontWeight.Bold, P.ink)
-        T((if (team == "cskh") "Đơn chốt trong kỳ của từng người (NV chăm sóc trên đơn, trống thì người bán) · so cùng kỳ chọn ngay dưới · bấm số để xem từng đơn" else "Đơn chốt trong kỳ của từng người bán · Số chia = đơn lên trong kỳ (như ô Tất cả trên Pancake) · tỷ lệ chốt = số chia đã chốt ÷ số chia (không vượt 100%) · bấm số để xem từng đơn") + " · Tỷ lệ chốt ở bảng này không theo Cách tính", 12.sp, color = P.muted)
+        // 01/01/2027: đoạn giải thích dưới tên bảng chuyển vào nút "i" (GonChu.bangInfo), không bỏ chữ.
+        if (tieuDe) androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            T(GonChu.tenBang(team), 16.sp, FontWeight.Bold, P.ink, modifier = Modifier.weight(1f))
+            NutI(GonChu.tenBang(team)) { bangInfo = true }
+        }
         if (scopeProduct != "all") T("Bảng từng nhân viên không lọc theo nhóm đơn.", 12.sp, color = C.warn)
         CompareControls(comparison, compareResult, compareError.takeIf { compareTeamError == null }, compareLoading,
             rows.firstOrNull { it.sellerId == comparison.focusId }?.name, { comparison.focusId = null },
@@ -286,6 +293,7 @@ private fun staffWhy(s: StaffRow, column: Int, definitions: StaffDefinitions?): 
         if (!expanded && rows.size > 10) TextButton({ expanded = true }, Modifier.fillMaxWidth()) { T("Xem cả ${Fmt.int(rows.size)} người", 13.sp, FontWeight.SemiBold, P.accent) }
     }
     }
+    if (bangInfo) InfoSheet(GonChu.tenBang(team), GonChu.bangInfo(team, scope)) { bangInfo = false }
     why?.let { explanation -> SafeSheet({ why = null }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
             T(explanation.title, 17.sp, FontWeight.Bold)
