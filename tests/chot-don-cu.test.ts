@@ -35,7 +35,7 @@ void test('đơn tạo hôm qua chốt hôm nay, tạo hôm nay chốt mai, đơ
 
 void test('Khách theo nhân viên: số từng POS cộng lại đúng số của người đó', async () => {
   const { gopNhanVien } = await import('../lib/reports/care-report');
-  const d = (assigned_user_id: string, pos_id: string, n: number) => ({ assigned_user_id, pos_id, n, never_noted: 1, over7: 2, over20: 1, noted_today: 3, own_o: 4, own_n: 1000 * n });
+  const d = (assigned_user_id: string, pos_id: string, n: number) => ({ assigned_user_id, pos_id, n, never_noted: 1, over7: 2, over20: 1, noted_today: 3, can: 1, own_o: 4, own_n: 1000 * n });
   const r = gopNhanVien([d('a', 'p1', 5), d('b', 'p1', 9), d('a', 'p2', 7)]);
   assert.deepEqual(r.map((x) => [x.id, x.assigned, x.ownNet, x.neverNoted]), [['a', 12, 12000, 2], ['b', 9, 9000, 1]]);
   assert.deepEqual(r[0].theoPos.map((x) => [x.posId, x.assigned]), [['p2', 7], ['p1', 5]]);

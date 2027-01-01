@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { POS } from '@/lib/shared/report-model';
 import { PosChips } from './overview-view';
 import { CARE_BASKETS, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
+import { LOAI_NOTE, tenLoaiNote, type LoaiNote } from '@/lib/reports/can-note';
 import { diaChiChiTiet, MIEN_TEN, TINH } from '@/lib/khach/tinh';
 import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
@@ -33,8 +34,8 @@ import { saveXlsx } from '@/app/save-xlsx';
 
 type Note = { id: string; author: string; message: string; createdAt: string };
 type Row = { tinh: string | null; xa: string | null; diaChi: string | null; id: string; posId: string; posName: string; shopId: string | null; customerId: string; name: string; phone: string | null; assignedId: string | null; assignedName: string | null; level: string | null; orderCount: number; succeedOrders: number; purchased: number; lastOrderAt: string | null; insertedAt: string | null; tags: string[]; noteCount: number; lastNoteAt: string | null; daysSinceNote: number | null; notes: Note[] };
-type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number; theoPos?: (Pick<Staff, 'assigned' | 'neverNoted' | 'over7' | 'over20' | 'notedToday' | 'ownOrders' | 'ownNet'> & { posId: string })[] };
-type Report = { nguoiChon: { id: string; name: string } | null; coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
+type Staff = { id: string; name: string; department: string | null; assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; can: number; ownOrders: number; ownNet: number; theoPos?: (Pick<Staff, 'assigned' | 'neverNoted' | 'over7' | 'over20' | 'notedToday' | 'can' | 'ownOrders' | 'ownNet'> & { posId: string })[] };
+type Report = { nguoiChon: { id: string; name: string } | null; coDiaChi: boolean; xa: { ten: string; n: number }[]; page: number; size: number; total: number; backfill?: { posId: string; completed: boolean; page: number; done: number; total: number | null; percent: number | null }[]; summary: { total: number; neverNoted: number; over20: number; can: number; buyers: number; purchased: number; closedOrders: number | null; closedNet: number | null; ownOrders?: number; ownNet?: number }; staff: Staff[]; rows: Row[]; definitions: Record<string, string> };
 type Employee = { id: string; name: string; department: string | null; posIds?: string[] };
 type FullNote = Note & { orderId: string | null; source: string };
 const PAGE_SIZE = 50;
@@ -76,6 +77,9 @@ export function CareView() {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [minDays, setMinDays] = useState(0);
+  // Cần note (01/01/2027): bấm ô thì lọc danh sách và mở hàng chọn theo hàng đã mua; mặc định kháng sinh.
+  const [canNote, setCanNote] = useState(false);
+  const [loaiNote, setLoaiNote] = useState<LoaiNote>('ks');
   const [basket, setBasket] = useState<CareBasket>('all');
   const [mien, setMien] = useState('');
   const [tinh, setTinh] = useState('');
@@ -98,8 +102,10 @@ export function CareView() {
   // Ô tìm: chờ 300 ms sau phím cuối rồi mới tìm (Enter tìm ngay).
   useEffect(() => { const t = window.setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   useEffect(() => { const t = window.setTimeout(() => setDcTim(dcGo.trim()), 300); return () => clearTimeout(t); }, [dcGo]);
-  useEffect(() => { setPage(1); }, [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim]);
-  const params = useCallback((size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), assigned, q: query, minDays: String(minDays), sort, size: String(size), page: String(pg), team, ...(basket !== 'all' ? { basket } : {}), ...(mien ? { mien } : {}), ...(tinh ? { tinh } : {}), ...(xa ? { xa } : {}), ...(dcTim && mien !== 'chua_co' ? { diaChi: dcTim } : {}) }), [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim]);
+  useEffect(() => { setPage(1); }, [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim, canNote, loaiNote]);
+  const params = useCallback((size: number, pg: number) => new URLSearchParams({ posIds: posIds.join(','), assigned, q: query, minDays: String(minDays), sort, size: String(size), page: String(pg), team, ...(loaiNote !== 'ks' ? { loaiNote } : {}), ...(canNote ? { canNote: '1' } : {}), ...(basket !== 'all' ? { basket } : {}), ...(mien ? { mien } : {}), ...(tinh ? { tinh } : {}), ...(xa ? { xa } : {}), ...(dcTim && mien !== 'chua_co' ? { diaChi: dcTim } : {}) }), [posIds, assigned, query, minDays, sort, team, basket, mien, tinh, xa, dcTim, canNote, loaiNote]);
+  const chuCanNote = canNote ? ` · cần note${loaiNote === 'all' ? '' : ` (${tenLoaiNote(loaiNote).toLowerCase()})`}` : '';
+  const batCanNote = (bat: boolean) => { setCanNote(bat); if (bat) setSort('note_old'); };
   const locDiaChi = [tinh ? '' : mien && MIEN_LOC[mien], xa, tinh, mien !== 'chua_co' && dcTim ? `"${dcTim}"` : ''].filter(Boolean).join(', ');
   const boDiaChi = () => { setMien(''); setTinh(''); setXa(''); setDcGo(''); setDcTim(''); };
   const tinhChon = TINH.filter((t) => !mien || t.mien === mien);
@@ -142,12 +148,12 @@ export function CareView() {
       const staffName = assigned === 'all' ? 'Tất cả nhân viên' : assigned === '__none' ? 'Chưa phân công' : employees.find((e) => e.id === assigned)?.name ?? assigned;
       const noteCell = (n?: Note) => n ? `${dt(n.createdAt, true)} · ${n.author}: ${n.message}` : '';
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-        [`Khách theo nhân viên · ${staffName}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''} · xuất ${dt(new Date().toISOString().slice(0, 19), true)}`],
+        [`Khách theo nhân viên · ${staffName}${noteFilterText(minDays)}${chuCanNote}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''} · xuất ${dt(new Date().toISOString().slice(0, 19), true)}`],
         [`${vi.format(body.total)} khách${body.total > 20000 ? ' (chỉ xuất 20.000 dòng đầu theo thứ tự đang chọn)' : ''}`], [],
         ['Tên khách hàng', 'SĐT', 'Tỉnh', 'Xã', 'Địa chỉ', 'POS', 'Phân công cho', 'Lần note cuối', 'Số ngày chưa note', 'Số ghi chú', 'Ghi chú mới nhất', 'Ghi chú trước đó', 'Ghi chú trước nữa', 'Thẻ khách hàng', 'Đã nhận (đơn)', 'Số tiền đã chi', 'Lần mua cuối', 'Tổng đơn', 'Tạo hồ sơ'],
         ...body.rows.map((r) => [r.name, r.phone ?? '', r.tinh ?? '', r.xa ?? '', r.diaChi ?? '', r.posName, r.assignedName ?? '', r.lastNoteAt ? dt(r.lastNoteAt, true) : 'Chưa note', r.daysSinceNote ?? 'Chưa note', r.noteCount, noteCell(r.notes[0]), noteCell(r.notes[1]), noteCell(r.notes[2]), r.tags.join(', '), r.succeedOrders, r.purchased, r.lastOrderAt ? dt(r.lastOrderAt, true) : '', r.orderCount, r.insertedAt ? dt(r.insertedAt) : '']),
       ]), 'Khách hàng');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...(locDiaChi ? [[`Địa chỉ: ${locDiaChi}`]] : []), ['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...(locDiaChi ? [[`Địa chỉ: ${locDiaChi}`]] : []), ['Nhân viên', 'Bộ phận', 'Data đang cầm', 'Note hôm nay', 'Chưa note lần nào', 'Quá 7 ngày', 'Quá 20 ngày', `Cần note (${tenLoaiNote(loaiNote).toLowerCase()})`, 'Đơn tự chốt', 'Doanh thu tự chốt'], ...body.staff.map((s) => [s.name, s.department ?? '', s.assigned, s.notedToday, s.neverNoted, s.over7, s.over20, s.can, s.ownOrders, s.ownNet])]), 'Theo nhân viên');
       saveXlsx(XLSX, wb, `khach-theo-nv_${staffName.replace(/\s+/g, '-')}${minDays === -1 ? '_chua-note' : minDays ? `_${minDays}ngay` : ''}.xlsx`, { ten: 'Khách theo nhân viên', loc: locPos(posIds) });
     } catch (e) { setExportError(e instanceof Error ? e.message : 'Không xuất được Excel.'); }
     finally { setExporting(false); }
@@ -155,7 +161,7 @@ export function CareView() {
 
   const pages = report ? Math.max(1, Math.ceil(report.total / PAGE_SIZE)) : 1;
   const staffSort = useSort<'assigned' | 'notedToday' | 'need' | 'ownNet' | 'name'>('need');
-  const staffRows = useMemo(() => staffSort.apply((report?.staff ?? []).filter((s) => !focus || s.id === focus.id), (s, k) => k === 'name' ? s.name : k === 'need' ? s.neverNoted + s.over20 : s[k]), [report, staffSort.key, staffSort.desc]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staffRows = useMemo(() => staffSort.apply((report?.staff ?? []).filter((s) => !focus || s.id === focus.id), (s, k) => k === 'name' ? s.name : k === 'need' ? s.can : s[k]), [report, staffSort.key, staffSort.desc]); // eslint-disable-line react-hooks/exhaustive-deps
   const listSort: SortState = {
     key: SORT_COLS[sort]?.key ?? '', desc: SORT_COLS[sort]?.desc,
     toggle: (k: string) => setSort(k === 'note' ? (sort === 'note_old' ? 'note_new' : 'note_old') : k),
@@ -229,6 +235,11 @@ export function CareView() {
             <Input className="pl-8" placeholder="Tìm trong địa chỉ" aria-label="Tìm trong địa chỉ" value={dcGo} disabled={mien === 'chua_co'} onChange={(e) => setDcGo(e.target.value)} />
           </div>
   );
+  const hangLoai = (
+        <div className="tg-loai-note" role="group" aria-label="Cần note theo hàng đã mua">
+          {LOAI_NOTE.map(([k, ten]) => <button key={k} type="button" aria-pressed={loaiNote === k} onClick={() => setLoaiNote(k)}>{ten}</button>)}
+        </div>
+  );
   const bangNv = (
               <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 446px))' : '18rem'} minWidth={720}>
                 <table className="tbl">
@@ -243,10 +254,13 @@ export function CareView() {
                           <td className="font-medium text-ink"><span className="inline-flex items-center gap-2">{nhieuPos && <button type="button" className="tg-mo-pos" aria-expanded={mo} aria-label={`Số từng POS của ${s.name}`} onClick={(e) => { e.stopPropagation(); setMoPos(mo ? null : s.id); }}><ChevronRight size={14} aria-hidden="true" /></button>}<StaffName id={s.id} name={TOI_GIAN ? tenGon(s.name) : s.name} /><HoverReveal><span className="btn sm">{on ? 'Bỏ lọc' : 'Lọc'}<ChevronRight size={12} /></span></HoverReveal></span></td>
                           <td className="n">{vi.format(s.assigned)}</td>
                           <td><NoteBar s={s} /></td>
-                          <td className={`n ${s.neverNoted + s.over20 ? 'text-bad' : ''}`}>{vi.format(s.neverNoted + s.over20)}</td>
+                          <td className="n">{s.can
+                            ? <button type="button" className="num text-bad underline" title={`Khách cần note của ${s.name}`}
+                                onClick={(e) => { e.stopPropagation(); setAssigned(s.id); setMinDays(0); batCanNote(true); veKhach(); }}>{vi.format(s.can)}</button>
+                            : <span className="mut">0</span>}</td>
                           <td className="n">{s.neverNoted
                             ? <button type="button" className="num text-primary underline" title="Xem danh sách khách chưa note lần nào của nhân viên này"
-                                onClick={(e) => { e.stopPropagation(); setAssigned(s.id); setMinDays(-1); veKhach(); }}>{vi.format(s.neverNoted)}</button>
+                                onClick={(e) => { e.stopPropagation(); setAssigned(s.id); setMinDays(-1); setCanNote(false); veKhach(); }}>{vi.format(s.neverNoted)}</button>
                             : <span className="mut">0</span>}</td>
                           <td className="n">{vi.format(s.notedToday)}</td>
                           <td className="n" title={`${vi.format(s.ownOrders)} đơn tự chốt`}>{shortMoney(s.ownNet)}</td>
@@ -256,7 +270,7 @@ export function CareView() {
                             <td>{POS.find((p) => p.id === x.posId)?.name ?? x.posId}</td>
                             <td className="n">{vi.format(x.assigned)}</td>
                             <td><NoteBar s={{ ...s, ...x }} /></td>
-                            <td className="n">{vi.format(x.neverNoted + x.over20)}</td>
+                            <td className="n">{vi.format(x.can)}</td>
                             <td className="n">{vi.format(x.neverNoted)}</td>
                             <td className="n">{vi.format(x.notedToday)}</td>
                             <td className="n" title={`${vi.format(x.ownOrders)} đơn tự chốt`}>{shortMoney(x.ownNet)}</td>
@@ -271,7 +285,7 @@ export function CareView() {
   );
   const dsKhach = report && (
           <div className={`grid gap-4 ${selected ? '2xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}>
-            <Khung icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
+            <Khung icon={MessageSquareText} title={`Danh sách khách${report.total === report.summary.total ? '' : ` · ${vi.format(report.total)}`}`} subtitle={`${assignedLabel}${noteFilterText(minDays)}${chuCanNote}${basket !== 'all' ? ` · ${CARE_BASKETS[basket]}` : ''}${locDiaChi ? ` · ${locDiaChi}` : ''}${query ? ` · "${query}"` : ''} · bấm một dòng để xem toàn bộ ghi chú`}
               action={<span className="num text-xs text-ink-3">{viewAll ? 'Toàn bộ' : `Trang ${report.page}/${pages}`}</span>} bodyClassName="transition-opacity duration-[var(--dur)]">
               {report.rows.length ? (
                 <TableWrap maxHeight={TOI_GIAN ? 'max(22rem, calc(100dvh - 496px))' : '42rem'} minWidth={600}>
@@ -371,7 +385,7 @@ export function CareView() {
   );
 
   if (TOI_GIAN) {
-    const sm = report?.summary, can = sm ? sm.neverNoted + sm.over20 : 0, phan = (n: number) => sm?.total ? `${Math.round(n / sm.total * 100)}% khách` : undefined;
+    const sm = report?.summary, can = sm?.can ?? 0, phan = (n: number) => sm?.total ? `${Math.round(n / sm.total * 100)}% khách` : undefined;
     const soDc = [mien, tinh, xa, mien !== 'chua_co' && dcTim].filter(Boolean).length;
     return (
       <div className="tg-kpi">
@@ -395,13 +409,14 @@ export function CareView() {
           <BackfillNotice backfill={report.backfill} />
           <div className="tg-o5" aria-busy={loading}>
             <ONho icon={Users} ten="Khách" so={vi.format(sm.total)} phu={assigned === 'all' ? 'theo bộ lọc' : tenGon(assignedLabel)} goi="Số khách được phân công khớp bộ lọc hiện tại." />
-            <ONho icon={MessageSquareText} ten="Cần note" so={vi.format(can)} lop={can ? 'text-bad' : ''} nhan={minDays === 20 ? { chu: 'đang lọc' } : undefined} phu={phan(can)} onClick={() => setMinDays(minDays === 20 ? 0 : 20)}
-              goi={tip('Cần note', [['Chưa note lần nào', vi.format(sm.neverNoted)], ['Quá 20 ngày chưa note', vi.format(sm.over20)]], `${report.definitions.days} Bấm để lọc danh sách.`)} />
+            <ONho icon={MessageSquareText} ten="Cần note" so={vi.format(can)} lop={can ? 'text-bad' : ''} nhan={{ chu: canNote ? 'đang lọc' : tenLoaiNote(loaiNote) }} phu={phan(can)} onClick={() => batCanNote(!canNote)}
+              goi={tip('Cần note', [], `${report.definitions.canNote} Bấm để lọc danh sách.`)} />
             <ONho icon={Wallet} ten="Đã từng mua" so={vi.format(sm.buyers)} phu={phan(sm.buyers)} goi="Khách đã có đơn thành công theo hồ sơ khách Pancake, ai bán cũng tính." />
             <ONho icon={ICON.revenue} ten="Doanh thu đơn chốt" so={sm.closedNet === null ? '—' : short(sm.closedNet)} phu={sm.closedNet === null ? 'Lọc hẹp hơn để tính' : `${vi.format(sm.closedOrders ?? 0)} đơn`}
               goi={tip('Doanh thu đơn chốt', [['Doanh số theo hồ sơ', money(sm.purchased)]], 'Đơn chốt (sau giảm giá và quà) của các khách trong bộ lọc, ai bán cũng tính. Doanh số theo hồ sơ là số tiền đã chi Pancake ghi trên hồ sơ khách.')} />
             <ONho icon={ICON.revenue} ten="Tự chốt" so={short(sm.ownNet ?? 0)} phu={`${vi.format(sm.ownOrders ?? 0)} đơn${sm.closedNet ? ` · ${pct((sm.ownNet ?? 0) / sm.closedNet * 100, 0)}` : ''}`} goi="Đơn chốt do chính người đang cầm khách đứng tên bán. Phần trăm tính trên Doanh thu đơn chốt." />
           </div>
+          {canNote && hangLoai}
           <TheTab mo={moTab} tabs={[
             { id: 'khach', ten: 'Khách', so: report.total, noi: dsKhach },
             staffRows.length > 0 && { id: 'nhan-vien', ten: 'Theo nhân viên', so: staffRows.length, noi: bangNv },
@@ -457,10 +472,10 @@ export function CareView() {
           <div className="grid grid-cols-2 gap-3 transition-opacity duration-[var(--dur)] sm:gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-busy={loading}>
             <KpiCard icon={Users} tone="green" label="Khách theo bộ lọc" value={vi.format(report.summary.total)} countUp rawValue={report.summary.total} note={assignedLabel}
               tooltip={tip('Khách theo bộ lọc', [['Số khách', `${vi.format(report.summary.total)} khách`], ['Phân công', assignedLabel]], 'Số khách được phân công khớp bộ lọc hiện tại (nhân viên, ngày chưa note, POS, từ khoá).')} />
-            <KpiCard icon={MessageSquareText} tone={report.summary.neverNoted + report.summary.over20 ? 'red' : 'green'} label="Cần note" value={vi.format(report.summary.neverNoted + report.summary.over20)} countUp rawValue={report.summary.neverNoted + report.summary.over20}
-              note={`Chưa note ${vi.format(report.summary.neverNoted)} · quá 20 ngày ${vi.format(report.summary.over20)}${report.summary.total ? ` · ${Math.round((report.summary.neverNoted + report.summary.over20) / report.summary.total * 100)}% khách` : ''}`}
-              onClick={() => setMinDays(minDays === 20 ? 0 : 20)} active={minDays === 20}
-              tooltip={tip('Cần note', [['Chưa note lần nào', `${vi.format(report.summary.neverNoted)} khách`], ['Quá 20 ngày chưa note', `${vi.format(report.summary.over20)} khách`], ['Tỷ lệ', pct(report.summary.total ? (report.summary.neverNoted + report.summary.over20) / report.summary.total * 100 : null)]], `Khách chưa có ghi chú nào, cộng khách có ghi chú mới nhất cách đây hơn 20 ngày. ${report.definitions.days} Bấm để lọc danh sách.`)} />
+            <KpiCard icon={MessageSquareText} tone={report.summary.can ? 'red' : 'green'} label="Cần note" value={vi.format(report.summary.can)} countUp rawValue={report.summary.can}
+              note={tenLoaiNote(loaiNote)}
+              onClick={() => batCanNote(!canNote)} active={canNote}
+              tooltip={tip('Cần note', [], report.definitions.canNote)} />
             <KpiCard icon={Wallet} tone="teal" label="Khách đã từng mua" value={vi.format(report.summary.buyers)} countUp rawValue={report.summary.buyers} note={report.summary.total ? `${Math.round(report.summary.buyers / report.summary.total * 100)}% khách` : '—'}
               tooltip={tip('Khách đã từng mua', [['Số khách', `${vi.format(report.summary.buyers)} khách`], ['Doanh số theo hồ sơ', money(report.summary.purchased)]], `Trong số khách được phân công (Data cầm), bao nhiêu khách đã từng có đơn thành công theo hồ sơ khách Pancake — ai bán cũng tính (thường là Sale bán đơn đầu rồi chuyển khách cho CSKH). Khác ô "Khách NV đã bán thành công" ở trang Mua lại & Upsell: ô đó chỉ đếm đơn do chính nhân viên đứng tên bán. ${report.definitions.source}`)} />
             <KpiCard icon={ICON.revenue} tone="blue" label="Doanh thu đơn chốt" value={report.summary.closedNet === null ? '—' : shortMoney(report.summary.closedNet)} note={report.summary.closedNet === null ? 'Bộ lọc quá rộng để tính' : `${vi.format(report.summary.closedOrders ?? 0)} đơn chốt · sau giảm giá · doanh số ${shortMoney(report.summary.purchased)} theo hồ sơ`}
@@ -468,6 +483,7 @@ export function CareView() {
             <KpiCard icon={ICON.revenue} tone="purple" label="Doanh thu tự chốt" value={shortMoney(report.summary.ownNet ?? 0)} note={`${vi.format(report.summary.ownOrders ?? 0)} đơn do chính người cầm data bán${report.summary.closedNet ? ` · ${pct((report.summary.ownNet ?? 0) / report.summary.closedNet * 100, 0)} doanh thu đơn chốt` : ''}`}
               tooltip={tip('Doanh thu tự chốt', [['Tự chốt', money(report.summary.ownNet ?? 0)], ['Số đơn', vi.format(report.summary.ownOrders ?? 0)], ['Doanh thu đơn chốt (ai bán cũng tính)', report.summary.closedNet === null ? '—' : money(report.summary.closedNet)]], 'Chỉ đơn chốt (sau giảm giá) mà chính nhân viên đang cầm khách đứng tên bán trên Pancake. Không tính đơn người khác bán cho cùng khách, kể cả người cầm trước đã nghỉ hoặc chuyển data.')} />
           </div>
+          {canNote && hangLoai}
           {staffRows.length > 0 && (
             <ChartCard icon={Users} title={`Theo nhân viên · ${staffRows.length} người${locDiaChi ? ` · ${locDiaChi}` : ''}`} subtitle="Bấm một dòng để lọc danh sách theo nhân viên đó · bấm tiêu đề cột để sắp xếp">
               {bangNv}
@@ -513,8 +529,8 @@ function CareLadderBlock({ assigned, name, posIds }: { assigned: string; name: s
   );
 }
 
-/** Ba đoạn của thanh ghi chú ở giao diện tối giản: tông xanh, chỉ phần quá hạn (quá 20 ngày hoặc chưa note, đúng số cột Cần note) màu đỏ nhạt. */
-const NOTE_TG = [{ chu: 'Trong 7 ngày', mau: '#186932' }, { chu: '7 đến 20 ngày', mau: '#8fb69a' }, { chu: 'Cần note', mau: '#e9a9a3' }];
+/** Ba đoạn của thanh ghi chú ở giao diện tối giản: tông xanh, chỉ phần quá hạn (quá 20 ngày hoặc chưa note, mọi khách) màu đỏ nhạt. */
+const NOTE_TG = [{ chu: 'Trong 7 ngày', mau: '#186932' }, { chu: '7 đến 20 ngày', mau: '#8fb69a' }, { chu: 'Quá hạn', mau: '#e9a9a3' }];
 
 /** Tình trạng note của một nhân viên gộp vào một thanh (yêu cầu 01/10/2026): trong hạn (≤ 7 ngày) · 7–20 ngày · quá 20 ngày · chưa note. */
 function NoteBar({ s }: { s: Staff }) {

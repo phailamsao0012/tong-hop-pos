@@ -891,3 +891,9 @@
 /* KPI chia khối theo dự án: dòng cộng của khối đứng đầu khối. */
 .tg table.tbl tr.tg-kpi-khoi td { background: var(--tg-nen); font-weight: 600; }
 .tg table.tbl tr.tg-kpi-tong td { border-top: 1px solid var(--line-3); font-weight: 600; }
+
+/* Cần note theo hàng đã mua (01/01/2027) */
+.tg-loai-note { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 2px; }
+.tg-loai-note button { height: 35px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--c-card, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.tg-loai-note button[aria-pressed="true"] { background: #186932; color: #fff; box-shadow: none; }
+.tg-loai-note button:focus-visible { outline: 2px solid #186932; outline-offset: 2px; }

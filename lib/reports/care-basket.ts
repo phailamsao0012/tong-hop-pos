@@ -15,7 +15,7 @@ export function isAntibiotic(name: string, posId: string) {
 }
 export function isSkGk(name: string) {
   const w = words(name), n = name.toLowerCase();
-  return w.includes(' sk ') || w.includes(' gk ') || n.includes('godkill') || n.includes('god kill');
+  return w.includes(' sk ') || w.includes(' gk ') || /goo?d ?kill/.test(n);
 }
 /** Bản thuần để test: khách thuộc nhóm nào theo danh sách sản phẩm đã mua. */
 export function basketOf(products: { name: string; total: number }[], posId: string): 'ks' | 'skgk' | null {
@@ -34,7 +34,7 @@ export function careBasketSql(basket: CareBasket, cs = 'cs', c = 'c') {
   const each = `json_each(CASE WHEN json_valid(${cs}.products_json) THEN ${cs}.products_json ELSE '[]' END) p`;
   const ks = `(${n} LIKE '%gentadox%' OR ${n} LIKE '%detox%' OR (${c}.pos_id='${ANTIBIOTIC_EXTRA_POS}' AND (${n} LIKE '%oxy%huy%' OR ${n} LIKE '%nano shield%')))`;
   const w = `(' '||REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(${n},'+',' '),'-',' '),'(',' '),')',' '),'/',' ')||' ')`;
-  const sk = `(${w} LIKE '% sk %' OR ${w} LIKE '% gk %' OR ${n} LIKE '%godkill%' OR ${n} LIKE '%god kill%')`;
+  const sk = `(${w} LIKE '% sk %' OR ${w} LIKE '% gk %' OR ${n} LIKE '%godkill%' OR ${n} LIKE '%god kill%' OR ${n} LIKE '%goodkill%' OR ${n} LIKE '%good kill%')`;
   const any = `EXISTS (SELECT 1 FROM ${each} WHERE ${paid})`;
   const only = basket === 'ks' ? ks : `(NOT ${ks} AND ${sk})`;
   return ` AND ${any} AND NOT EXISTS (SELECT 1 FROM ${each} WHERE ${paid} AND NOT ${only})`;

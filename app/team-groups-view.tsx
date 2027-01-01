@@ -44,9 +44,9 @@ import {
 type Dept = 'sale' | 'cskh';
 type Emp = OverviewReport['current']['byEmployee'][number];
 type Sum = { revenue: number; closed: number; orders: number; assigned: number; assignedClosed: number; createdClosed: number; assignedHidden: boolean };
-/** Chăm sóc khách hiện tại (trang Khách theo nhân viên): data đang cầm, cần note (chưa note + quá 20 ngày), note hôm nay, doanh thu tự chốt. */
+/** Chăm sóc khách hiện tại (trang Khách theo nhân viên): data đang cầm, cần note (từng mua kháng sinh, chưa note hoặc quá 20 ngày), note hôm nay, doanh thu tự chốt. */
 type Care = { assigned: number; need: number; notedToday: number; ownNet: number; ownOrders: number };
-type CareStaff = { id: string; assigned: number; neverNoted: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
+type CareStaff = { id: string; assigned: number; neverNoted: number; over20: number; notedToday: number; can: number; ownOrders: number; ownNet: number };
 type Row = HrTeamGroup & { cur: Sum; prev: Sum | null; care: Care; people: { id: string; name: string; isLeader: boolean; active: boolean; level: string | null; joinedOn: string | null; cur: Sum; care: Care }[]; selling: number };
 const LABEL: Record<Dept, string> = { sale: 'Sale', cskh: 'CSKH' };
 const UNLINKED = 'unlinked';
@@ -55,7 +55,7 @@ const CRM_URL = 'https://crm.tonghopposmegatech.io.vn';
 const noCare = (): Care => ({ assigned: 0, need: 0, notedToday: 0, ownNet: 0, ownOrders: 0 });
 const addCare = (c: Care, s: CareStaff | undefined) => {
   if (!s) return c;
-  c.assigned += s.assigned; c.need += s.neverNoted + s.over20; c.notedToday += s.notedToday; c.ownNet += s.ownNet; c.ownOrders += s.ownOrders;
+  c.assigned += s.assigned; c.need += s.can; c.notedToday += s.notedToday; c.ownNet += s.ownNet; c.ownOrders += s.ownOrders;
   return c;
 };
 
@@ -155,7 +155,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
   const rows = useMemo(() => allRows && (unit ? allRows.filter((r) => unitIds(unit.id).includes(r.id)) : curBranch === ALL ? allRows : allRows.filter((r) => officeList(r.office).includes(curBranch))), [allRows, curBranch, unit]);
   const branches = useMemo(() => offices.map((o) => {
     const list = (allRows ?? []).filter((r) => officeList(r.office).includes(o));
-    const s = list.reduce((x, r) => { x.revenue += r.cur.revenue; x.closed += r.cur.closed; x.prev += r.prev?.revenue ?? 0; x.people += r.people.filter((p) => p.active).length; x.selling += r.selling; addCare(x.care, { id: '', assigned: r.care.assigned, neverNoted: r.care.need, over20: 0, notedToday: r.care.notedToday, ownNet: r.care.ownNet, ownOrders: r.care.ownOrders }); return x; },
+    const s = list.reduce((x, r) => { x.revenue += r.cur.revenue; x.closed += r.cur.closed; x.prev += r.prev?.revenue ?? 0; x.people += r.people.filter((p) => p.active).length; x.selling += r.selling; addCare(x.care, { id: '', assigned: r.care.assigned, neverNoted: 0, over20: 0, can: r.care.need, notedToday: r.care.notedToday, ownNet: r.care.ownNet, ownOrders: r.care.ownOrders }); return x; },
       { revenue: 0, closed: 0, prev: 0, people: 0, selling: 0, care: noCare() });
     return { office: o, teams: list.length, ...s };
   }), [offices, allRows]);
@@ -227,7 +227,7 @@ export function TeamGroupsView({ team, owner }: { team: Dept; owner: boolean }) 
                     <SortTh k="perHead" label="DT / người" sort={sort} /><Th className="r" full={`KPI cá nhân tháng ${kpiMonth}`} hint="KPI của cá nhân trong tháng hiển thị.">KPI {TOI_GIAN ? `T${Number(kpiMonth.slice(5))}` : `NV ${kpiMonth}`}</Th>
                     {isCare && <>
                       <SortTh k="data" label={<span title="Số khách đang được phân công cho người trong team (hiện tại, không theo kỳ)">Data cầm</span>} sort={sort} />
-                      <SortTh k="need" label={<span title="Khách chưa note lần nào + khách quá 20 ngày chưa note (hiện tại)">Cần note</span>} sort={sort} />
+                      <SortTh k="need" label={<span title="Khách từng mua kháng sinh, chưa note lần nào hoặc quá 20 ngày chưa note">Cần note</span>} sort={sort} />
                       <SortTh k="today" label={<span title="Khách được note trong 24 giờ qua">Note hôm nay</span>} sort={sort} />
                       <SortTh k="own" label={<span title="Doanh thu đơn chốt do chính người đang cầm khách bán, cộng dồn mọi thời gian">DT tự chốt</span>} sort={sort} />
                     </>}

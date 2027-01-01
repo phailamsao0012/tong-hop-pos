@@ -7,6 +7,7 @@ import { teamFilter, type Team } from '@/lib/teams/team';
 import { customerBackfillProgress } from '@/lib/pancake/customers-sync';
 import { NOTE_LIVE } from '@/lib/pancake/note-removed';
 import { BANG_DIA_CHI, coLocDiaChi, dieuKienDiaChi, docLocDiaChi, kiemBangDiaChi, LOC_TRONG, type LocDiaChi } from '@/lib/khach/dia-chi';
+import { canNoteSql, docLoaiNote, QUA_HAN_NGAY, tenLoaiNote, type LoaiNote } from '@/lib/reports/can-note';
 import { careBasketSql, parseCareBasket, type CareBasket } from '@/lib/reports/care-basket';
 
 type Row = { id: string; pos_id: string; customer_id: string; name: string; phone: string | null; assigned_user_id: string | null; level: string | null; order_count: number; succeed_order_count: number; purchased_amount: number; last_order_at: string | null; inserted_at: string | null; tags_json: string; note_count: number; last_note_at: string | null; days_since_note: number | null };
@@ -35,7 +36,7 @@ export function ensureCareIndex(db: D1Database): Promise<boolean> {
   return p;
 }
 
-export type CareOpts = { posIds: string[]; assigned: string; q: string; minDays: number; size: number; page: number; sort: string; basket?: CareBasket; diaChi?: LocDiaChi };
+export type CareOpts = { posIds: string[]; assigned: string; q: string; minDays: number; size: number; page: number; sort: string; basket?: CareBasket; diaChi?: LocDiaChi; loaiNote?: LoaiNote; canNote?: boolean };
 
 /** Đọc bộ lọc từ URL (route và lượt làm nóng cache dùng chung); POS sai thì trả câu báo lỗi. */
 export function parseCareParams(p: URLSearchParams): CareOpts | { error: string } {
@@ -53,10 +54,10 @@ export function parseCareParams(p: URLSearchParams): CareOpts | { error: string 
   // Object.hasOwn: chặn sort=constructor / __proto__ (thuộc tính kế thừa) lọt vào ORDER BY gây lỗi 500.
   const sort = Object.hasOwn(CARE_SORTS, p.get('sort') ?? '') ? (p.get('sort') as string) : 'note_old';
   const diaChi = docLocDiaChi(p);
-  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')), ...(coLocDiaChi(diaChi) ? { diaChi } : {}) };
+  return { posIds, assigned, q, minDays, size, page, sort, basket: parseCareBasket(p.get('basket')), loaiNote: docLoaiNote(p.get('loaiNote')), canNote: p.get('canNote') === '1', ...(coLocDiaChi(diaChi) ? { diaChi } : {}) };
 }
 
-export async function careReport({ posIds, assigned, q, minDays, size, page, sort, basket = 'all', diaChi = LOC_TRONG }: CareOpts) {
+export async function careReport({ posIds, assigned, q, minDays, size, page, sort, basket = 'all', diaChi = LOC_TRONG, loaiNote = 'ks', canNote = false }: CareOpts) {
   // Trang Khách theo nhân viên chỉ dành cho CSKH (yêu cầu 21/09/2026): bỏ qua nút Tất cả/Sale, luôn lọc nhân viên CSKH.
   const team: Team = 'cskh';
   const never = minDays === -1;
@@ -71,6 +72,9 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
   if (q) { where.push('(c.name LIKE ? OR c.phone LIKE ? OR c.phones_json LIKE ?)'); binds.push(`%${q}%`, `%${q}%`, `%${q}%`); }
   if (never) where.push('c.last_note_at IS NULL');
   else if (minDays > 0) { where.push('(c.last_note_at IS NULL OR c.last_note_at<?)'); binds.push(cutoff(minDays)); }
+  // Cần note (01/01/2027): ô tổng, cột từng nhân viên và danh sách dùng chung một biểu thức.
+  const can = canNoteSql(loaiNote), hanCan = cutoff(QUA_HAN_NGAY);
+  if (canNote) { where.push(can); binds.push(hanCan); }
   // Lọc theo hàng đã mua: nối customer_stats theo khoá pos:phone (một dòng mỗi khách), chỉ khi có chọn.
   if (basket !== 'all') where.push(`c.phone IS NOT NULL AND EXISTS (SELECT 1 FROM customer_stats cs WHERE cs.id=c.pos_id||':'||c.phone${careBasketSql(basket)})`);
   // Lọc theo địa chỉ (30/12/2026): bảng địa chỉ khách, khoá pos:phone. Danh sách xã chỉ lấy khi đã chọn tỉnh, trong đúng bộ lọc còn lại.
@@ -94,13 +98,13 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
         CASE WHEN c.last_note_at IS NULL THEN NULL ELSE CAST(julianday('now') - julianday(c.last_note_at) AS INTEGER) END AS days_since_note
       FROM pos_customers c WHERE c.id IN (SELECT c.id FROM pos_customers c ${whereSql} ORDER BY ${CARE_SORTS[sort]}, c.id LIMIT ? OFFSET ?)
       ORDER BY ${CARE_SORTS[sort]}, c.id`).bind(...binds, size, (page - 1) * size),
-    env.DB.prepare(`SELECT COUNT(*) AS total, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.succeed_order_count>0) AS buyers, SUM(c.purchased_amount) AS purchased,
+    env.DB.prepare(`SELECT COUNT(*) AS total, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, ${canNote ? 'COUNT(*)' : `SUM(${can})`} AS can, SUM(c.succeed_order_count>0) AS buyers, SUM(c.purchased_amount) AS purchased,
         COALESCE(SUM(cs.closed_orders),0) AS closed_o, COALESCE(SUM(cs.closed_net),0) AS closed_n, ${ownCols}
-      FROM pos_customers c LEFT JOIN customer_stats cs ON cs.id=c.pos_id||':'||c.phone ${ownJoin} ${whereSql}`).bind(cutoff(20), ...binds),
+      FROM pos_customers c LEFT JOIN customer_stats cs ON cs.id=c.pos_id||':'||c.phone ${ownJoin} ${whereSql}`).bind(cutoff(20), ...(canNote ? [] : [hanCan]), ...binds),
     // Theo nhân viên được phân công (không phụ thuộc bộ lọc nhân viên/tìm kiếm/N ngày, chỉ theo POS + nhóm + địa chỉ).
     // Tách theo POS (30/12/2026, sếp: "nó vẫn gộp nhiều pos"): cộng lại ở dưới ra đúng số của người đó.
-    env.DB.prepare(`SELECT c.assigned_user_id, c.pos_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today, ${ownCols}
-      FROM pos_customers c ${ownJoin} WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${dcNv}${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1, 2`).bind(cutoff(7), cutoff(20), cutoff(1), ...posIds, ...bindsNv),
+    env.DB.prepare(`SELECT c.assigned_user_id, c.pos_id, COUNT(*) AS n, SUM(c.last_note_at IS NULL) AS never_noted, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over7, SUM(c.last_note_at IS NOT NULL AND c.last_note_at<?) AS over20, SUM(c.last_note_at>=?) AS noted_today, SUM(${can}) AS can, ${ownCols}
+      FROM pos_customers c ${ownJoin} WHERE c.pos_id IN (${ph}) AND c.assigned_user_id IS NOT NULL${dcNv}${teamFilter('c.assigned_user_id', team, false)} GROUP BY 1, 2`).bind(cutoff(7), cutoff(20), cutoff(1), hanCan, ...posIds, ...bindsNv),
     env.DB.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id"),
     env.DB.prepare('SELECT id, shop_id, customer_cursor FROM pos_shops'),
   ]);
@@ -129,15 +133,15 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
       for (const n of r.results) { const k = `${n.pos_id}:${n.customer_id}`; notesByCustomer.set(k, [...(notesByCustomer.get(k) ?? []), n]); }
     }
   }
-  const sum = summary.results[0] as { total: number; never_noted: number; over20: number; buyers: number; purchased: number; closed_o: number; closed_n: number; own_o: number; own_n: number };
+  const sum = summary.results[0] as { total: number; never_noted: number; over20: number; can: number; buyers: number; purchased: number; closed_o: number; closed_n: number; own_o: number; own_n: number };
   // Doanh thu đơn chốt (sau giảm giá) của khách trong bộ lọc — như Pancake "Tổng quan" lọc "Phân công cho NV".
   // Đọc từ customer_stats (mỗi khách một dòng, khoá pos:phone) — nối thẳng vào raw_pos_orders mất ~25 s với 72k khách CSKH.
   const total = Number(sum?.total ?? 0);
   return {
-    page, size, total: Number(sum?.total ?? 0), minDays, sort, basket, backfill, coDiaChi,
+    page, size, total: Number(sum?.total ?? 0), minDays, sort, basket, loaiNote, canNote, backfill, coDiaChi,
     nguoiChon: assigned !== 'all' && assigned !== '__none' ? { id: assigned, name: nameMap.get(assigned)?.name ?? 'Nhân viên' } : null,
     xa: (xaRows?.results ?? []).map((x) => ({ ten: x.xa, n: Number(x.n) })).sort((a, b) => a.ten.localeCompare(b.ten, 'vi')),
-    summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: Number(sum?.closed_o ?? 0), closedNet: Number(sum?.closed_n ?? 0), ownOrders: Number(sum?.own_o ?? 0), ownNet: Number(sum?.own_n ?? 0) },
+    summary: { total, neverNoted: Number(sum?.never_noted ?? 0), over20: Number(sum?.over20 ?? 0), can: Number(sum?.can ?? 0), buyers: Number(sum?.buyers ?? 0), purchased: Number(sum?.purchased ?? 0), closedOrders: Number(sum?.closed_o ?? 0), closedNet: Number(sum?.closed_n ?? 0), ownOrders: Number(sum?.own_o ?? 0), ownNet: Number(sum?.own_n ?? 0) },
     staff: gopNhanVien(staff.results as DongNv[]).map(({ id, ...so }) => ({ id, name: nameMap.get(id)?.name ?? id, department: nameMap.get(id)?.department ?? null, ...so })),
     rows: rows.map((r) => ({
       id: r.id, posId: r.pos_id, posName: POS.find((x) => x.id === r.pos_id)?.name ?? r.pos_id, shopId: shopMap.get(r.pos_id) ?? null, customerId: r.customer_id, name: r.name, phone: r.phone,
@@ -150,19 +154,20 @@ export async function careReport({ posIds, assigned, q, minDays, size, page, sor
     definitions: {
       note: 'Ghi chú trao đổi = ghi chú nhân viên viết trên hồ sơ khách ở Pancake (mục Khách hàng). Mọi cuộc gọi đều phải ghi chú, nên "lần note cuối" = lần chăm sóc gần nhất.',
       days: '"N ngày chưa note" tính từ ghi chú mới nhất của bất kỳ ai; khách chưa có ghi chú nào được đưa vào danh sách và đánh dấu "Chưa note".',
+      canNote: `Cần note: khách chưa note lần nào hoặc quá ${QUA_HAN_NGAY} ngày chưa note${loaiNote === 'all' ? '' : `, từng mua ${loaiNote === 'ks' ? 'kháng sinh (Gentadox, Doxy Tylo, Flo-Doxy, Combo Oxytetra, Oxy + Bổ huyết, Bio Nano Shield)' : tenLoaiNote(loaiNote)} trong đơn thành công`}.${loaiNote === 'all' ? '' : ' Món tặng không tính. Khách chưa có đơn thành công xem ở Tất cả.'}`,
       basket: '"Chỉ mua kháng sinh": mọi sản phẩm khách đã mua trong đơn thành công là Gentadox / Detox (POS MGT - GENTADOX thêm Oxy + Bổ huyết, Bio Nano Shield). "Chỉ mua combo SK + GK": mọi sản phẩm đã mua là SK, GK hoặc Godkill. Hàng tặng không tính.',
       source: 'Đã nhận, số tiền đã chi, lần mua cuối, thẻ và người phân công lấy đúng theo hồ sơ khách Pancake (cập nhật theo đồng bộ khách hàng, vài phút một lần).',
     },
   };
 }
 
-type DongNv = { assigned_user_id: string; pos_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number; own_o: number; own_n: number };
-export type SoNv = { assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; ownOrders: number; ownNet: number };
+type DongNv = { assigned_user_id: string; pos_id: string; n: number; never_noted: number; over7: number; over20: number; noted_today: number; can: number; own_o: number; own_n: number };
+export type SoNv = { assigned: number; neverNoted: number; over7: number; over20: number; notedToday: number; can: number; ownOrders: number; ownNet: number };
 /** Cộng các dòng (người, POS) thành từng người, xếp theo số khách; theoPos giữ số riêng từng POS. */
 export function gopNhanVien(ds: DongNv[]): (SoNv & { id: string; theoPos: (SoNv & { posId: string })[] })[] {
   const m = new Map<string, SoNv & { id: string; theoPos: (SoNv & { posId: string })[] }>();
   for (const r of ds) {
-    const so: SoNv = { assigned: Number(r.n), neverNoted: Number(r.never_noted), over7: Number(r.over7), over20: Number(r.over20), notedToday: Number(r.noted_today), ownOrders: Number(r.own_o), ownNet: Number(r.own_n) };
+    const so: SoNv = { assigned: Number(r.n), neverNoted: Number(r.never_noted), over7: Number(r.over7), over20: Number(r.over20), notedToday: Number(r.noted_today), can: Number(r.can ?? 0), ownOrders: Number(r.own_o), ownNet: Number(r.own_n) };
     const x = m.get(r.assigned_user_id);
     if (!x) { m.set(r.assigned_user_id, { id: r.assigned_user_id, ...so, theoPos: [{ posId: r.pos_id, ...so }] }); continue; }
     for (const k of Object.keys(so) as (keyof SoNv)[]) x[k] += so[k];

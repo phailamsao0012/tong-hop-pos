@@ -10,6 +10,7 @@ const CASES: [string, string, { name: string; total: number }[], 'ks' | 'skgk' |
   ['k4', 'one', [{ name: 'Gentadox', total: 500 }, { name: 'Bencid', total: 0 }], 'ks'], // hàng tặng không tính
   ['k5', 'one', [{ name: 'SK + GK 500ml', total: 400 }], 'skgk'],
   ['k6', 'one', [{ name: 'SK', total: 400 }, { name: 'GK', total: 400 }], 'skgk'],
+  ['k6b', 'one', [{ name: 'GOOD KILL', total: 400 }, { name: 'Goodkill 1L', total: 400 }], 'skgk'],
   ['k7', 'one', [{ name: 'SK', total: 400 }, { name: 'Gentadox', total: 400 }], null],
   ['k8', 'one', [{ name: 'Bencid SKY', total: 400 }], null], // chữ "sk" nằm giữa tên không phải SK
   ['k9', 'one', [], null],
