@@ -111,7 +111,7 @@ void test('mã người, mã team ngoài phạm vi gửi lên thì từ chối',
 });
 
 /** Đường không có trong POS_SCOPE_ROUTES mà Leader, Mentor có thể gọi được. */
-const THEM = { mktTeams: '/api/marketing-teams', appVanDon: '/api/app/van-don-s3?start={S}&end={E}&posIds={P}', appCskh: '/api/app/cskh-s2?start={S}&end={E}&posIds={P}', nhanVien: '/api/employees', team: '/api/teams',
+const THEM = { shiftCaNgay: '/api/reports/shift?posIds={P}&team=all&date={T}&shift=day', mktTeams: '/api/marketing-teams', appVanDon: '/api/app/van-don-s3?start={S}&end={E}&posIds={P}', appCskh: '/api/app/cskh-s2?start={S}&end={E}&posIds={P}', nhanVien: '/api/employees', team: '/api/teams',
   mucTieu: '/api/targets?month={M}', kpi: '/api/kpi2?month={M}', trangThai: '/api/staff-status', thamNien: '/api/staff-tenure', caiDat: '/api/staff-settings', sheet: '/api/marketing/sheet', tomTat: '/api/ai/summary',
   vdThe: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=sent', vdDs: '/api/reports/van-don/cho?start={S}&end={E}&posIds={P}&ds=xong', vdNgoai: '/api/reports/van-don?start={S}&end={E}&posIds={P}&card=closed&hrTeam={T2}',
   nguoiNgoai: '/api/reports/overview?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', donNgoai: '/api/raw/orders?start={S}&end={E}&posIds={P}&sellerId={NGOAI}', khachNgoai: '/api/reports/customers?posIds={P}&q=&page=1&size=50&sort=spend&assigned={NGOAI}',

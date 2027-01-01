@@ -37,6 +37,8 @@ export async function shiftReport(user: { role: Role }, p: URLSearchParams, posI
   const dayStart = utcAt(date, 0), dayEnd = utcAt(date, 24);
   const team = parseTeam(p.get('team'));
   const tf = teamFilter('__COL__', team);
+  // Leader, Mentor: danh sách từng đơn chỉ gồm đơn trong phạm vi xem; số hoạt động không đổi.
+  const hepDon = user.role === 'lead' || user.role === 'mentor';
   const db = env.DB;
   // Trạng thái đơn tính là "chốt" (bộ lọc chung, mặc định đã chốt trở đi: từ Chờ xác nhận).
   const status = parseStatus(p.get('status'));
@@ -46,7 +48,7 @@ export async function shiftReport(user: { role: Role }, p: URLSearchParams, posI
 
   const [assigned, confirmed, pending, names, shops, employees, yEmployees] = await Promise.all([
     db.prepare(`SELECT id, source_order_id, customer_name, status_code, ${NET} AS net, pos_id, phone, seller_id, seller_assigned_at, created_at, CASE WHEN ${cwhere} THEN 1 ELSE 0 END AS is_closed FROM raw_pos_orders WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND seller_id IS NOT NULL AND status_code<>7${tf.replace('__COL__', 'seller_id')}`).bind(...posIds, startUtc, endUtc).all<{ id: string; source_order_id: string; customer_name: string | null; status_code: number; net: number; pos_id: string; phone: string | null; seller_id: string | null; seller_assigned_at: string | null; created_at: string; is_closed: number }>(),
-    db.prepare(`SELECT id, source_order_id, pos_id, phone, customer_name, COALESCE(first_confirmed_by,seller_id) AS closer_id, ${cdate} AS first_confirmed_at, ${NET} AS net, status_code FROM raw_pos_orders WHERE pos_id IN (${ph}) AND ${cdate}>=? AND ${cdate}<? AND ${cwhere}${tf.replace('__COL__', 'COALESCE(first_confirmed_by,seller_id)')} ORDER BY first_confirmed_at DESC`).bind(...posIds, startUtc, endUtc).all<{ id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null; closer_id: string | null; first_confirmed_at: string; net: number; status_code: number }>(),
+    db.prepare(`SELECT id, source_order_id, pos_id, phone, customer_name, COALESCE(first_confirmed_by,seller_id) AS closer_id, ${cdate} AS first_confirmed_at, ${NET} AS net, status_code, ${hepDon ? `CASE WHEN 1=1${tf.replace('__COL__', 'seller_id')} THEN 1 ELSE 0 END` : '1'} AS trong_pham_vi FROM raw_pos_orders WHERE pos_id IN (${ph}) AND ${cdate}>=? AND ${cdate}<? AND ${cwhere}${tf.replace('__COL__', 'COALESCE(first_confirmed_by,seller_id)')} ORDER BY first_confirmed_at DESC`).bind(...posIds, startUtc, endUtc).all<{ id: string; source_order_id: string; pos_id: string; phone: string | null; customer_name: string | null; closer_id: string | null; first_confirmed_at: string; net: number; status_code: number; trong_pham_vi: number }>(),
     // Đơn tạo trong ngày còn Mới (chưa chốt) theo người bán; Chờ xác nhận đã tính là chốt (08/10/2026).
     db.prepare(`SELECT seller_id, COUNT(*) AS n FROM raw_pos_orders WHERE pos_id IN (${ph}) AND created_at>=? AND created_at<? AND status_code=0 AND seller_id IS NOT NULL${tf.replace('__COL__', 'seller_id')} GROUP BY seller_id`).bind(...posIds, dayStart, dayEnd).all<{ seller_id: string; n: number }>(),
     db.prepare("SELECT user_id, MAX(name) AS name, MAX(department) AS department FROM pos_users WHERE name<>'' GROUP BY user_id").all<{ user_id: string; name: string; department: string | null }>(),
@@ -129,7 +131,7 @@ export async function shiftReport(user: { role: Role }, p: URLSearchParams, posI
         sellerId: a.seller_id ?? '', assignedAt: a.seller_assigned_at, createdAt: a.created_at, state: stateOf(Number(a.status_code)), statusName: ORDER_STATUS[Number(a.status_code)] ?? String(a.status_code), net: Number(a.net) })),
     },
     staff: staff.sort((a, b) => b.received - a.received || b.closed - a.closed),
-    feed: confirmed.results.slice(0, 15).map((c) => ({ id: c.id, orderId: c.source_order_id, posId: c.pos_id, posName: POS.find((x) => x.id === c.pos_id)?.name ?? c.pos_id, phone: null, customer: c.customer_name, closer: who(c.closer_id), at: c.first_confirmed_at, net: Number(c.net) })),
+    feed: confirmed.results.filter((c) => Number(c.trong_pham_vi) === 1).slice(0, 15).map((c) => ({ id: c.id, orderId: c.source_order_id, posId: c.pos_id, posName: POS.find((x) => x.id === c.pos_id)?.name ?? c.pos_id, phone: null, customer: c.customer_name, closer: who(c.closer_id), at: c.first_confirmed_at, net: Number(c.net) })),
     alerts: alerts.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1)),
     definitions: {
       received: 'Số nhận = SĐT khác nhau của đơn tạo trong khung giờ, đã có người bán (theo ngày tạo đơn, giờ Việt Nam). Đơn cũ được chia lại trong khung không tính.',
