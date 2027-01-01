@@ -73,7 +73,7 @@ export function CanhBaoPanel() {
   });
   const them = () => { const id = `cb-${Date.now().toString(36)}`; setNhap({ ...nhap, ds: [...nhap.ds, canhBaoMoi(id)] }); setDangXem(id); };
   const mt = a && CHI_SO_CB[a.chiSo], nguong = a ? nguongCua(nhap, a) : 0;
-  const doiNguong = (n: number) => { if (a && mt) { const v = Math.max(0, Math.min(mt.toiDa, Math.round(n * 10) / 10)); if (laChung(a.chiSo)) setNhap({ ...nhap, nguong: { ...nhap.nguong, [a.chiSo]: v } }); else sua({ nguong: v }); } };
+  const doiNguong = (n: number) => { if (a && mt) { const v = Math.max(0, Math.min(mt.toiDa, Math.round(n * 10) / 10)); if (laChung(a.chiSo) && !a.rieng) setNhap({ ...nhap, nguong: { ...nhap.nguong, [a.chiSo]: v } }); else sua({ nguong: v }); } };
   const mauTin = tinh ? (['nhan_vien', 'leader', 'sep'] as const).flatMap((v) => tinh.tin.find((t) => t.vai === v) ?? []) : [];
 
   return (
@@ -103,7 +103,7 @@ export function CanhBaoPanel() {
           <div className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
               Báo khi
-              <select className="field h-8 w-auto rounded-lg" aria-label="Chỉ số" value={a.chiSo} onChange={(e) => { const c = e.target.value as ChiSoCb, m = CHI_SO_CB[c], bp = m.boPhan.includes(a.boPhan) ? a.boPhan : m.boPhan[0]; sua({ chiSo: c, boPhan: bp, ...m.macDinh, team: bp === a.boPhan ? a.team : [] }); }}>
+              <select className="field h-8 w-auto rounded-lg" aria-label="Chỉ số" value={a.chiSo} onChange={(e) => { const c = e.target.value as ChiSoCb, m = CHI_SO_CB[c], bp = m.boPhan.includes(a.boPhan) ? a.boPhan : m.boPhan[0]; sua({ chiSo: c, boPhan: bp, rieng: undefined, ...m.macDinh, team: bp === a.boPhan ? a.team : [] }); }}>
                 {CHI_SO_IDS.map((c) => <option key={c} value={c}>{CHI_SO_CB[c].ten}</option>)}
               </select>
               của
@@ -115,7 +115,8 @@ export function CanhBaoPanel() {
               {donVi(a.chiSo)}
               {mt.mau && <>, chỉ xét người có từ <Input type="number" inputMode="numeric" min={1} max={10000} className="h-8 w-20 num" aria-label="Số tối thiểu" value={a.mau} onChange={(e) => sua({ mau: Math.max(0, Math.min(10000, Math.round(Number(e.target.value)) || 0)) })} /> {mt.mau}</>}
             </div>
-            <p className="text-xs text-ink-3">{mt.cach}.{laChung(a.chiSo) && ' Ngưỡng này dùng chung: màu đỏ trên web và báo cáo gửi sếp đổi theo.'}</p>
+            <p className="text-xs text-ink-3">{mt.cach}.{laChung(a.chiSo) && !a.rieng && ' Ngưỡng này dùng chung: màu đỏ trên web và báo cáo gửi sếp đổi theo.'}</p>
+            {laChung(a.chiSo) && <label className="flex items-center gap-2 text-sm text-ink-2"><Checkbox checked={!!a.rieng} onCheckedChange={(v) => sua(v === true ? { rieng: true, nguong } : { rieng: undefined })} />Ngưỡng riêng, màu đỏ trên web giữ {giaTri(a.chiSo, nhap.nguong[a.chiSo])}</label>}
 
             <div className="rounded-xl border border-line p-3">
               {nay?.loi ? <ErrorBox error={nay.loi} /> : !tinh ? <SkeletonTable rows={2} cols={2} /> : <>

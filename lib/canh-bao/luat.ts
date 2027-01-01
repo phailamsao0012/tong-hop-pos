@@ -23,7 +23,8 @@ export type ChiSoChung = keyof Nguong;
 export const laChung = (c: ChiSoCb): c is ChiSoChung => c === 'chot' || c === 'hoan' || c === 'huy';
 
 export type CanhBao = {
-  id: string; chiSo: ChiSoCb; boPhan: BoPhanCb; /** Chỉ dùng khi chỉ số không thuộc ngưỡng chung. */ nguong: number; mau: number;
+  id: string; chiSo: ChiSoCb; boPhan: BoPhanCb; /** Chỉ dùng khi chỉ số không thuộc ngưỡng chung, hoặc cảnh báo này có ngưỡng riêng. */ nguong: number; mau: number;
+  /** Chỉ số chung nhưng cảnh báo này báo theo `nguong` của nó; màu đỏ trên web không đổi (sếp 01/01/2027: báo Sale chốt dưới 38%, đỏ vẫn 40%). */ rieng?: true;
   /** Rỗng = tất cả. */ team: string[]; pos: string[]; nhanVien: boolean; leader: boolean; sep: boolean; gio: string[]; bat: boolean;
 };
 export type CauHinhCb = { nguong: Nguong; ds: CanhBao[] };
@@ -57,13 +58,13 @@ export function kiemCauHinh(v: unknown): CauHinhCb | null {
     if (!chiSo || !mt || !boPhan) return null;
     const nguong = so(x.nguong, mt.toiDa), mau = so(x.mau, 10_000), team = dsMa(x.team, (t) => MA_RE.test(t)), pos = dsMa(x.pos, (t) => MA_RE.test(t)), gio = dsMa(x.gio, (g) => (GIO_CB as readonly string[]).includes(g));
     if (nguong === null || mau === null || !Number.isInteger(mau) || !team || !pos || !gio) return null;
-    if ([x.nhanVien, x.leader, x.sep, x.bat].some((b) => typeof b !== 'boolean')) return null;
-    ds.push({ id: x.id, chiSo, boPhan, nguong, mau, team, pos, gio, nhanVien: x.nhanVien as boolean, leader: x.leader as boolean, sep: x.sep as boolean, bat: x.bat as boolean });
+    if ([x.nhanVien, x.leader, x.sep, x.bat].some((b) => typeof b !== 'boolean') || (x.rieng !== undefined && typeof x.rieng !== 'boolean')) return null;
+    ds.push({ id: x.id, chiSo, boPhan, nguong, mau, team, pos, gio, nhanVien: x.nhanVien as boolean, leader: x.leader as boolean, sep: x.sep as boolean, bat: x.bat as boolean, ...(x.rieng && laChung(chiSo) ? { rieng: true as const } : {}) });
   }
   return { nguong: { chot, hoan, huy }, ds };
 }
 
-export const nguongCua = (c: Pick<CauHinhCb, 'nguong'>, a: CanhBao) => (laChung(a.chiSo) ? c.nguong[a.chiSo] : a.nguong);
+export const nguongCua = (c: Pick<CauHinhCb, 'nguong'>, a: CanhBao) => (laChung(a.chiSo) && !a.rieng ? c.nguong[a.chiSo] : a.nguong);
 export const tenCb = (a: Pick<CanhBao, 'chiSo' | 'boPhan'>) => `${CHI_SO_CB[a.chiSo].ten} ${TEN_BO_PHAN[a.boPhan]}`;
 const chuSo = (n: number, le = 1) => (Math.round(n * 10 ** le) / 10 ** le).toLocaleString('vi-VN');
 export const giaTri = (c: ChiSoCb, v: number) => `${chuSo(v)}${CHI_SO_CB[c].donVi === '%' ? '%' : ` ${CHI_SO_CB[c].donVi}`}`;
@@ -118,7 +119,8 @@ export function moTaSua(cu: CauHinhCb, moi: CauHinhCb, tenTeam: (id: string) => 
     const c = cu.ds.find((x) => x.id === m.id), t = tenCb(m);
     if (!c) { ra.push(`Thêm ${t}`); continue; }
     if (tenCb(c) !== t) ra.push(`${tenCb(c)} đổi thành ${t}`);
-    if (!laChung(m.chiSo) && c.chiSo === m.chiSo && c.nguong !== m.nguong) ra.push(`${t}: ngưỡng ${giaTri(m.chiSo, c.nguong)} thành ${giaTri(m.chiSo, m.nguong)}`);
+    if (c.chiSo === m.chiSo && (laChung(m.chiSo) ? !!(c.rieng || m.rieng) : true) && (c.nguong !== m.nguong || !c.rieng !== !m.rieng))
+      ra.push(laChung(m.chiSo) && !m.rieng ? `${t}: về ngưỡng chung` : `${t}: ngưỡng${m.rieng ? ' riêng' : ''} ${giaTri(m.chiSo, nguongCua(cu, c))} thành ${giaTri(m.chiSo, m.nguong)}`);
     if (c.chiSo === m.chiSo && c.mau !== m.mau) ra.push(`${t}: số tối thiểu ${c.mau} thành ${m.mau}`);
     const ds = (a: string[], b: string[], ten: (x: string) => string) => { if (a.join() !== b.join()) ra.push(`${t}: ${b.length ? b.map(ten).join(', ') : 'tất cả'}`); };
     ds(c.team, m.team, tenTeam); ds(c.pos, m.pos, tenPos);

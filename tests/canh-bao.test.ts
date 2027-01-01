@@ -9,8 +9,9 @@ import { scopeApi } from '../lib/auth/access';
 import { getSessionUser } from '../lib/auth/auth';
 import { luotCanhBao } from '../lib/canh-bao/gui';
 import { docKho, khoaNguong } from '../lib/canh-bao/kho';
-import { biBao, canhBaoMoi, CHI_SO_CB, gopTin, khungCua, kiemCauHinh, macDinhCb, moTaSua, soanTin, type CanhBao, type CauHinhCb, type NguoiNhan, type SoNguoi } from '../lib/canh-bao/luat';
+import { biBao, canhBaoMoi, CHI_SO_CB, gopTin, khungCua, kiemCauHinh, macDinhCb, moTaSua, nguongCua, soanTin, type CanhBao, type CauHinhCb, type NguoiNhan, type SoNguoi } from '../lib/canh-bao/luat';
 import { soNguoi } from '../lib/canh-bao/so';
+import { batChotSale, docKhoaCanhBao, traKhoaCanhBao } from '../lib/canh-bao/dat-chot-sale';
 import { RATE_THRESHOLDS } from '../lib/reports/metrics';
 import { CLOSE_RATE_RED, datNguong, NGUONG_MAC_DINH } from '../lib/shared/close-rate';
 import { cancelTone, returnTone } from '../lib/shared/return-tone';
@@ -124,4 +125,25 @@ void test('số ảo: chỉ chủ hệ thống; lưu, giữ bản, hoàn tác; g
 void test('câu lịch sử nói đúng chỗ đổi', () => {
   const cu = macDinhCb(), moi = structuredClone(cu); moi.ds[0].nhanVien = true; moi.ds[3].nguong = 25; moi.ds.pop();
   assert.deepEqual(moTaSua(cu, moi), ['Tỉ lệ chốt Sale: bật gửi chính nhân viên', 'Số cuộc gọi trong ngày CSKH: ngưỡng 30 cuộc thành 25 cuộc', 'Xoá Chi phí cho một số MKT']);
+});
+
+void test('ngưỡng riêng: cảnh báo chốt theo số của nó, ngưỡng chung và màu đỏ giữ nguyên; bản lưu cũ không có ngưỡng riêng vẫn theo chung', () => {
+  const c = macDinhCb(), rieng = { ...c, ds: c.ds.map((a) => (a.id === 'chot-sale' ? { ...a, rieng: true as const, nguong: 38 } : a)) };
+  assert.deepEqual([nguongCua(c, c.ds[0]), nguongCua(rieng, rieng.ds[0]), rieng.nguong.chot], [40, 38, 40]);
+  assert.deepEqual(kiemCauHinh(JSON.parse(JSON.stringify(rieng))), rieng);
+  assert.equal(kiemCauHinh({ ...rieng, ds: [{ ...rieng.ds[0], rieng: 'có' }] }), null);
+  assert.deepEqual([moTaSua(c, rieng), moTaSua(rieng, c)], [['Tỉ lệ chốt Sale: ngưỡng riêng 40% thành 38%'], ['Tỉ lệ chốt Sale: về ngưỡng chung']]);
+});
+void test('script PC: chỉ bật đúng cảnh báo chốt Sale, chạy thử không ghi, trả lại đúng như cũ', async () => {
+  const { db } = await demoWorld(['2026-12-07'], Date.parse('2026-12-07T10:00:00Z')), cu = await docKhoaCanhBao(db);
+  assert.equal(cu.value, null);
+  const thu = await batChotSale(db, 38, { ghi: false });
+  assert.deepEqual([thu.dangBat, (await docKhoaCanhBao(db)).value], [['Tỉ lệ chốt Sale'], null]);
+  await batChotSale(db, 38, { ghi: true });
+  const k = docKho((await docKhoaCanhBao(db)).value), a = k.cauHinh.ds[0];
+  assert.deepEqual([a.id, a.nguong, a.rieng, a.mau, a.gio, a.nhanVien, a.leader, a.sep, a.bat], ['chot-sale', 38, true, 10, ['10:00', '15:00', '17:00'], false, true, true, true]);
+  assert.deepEqual([k.cauHinh.nguong, k.cauHinh.ds.slice(1)], [macDinhCb().nguong, macDinhCb().ds.slice(1)]);
+  assert.deepEqual((await batChotSale(db, 38, { ghi: true })).sua, [], 'chạy lại không đổi gì');
+  await traKhoaCanhBao(db, cu, true);
+  assert.equal((await docKhoaCanhBao(db)).value, null);
 });
