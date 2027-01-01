@@ -336,6 +336,8 @@ enum DecodeSelfTest {
         r.check("DMS_XH_MKT_THIEU_KHO", bb.newWhConfirmed == nil && XepHangMktChu.chu(bb, "xnKho", hideMoney: false) == "—" && !XepHangMktChu.moDuoc(bb, "xnKho") && XepHangMktChu.moDuoc(bb, "ve"))
         r.check("DMS_XH_MKT_AN_TIEN", XepHangMktChu.chu(a, "dt", hideMoney: true) == "•••" && XepHangMktChu.chu(a, "new", hideMoney: true) == Fmt.int(4))
         r.check("DMS_XH_MKT_COT", XepHangMktChu.cot.map(\.ma) == ["ve", "new", "dt", "xnKho"])
+        // 01/01/2027: đoạn giải thích chỉ còn trong nút "i", không mất chữ.
+        r.check("DMS_XH_MKT_INFO", XepHangMktChu.info.body == XepHangMktChu.giaiThich && XepHangMktChu.info.body.contains("Kho XN") && XepHangMktChu.info.title == "Xếp hạng MKT · Hôm nay")
         r.check("DMS_XH_MKT_PATH", API.xepHangMktPath(ngay: "2027-01-01", pos: "", teamId: nil)
                 == "/api/reports/marketing?start=2027-01-01&end=2027-01-01&posIds=&basis=created&stage=confirmed"
                 && API.xepHangMktPath(ngay: "2027-01-01", pos: "p1", teamId: "t1").hasSuffix("&marketingTeamId=t1"))

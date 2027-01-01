@@ -79,6 +79,7 @@ enum XepHangMktChu {
         }
     }
     static let giaiThich = "Hôm nay, theo ngày tạo đơn. Số ĐT về: số điện thoại khác nhau trên đơn chia cho Sale. Đơn chốt: đơn Sale chốt, kể cả hủy hoặc hoàn sau đó. Doanh số: tiền các đơn chốt đó. Kho XN: trong đó đơn kho đã nhận đóng hàng trở đi. Cùng số với bảng Xếp hạng marketer trên web."
+    static let info = InfoText(title: "Xếp hạng MKT · Hôm nay", body: giaiThich)
 }
 
 struct XepHangMktHomNay: View {
@@ -104,12 +105,13 @@ struct XepHangMktHomNay: View {
                 EmptyView()
             } else {
                 Panel {
-                    HStack(alignment: .firstTextBaseline) {
+                    // 01/01/2027: đoạn giải thích chuyển vào nút "i", màn chỉ còn số và nhãn ngắn.
+                    HStack(alignment: .center) {
                         Text("Xếp hạng MKT · Hôm nay").mtFont(.cardHeader).foregroundStyle(Color.ink)
+                        InfoButton(XepHangMktChu.info)
                         Spacer()
                         Text(pos.isEmpty ? "Mọi POS" : (PosBreakdown.names[pos] ?? pos)).mtFont(.caption).foregroundStyle(Palette.muted)
                     }
-                    Text(XepHangMktChu.giaiThich).mtFont(.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     if let bao, baoKhoa == path {
                         bang(XepHangMktChu.xep(bao.byMarketer))
                     } else if let loi {
