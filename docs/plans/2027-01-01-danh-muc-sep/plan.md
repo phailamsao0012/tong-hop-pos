@@ -76,7 +76,7 @@ Web: chạy lại bản `c0a039e9`, không phải trả dữ liệu lương vì 
 ## 8. Kết quả
 
 - Web: bản 837b6024 chạy từ 12h16 ngày 01/01/2027, 15 phút đầu không có lỗi 5xx. Việc 1, 3, 4, 5, 6, 7 đã lên.
-- Việc 8: cảnh báo Sale chốt dưới 38% bật lúc 12h31, tin đầu tiên lúc 15h.
+- Việc 8: cảnh báo Sale chốt dưới 38% bật lúc 12h31, tin đầu tiên lúc 15h đã gửi đúng người.
 - Việc 2: chờ quyền mở sheet.
-- Việc 9, 10, 11 (app): đã viết mã, đang sửa thêm một lượt, chưa phát.
+- Việc 9, 10, 11 (app): Android 1.0.5 lên trang tải lúc 13h40; iPhone bản 34 tải lên TestFlight nội bộ lúc 18h37, chờ Apple xử lý.
 - Còn tồn: trang Khách theo nhân viên ở mọi POS mở 3 đến 4 giây.
