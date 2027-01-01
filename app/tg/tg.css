@@ -887,3 +887,7 @@
   :where(.tg) .tg-dau-cho { height: 168px; }
   :where(.tg) .tg-dau-bang header > button { height: 36px; }
 }
+
+/* KPI chia khối theo dự án: dòng cộng của khối đứng đầu khối. */
+.tg table.tbl tr.tg-kpi-khoi td { background: var(--tg-nen); font-weight: 600; }
+.tg table.tbl tr.tg-kpi-tong td { border-top: 1px solid var(--line-3); font-weight: 600; }

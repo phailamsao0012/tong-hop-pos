@@ -55,7 +55,7 @@ export function KpiCongTyPanel({ team, month, kho, khoa }: { team: 'sale' | 'csk
       {nhom.map((x) => <option key={x.ma} value={x.ma}>{x.ten}</option>)}
     </select>);
   return (
-    <ChartCard id="kpi-cong-ty" icon={Building2} title={`KPI công ty ${label} · ${mmyyyy(month)}`} info="Đặt một số cho mỗi nhóm, mọi người trong nhóm tự nhận. Ai có KPI sếp đặt thì tính theo số riêng đó. Nhóm = dự án có doanh số lớn nhất của người đó trong tháng trước, giữ nguyên cả tháng. Tháng sau tự dùng tiếp số này cho tới khi đổi."
+    <ChartCard id="kpi-cong-ty" icon={Building2} title={`KPI công ty ${label} · ${mmyyyy(month)}`} info="Ai có mốc nhận đủ lương cơ bản ở trang Lương thì KPI công ty là mốc đó; người còn lại nhận số đặt ở đây theo nhóm. Ai có KPI sếp đặt thì tính theo số riêng đó. Nhóm = dự án có doanh số lớn nhất của người đó trong tháng trước, giữ nguyên cả tháng. Tháng sau tự dùng tiếp số này cho tới khi đổi."
       subtitle="Để trống ô KPI sếp đặt thì người đó theo số ở đây"
       action={data && <div className="flex flex-wrap gap-2">
         {data.coLui && <Button size="sm" variant="outline" disabled={tat || Object.keys(nhap).length > 0} title={`Lần sửa lúc ${dt(data.coLui.luc, true)} của ${data.coLui.boi}`} onClick={() => void gui({ viec: 'lui' }, 'Đã hoàn tác lần sửa KPI công ty.')}><Undo2 size={14} />Hoàn tác</Button>}

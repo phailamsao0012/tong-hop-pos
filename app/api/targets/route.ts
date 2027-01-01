@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { forbidden, getSessionUser, unauthorized } from '@/lib/auth/auth';
 import { isOwner } from '@/lib/auth/access';
 import { canWriteTarget, lastTargetBackup, managedTeams, targetStaff, listTargets, parseTargetCosts, readTargetSetting, storedTargets, undoTargets, visibleTargets, writeTargets } from '@/lib/kpi/targets';
+import { docNhomNguoi } from '@/lib/kpi/kpi-cong-ty';
 import { audit } from '@/lib/ops/audit';
 
 // Chỉ chủ hệ thống được đặt KPI (anh Vũ 29/12/2026); vai trò khác xem theo phạm vi.
@@ -14,19 +15,20 @@ export async function GET(request: Request) {
   const p = new URL(request.url).searchParams;
   const month = p.get('month') ?? '';
   if (!MONTH_RE.test(month)) return Response.json({ error: 'Tháng không hợp lệ.' }, { status: 400 });
-  const [items, prev] = await Promise.all([listTargets(month), (async () => {
+  // ?nhom=1: kèm dự án chính của từng người, để trang KPI chia khối (01/01/2027).
+  const [nhom, items, prev] = await Promise.all([p.get('nhom') === '1' ? docNhomNguoi(env.DB, month) : undefined, listTargets(month), (async () => {
     const [y, m] = month.split('-').map(Number);
     const pm = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
     return { month: pm, items: await listTargets(pm) };
   })()]);
-  if (isOwner(user)) return Response.json({ month, items, previous: prev, seeKpiOf: null, undo: await lastTargetBackup(month) }, { headers: { 'Cache-Control': 'private, no-store' } });
+  if (isOwner(user)) return Response.json({ month, items, previous: prev, seeKpiOf: null, nhom, undo: await lastTargetBackup(month) }, { headers: { 'Cache-Control': 'private, no-store' } });
   const ids = user.role === 'staff' ? [] : await targetStaff(env.DB, user);
   // Leader / mentor / giám đốc: thấy KPI của team mình cầm (chỉ xem, đặt KPI team vẫn chỉ chủ hệ thống).
   const teams = await managedTeams(env.DB, user);
   const visible = await visibleTargets(env.DB, user, items, ids, teams);
   // seeKpiOf: KPI cá nhân của ai xem được (người mình quản lý + chính mình). Trang cộng KPI cả team mà thiếu người thì hiện "–" (17/11/2026).
   const seeKpiOf = [...new Set([...(ids ?? []), ...visible.filter((i) => i.scope === 'employee').map((i) => i.refId)])];
-  return Response.json({ month, items: visible, previous: { ...prev, items: await visibleTargets(env.DB, user, prev.items, ids, teams) }, teams, seeKpiOf }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return Response.json({ month, items: visible, previous: { ...prev, items: await visibleTargets(env.DB, user, prev.items, ids, teams) }, teams, seeKpiOf, nhom: nhom && Object.fromEntries(seeKpiOf.flatMap((id) => nhom[id] ? [[id, nhom[id]]] : [])) }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 export async function PUT(request: Request) {

@@ -19,6 +19,7 @@ import { KPI_KHONG_XET, apSua, conDonDangGiao, mocDuLuong, kiemKpi, kiemSua, kpi
 import { banSauThang, demMucSan, apMucSan, docTepSan, kiemThangAp } from '../lib/luong/dat-muc-san';
 import { doiKieu, hangTuKpi, kpiTuHang, kpiTuSan, themHang, xepHang, type HangNhap } from '../lib/luong/nhap-moc';
 import { KPI_CT_KEY } from '../lib/kpi/kpi-cong-ty';
+import { listTargets } from '../lib/kpi/targets';
 import { SEGMENT_READY_KEY, SEGMENT_READY_VALUE, resetSegmentReadyMemo } from '../lib/reports/stats';
 import { WEB_TEAMS_KEY } from '../lib/teams/web-teams';
 
@@ -307,4 +308,18 @@ void test('mốc đủ lương: sàn, bậc % và bậc tiền; không mốc nà
   assert.deepEqual([mocDuLuong(6 * TR, MOC), mocDuLuong(6 * TR, kpiSan(90 * TR)), mocDuLuong(6 * TR, KPI_KHONG_XET), mocDuLuong(6 * TR, { xet: 'doanh-so', moc: [{ tu: 0, nhan: 50 }, { tu: 100, nhan: 100 }] })], [100 * TR, 90 * TR, null, null]);
   const tien: KpiLuong = { xet: 'tien', moc: [{ tu: 0, nhan: 0, tien: TR }, { tu: 50 * TR, nhan: 0, tien: 3 * TR }] };
   assert.deepEqual([mocDuLuong(3 * TR, tien), mocDuLuong(6 * TR, tien), mocDuLuong(0, tien)], [50 * TR, null, null]);
+});
+
+void test('KPI công ty = mốc đủ 100% lương cơ bản của từng người ở trang Lương; chưa có mốc thì giữ KPI công ty đang đặt; sếp đặt vẫn thắng', async () => {
+  const { bang, sua, db, run } = await nap();
+  const kpi = async (thang = '2026-12') => Object.fromEntries((await listTargets(thang, db)).filter((t) => t.scope === 'employee').map((t) => [t.refId, t]));
+  assert.deepEqual(await kpi(), {}, 'chưa ai đặt mốc thì không đổi gì');
+  await sua(team([A], { luongCoBan: 6 * TR, kpi: MOC }));
+  await sua({ loai: 'nguoi', id: 'rg', dat: { kpi: kpiSan(70 * TR) } }, { teamCua: A });
+  run("INSERT INTO targets (id,month,scope,ref_id,revenue,closed_orders,updated_at) VALUES ('t','2026-12','employee','a2',?,0,'x')", 30 * TR);
+  const k = await kpi(), b = await bang();
+  for (const r of b.rows) assert.equal(k[r.id]?.congTy ?? null, r.coBan.mocDu?.muc ?? null, r.id);
+  assert.deepEqual([k.rg.revenue, k.a1.revenue, k.a1.nguon, k.a2.revenue, k.a2.nguon, k.a2.congTy], [70 * TR, 100 * TR, 'cong-ty', 30 * TR, 'sep', 100 * TR]);
+  assert.equal(k.b1, undefined);
+  assert.equal((await kpi('2026-11')).a1, undefined, 'tháng trước 12/2026 giữ cách cũ');
 });

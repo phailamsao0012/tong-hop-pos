@@ -13,7 +13,9 @@ const setReady = (raw: { prepare: (s: string) => { run: (...a: string[]) => unkn
   resetKpiReadyMemo();
 };
 
-void test('KPI ngày: đầu tháng tới hôm qua đọc cột KPI của stats_daily, hôm nay đọc đơn gốc, ra đúng số cũ', async () => {
+void test('KPI ngày: đầu tháng tới hôm qua đọc cột KPI của stats_daily, hôm nay đọc đơn gốc, ra đúng số cũ', async (t) => {
+  // Giờ cố định giữa tháng: chạy thật vào ngày 1 thì tháng mới có một ngày, số ảo chưa có doanh thu.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T09:00:00.000Z') });
   const { kpiDayReport } = await import('../lib/kpi/kpi-day-report');
   const today = todayVn();
   const month = today.slice(0, 7);

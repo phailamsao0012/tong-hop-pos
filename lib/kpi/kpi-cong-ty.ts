@@ -5,7 +5,9 @@
 import { MA_CO_CHE, BO_PHAN_CO_CHE, DU_AN_CO_CHE, TEN_CO_CHE, goiYCoCheLyDo, maCoChe, type BoPhanLuong, type MaCoChe, type PosDuAn } from '@/lib/luong/hoa-hong-rules';
 import { readLuongSettings } from '@/lib/luong/cai-dat';
 import { prevMonthNet, prevMonthOf } from '@/lib/kpi/goal-share';
-import { MA_NGUOI, coKpiCongTy, laNhom, mucCua, nguoiCua, type MucKpi, type NhomThang, type SuaKpiCongTy, type ThangKpi } from '@/lib/kpi/kpi-ap-dung';
+import { docMocLuong } from '@/lib/luong/muc-nguoi';
+import { xetDaNhan } from '@/lib/luong/muc-luong';
+import { MA_NGUOI, coKpiCongTy, laNhom, mucCua, nguoiCua, nhomCua, type MucKpi, type NhomThang, type SuaKpiCongTy, type ThangKpi } from '@/lib/kpi/kpi-ap-dung';
 import { vnRangeUtc } from '@/lib/shared/report-time';
 import { PRESENT_ON_POS, WORKING, nameSuffixDept } from '@/lib/teams/team';
 
@@ -76,8 +78,17 @@ async function tinhNhom(db: D1Database, thang: string, nguoi?: NguoiKpi[]): Prom
 /** Bản áp dụng của tháng; null = chưa đặt gì cho tháng này (KPI như trước, không đọc thêm gì). */
 export async function docThangKpi(db: D1Database, thang: string, kho?: KhoKpi): Promise<ThangKpi | null> {
   const k = kho ?? await docKho(db), dat = datCuaThang(k, thang);
-  if (!coKpiCongTy({ ...dat, nhom: {}, phu: {} })) return null;
-  return { ...dat, ...(k.thang[thang]?.chot ?? await tinhNhom(db, thang)) };
+  const moc = xetDaNhan(thang) ? await docMocLuong(db, thang) : null;
+  if (!moc && !coKpiCongTy({ ...dat, nhom: {}, phu: {} })) return null;
+  const nhom = k.thang[thang]?.chot ?? await tinhNhom(db, thang), t: ThangKpi = { ...dat, ...nhom };
+  if (!moc) return t;
+  const rieng = moc.ids.flatMap((id) => { const v = moc.cua(id, nhomCua(t, id)); return v && nguoiCua(t, id) === id ? [[id, v] as const] : []; });
+  return { ...t, rieng: Object.fromEntries(rieng) };
+}
+/** Nhóm (bộ phận × dự án chính) của từng tài khoản, để trang KPI chia khối theo dự án; tài khoản phụ theo tài khoản chính. */
+export async function docNhomNguoi(db: D1Database, thang: string): Promise<Record<string, MaCoChe>> {
+  const k = await docKho(db), t: ThangKpi = { ...datCuaThang(k, thang), ...(k.thang[thang]?.chot ?? await tinhNhom(db, thang)) };
+  return Object.fromEntries([...new Set([...Object.keys(t.nhom), ...Object.keys(t.tay), ...Object.keys(t.phu)])].flatMap((id) => { const ma = nhomCua(t, id); return ma ? [[id, ma]] : []; }));
 }
 
 async function ghi(db: D1Database, cu: KhoKpi, moi: KhoKpi, luc: string): Promise<KhoKpi | null> {

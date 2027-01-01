@@ -7,14 +7,15 @@ import { MA_CO_CHE, maCoChe, type BoPhanLuong, type DuAn, type MaCoChe } from '@
 export type MucKpi = { boPhan: BoPhanLuong; duAn: DuAn; cap: string | null; doanhThu: number; tiLeChot: number | null };
 /** Nhóm của từng tài khoản trong một tháng. `phu`: tài khoản phụ → tài khoản chính của cùng một người (KPI công ty chỉ tính một lần). */
 export type NhomThang = { nhom: Record<string, MaCoChe>; phu: Record<string, string> };
-export type ThangKpi = { muc: MucKpi[]; /** Nhóm chọn tay, thắng nhóm tự xếp. */ tay: Record<string, MaCoChe>; /** Người có dấu "Không tính KPI". */ khong: string[] } & NhomThang;
+export type ThangKpi = { muc: MucKpi[]; /** Nhóm chọn tay, thắng nhóm tự xếp. */ tay: Record<string, MaCoChe>; /** Người có dấu "Không tính KPI". */ khong: string[];
+  /** KPI công ty lấy từ mốc đủ 100% lương cơ bản ở trang Lương (01/01/2027), thắng số đặt chung của nhóm. */ rieng?: Record<string, number> } & NhomThang;
 
 export type NguonKpi = 'sep' | 'cong-ty' | 'khong' | null;
 /** Phần thêm vào dòng KPI của người khi tháng đó có KPI công ty hoặc có người "Không tính KPI". Dòng không có phần này: doanh thu là KPI sếp đặt. */
-export type ThemKpi = { sepDat?: number; sepChot?: number | null; congTy?: number | null; congTyChot?: number | null; nhomKpi?: MaCoChe | null; nguon?: NguonKpi; khongTinh?: boolean };
+export type ThemKpi = { sepDat?: number; sepChot?: number | null; congTy?: number | null; congTyChot?: number | null; /** KPI công ty lấy từ mốc lương của người này. */ tuLuong?: boolean; nhomKpi?: MaCoChe | null; nguon?: NguonKpi; khongTinh?: boolean };
 type Dong = { scope: string; refId: string; revenue: number; closedOrders: number; workingDays: number | null; updatedAt: string; closeRate?: number | null; aov?: number | null } & ThemKpi;
 
-export const coKpiCongTy = (t: ThangKpi | null) => !!t && (t.muc.length > 0 || t.khong.length > 0);
+export const coKpiCongTy = (t: ThangKpi | null) => !!t && (t.muc.length > 0 || t.khong.length > 0 || Object.keys(t.rieng ?? {}).length > 0);
 export const nguoiCua = (t: NhomThang, id: string) => t.phu[id] ?? id;
 export const nhomCua = (t: ThangKpi, id: string): MaCoChe | null => { const n = nguoiCua(t, id); return t.tay[n] ?? t.nhom[n] ?? null; };
 export const mucCua = (muc: readonly MucKpi[], ma: MaCoChe | null) => (ma ? muc.find((m) => m.cap === null && maCoChe(m.boPhan, m.duAn) === ma) ?? null : null);
@@ -27,15 +28,16 @@ export function apDungKpi<T extends Dong>(rows: T[], t: ThangKpi | null): T[] {
     const n = nguoiCua(t, r.refId), x = theoNguoi.get(n) ?? { so: false, chot: false };
     theoNguoi.set(n, { so: x.so || r.revenue > 0, chot: x.chot || !!r.closeRate });
   }
+  const mocCua = (id: string) => (nguoiCua(t, id) === id && t.rieng?.[id]) || null;
   const mot = (r: T): T => {
     const n = nguoiCua(t, r.refId), ma = nhomCua(t, r.refId), muc = n === r.refId ? mucCua(t.muc, ma) : null;
-    const sepDat = r.revenue, sepChot = r.closeRate ?? null, them = { sepDat, sepChot, congTy: muc?.doanhThu || null, congTyChot: muc?.tiLeChot ?? null, nhomKpi: ma };
+    const sepDat = r.revenue, sepChot = r.closeRate ?? null, them = { sepDat, sepChot, congTy: mocCua(r.refId) ?? (muc?.doanhThu || null), congTyChot: muc?.tiLeChot ?? null, nhomKpi: ma, ...(mocCua(r.refId) ? { tuLuong: true } : {}) };
     if (khong.has(n)) return { ...r, ...them, revenue: 0, closedOrders: 0, closeRate: null, aov: null, khongTinh: true, nguon: 'khong' };
     const sep = theoNguoi.get(n), revenue = sepDat || (sep?.so ? 0 : them.congTy ?? 0);
     return { ...r, ...them, revenue, closeRate: sepChot ?? (sep?.chot ? null : them.congTyChot), nguon: sepDat ? 'sep' : revenue ? 'cong-ty' : null };
   };
   const co = new Set(rows.filter((r) => r.scope === 'employee').map((r) => r.refId));
-  const trong = [...new Set([...Object.keys(t.nhom), ...Object.keys(t.tay), ...t.khong])].filter((id) => !co.has(id) && (khong.has(id) || mucCua(t.muc, nhomCua(t, id))))
+  const trong = [...new Set([...Object.keys(t.nhom), ...Object.keys(t.tay), ...t.khong, ...Object.keys(t.rieng ?? {})])].filter((id) => !co.has(id) && (khong.has(id) || mocCua(id) || mucCua(t.muc, nhomCua(t, id))))
     .map((refId) => ({ scope: 'employee', refId, revenue: 0, closedOrders: 0, workingDays: null, updatedAt: '', closeRate: null }) as unknown as T);
   return [...rows.map((r) => (r.scope === 'employee' ? mot(r) : r)), ...trong.map(mot)];
 }
@@ -43,7 +45,7 @@ export function apDungKpi<T extends Dong>(rows: T[], t: ThangKpi | null): T[] {
 /** Phần sếp đặt của một dòng (số nằm trong kho). Màn sửa KPI phải sửa và gửi lại số này, không gửi KPI đang áp dụng. */
 export function phanSepDat<T extends { revenue: number; closeRate?: number | null } & ThemKpi>(r: T): T {
   if (r.sepDat === undefined) return r;
-  const { sepDat, sepChot, congTy: _a, congTyChot: _b, nhomKpi: _c, nguon: _d, khongTinh: _e, ...con } = r;
+  const { sepDat, sepChot, congTy: _a, congTyChot: _b, tuLuong: _f, nhomKpi: _c, nguon: _d, khongTinh: _e, ...con } = r;
   return { ...con, revenue: sepDat, closeRate: sepChot ?? null } as unknown as T;
 }
 

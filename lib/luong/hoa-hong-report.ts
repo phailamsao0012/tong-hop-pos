@@ -21,10 +21,10 @@ import {
 } from '@/lib/luong/hoa-hong-rules';
 import { conDonDangGiao, coRieng, mocDat, mucCuaNguoi, xetDaNhan, tinhLuongCoBan, tinhMocTien, type KetQuaCoBan, type Moc, type RiengNguoi } from '@/lib/luong/muc-luong';
 import { kpiTheoThang } from '@/lib/luong/kpi-dat';
+import { THU_TU_POS, docMucNguoi, lastDay } from '@/lib/luong/muc-nguoi';
 
 export const THANG_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const THU_TU_POS = POS.map((p) => p.id) as string[];
 
 export type DongHoaHong = {
   id: string; ten: string; boPhan: BoPhanLuong;
@@ -88,13 +88,6 @@ export type TeamLuong = { id: string; ten: string; boPhan: BoPhanLuong; vanPhong
   chung: [number, number] | null };
 export type TongNhom<I> = { id: I; ten: string; nguoi: number; doanhSo: number; coBan: number; hoaHong: number; thuong: number; tong: number; tongLuong: number };
 
-const lastDay = (thang: string) => new Date(Date.UTC(Number(thang.slice(0, 4)), Number(thang.slice(5, 7)), 0)).toISOString().slice(0, 10);
-/** Chi nhánh ghi sau hậu tố tên ("Lan SALE TN", "Hà CSKH HN"): chỉ dùng khi không có team web tổng hay hồ sơ nhân sự. */
-const vanPhongTheoTen = (name: string) => {
-  const w = ` ${name.split('(')[0].replaceAll(/[-_]/g, ' ').trim()} `.toLowerCase();
-  return / (sale|sales|cskh) tn /.test(w) ? 'Thái Nguyên' : / (sale|sales|cskh) hn /.test(w) ? 'Hà Nội' : null;
-};
-
 const DINH_NGHIA: Record<string, string> = {
   tongLuong: `${TONG_LUONG_CONG_THUC}. Không gồm phụ cấp, công, phạt.`,
   coBan: 'Lương cơ bản: mức riêng của từng người, rồi mức của team, rồi mức của văn phòng (Hà Nội, Thái Nguyên) trong nhóm, rồi mức chung của nhóm; tính đủ tháng. Mốc nhận cũng lấy theo thứ tự đó, tách riêng với số lương cơ bản. Mốc doanh số: từ tháng 12/2026 xét bằng doanh số đã nhận của từng người (mọi POS, theo ngày tạo đơn, đơn giao xong sau ngày cuối tháng vẫn tính vào tháng tạo đơn); các tháng trước xét bằng doanh số chốt. Đạt từ mốc nào thì nhận % hoặc số tiền của mốc đó, không vượt lương cơ bản. Mức sàn: đạt sàn thì nhận đủ, dưới sàn đạt bao nhiêu % thì nhận bấy nhiêu % lương cơ bản, vượt sàn không thêm; có đặt tối thiểu thì nhận ít nhất số đó, không vượt lương cơ bản. Mốc % KPI: chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
@@ -113,7 +106,6 @@ const DINH_NGHIA: Record<string, string> = {
 /** Bảng lương tháng `thang` (yyyy-mm) trên MỌI POS. `today` (yyyy-mm-dd, giờ VN) để chọn ngày vào làm và tiến độ KPI. */
 export async function hoaHongReport(db: D1Database, thang: string, today: string): Promise<BaoCaoHoaHong> {
   if (!THANG_RE.test(thang)) throw new Error('Tháng không hợp lệ.');
-  const valid = POS.map((p) => p.id) as string[];
   const start = `${thang}-01`, end = lastDay(thang);
   const { caiDat, nguoi, apTu } = await readLuongSettings(db, thang);
   const cong = (list: DongHoaHong[], f: (r: DongHoaHong) => number) => list.reduce((s, r) => s + f(r), 0);
@@ -133,78 +125,9 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
   if (base.chuaCaiDat) return base;
   if (!(await revenueStatsReady(db))) return { ...base, chuaSanSang: true };
 
-  const phAll = valid.map(() => '?').join(',');
-  // Theo chỉ mục (pos_id, day): pos_id IN (mọi mã) + khoảng ngày của một tháng.
-  const agg = 'SELECT seller_id AS id, pos_id, SUM(received_net) AS net, SUM(received_orders) AS orders, SUM(orders) AS created, SUM(closed_net) AS closed FROM stats_daily';
-  const where = `pos_id IN (${phAll}) AND day>=? AND day<=?`;
-  const byDept = (dept: BoPhanLuong) => db.prepare(`${agg} WHERE ${where} AND seller_id IN ${teamSubquery(dept)} GROUP BY seller_id, pos_id`).bind(...valid, start, end);
-  const nguoiCua = (dept: BoPhanLuong) => db.prepare(`SELECT DISTINCT user_id AS id FROM pos_users WHERE user_id IN ${teamSubquery(dept)}`);
-  const [sale, cskh, nghi, sync, dsSale, dsCskh] = await db.batch([
-    byDept('sale'), byDept('cskh'),
-    // Người đã nghỉ (teamSubquery bỏ họ): vẫn còn hoa hồng các đơn đã nhận trong tháng. Bộ phận xét ở bước sau.
-    db.prepare(`${agg} WHERE ${where} AND seller_id IN (${LEFT_STAFF_SQL}) GROUP BY seller_id, pos_id`).bind(...valid, start, end),
-    db.prepare(`SELECT MIN(last_sync_at) AS at FROM pos_shops WHERE id IN (${phAll})`).bind(...valid),
-    nguoiCua('sale'), nguoiCua('cskh'),
+  const [{ people, nameOf, dsTeam, muc, tinhDenLuc }, tenure] = await Promise.all([
+    docMucNguoi(db, thang, caiDat, nguoi), staffTenure(db, today).catch(() => ({} as Awaited<ReturnType<typeof staffTenure>>)),
   ]);
-  type Agg = { id: string; pos_id: string; net: number; orders: number; created: number; closed: number };
-  type Nguoi = { boPhan: BoPhanLuong; daNghi: boolean; theoPos: DoanhSoPos[]; /** Doanh số chốt mọi POS. */ chot: number };
-  const people = new Map<string, Nguoi>();
-  const add = (id: string, boPhan: BoPhanLuong, daNghi: boolean, r: Agg) => {
-    // Một người lọt cả hai bộ phận (xếp team cả hai bên): tính một lần, theo Sale.
-    const cur = people.get(id);
-    if (cur && (cur.boPhan !== boPhan || cur.daNghi !== daNghi)) return;
-    const p: Nguoi = cur ?? { boPhan, daNghi, theoPos: [], chot: 0 };
-    p.chot += Number(r.closed) || 0;
-    p.theoPos.push({ posId: String(r.pos_id), doanhSo: Number(r.net) || 0, don: Number(r.orders) || 0, donTao: Number(r.created) || 0 });
-    people.set(id, p);
-  };
-  for (const [dept, res] of [['sale', sale], ['cskh', cskh]] as const) for (const r of res.results as Agg[]) add(String(r.id), dept, false, r);
-  // Bộ phận của người đã nghỉ: team bên web nhân sự (hr_pos_team), không có thì hậu tố tên; phải là người được tính doanh số (COUNTED).
-  const nghiRows = (nghi.results as Agg[]).filter((r) => !people.has(String(r.id)));
-  if (nghiRows.length) {
-    const deptRows = await db.prepare(`SELECT user_id AS id,
-        MAX((SELECT h.team FROM hr_pos_team h WHERE h.pos_user_id=pos_users.user_id AND h.team IN ('sale','cskh') LIMIT 1)) AS hr,
-        MAX(${nameSuffixDept(['sale', 'cskh'])}) AS suffix, MAX(CASE WHEN ${COUNTED} THEN 1 ELSE 0 END) AS counted
-      FROM pos_users WHERE user_id IN (SELECT value FROM json_each(?)) GROUP BY user_id`).bind(JSON.stringify([...new Set(nghiRows.map((r) => String(r.id)))])).all<{ id: string; hr: string | null; suffix: string | null; counted: number }>();
-    const deptOf = new Map(deptRows.results.filter((d) => Number(d.counted) === 1).map((d) => [String(d.id), d.hr === 'sale' || d.hr === 'cskh' ? d.hr : d.suffix === 'sale' || d.suffix === 'cskh' ? d.suffix : null] as const));
-    for (const r of nghiRows) { const d = deptOf.get(String(r.id)); if (d) add(String(r.id), d, true, r); }
-  }
-  // Người đang làm chưa có đơn nào trong tháng: vẫn có lương cơ bản, nên vẫn có dòng (28/12/2026).
-  for (const [dept, res] of [['sale', dsSale], ['cskh', dsCskh]] as const) for (const r of res.results as { id: string }[]) {
-    if (!people.has(String(r.id))) people.set(String(r.id), { boPhan: dept, daNghi: false, theoPos: [], chot: 0 });
-  }
-  const ids = [...people.keys()];
-  const idsJson = JSON.stringify(ids);
-  const [names, hrOffice, webTeams] = await db.batch([
-    db.prepare('SELECT user_id AS id, MAX(name) AS name FROM pos_users WHERE user_id IN (SELECT value FROM json_each(?)) GROUP BY user_id').bind(idsJson),
-    // Văn phòng theo web nhân sự: cùng quy tắc lọc chi nhánh ở Tổng quan (lib/teams/branch.ts): team chính, không có team thì văn phòng hồ sơ.
-    db.prepare(`SELECT t.pos_user_id AS id, MAX(o.name) AS office FROM hr_pos_team t
-        LEFT JOIN hr_departments d ON d.id=t.department_id AND d.kind='team'
-        LEFT JOIN hr_employees e ON e.id=t.employee_id
-        JOIN hr_offices o ON o.id = CASE WHEN d.id IS NOT NULL THEN d.office_id ELSE e.office_id END
-      WHERE t.pos_user_id IN (SELECT value FROM json_each(?)) GROUP BY t.pos_user_id`).bind(idsJson),
-    db.prepare('SELECT value FROM app_settings WHERE key=?').bind(WEB_TEAMS_KEY),
-  ]);
-  const nameOf = new Map((names.results as { id: string; name: string | null }[]).map((r) => [String(r.id), (r.name ?? '').trim()]));
-  const hrOf = new Map((hrOffice.results as { id: string; office: string | null }[]).map((r) => [String(r.id), r.office]));
-  // Văn phòng theo team chia trên web tổng (Cài đặt → Chia team): chỉ lấy khi team ghi đúng một văn phòng. Dùng chọn lương cơ bản theo văn phòng (29/12/2026), không dùng xếp nhóm.
-  const webOf = new Map<string, string>(), teamOf = new Map<string, { id: string; ten: string; so: number }>();
-  const dsTeam = parseWebTeams((webTeams.results[0] as { value?: string } | undefined)?.value);
-  for (const t of dsTeam) {
-    // Mức theo team (30/12/2026): người ở nhiều team lấy team đầu tiên theo thứ tự Chia team.
-    for (const m of new Set(t.memberIds)) { const c = teamOf.get(m); if (c) c.so++; else teamOf.set(m, { id: t.id, ten: t.name, so: 1 }); }
-    const offices = officeList(t.office);
-    if (offices.length === 1) for (const m of t.memberIds) if (!webOf.has(m)) webOf.set(m, offices[0]);
-  }
-  const tenure = await staffTenure(db, today).catch(() => ({} as Awaited<ReturnType<typeof staffTenure>>));
-
-  const muc = new Map(ids.map((id) => {
-    const p = people.get(id)!, g = goiYCoCheLyDo(p.boPhan, p.theoPos, caiDat.posDuAn, THU_TU_POS), rieng = nguoi[id];
-    const ma = rieng?.coChe ?? g.ma, web = maVanPhong(webOf.get(id)), hr = maVanPhong(hrOf.get(id)), byName = maVanPhong(vanPhongTheoTen(nameOf.get(id) ?? '')), tay = rieng?.vanPhong ?? null;
-    const vp = web ?? hr ?? byName ?? tay, vpNguon = web ? 'team-web' : hr ? 'nhan-su' : byName ? 'ten' : tay ? 'tay' : null;
-    const team = teamOf.get(id) ?? null;
-    return [id, { g, ma, rieng, vp, vpNguon, team, m: mucCuaNguoi(caiDat, ma, rieng, vp, team && caiDat.team?.[team.id]) }] as const;
-  }));
   // Trang KPI đọc nặng hơn: chỉ đọc khi có người đang xét KPI.
   const layKpi = [...muc.values()].some(({ m }) => m.kpi.xet !== 'khong' && m.luongCoBan > 0) ? await kpiTheoThang(db, thang, today) : null;
 
@@ -247,6 +170,6 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
     ...base, rows, teams, teamMat,
     tong: { doanhSo: sum((r) => r.doanhSo), donDaNhan: sum((r) => r.donDaNhan), coBan: sum((r) => r.coBan.tien), hoaHong: sum((r) => r.hoaHong), thuong: sum((r) => r.thuong), tong: sum((r) => r.tong), tongLuong: sum((r) => r.tongLuong), nguoi: rows.length },
     theoCoChe: theoCoChe(rows), chuaXep: nhom(null, 'Chưa có nhóm', rows.filter((r) => r.coChe === null)),
-    tinhDenLuc: (sync.results[0] as { at: string | null } | undefined)?.at ?? null,
+    tinhDenLuc,
   };
 }
