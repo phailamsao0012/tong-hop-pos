@@ -239,8 +239,8 @@ object Api {
     suspend fun repurchase(start: String, end: String, sellerId: String = "", posIds: List<String> = emptyList(), team: String = "all", product: String = "all") =
         get("/api/reports/repurchase?posIds=${posIds.joinToString(",")}&start=$start&end=$end&sellerId=$sellerId&team=$team&productSegment=$product")
     suspend fun batches(start: String, end: String, posIds: List<String> = emptyList(), team: String = "all") = get("/api/reports/batches?posIds=${posIds.joinToString(",")}&start=$start&end=$end&team=$team")
-    suspend fun calls(start: String, end: String, team: String = "cskh") = get("/api/reports/calls?posIds=&start=$start&end=$end&team=$team")
-    suspend fun care(assigned: String, sort: String, minDays: Int, q: String, page: Int) = get("/api/reports/care?posIds=&assigned=${assigned.ifEmpty { "all" }}&sort=$sort&minDays=$minDays&q=${enc(q)}&page=$page&size=50")
+    suspend fun calls(start: String, end: String, team: String = "cskh", posIds: List<String> = emptyList()) = get("/api/reports/calls?posIds=${posIds.joinToString(",") { enc(it) }}&start=$start&end=$end&team=$team")
+    suspend fun care(assigned: String, sort: String, minDays: Int, q: String, page: Int, posIds: List<String> = emptyList()) = get("/api/reports/care?posIds=${posIds.joinToString(",") { enc(it) }}&assigned=${assigned.ifEmpty { "all" }}&sort=$sort&minDays=$minDays&q=${enc(q)}&page=$page&size=50")
     suspend fun marketing(start: String, end: String) = get("/api/reports/marketing?posIds=&start=$start&end=$end&basis=created&stage=all")
     suspend fun marketingRank(start: String, end: String, pos: String, team: String? = null) = get(DataPaths.marketing(start, end, pos, team))
     suspend fun vanDonReport(start: String, end: String, posIds: List<String>, hrTeam: String? = null) = get(DataPaths.vanDon(start, end, posIds, hrTeam))

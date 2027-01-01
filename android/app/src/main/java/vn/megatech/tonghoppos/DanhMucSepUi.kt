@@ -69,11 +69,11 @@ private fun hom() = VNDate.str(VNDate.today())
 // ---------- Việc 9: các khối tab CSKH ----------
 
 /** Cuộc gọi hôm nay (luôn hôm nay). Bấm mở trang Cuộc gọi CSKH (mặc định Hôm nay). */
-@Composable fun CskhGoiHomNayBlock() {
+@Composable fun CskhGoiHomNayBlock(pos: String = "") {
     val nav = LocalNav.current
     val ngay = hom()
     var an by remember { mutableStateOf(false) }
-    val d = load("cskh-goi-hom-nay", ngay) { try { CskhHomNayChu.goi(Api.calls(ngay, ngay, "cskh")) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    val d = load("cskh-goi-hom-nay", ngay, pos) { try { CskhHomNayChu.goi(Api.calls(ngay, ngay, "cskh", if (pos.isEmpty()) emptyList() else listOf(pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
     if (an) return
     TenMuc(CskhHomNayChu.CUOC_GOI, "Chi tiết ›") { nav.push(Screen.Calls("cskh")) }
     TheTrangKhoi {
@@ -89,15 +89,15 @@ private fun hom() = VNDate.str(VNDate.today())
             }
             if (i < g.top.lastIndex) Divider0()
         }
-        GhiChuNho("Cuộc gọi = một ghi chú trên hồ sơ khách ở Pancake · hôm nay · mọi POS được xem")
+        GhiChuNho("Cuộc gọi = một ghi chú trên hồ sơ khách ở Pancake · hôm nay · " + (if (pos.isEmpty()) "mọi POS được xem" else "POS " + Pos.name(pos)))
     }
 }
 
 /** Khách đang cầm: lâu chưa chăm lên đầu; bấm khách ra hồ sơ, bấm tiêu đề ra trang Khách theo nhân viên. */
-@Composable fun CskhKhachCamBlock() {
+@Composable fun CskhKhachCamBlock(pos: String = "") {
     val nav = LocalNav.current
     var an by remember { mutableStateOf(false) }
-    val d = load("cskh-khach-cam") { try { CskhHomNayChu.khachCam(Api.care("", "note_old", 0, "", 1)) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
+    val d = load("cskh-khach-cam", pos) { try { CskhHomNayChu.khachCam(Api.care("", "note_old", 0, "", 1, if (pos.isEmpty()) emptyList() else listOf(pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
     if (an) return
     val (tong, rows) = d.data ?: (null to emptyList())
     TenMuc("Khách đang cầm" + (tong?.let { " (${Fmt.int(it)})" } ?: ""), "Xem hết ›") { nav.push(Screen.SubTabPage("cskh", "care")) }
