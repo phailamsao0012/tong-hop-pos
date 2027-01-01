@@ -39,7 +39,6 @@ import { usePref } from './overview-trends';
 import {
   CompareCell,
   CompareStrip,
-  cmpValue,
   seriesCut,
   useStaffCompare,
 } from './staff-compare';
@@ -671,6 +670,7 @@ export function SaleGroupBlock({
   }
   // Giao diện tối giản: bảng từng người, bảng nhóm, biểu đồ so kỳ là ba phần đổi qua lại, không xếp chồng.
   const [phan, setPhan] = useState<'nguoi' | 'nhom' | 'so'>('nguoi'), hien = (k: typeof phan) => !TOI_GIAN || phan === k;
+  const [soMetric, setSoMetric] = useState<'closed' | 'closedNet' | 'closeRate'>('closedNet');
   const stripRef = useRef<HTMLDivElement>(null);
   const list = useApi<GroupReport>(
     pick
@@ -752,39 +752,28 @@ export function SaleGroupBlock({
     const g = groupStaffCommon(x, deptNet);
     return { created: x.created, createdClosed: x.createdClosed, closed: x.closed, closedNet: x.closedNet, closeRate: x.closeRate, aov: x.aov, share: g.share, packedNet: undefined as number | undefined, packedShare: null as number | null, hidden: false };
   };
-  // Cột So cùng kỳ: sắp theo mức đổi (tỷ lệ chốt theo điểm, còn lại theo %); thang vạch chung cho cả cột.
+  // Cột So kỳ trước: luôn so doanh thu, khớp cột xếp hạng của bảng (01/01/2027); sắp theo mức đổi %; kỳ trước chưa có thì xếp cuối.
   const cmpDeltas = useMemo(
     () =>
       new Map(
-        [...cmp.byStaff].map(([sid, c]) => {
-          const a = cmpValue(c.current, metric),
-            b = cmpValue(c.previous, metric);
-          return [
-            sid,
-            a === null || b === null
-              ? null
-              : metric === 'closeRate'
-                ? a - b
-                : b
-                  ? ((a - b) / b) * 100
-                  : a
-                    ? 1e9
-                    : 0,
-          ];
-        }),
+        [...cmp.byStaff].map(([sid, c]) => [
+          sid,
+          c.previous.closedNet
+            ? ((c.current.closedNet - c.previous.closedNet) /
+                c.previous.closedNet) *
+              100
+            : null,
+        ]),
       ),
-    [cmp.byStaff, metric],
+    [cmp.byStaff],
   );
-  const cmpMax =
-    metric === 'closeRate'
-      ? 100
-      : Math.max(
-          0,
-          ...[...cmp.byStaff.values()].flatMap((c) => [
-            cmpValue(c.current, metric) ?? 0,
-            cmpValue(c.previous, metric) ?? 0,
-          ]),
-        );
+  const cmpMax = Math.max(
+    0,
+    ...[...cmp.byStaff.values()].flatMap((c) => [
+      c.current.closedNet,
+      c.previous.closedNet,
+    ]),
+  );
   const rows = useMemo(
     () =>
       staffRowsWithCommon(r?.staff ?? [], common, (sellerId, name) => ({
@@ -999,7 +988,7 @@ export function SaleGroupBlock({
           <div ref={stripRef} hidden={!hien('so')}>
             <CompareStrip
               c={cmp}
-              metric={metric}
+              metric={TOI_GIAN ? soMetric : metric}
               focus={
                 cmpFocus && {
                   name: cmpFocus.name,
@@ -1023,8 +1012,8 @@ export function SaleGroupBlock({
               <button
                 key={k}
                 type="button"
-                onClick={() => setMetric(k)}
-                className={`tap rounded-md px-2.5 py-1 font-semibold ${metric === k ? 'bg-primary text-[var(--primary-ink)]' : 'text-ink-2 hover:bg-surface-2'}`}
+                onClick={() => (TOI_GIAN && phan === 'so' ? setSoMetric : setMetric)(k)}
+                className={`tap rounded-md px-2.5 py-1 font-semibold ${(TOI_GIAN && phan === 'so' ? soMetric : metric) === k ? 'bg-primary text-[var(--primary-ink)]' : 'text-ink-2 hover:bg-surface-2'}`}
               >
                 {l}
               </button>
@@ -1073,7 +1062,7 @@ export function SaleGroupBlock({
                   {cotCu && <DonCuTh />}
                   <SortTh k="delivered" label={TOI_GIAN ? 'Đơn nhận' : 'Đơn đã nhận'} sort={sort} title="Trong số Đơn chốt trong kỳ, đơn nay ở Đã nhận hoặc Đã thu tiền" />
                   <SortTh k="deliveredNet" label="DT đã nhận" sort={sort} title="Doanh thu đã nhận: trong các đơn chốt của kỳ (theo ngày tạo đơn), tổng giá trị đơn nay ở Đã nhận / Đã thu tiền · dòng nhỏ: % trên doanh thu và phần Pancake đã thu tiền từ hãng vận chuyển" />
-                  <SortTh k="__cmp" label="So cùng kỳ" sort={sort} />
+                  <SortTh k="__cmp" label={cmp.tenCot} sort={sort} title={cmp.tenCotDu} />
                   {labels.map((l) => (
                     <SortTh key={l} k={l} label={l} sort={sort} />
                   ))}
@@ -1239,7 +1228,7 @@ export function SaleGroupBlock({
                       <button
                         type="button"
                         aria-pressed={cmpId === s.sellerId}
-                        aria-label={`Xem riêng ${s.name} ở biểu đồ so cùng kỳ phía trên`}
+                        aria-label={`Xem riêng ${s.name} ở biểu đồ so kỳ trước`}
                         onClick={() => {
                           setCmpId(cmpId === s.sellerId ? null : s.sellerId);
                           if (TOI_GIAN) setPhan('so');
@@ -1267,7 +1256,8 @@ export function SaleGroupBlock({
                         <CompareCell
                           cur={cmp.byStaff.get(s.sellerId)?.current}
                           prev={cmp.byStaff.get(s.sellerId)?.previous}
-                          metric={metric}
+                          metric="closedNet"
+                          tenSo={cmp.tenCot}
                           max={cmpMax}
                           title={s.name}
                           kind={cmp.kind}
@@ -1481,15 +1471,9 @@ export function SaleGroupBlock({
                                   <CompareCell
                                     cur={a}
                                     prev={b}
-                                    metric={metric}
-                                    max={
-                                      metric === 'closeRate'
-                                        ? 100
-                                        : Math.max(
-                                            cmpValue(a, metric) ?? 0,
-                                            cmpValue(b, metric) ?? 0,
-                                          )
-                                    }
+                                    metric="closedNet"
+                                    tenSo={cmp.tenCot}
+                                    max={Math.max(a.closedNet, b.closedNet)}
                                     title="Tổng"
                                     kind={cmp.kind}
                                     series={{

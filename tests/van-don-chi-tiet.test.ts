@@ -24,12 +24,13 @@ void test('Mỗi bộ phận một khối, không cộng Sale với CSKH; dòng 
   assert.deepEqual(sale.nguoi.map((n) => [n.ten, n.chuyenDi.don]), [['A', 5], ['B', 4]]);
 });
 
-void test('Người không có hậu tố và đơn không có người lên đứng ngoài bảng nhưng được đếm; mẫu số 0 thì để trống', () => {
+void test('Người MKT, người không có hậu tố và đơn không có người lên đứng ngoài bảng nhưng được đếm; mẫu số 0 thì để trống', () => {
   const b = bang([r('p1', 'x', null, 3, 3, 30), r('p1', null, null, 6, 5, 50)], [r('p1', null, null, 6, 5, 50), r('p1', 'm', 'mkt', 17, 1, 10)]);
-  assert.deepEqual([b.ngoai.chuyenDi, b.ngoai.daLen, b.ngoai.tong.daLen], [3, 5, { don: 5, tien: 50 }]);
-  assert.deepEqual(b.ngoai.nguoi.map((n) => [n.ten, n.chuyenDi.don, n.daLen.don]), [['X', 3, 0], ['Đơn không ghi người lên', 0, 5]]);
-  assert.deepEqual(b.khoi.map((k) => k.ma), ['mkt']);
-  assert.deepEqual([b.khoi[0].tong.tiLe.hoan, b.khoi[0].tong.tiLe.daChuyen], [{ don: null, tien: null }, { don: 0, tien: 0 }]);
+  assert.deepEqual([b.ngoai.chuyenDi, b.ngoai.daLen, b.ngoai.tong.daLen], [3, 6, { don: 6, tien: 60 }]);
+  assert.deepEqual(b.ngoai.nguoi.map((n) => [n.ten, n.chuyenDi.don, n.daLen.don]), [['X', 3, 0], ['Đơn không ghi người lên', 0, 5], ['M', 0, 1]]);
+  assert.deepEqual(b.khoi, []);
+  const s = bang([], [r('p1', 'a', 'sale', 17, 1, 10)]).khoi[0].tong.tiLe;
+  assert.deepEqual([s.hoan, s.daChuyen], [{ don: null, tien: null }, { don: 0, tien: 0 }]);
 });
 
 void test('Đã chuyển đi, trừ hoàn: cùng nhóm đơn đã lên, bỏ đơn đang hoàn và đã hoàn', () => {

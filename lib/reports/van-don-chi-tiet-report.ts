@@ -5,7 +5,7 @@ import { nameSuffixDept, unitSubquery, type HrUnit } from '@/lib/teams/team';
 import { SENT_ESTIMATED_KEY } from '@/lib/reports/stats';
 import { estimatedIn } from '@/lib/reports/van-don-report';
 import { DOI_KEY, docKhoDoi, traDoi, type DongDoi } from '@/lib/teams/doi-bo-phan';
-import { CT_TRANG_THAI, KHONG_NGUOI, chiTietBang, duAnMacDinh, theoNgayGui, type CtBang, type CtBoPhan, type CtCot, type CtRow } from '@/lib/reports/van-don-chi-tiet';
+import { CT_BO_PHAN, CT_TRANG_THAI, KHONG_NGUOI, chiTietBang, duAnMacDinh, theoNgayGui, type CtBang, type CtBoPhan, type CtCot, type CtRow } from '@/lib/reports/van-don-chi-tiet';
 
 const NET = 'COALESCE(o.net_total,COALESCE(o.current_total,0)-COALESCE(o.total_discount,0))';
 export type CtBaoCao = CtBang & { ky: { start: string; end: string }; /** Đơn thiếu giờ gửi trên Pancake trong các tháng của kỳ, ngày gửi là ước tính. */ guiUocTinh: number; /** false: chưa điền đủ ngày gửi cho đơn cũ, chuyển đi tạm tính theo ngày vào Chờ xác nhận. */ theoNgayGui: boolean; /** Tên các POS đang cộng. */ posTinh: string[] };
@@ -55,7 +55,7 @@ export async function chiTietReport(db: D1Database, posIds: string[], start: str
 
 export type CtDon = { id: string; orderId: string; pos: string; nguoi: string; status: number; tien: number; luc: string };
 const TRANG = 50;
-/** Danh sách đơn của một số vừa bấm: cột, bộ phận (hoặc `ngoai` = không có đuôi), và nếu có thì POS (nằm trong posIds), dự án chính và người. Không trả khách hay số điện thoại. */
+/** Danh sách đơn của một số vừa bấm: cột, bộ phận (hoặc `ngoai` = không thuộc Sale, CSKH), và nếu có thì POS (nằm trong posIds), dự án chính và người. Không trả khách hay số điện thoại. */
 export async function chiTietDon(db: D1Database, posIds: string[], start: string, end: string, unit: HrUnit | null, bySent: boolean, loc: { cot: CtCot; bp: CtBoPhan | 'ngoai'; nguoi: string | null; /** Chỉ người có dự án chính này (chế độ Theo dự án chính). */ duAn?: string | null }, offset: number): Promise<{ tong: number; don: CtDon[] }> {
   const { dau, cuoi, ph, unitSql } = pham(posIds, start, end, unit), cot = bySent && theoNgayGui(loc.cot) ? 'first_sent_at' : 'first_closed_at', tt = CT_TRANG_THAI[loc.cot];
   const ds = await docDs(db), ngay = ngayLen(ds), dem = { sql: 'NULL', bien: [] };
@@ -70,6 +70,6 @@ export async function chiTietDon(db: D1Database, posIds: string[], start: string
   ]);
   const ba = danhBa(nguoi.results as Nguoi[]), macDinh = loc.duAn ? duAnMacDinh(gop.flatMap((r) => r.results as CtRow[]), POS.map((p) => p.id)) : null;
   const l = xep(don.results as { id: string; order_id: string; pos_id: string; seller_id: string | null; status_code: number; net: number; luc: string; ngay: string | null }[], ba, ds)
-    .filter((o) => (loc.bp === 'ngoai' ? !o.dept || !o.seller_id : o.dept === loc.bp) && (!macDinh || (o.du_an ?? macDinh.get(o.seller_id ?? '')) === loc.duAn));
+    .filter((o) => (loc.bp === 'ngoai' ? !o.seller_id || !CT_BO_PHAN.some((b) => b.ma === o.dept) : o.dept === loc.bp) && (!macDinh || (o.du_an ?? macDinh.get(o.seller_id ?? '')) === loc.duAn));
   return { tong: l.length, don: l.slice(offset, offset + TRANG).map((o) => ({ id: o.id, orderId: o.order_id, pos: tenPos.get(o.pos_id) ?? o.pos_id, nguoi: o.seller_id ? ba.ten(o.pos_id, o.seller_id) : 'Không ghi người lên', status: o.status_code, tien: o.net, luc: o.luc })) };
 }

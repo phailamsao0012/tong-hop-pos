@@ -55,18 +55,20 @@ export function TopBoPhan({ dept, id, start, end, posIds }: { dept: BoPhanTop; i
         </TableWrap>
   ) : null;
   if (TOI_GIAN) {
-    const xep = d?.dong.filter((r) => r.hang !== null).slice(0, 5) ?? [];
-    const ngan = (r: DongTop) => { const v = d && COT[d.chiSo](r); return v !== null && d?.donVi === 'tien' ? short(v) : d ? hien(dept, d.chiSo, r, true) : ''; };
-    const goi = (r: DongTop) => `${r.ten}. ` + phu.map((k) => `${moTaChiSo(dept, k).ten}: ${hien(dept, k, r, true)}`).join(', ');
+    const ba = top.slice(0, 3), tien = (v: number | null) => (v === null ? '—' : short(v));
+    // Xếp theo chỉ số khác doanh thu, số đơn thì ghi thêm chỉ số đó để biết vì sao đứng hạng này.
+    const them = (r: DongTop) => (d && d.chiSo !== 'doanh_thu' && d.chiSo !== 'so_don' ? ` · ${moTaChiSo(dept, d.chiSo).ten} ${hien(dept, d.chiSo, r, true)}` : '');
     return (
-      <section id={id} className="tg-the tg-top tg-viec thap" aria-label="Top nhân viên">
-        <h2>{d?.trongTeam ? 'Top trong team' : 'Top nhân viên'}{d && <InfoTip text={`Xếp theo ${d.ten.toLowerCase()}, ${trongPhamVi} trên cửa hàng đang chọn. ${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''}`} />}</h2>
-        {api.error && !d ? <ErrorBox error={api.error} onRetry={api.reload} /> : !d ? <SkeletonTable rows={5} cols={2} /> : !xep[0] ? <p>Chưa có số.</p> : <>
-          <XepHang ds={xep.map((r) => ({ id: r.id ?? null, name: r.ten, so: ngan(r), hang: r.hang!, goi: goi(r) }))} />
-          {minhNgoaiTop && !xep.some((r) => r.minh) && <p className="tg-cuoi-top"><span>{minhNgoaiTop.hang === null ? `Bạn: ${LY_DO(minhNgoaiTop, d.toiThieu)}` : `Bạn hạng ${minhNgoaiTop.hang}/${d.soNguoi}`}</span><b className="num">{hien(dept, d.chiSo, minhNgoaiTop, true)}</b></p>}
-          {d.caBang && d.dong.length > xep.length && <button type="button" className="tg-cuoi-top" onClick={() => setMoBang(true)}><span>Xem cả bảng</span><b className="num">{d.soNguoi} người</b></button>}
-          <Dialog open={moBang} onOpenChange={setMoBang}><DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Xếp hạng {d.trongTeam ? 'trong team' : TEN_BO_PHAN[dept]}, {ky}</DialogTitle></DialogHeader>{moBang && kBang}</DialogContent></Dialog>
-        </>}
+      <section id={id} className="tg-dau-bang" aria-label="Top 1-2-3">
+        <header>
+          <h2>{d?.trongTeam ? 'Top trong team' : `Top ${TEN_BO_PHAN[dept]}`}</h2>
+          {d && <InfoTip text={`Xếp theo ${d.ten.toLowerCase()}, ${trongPhamVi} trên cửa hàng đang chọn. ${d.cach}.${d.donVi === 'phan_tram' || d.chiSo === 'gia_tri_don' ? ` Dưới ${d.toiThieu} thì chưa xếp hạng.` : ''}`} />}
+          <span className="num">{d && minhNgoaiTop && (minhNgoaiTop.hang === null ? `Bạn: ${LY_DO(minhNgoaiTop, d.toiThieu)}` : `Bạn hạng ${minhNgoaiTop.hang}/${d.soNguoi}, ${hien(dept, d.chiSo, minhNgoaiTop, true)}`)}</span>
+          {d?.caBang && d.dong.length > 0 && <button type="button" onClick={() => setMoBang(true)}>Xem cả bảng</button>}
+        </header>
+        {api.error && !d ? <ErrorBox error={api.error} onRetry={api.reload} /> : !d ? <div className="tg-dau-cho" aria-busy="true" /> : !ba[0] ? <p>Chưa ai có số trong kỳ này.</p>
+          : <XepHang ds={ba.map((r) => ({ id: r.id ?? null, name: r.ten, so: tien(r.so.doanhThu), phu: `${r.so.don === null ? '—' : vi.format(r.so.don)} đơn${them(r)}`, hang: r.hang!, goi: r.ten }))} />}
+        {d?.caBang && <Dialog open={moBang} onOpenChange={setMoBang}><DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Xếp hạng {d.trongTeam ? 'trong team' : TEN_BO_PHAN[dept]}, {ky}</DialogTitle></DialogHeader>{moBang && kBang}</DialogContent></Dialog>}
       </section>
     );
   }

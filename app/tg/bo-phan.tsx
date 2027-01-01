@@ -19,7 +19,7 @@ export function ManBoPhan({ doanhThu, bon, top, ngay, soNgay, tk, forecast, cuaH
   const t = bon.loai, dau = ngay[0]?.day, het = ngay[ngay.length - 1]?.day;
   return (
     <div className="tg-luoi">
-      <div className="tg-hang1">
+      <div className={`tg-hang1 ${top ? '' : 'ba'}`}>
         <TheLon id={`${t}-revenue`} icon={Banknote} ten="Doanh thu" so={short(doanhThu.net)} d={doanhThu.d} i={doanhThu.i} kem={forecast?.target ? `trên ${short(forecast.target)}` : undefined}>
           {gio ? <CongDonGio g={gio} homNay={!!homNay} /> : ngay.length > 1 && <CongDon day={ngay.map((r) => r.v)} soNgay={Math.max(soNgay, ngay.length)} dau={dmy(dau)} cuoi={soNgay > ngay.length ? `${soNgay}/${het.slice(5, 7)}` : dmy(het)} muc={forecast?.target ? { chu: 'Mục tiêu', so: forecast.target } : null} />}
         </TheLon>

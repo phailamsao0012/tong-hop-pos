@@ -2,12 +2,12 @@
 // Hai nhóm đơn, ghi rõ trên trang:
 // - Chuyển đi / đã nhận / đang giao / hoàn: đơn giao cho đơn vị vận chuyển lần đầu trong kỳ (first_sent_at), xét trạng thái hiện tại.
 // - Đã lên / trong đó đã chuyển đi: đơn vào Chờ xác nhận trong kỳ (first_closed_at), kể cả đơn hủy sau đó; hai tỉ lệ chuyển đi cùng nhóm này.
-// Chỉ người có hậu tố SALE, CSKH, MKT, hoặc được chủ hệ thống ghi ở bảng "Đổi bộ phận, dự án" (lib/teams/doi-bo-phan.ts); người còn lại nằm ở
-// `ngoai`, không cộng vào bộ phận nào. Không cộng các bộ phận với nhau. File thuần để test được.
+// Chỉ người có hậu tố SALE, CSKH, hoặc được chủ hệ thống ghi ở bảng "Đổi bộ phận, dự án" (lib/teams/doi-bo-phan.ts); người còn lại, kể cả MKT
+// (sếp bỏ khối MKT 01/01/2027), nằm ở `ngoai`, không cộng vào bộ phận nào. Không cộng các bộ phận với nhau. File thuần để test được.
 import { DELIVERED_CODES, RETURNED_CODES, SENT_CODES } from '@/lib/reports/shipping-lines';
 
-export type CtBoPhan = 'sale' | 'cskh' | 'mkt';
-export const CT_BO_PHAN: { ma: CtBoPhan; ten: string }[] = [{ ma: 'sale', ten: 'Sale' }, { ma: 'cskh', ten: 'CSKH' }, { ma: 'mkt', ten: 'MKT' }];
+export type CtBoPhan = 'sale' | 'cskh';
+export const CT_BO_PHAN: { ma: CtBoPhan; ten: string }[] = [{ ma: 'sale', ten: 'Sale' }, { ma: 'cskh', ten: 'CSKH' }];
 /** don = số đơn, tien = giá trị đơn sau giảm giá, chưa gồm phí vận chuyển. */
 export type CtO = { don: number; tien: number };
 export type CtSo = {
@@ -23,7 +23,7 @@ export type CtKhoi = { ma: CtBoPhan; ten: string; tong: CtSo; /** Gộp mọi PO
 export type CtRow = { pos_id: string; seller_id: string | null; dept: string | null; status_code: number; n: number; net: number; /** Dự án ghi ở bảng Đổi bộ phận; không có thì theo POS nhiều đơn nhất. */ du_an?: string | null; quang?: string };
 /** Người đứng tên đơn không có trên Pancake. */
 export const KHONG_NGUOI = '__khong';
-export type CtBang = { khoi: CtKhoi[]; /** Đơn của người không có hậu tố, không cộng vào bộ phận nào. */ ngoai: { chuyenDi: number; daLen: number; tong: CtSo; nguoi: CtDong[] } };
+export type CtBang = { khoi: CtKhoi[]; /** Đơn của người không thuộc Sale, CSKH, không cộng vào bộ phận nào. */ ngoai: { chuyenDi: number; daLen: number; tong: CtSo; nguoi: CtDong[] } };
 
 type Tho = Omit<CtSo, 'tiLe'>;
 const COT = ['chuyenDi', 'daNhan', 'dangGiao', 'hoan', 'daLen', 'daLenDaChuyen', 'daLenTruHoan'] as const;

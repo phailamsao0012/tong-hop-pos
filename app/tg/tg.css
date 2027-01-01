@@ -441,12 +441,6 @@
 :where(.tg) .tg-xu-sp svg { width: 96px; height: 24px; flex: none; }
 
 /* Trang bộ phận */
-:where(.tg) .tg-top.thap { padding: 14px 16px 12px; }
-:where(.tg) .tg-top.thap .tg-nhat { margin-top: 6px; padding: 6px 10px; flex: none; }
-:where(.tg) .tg-top.thap .tg-nhat .tg-av { width: 38px; height: 38px; font-size: 13px; }
-:where(.tg) .tg-top.thap ol { margin: 6px 0; justify-content: flex-start; }
-:where(.tg) .tg-top.thap li { min-height: 28px; flex: 0 1 46px; }
-:where(.tg) .tg-top.thap .tg-cuoi-top { height: 30px; flex: none; margin: 0; }
 :where(.tg) .tg-hai-cot .tg-dst { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 28px; margin-bottom: 14px; }
 :where(.tg) .tg-nguoi td .block:is(.font-normal, .text-ink-3) { display: none; }
 :where(.tg) .tg-nguoi td > .block { display: inline; margin-right: 8px; }
@@ -616,9 +610,6 @@
 /* Bảng xếp hạng trong thẻ hẹp ở màn đầu: bỏ chữ tắt để tên không bị cắt. */
 .tg .tg-top .tg-hang .tg-av { display: none; }
 .tg .tg-nv-cot .tg-hang .tg-av { display: none; }
-.tg .tg-top.thap .tg-hang { gap: 4px; justify-content: flex-start; }
-.tg .tg-top.thap .tg-hang li { flex: 0 1 auto; min-height: 24px; }
-.tg .tg-top.thap .tg-hang :is(.h1, .h2, .h3) { min-height: 40px; }
 .tg .tg-sep table.tbl thead tr:not(.nhom) th { font-size: 11.5px; letter-spacing: -.03em; padding-inline: 0 6px; }
 .tg .tg-sep table.tbl td:first-child small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); line-height: 1.2; }
 
@@ -872,4 +863,27 @@
   :where(.tg) .luong-bac { grid-template-columns: 104px minmax(0,1fr) auto 24px; gap: 4px 5px; }
   :where(.tg) .luong-bac .luong-o { padding: 0 7px; }
   :where(.tg) .luong-xoa { width: 24px; }
+}
+
+/* Top 1-2-3 ở đầu trang Sale, CSKH, MKT (01/01/2027): ba ô ngang, màn hẹp xếp dọc. */
+:where(.tg) .tg-hang1.ba { grid-template: "d a b" 1fr "d c e" 1fr / minmax(0,500fr) minmax(0,382fr) minmax(0,382fr); }
+@media (max-width: 1179px) { :where(.tg) .tg-hang1.ba { grid-template: "d d" 290px "a b" 130px "c e" 130px / minmax(0,1fr) minmax(0,1fr); } }
+:where(.tg) .tg-dau-bang { margin-bottom: var(--tg-ho); }
+:where(.tg) .tg-dau-bang header { display: flex; align-items: center; gap: 6px; min-height: 28px; margin-bottom: 6px; padding: 0 3px; }
+:where(.tg) .tg-dau-bang h2 { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+:where(.tg) .tg-dau-bang header > span.num { margin-left: auto; font-size: var(--tg-nhan); color: var(--ink-2); text-align: right; }
+:where(.tg) .tg-dau-bang header > button { flex: none; height: 28px; padding: 0 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--tg-vien); font-size: var(--tg-nhan); color: var(--ink); }
+:where(.tg) .tg-dau-bang header > button:hover { border-color: var(--tg-xanh); }
+:where(.tg) .tg-dau-bang > p { color: var(--ink-3); padding: 12px 3px; }
+.tg .tg-dau-bang .tg-hang { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--tg-ho); margin: 0; }
+.tg .tg-dau-bang .tg-hang li { min-height: 60px; padding: 8px 16px; gap: 12px; }
+.tg .tg-dau-bang .tg-hang li > em { font-size: 20px; }
+.tg .tg-dau-bang .tg-hang li > b { font-size: 20px; }
+.tg .tg-dau-bang .tg-hang .tg-av { display: none; }
+:where(.tg) .tg-dau-cho { height: 60px; border-radius: 14px; background: var(--surface); }
+@media (max-width: 767px) {
+  .tg .tg-dau-bang .tg-hang { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .tg .tg-dau-bang .tg-hang li { min-height: 52px; }
+  :where(.tg) .tg-dau-cho { height: 168px; }
+  :where(.tg) .tg-dau-bang header > button { height: 36px; }
 }

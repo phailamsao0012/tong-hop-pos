@@ -100,7 +100,7 @@ export function ManMarketing({ start, end, posIds, marketerId, teamId, saleTeam,
         ]} /></The>}
       </div>
       {khoi}
-      <div className="tg-hang2">
+      <div className={`tg-hang2 ${top ? '' : 'hai'}`}>
         <TheNgay id={noCost ? undefined : 'mkt-rate'} ten={gio ? 'Theo giờ' : data.bucket === 'day' ? 'Theo ngày' : data.bucket === 'week' ? 'Theo tuần' : 'Theo tháng'} cap={gio ? 'hour' : data.bucket} tenTruoc={tenTruoc} day={gio ? cotGio(gio, homNay) : tl.map((r) => ({ day: r.key, v: r.net, don: r.closed }))} i={`Doanh thu đơn có Marketer đã chốt, theo ${gio ? 'giờ' : 'ngày'} tạo đơn.`}
           goiThem={(k) => { const r = tl.find((x) => x.key === k); return r && !noCost && <>{dong('Chi phí', shortMoney(r.cost))}{dong('ROAS', roasText(r.roas))}</>; }}
           tk={[...(gio ? [] : [{ ten: `Doanh thu ${motLan}`, so: tl.length ? short(c.net / tl.length) : '—' }]), ...(noCost || gio ? [] : [{ ten: `Chi phí ${motLan}`, so: tl.length ? short(c.cost / tl.length) : '—' }]),

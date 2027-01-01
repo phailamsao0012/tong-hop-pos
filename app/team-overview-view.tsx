@@ -517,6 +517,7 @@ export function TeamOverviewView({
           {segment && <button type="button" className="tg-vien-nho vang" title="Ô số, biểu đồ và bảng nhân viên tính theo nhóm này; các khối khác vẫn tính mọi nhóm. Bấm để bỏ lọc." onClick={() => setSegment(null)}>{PRODUCT_SEGMENTS[segment]} ×</button>}
         </VaoKhe>
         {team === 'cskh' && <CskhFocusBar />}
+        {topDuoc && <TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} />}
         {api.error && !report ? <ErrorBox error={api.error} onRetry={api.reload} /> : !cur || !report ? <ChoTai /> : <>
           <ManBoPhan gio={gio} homNay={start === today} soNgay={forecast ? new Date(+end.slice(0, 4), +end.slice(5, 7), 0).getDate() : day.length} ngay={day} forecast={forecast} phamVi={`Doanh thu, ${statusNote}. Đơn lên là mọi đơn tạo ra${team === 'sale' ? '; Số được chia chỉ đếm đơn đã chia cho người bán, có ngày hai số bằng nhau' : ''}.`}
             doanhThu={{ net: cur.closedNet, d: prev ? dlt(cur.closedNet, prev.closedNet) : null, i: <><p>{money(cur.closedNet)}{prev ? `, kỳ trước ${money(prev.closedNet)}` : ''}</p>{forecast?.targetPercent != null && <p>Đạt {pct(forecast.targetPercent)} mục tiêu tháng.</p>}<p>{report.definitions.revenue}</p></> }}
@@ -536,7 +537,7 @@ export function TeamOverviewView({
               }),
             }}
             haiBen={team === 'cskh' ? <TuMktTuUp mkt={mkt} self={self} soUrl={`/api/reports/overview?${q}&soNguon=1`} onMo={() => onNavigate('origin')} /> : undefined}
-            top={topDuoc ? <TopBoPhan dept={team} id={team === 'sale' ? 'top-sale' : 'top-cskh'} start={start} end={end} posIds={posIds} />
+            top={topDuoc ? null
               : <The ten="Nhân viên" lop="tg-viec" i="Xếp theo doanh thu, theo bộ lọc đang chọn."><DsThanh ds={[...staff].sort((a, b) => b.closedNet - a.closedNet).slice(0, 6).map((x, _, l) => ({ key: x.sellerId, ten: x.name, so: short(x.closedNet), ti: x.closedNet / (l[0].closedNet || 1) * 100, goi: `${vi.format(x.closedOrders)} đơn chốt` }))} /></The>}
             tk={[
               ...(motNgay ? [] : [{ ten: 'Một ngày', so: short(tb), goi: 'Trung bình một ngày trong kỳ' }, { ten: 'Cao nhất', so: cao.v ? short(cao.v) : '—', goi: cao.v ? `Ngày ${dmy(cao.day)}` : undefined }]),

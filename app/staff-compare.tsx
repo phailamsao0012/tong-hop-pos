@@ -2,8 +2,8 @@
 
 // So cùng kỳ ở bảng Từng nhân viên (Tổng quan Sale / CSKH), anh Vũ 12/10/2026: "biểu đồ mini để xem so với cùng kì… hôm nay so hôm qua,
 // tuần này so tuần trước, tháng này so tháng trước… thứ 2 so với thứ 2 của tuần trước, ngày 2 so với ngày 2 tháng trước… tôi muốn tùy biến sâu".
-// Kiểu so và số lần lùi nhớ trên máy (usePref); số lấy /api/reports/staff-compare, cùng phạm vi đơn với bảng.
-import { useMemo, useState, type ReactNode } from 'react';
+// 01/01/2027: mỗi lần mở trang về kỳ liền trước, không nhớ kiểu so cũ; tên cột ghi đúng ngày đang so. Số lấy /api/reports/staff-compare, cùng phạm vi đơn với bảng.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, GitCompareArrows } from 'lucide-react';
 import {
   Bar,
@@ -164,11 +164,12 @@ const STEPS: Record<CompareMode, number[]> = {
   monthday: [1, 2, 3, 6, 12],
   year: [1, 2],
 };
-const STEP_VALUES = ['1', '2', '3', '4', '6', '8', '12'] as const;
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const weekday = (d: string) => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 const span = (s: string, e: string) =>
   s === e ? `${weekday(s)} ${dmy(s)}` : `${dmy(s)}–${dmy(e)}`;
+export const tenKySo = (s: string, e: string) =>
+  s === e ? `So ${dmy(s)}` : `So ${dmy(s)}–${dmy(e)}`;
 const stepLabel = (mode: CompareMode, n: number, len: number) =>
   mode === 'previous'
     ? `${n} kỳ trước`
@@ -222,7 +223,8 @@ const show = (v: number | null, metric: CmpMetric) =>
         : pct(v);
 /** Màu theo dấu thay đổi: tỷ lệ chốt so điểm %, tiền và đơn so %. */
 function trendColor(a: number | null, b: number | null, metric: CmpMetric) {
-  if (a === null || b === null) return 'var(--ink-3)';
+  if (a === null || b === null || (!b && metric !== 'closeRate'))
+    return 'var(--ink-3)';
   const d = metric === 'closeRate' ? a - b : delta(a, b);
   return d === null || d === 0
     ? 'var(--ink-3)'
@@ -247,6 +249,12 @@ function Change({
     return (
       <span className={`text-[11px] ${className}`} style={{ color }}>
         —
+      </span>
+    );
+  if (!b && metric !== 'closeRate')
+    return (
+      <span className={`whitespace-nowrap text-[11px] text-ink-3 ${className}`}>
+        Chưa có
       </span>
     );
   if (metric === 'closeRate') {
@@ -278,12 +286,17 @@ export function useStaffCompare(base: {
   hrTeam: string | null;
   staffIds: string[];
 }) {
-  const [mode, setMode] = usePref<Mode>('thp_cmp_mode', 'previous', MODES);
-  const [stepPref, setStep] = usePref<(typeof STEP_VALUES)[number]>(
-    'thp_cmp_step',
-    '1',
-    STEP_VALUES,
-  );
+  const [mode, setMode] = useState<Mode>('previous');
+  const [stepPref, setStep] = useState(1);
+  // Khoá nhớ cũ làm máy từng chọn "Năm trước" mở lại vẫn so năm trước.
+  useEffect(() => {
+    try {
+      localStorage.removeItem('thp_cmp_mode');
+      localStorage.removeItem('thp_cmp_step');
+    } catch {
+      /* bỏ qua */
+    }
+  }, []);
   const [kind, setKind] = usePref<CmpKind>('thp_cmp_kind', 'wave', KINDS);
   const auto = shiftPeriod(base.start, base.end, 'previous');
   const [custom, setCustom] = useState<{ start: string; end: string } | null>(
@@ -292,7 +305,7 @@ export function useStaffCompare(base: {
   const cstart = custom?.start ?? auto.start,
     cend = custom?.end ?? auto.end;
   const steps = mode === 'custom' ? [] : STEPS[mode];
-  const step = steps.includes(Number(stepPref)) ? Number(stepPref) : 1;
+  const step = steps.includes(stepPref) ? stepPref : 1;
   const okCustom = mode !== 'custom' || (!!cstart && !!cend && cstart <= cend);
   const url = useMemo(() => {
     if (!okCustom) return null;
@@ -329,16 +342,24 @@ export function useStaffCompare(base: {
     () => new Map((api.data?.staff ?? []).map((s) => [s.sellerId, s])),
     [api.data],
   );
+  const so =
+    mode === 'custom'
+      ? { start: cstart, end: cend }
+      : shiftPeriod(base.start, base.end, mode, step);
+  const cutoff = api.data?.compare.cutoff;
   return {
+    /** Tên cột: "So 30/12" theo đúng kỳ đang so. */
+    tenCot: okCustom ? tenKySo(so.start, so.end) : 'So kỳ trước',
+    tenCotDu: `So doanh thu với ${span(so.start, so.end)}${cutoff ? `, tới ${cutoff}` : ''}`,
     // Đổi kiểu so thì mức lùi về 1 (QA 12/10/2026: "3 tháng trước" không được thành "3 kỳ trước").
     mode,
     setMode: (m: Mode) => {
       setMode(m);
-      setStep('1');
+      setStep(1);
     },
     step,
     steps,
-    setStep: (n: number) => setStep(String(n) as (typeof STEP_VALUES)[number]),
+    setStep,
     cstart,
     cend,
     setCstart: (v: string) => setCustom({ start: v, end: cend }),
@@ -486,7 +507,7 @@ export function CompareStrip({
     <div className="rounded-xl border border-line p-3">
       <div className="flex flex-wrap items-center gap-2">
         <GitCompareArrows size={15} className="text-ink-3" aria-hidden="true" />
-        <b className="text-xs text-ink-2">So cùng kỳ</b>
+        <b className="text-xs text-ink-2">{c.tenCot}</b>
         <SegmentedControl<Mode>
           size="sm"
           ariaLabel="Kiểu so cùng kỳ"
@@ -596,7 +617,7 @@ export function CompareStrip({
         </div>
       ) : (
         <p className="mt-2 text-[11px] text-ink-3">
-          Đang xem cả đội · bấm biểu đồ nhỏ ở cột So cùng kỳ để xem riêng từng
+          Đang xem cả đội · bấm biểu đồ nhỏ ở cột {c.tenCot} để xem riêng từng
           người
         </p>
       )}
@@ -786,6 +807,7 @@ export function CompareCell({
   kind = 'cum',
   series,
   cut = null,
+  tenSo = 'Kỳ so',
 }: {
   cur: CmpCell | undefined;
   prev: CmpCell | undefined;
@@ -795,6 +817,8 @@ export function CompareCell({
   kind?: CmpKind;
   series?: { current: Tuple[]; previous: Tuple[] };
   cut?: number | null;
+  /** Tên kỳ so ở chữ rê chuột. */
+  tenSo?: string;
 }) {
   const a = cmpValue(cur, metric),
     b = cmpValue(prev, metric);
@@ -923,7 +947,7 @@ export function CompareCell({
   return (
     <span
       className="inline-flex min-w-24 flex-col items-stretch gap-0.5 align-middle"
-      title={`${title}\nKỳ này: ${show(a, metric)}\nKỳ so: ${show(b, metric)}`}
+      title={`${title}\nKỳ này: ${show(a, metric)}, ${vi.format(cur?.closed ?? 0)} đơn\n${tenSo}: ${show(b, metric)}, ${vi.format(prev?.closed ?? 0)} đơn`}
     >
       {chart}
       <span className="flex items-center justify-between gap-1 text-[11px] text-ink-3">

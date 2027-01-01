@@ -143,7 +143,7 @@ async function xuat(data: CtBaoCao, period: string, che: Che) {
     const dau = [che === 'duAn' ? 'Dự án chính' : 'POS', 'Người lên đơn', ...COT.flatMap((c) => [c.ten, ...(c.tiLe ? [`% ${c.ten.toLowerCase()}`] : [])])], sep = ['', 'Tên trong bảng của sếp', ...COT.flatMap((c) => [c.sep, ...(c.tiLe ? [''] : [])])];
     const hang = (pos: string, ten: string, s: CtSo) => [pos, ten, ...COT.flatMap((c) => [s[c.cot][c.kieu], ...(c.tiLe ? [t(s.tiLe[c.tiLe][c.kieu])] : [])])];
     for (const k of data.khoi) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([dau, sep, ...(che === 'duAn' ? k.duAn : k.pos).flatMap((p) => [...p.nguoi.map((d) => hang(p.ten, d.quang ? `${d.ten} (đơn lên ${d.quang})` : d.ten, d)), hang(p.ten, 'Tổng', p.tong)]), hang('Mọi POS đang chọn', `Tổng ${k.ten}`, k.tong)]), k.ten);
-    if (data.ngoai.nguoi.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([dau, sep, ...data.ngoai.nguoi.map((d) => hang('Mọi POS đang chọn', d.ten, d)), hang('Mọi POS đang chọn', 'Tổng', data.ngoai.tong)]), 'Không có đuôi');
+    if (data.ngoai.nguoi.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([dau, sep, ...data.ngoai.nguoi.map((d) => hang('Mọi POS đang chọn', d.ten, d)), hang('Mọi POS đang chọn', 'Tổng', data.ngoai.tong)]), 'Không thuộc Sale, CSKH');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Kỳ', period], ['POS đang cộng', data.posTinh.join(', ')], ['Xếp theo', CHE.find((c) => c.value === che)!.label], ...GHI_CHU.map((g) => ['Cách tính', g])]), 'Cách tính');
     saveXlsx(XLSX, wb, `van-don-chi-tiet-${data.ky.start}-${data.ky.end}.xlsx`, { ten: 'Vận đơn chi tiết', loc: `POS: ${data.posTinh.length >= POS.length ? 'tất cả' : data.posTinh.join(', ')}` });
   } catch { toast('Không xuất được file Excel.', { kind: 'error' }); }
@@ -172,14 +172,14 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
     const o = dangMo && dangMo.bp === k.ma && dangMo.pos === loc.pos && dangMo.duan === loc.duan ? dangMo : null;
     return <div key={pos?.ma ?? 'gop'} className="mt-3">
       {pos && <h4 className={`mb-1.5 text-[13px] font-semibold text-ink-2 ${TOI_GIAN ? 'xl:hidden' : ''}`}>{pos.ten}</h4>}
-      <Bang ten={pos ? `${k.ten}, ${pos.ten}` : k.ten} dong={dong} tong={tong} cot={cot} xem={kieuXem} onMo={(c, d) => xem({ ten: `${tenCot(c)} · ${d ? d.ten : `mọi người ${k.ma === 'ngoai' ? 'không có đuôi' : k.ten}`}${pos ? ` · ${pos.ten}` : ''}`, cot: c, bp: k.ma, ...loc, nguoi: d?.ma ?? null })} />
+      <Bang ten={pos ? `${k.ten}, ${pos.ten}` : k.ten} dong={dong} tong={tong} cot={cot} xem={kieuXem} onMo={(c, d) => xem({ ten: `${tenCot(c)} · ${d ? d.ten : `mọi người ${k.ma === 'ngoai' ? 'không thuộc Sale, CSKH' : k.ten}`}${pos ? ` · ${pos.ten}` : ''}`, cot: c, bp: k.ma, ...loc, nguoi: d?.ma ?? null })} />
       {o && <DanhSach key={JSON.stringify(o)} url={url} mo={o} onClose={() => setMo(null)} />}
     </div>;
   };
   return (
     <ChartCard id="vd-chi-tiet" icon={Table2} title={TOI_GIAN ? 'Người lên đơn' : 'Chi tiết theo người'} loading={loading && !data} info={GHI_CHU.join(' ')}
       action={data?.khoi.length ? <span className="flex flex-wrap items-center justify-end gap-2">{TOI_GIAN && <SegmentedControl<'gop' | Che> size="sm" ariaLabel="Xếp người theo" options={[{ value: 'gop', label: 'Gộp' }, { value: 'pos', label: 'Từng cửa hàng' }, { value: 'duAn', label: 'Dự án chính' }]} value={che === 'pos' && gop ? 'gop' : che} onChange={(v) => { setGop(v === 'gop'); setChe(v === 'gop' ? 'pos' : v); setMo(null); }} />}<button type="button" className="btn" onClick={() => void xuat(data, period, che)}>{TOI_GIAN ? 'Excel' : 'Xuất Excel'}</button></span> : undefined}>
-      {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data ? null : !data.khoi.length ? <EmptyState text="Chưa có đơn trong kỳ" /> : <>
+      {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data ? null : !data.khoi.length && !data.ngoai.nguoi.length ? <EmptyState text="Chưa có đơn trong kỳ" /> : <>
         <p hidden={TOI_GIAN} className="text-[12.5px] text-ink-2">{period}, POS đang chọn. Chuyển đi, đã nhận, hoàn tính theo {data.theoNgayGui ? 'ngày gửi hàng' : 'ngày vào Chờ xác nhận'}; đã lên tính theo ngày vào Chờ xác nhận, kể cả đơn hủy sau đó. Hoàn từ {chuNguong(RETURN_RATE_RED)}% tô đỏ. Bấm một số để xem danh sách đơn.</p>
         <div className={`mt-3 flex flex-wrap items-center gap-2 ${TOI_GIAN ? 'xl:hidden' : ''}`}>
           <SegmentedControl className="max-lg:hidden" ariaLabel="Số hiện trong bảng" options={rong && !TOI_GIAN ? XEM : XEM.slice(0, 3)} value={kieuXem} onChange={setChon} />
@@ -194,13 +194,13 @@ export function VanDonChiTietCard({ url, period }: { url: string; period: string
           <h3 className={`text-[15px] font-semibold text-ink ${TOI_GIAN ? 'xl:hidden' : ''}`}>{!TOI_GIAN && 'Bộ phận '}{k.ten} <span hidden={TOI_GIAN}  className="num text-[12.5px] font-normal text-ink-3">{vi.format(k.tong.chuyenDi.don)} đơn chuyển đi, hoàn {pct(k.tong.tiLe.hoan.don)}, đã nhận {pct(k.tong.tiLe.daNhan.don)}</span></h3>
           {che === 'duAn' ? k.duAn.map((p) => bang(k, p.nguoi, p.tong, p, true)) : gop ? bang(k, k.nguoi, k.tong, null) : k.pos.map((p) => bang(k, p.nguoi, p.tong, p))}
         </section>)}
-        {data.ngoai.nguoi.length > 0 && <section className="mt-5" aria-label="Người không có đuôi MKT, CSKH, SALE">
+        {data.ngoai.nguoi.length > 0 && <section className="mt-5" aria-label="Không thuộc Sale, CSKH">
           <button type="button" className="tap flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-left" aria-expanded={moNgoai} onClick={() => { setMoNgoai(!moNgoai); setMo(null); }}>
-            <b className="text-[14px] text-ink">Không có đuôi MKT, CSKH, SALE</b>
+            <b className="text-[14px] text-ink">Không thuộc Sale, CSKH</b>
             <span className="num text-[12.5px] text-ink-2">{vi.format(data.ngoai.chuyenDi)} đơn chuyển đi, {vi.format(data.ngoai.daLen)} đơn đã lên{TOI_GIAN ? '' : '. Không cộng vào bộ phận nào.'}</span>
             <ChevronDown size={16} className={`ml-auto text-ink-3 transition-transform ${moNgoai ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          {moNgoai && bang({ ma: 'ngoai', ten: 'Không có đuôi' }, data.ngoai.nguoi, data.ngoai.tong, null)}
+          {moNgoai && bang({ ma: 'ngoai', ten: 'Không thuộc Sale, CSKH' }, data.ngoai.nguoi, data.ngoai.tong, null)}
         </section>}
         {data.guiUocTinh > 0 && <p className="mt-1 text-[12.5px] text-warn">{vi.format(data.guiUocTinh)} {TOI_GIAN ? 'đơn có ngày gửi ước tính' : 'đơn trong các tháng của kỳ thiếu giờ gửi trên Pancake, ngày gửi là ước tính.'}</p>}
       </>}

@@ -500,7 +500,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
     const rieng = [sellerId, careId, productKey, source].filter((v) => v !== '__all').length + (basis !== 'created' ? 1 : 0) + (stage !== 'confirmed' ? 1 : 0);
     const chonLoc = (nhan: string, node: React.ReactNode) => <label>{nhan}{node}</label>;
     const topDuoc = !selectedMkt && !person && mo('/api/top?boPhan=mkt'), xep = [...rows].sort((a, b) => b.newNet - a.newNet).slice(0, 6);
-    const kTop = !s || !coMkt ? null : topDuoc ? <TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} />
+    const kTop = !s || !coMkt || topDuoc ? null
       : <The id="top-mkt" ten="Marketer" i="Theo doanh thu Sale chốt, theo bộ lọc đang chọn.">{xep.length ? <DsThanh ds={xep.map((r) => ({ key: r.marketerId, ten: r.marketerName, so: shortMoney(r.newNet), ti: r.newNet / (xep[0].newNet || 1) * 100, goi: `${vi.format(r.newConfirmed)} đơn New, ${vi.format(r.createdNewPhones)} số về`, onClick: () => setDetailId(r.marketerId) }))} /> : <p className="tg-trong">Chưa có số.</p>}</The>;
     const kChiPhi = colGroup === 'chiphi' || colGroup === 'tatca';
     return (
@@ -523,6 +523,7 @@ export function MarketingView({ onManageTeams, onOpenRoas }: { onManageTeams?: (
           <StaleChip at={at} stale={stale} loading={loading} error={data ? error : null} onRetry={reload} />
           {rieng > 0 && onOpenRoas && <span className="tg-vien-nho vang" title="Chi phí không chia được theo bộ lọc đơn đang chọn, nên màn đầu chỉ có số của đơn.">Không có chi phí</span>}
         </VaoKhe>
+        {topDuoc && <TopBoPhan dept="mkt" id="top-mkt" start={start} end={end} posIds={posIds} />}
         {error && !data ? <ErrorBox error={error} onRetry={reload} /> : !data || !s ? <ChoTai /> : <>
           <ManMarketing start={start} end={end} posIds={posIds} marketerId={marketerId === '__all' ? null : marketerId} teamId={marketingTeamId === '__all' ? null : marketingTeamId} saleTeam={saleTeam === '__all' ? null : saleTeam}
             onOpen={onOpenRoas} rieng={rieng > 0} s={s} tiLeChot={outRates(totalNums).close} nhanDon={STAGES[stage]} moc={BASES[basis]} top={kTop} hai={mo('/api/reports/marketing/cskh') ? { query: url.split('?')[1] ?? '', onPick: setPick } : null} />
