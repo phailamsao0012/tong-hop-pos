@@ -21,6 +21,7 @@ import { doiKieu, hangTuKpi, kpiTuHang, kpiTuSan, themHang, xepHang, type HangNh
 import { KPI_CT_KEY } from '../lib/kpi/kpi-cong-ty';
 import { listTargets } from '../lib/kpi/targets';
 import { SEGMENT_READY_KEY, SEGMENT_READY_VALUE, resetSegmentReadyMemo } from '../lib/reports/stats';
+import { withSegLens } from '../lib/shared/seg-lens';
 import { WEB_TEAMS_KEY } from '../lib/teams/web-teams';
 
 const TR = 1_000_000, NOW = '2026-12-28T03:00:00Z';
@@ -322,4 +323,9 @@ void test('KPI công ty = mốc đủ 100% lương cơ bản của từng ngư�
   assert.deepEqual([k.rg.revenue, k.a1.revenue, k.a1.nguon, k.a2.revenue, k.a2.nguon, k.a2.congTy], [70 * TR, 100 * TR, 'cong-ty', 30 * TR, 'sep', 100 * TR]);
   assert.equal(k.b1, undefined);
   assert.equal((await kpi('2026-11')).a1, undefined, 'tháng trước 12/2026 giữ cách cũ');
+  // Mốc nhớ một phút phải riêng theo phạm vi: Leader team B mở trước thì chủ hệ thống vẫn đủ người, và ngược lại.
+  await sua(team([B], { luongCoBan: 6 * TR, kpi: MOC }));
+  const leader = await withSegLens(new URL(`http://x/?wscope=${B}`), () => kpi()), chu = await kpi(), leaderSau = await withSegLens(new URL(`http://x/?wscope=${B}`), () => kpi());
+  assert.deepEqual([leader.b1?.congTy, leader.a1?.congTy ?? null, leaderSau.a1?.congTy ?? null], [100 * TR, null, null]);
+  assert.deepEqual([chu.a1?.congTy, chu.b1?.congTy, chu.rg?.congTy], [100 * TR, 100 * TR, 70 * TR]);
 });

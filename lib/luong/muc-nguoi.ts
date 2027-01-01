@@ -1,7 +1,7 @@
 // Ai có lương trong tháng và mức lương đang áp cho từng người (người, nhóm, văn phòng, team). Một chỗ tính cho trang Lương và cho KPI công ty
 // (01/01/2027: KPI công ty của một người = mốc nhận đủ 100% lương cơ bản của người đó).
 import { POS } from '@/lib/shared/report-model';
-import { COUNTED, LEFT_STAFF_SQL, nameSuffixDept, teamSubquery } from '@/lib/teams/team';
+import { COUNTED, LEFT_STAFF_SQL, khoaPhamVi, nameSuffixDept, teamSubquery } from '@/lib/teams/team';
 import { parseWebTeams, officeList, WEB_TEAMS_KEY } from '@/lib/teams/web-teams';
 import { readLuongSettings, type CaiDatLuong } from '@/lib/luong/cai-dat';
 import { goiYCoCheLyDo, maVanPhong, type BoPhanLuong, type DoanhSoPos, type MaCoChe } from '@/lib/luong/hoa-hong-rules';
@@ -95,13 +95,16 @@ export async function docMucNguoi(db: D1Database, thang: string, caiDat: CaiDatL
 /** Mốc nhận đủ 100% lương cơ bản của một người; `duPhong`: nhóm dùng khi tháng chưa có đơn nên trang Lương chưa xếp được nhóm. */
 export type MocLuong = { ids: string[]; cua: (id: string, duPhong: MaCoChe | null) => number | null };
 const GIU = 60_000, kho = new WeakMap<D1Database, Map<string, { khoa: string; luc: number; v: Promise<MocLuong> }>>();
-/** null = tháng này không ai đặt mốc tiền. Hàm KPI gọi nhiều lần mỗi trang nên giữ một phút; đổi cài đặt lương thì đọc lại ngay. */
+/** null = tháng này không ai đặt mốc tiền. Hàm KPI gọi nhiều lần mỗi trang nên giữ một phút; đổi cài đặt lương thì đọc lại ngay.
+ *  Danh sách người theo phạm vi xem, nên giữ riêng từng phạm vi. */
 export async function docMocLuong(db: D1Database, thang: string): Promise<MocLuong | null> {
   const { caiDat, nguoi } = await readLuongSettings(db, thang), chu = JSON.stringify([thang, caiDat.coChe, caiDat.team, caiDat.posDuAn, nguoi]);
   if (!chu.includes('"xet":"tien"')) return null;
   let cua = kho.get(db);
   if (!cua) kho.set(db, cua = new Map());
-  const giu = cua, co = giu.get(thang);
+  const giu = cua, o = `${thang}|${khoaPhamVi()}`;
+  for (const [k, x] of giu) if (Date.now() - x.luc >= GIU) giu.delete(k);
+  const co = giu.get(o);
   if (co && co.khoa === chu && Date.now() - co.luc < GIU) return co.v;
   const v = docMucNguoi(db, thang, caiDat, nguoi).then(({ muc, people }): MocLuong => ({
     ids: [...muc.keys()].filter((id) => !people.get(id)!.daNghi),
@@ -112,7 +115,7 @@ export async function docMocLuong(db: D1Database, thang: string): Promise<MocLuo
       return mocDuLuong(m.luongCoBan, m.kpi);
     },
   }));
-  giu.set(thang, { khoa: chu, luc: Date.now(), v });
-  v.catch(() => { if (giu.get(thang)?.v === v) giu.delete(thang); });
+  giu.set(o, { khoa: chu, luc: Date.now(), v });
+  v.catch(() => { if (giu.get(o)?.v === v) giu.delete(o); });
   return v;
 }
