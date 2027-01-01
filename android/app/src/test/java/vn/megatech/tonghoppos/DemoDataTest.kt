@@ -40,4 +40,14 @@ class DemoDataTest {
         val all = DemoData.ROLES.joinToString { get(it, "/api/auth/me").body }
         assertFalse(Regex("0\\d{9}").containsMatchIn(all)); assertTrue(Regex("@[a-z.]+").findAll(all).all { it.value == "@megatech.test" })
     }
+
+    @Test fun xepHangMktKhopDanhSach() {
+        val d = "start=2026-12-28&end=2026-12-28&posIds=&basis=created&stage=confirmed"
+        val m = J.parse(get("owner", "/api/reports/marketing?$d&marketingTeamId=__all").body)["byMarketer"].list.first { it["marketerId"].s == "m-2" }
+        fun don(cell: String) = J.parse(get("owner", "/api/reports/marketing/don?$d&cell=$cell&row=m%3Am-2").body)
+        assertEquals(m["createdNewPhones"].d, don("ve")["count"].d, 0.0)
+        assertEquals(m["newConfirmed"].d, don("new")["count"].d, 0.0)
+        assertEquals(m["newNet"].d, don("dt")["money"].d, 1.0)
+        assertEquals(m["newWhConfirmed"].d, don("xnKho")["count"].d, 0.0)
+    }
 }

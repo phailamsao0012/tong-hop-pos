@@ -124,9 +124,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         if (s != null) {
             val rate = s["rate"].dn
             val aov = TheXanhChu.aov(s["net"].d, s["orders"].d)
-            TheXanhChinh("Doanh thu Sale", TheXanhChu.phamVi(period, pos, product, grantedPos()), s["net"].d, { Fmt.shortMoney(it) },
+            TheXanhChinh("Doanh thu Sale", PhamViChu.kem(Auth.info?.phamVi, TheXanhChu.phamVi(period, pos, product, grantedPos())), s["net"].d, { Fmt.shortMoney(it) },
                 vien = TheXanhChu.vienChot(rate), vienYeu = Nguong.chotSaleDo(rate),
-                vienGhiChu = "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia · cả bộ phận Sale", onVien = created,
+                vienGhiChu = "${Fmt.int(s["closedNow"].d)} ÷ ${Fmt.int(s["created"].d)} số chia · " + (if (PhamViChu.theoTeam(Auth.info?.phamVi)) "cả " + PhamViChu.tenTeam(Auth.info?.phamVi) else "cả bộ phận Sale"), onVien = created,
                 stats = listOf(
                     ChiSoChan("Đơn chốt", TheXanhChu.don(s["orders"].d), onClick = closed),
                     ChiSoChan("Giá trị TB", aov?.let { if (HideMoney.on) "•••" else Fmt.shortMoney(it) } ?: "—"),
@@ -182,7 +182,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         if (c != null) {
             val an = HideMoney.on
             fun tien(v: Double) = if (an) "•••" else Fmt.shortMoney(v)
-            TheXanhChinh("Doanh thu CSKH", TheXanhChu.phamVi(period, pos, product, grantedPos()), c["net"].d, { Fmt.shortMoney(it) },
+            TheXanhChinh("Doanh thu CSKH", PhamViChu.kem(Auth.info?.phamVi, TheXanhChu.phamVi(period, pos, product, grantedPos())), c["net"].d, { Fmt.shortMoney(it) },
                 stats = listOf(
                     ChiSoChan("Đơn chốt", TheXanhChu.don(c["orders"].d), onClick = closed),
                     ChiSoChan("Tự chăm lại", tien(c["self"]["net"].d)),
@@ -257,7 +257,7 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
             fun tien(v: Double?) = v?.let { if (an) "•••" else Fmt.shortMoney(it) } ?: "—"
             val k = SoMkt.chon(null, m)
             val phu = (if (k.laNew) "Doanh thu MKT ${tien(m["net"].d)}, cả khách cũ · " else "") +
-                "${Fmt.int(m["orders"].d)} đơn đã xác nhận · " + TheXanhChu.phamVi(period, pos, "all", grantedPos())
+                "${Fmt.int(m["orders"].d)} đơn đã xác nhận · " + PhamViChu.kem(Auth.info?.phamVi, TheXanhChu.phamVi(period, pos, "all", grantedPos()))
             TheXanhChinh(k.nhan, phu, k.so ?: m["net"].d, { Fmt.shortMoney(it) },
                 vien = TheXanhChu.vienChot(m["rate"].dn), vienGhiChu = "${Fmt.int(m["closedNow"].d)} ÷ ${Fmt.int(m["created"].d)} đơn lên",
                 stats = listOf(

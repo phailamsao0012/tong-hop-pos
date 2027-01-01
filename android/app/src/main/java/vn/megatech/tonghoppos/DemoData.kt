@@ -539,20 +539,25 @@ object DemoData {
         val row = q["row"] ?: "all"
         val ng = mkNguoi(k)
         val d = when { row.startsWith("m:") -> ng.firstOrNull { it.row == row }; row.startsWith("t:") -> mkGop(row, "", "", ng.filter { it.team?.takeLast(1) == row.drop(2) }); else -> mkGop("all", "", "", ng) } ?: mkGop(row, "", "", emptyList())
+        // Việc 11 (1/1): bốn ô Xếp hạng MKT lấy đúng số của dòng marketer trong /api/reports/marketing ảo, để danh sách khớp số trên thẻ.
+        val mr = if (row.startsWith("m:")) marketing(k).getJSONArray("byMarketer").let { arr -> (0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { it.optString("marketerId") == row.drop(2) } } else null
         if (cell == "ve") {
             // Việc 11: ô Số ĐT về ra danh sách số điện thoại (số ảo, đã che).
-            val n = Math.round(d.orders * 2.5).toInt()
+            val n = mr?.optDouble("createdNewPhones")?.toInt() ?: Math.round(d.orders * 2.5).toInt()
             return o("cell" to cell, "kind" to "phones", "count" to n, "money" to 0, "truncated" to false, "limit" to 200, "orders" to a(),
                 "phones" to a((0 until n).map { i -> o("phone" to "09xx xxx ${200 + i}", "firstAt" to gio(t, i), "seller" to "NV Mẫu ${i % 3 + 1}", "orders" to 1, "closed" to (i % 3 == 0)) }))
         }
-        var n = when (cell) { "chot" -> d.orders; "chotCskh" -> d.cskh; "chotSale" -> d.sale; "chotKhac" -> d.other; "new", "dt" -> d.sale; "xnKho" -> Math.round(d.sale * 0.7).toDouble(); else -> return null }
+        var n = when (cell) { "chot" -> d.orders; "chotCskh" -> d.cskh; "chotSale" -> d.sale; "chotKhac" -> d.other
+            "new", "dt" -> mr?.optDouble("newConfirmed") ?: d.sale; "xnKho" -> mr?.optDouble("newWhConfirmed") ?: Math.round(d.sale * 0.7).toDouble(); else -> return null }
+        val tongNew = if (mr != null && (cell == "new" || cell == "dt")) mr.optDouble("newNet") else null
         q["sp"]?.let { sp -> n = if (sp == "qua") Math.round(d.cskh * 0.2).toDouble() else Math.round(n * if (sp == "gentadox") 0.6 else 0.5).toDouble() }
         val limit = 200; val shown = minOf(n.toInt(), limit)
         val seller = when (cell) { "chotCskh" -> "CSKH Mẫu"; "chotSale" -> "NV Mẫu"; "chotKhac" -> "Người bán khác Mẫu"; else -> "NV Mẫu" }
-        return o("count" to n, "money" to n * 380_000, "truncated" to (n > limit), "limit" to limit, "orders" to a((0 until shown).map { i ->
+        val moiDon = tongNew?.let { if (n > 0) it / n else 0.0 } ?: 380_000.0
+        return o("count" to n, "money" to (tongNew ?: n * 380_000), "truncated" to (n > limit), "limit" to limit, "orders" to a((0 until shown).map { i ->
             o("id" to "demo:mk:$i", "orderId" to "MT${9000 + i}", "pos" to Pos.short(Pos.order[i % Pos.order.size]), "createdAt" to gio(t, i), "closedAt" to gio(t, i + 1),
                 "customer" to "Khách Mẫu ${i + 1}", "items" to a(o("name" to if (i % 2 == 0) "Gentadox" else "SK + GK", "qty" to 1 + i % 2)),
-                "seller" to "$seller ${i % 3 + 1}", "status" to if (i % 9 == 8) "Hoàn" else "Đã xác nhận", "bad" to (i % 9 == 8), "net" to 380_000)
+                "seller" to "$seller ${i % 3 + 1}", "status" to if (i % 9 == 8) "Hoàn" else "Đã xác nhận", "bad" to (i % 9 == 8), "net" to moiDon)
         }))
     }
 

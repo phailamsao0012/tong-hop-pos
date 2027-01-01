@@ -75,7 +75,7 @@ private fun hom() = VNDate.str(VNDate.today())
     var an by remember { mutableStateOf(false) }
     val d = load("cskh-goi-hom-nay", ngay, pos) { try { CskhHomNayChu.goi(Api.calls(ngay, ngay, "cskh", if (pos.isEmpty()) emptyList() else listOf(pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
     if (an) return
-    TenMuc(CskhHomNayChu.CUOC_GOI, "Chi tiết ›") { nav.push(Screen.Calls("cskh")) }
+    TenMuc(CskhHomNayChu.CUOC_GOI, "Chi tiết ›", onTrailing = { nav.push(Screen.Calls("cskh")) })
     TheTrangKhoi {
         val g = d.data
         if (g == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@TheTrangKhoi }
@@ -100,7 +100,7 @@ private fun hom() = VNDate.str(VNDate.today())
     val d = load("cskh-khach-cam", pos) { try { CskhHomNayChu.khachCam(Api.care("", "note_old", 0, "", 1, if (pos.isEmpty()) emptyList() else listOf(pos))) } catch (e: Exception) { if (KhoiAn.an(e)) { an = true; null } else throw e } }
     if (an) return
     val (tong, rows) = d.data ?: (null to emptyList())
-    TenMuc("Khách đang cầm" + (tong?.let { " (${Fmt.int(it)})" } ?: ""), "Xem hết ›") { nav.push(Screen.SubTabPage("cskh", "care")) }
+    TenMuc("Khách đang cầm" + (tong?.let { " (${Fmt.int(it)})" } ?: ""), "Xem hết ›", onTrailing = { nav.push(Screen.SubTabPage("cskh", "care")) })
     TheTrangKhoi {
         if (d.data == null) { if (d.error != null) { ErrorLine(d.error); OutlineButton("Tải lại") { d.reload() } } else Thinking(); return@TheTrangKhoi }
         if (rows.isEmpty()) T("Chưa có khách được giao.", 12.sp, color = C.inkSoft)
