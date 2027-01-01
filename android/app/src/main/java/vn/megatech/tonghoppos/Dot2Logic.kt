@@ -162,12 +162,15 @@ data class MktCskhBao(val limited: Boolean?, val total: MktCskhDong?, val teams:
 }
 
 data class MktDon(val id: String, val orderId: String?, val pos: String?, val createdAt: String?, val items: List<Pair<String, Double>>, val seller: String?, val status: String?, val bad: Boolean, val net: Double?)
-data class MktDonBao(val count: Double?, val money: Double?, val truncated: Boolean, val orders: List<MktDon>) {
+/** Ô "Số về" (cell=ve, việc 11): máy chủ trả kind "phones" và danh sách số đã che giữa. */
+data class MktDonSo(val phone: String, val firstAt: String?, val seller: String?, val orders: Double?, val closed: Boolean)
+data class MktDonBao(val count: Double?, val money: Double?, val truncated: Boolean, val orders: List<MktDon>, val kind: String? = null, val phones: List<MktDonSo> = emptyList()) {
+    val laSo: Boolean get() = kind == "phones"
     companion object {
         fun from(j: J) = MktDonBao(j["count"].dn, j["money"].dn, j["truncated"].b, j["orders"].list.mapNotNull { o ->
             o["id"].str?.let { MktDon(it, o["orderId"].sn, o["pos"].str, o["createdAt"].str, o["items"].list.map { i -> i["name"].s to (i["qty"].dn ?: 1.0) },
                 o["seller"].str, o["status"].str, o["bad"].b, o["net"].dn) }
-        })
+        }, j["kind"].str, j["phones"].list.map { p -> MktDonSo(p["phone"].str ?: "—", p["firstAt"].str, p["seller"].str, p["orders"].dn, p["closed"].b) })
     }
 }
 

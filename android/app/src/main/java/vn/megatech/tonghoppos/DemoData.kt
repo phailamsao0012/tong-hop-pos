@@ -111,6 +111,14 @@ object DemoData {
             "/api/reports/van-don/chi-tiet" -> if (q["cot"] != null) vdctDon(::k, q, t) ?: return Reply(400, o("error" to "Cột không hợp lệ.").toString()) else vdct(::k, start, end)
             "/api/app/van-don-s3" -> q["carrier"]?.takeIf { it.isNotEmpty() }?.let { hangChiTiet(::k, it, start, end, q["posIds"] ?: "", t) } ?: vanDonS3(::k, start, end, t, posK)
             "/api/reports/marketing" -> marketing(::k)
+            // Việc 9 (01/01/2027): các khối mới của tab CSKH (số ảo; người theo phạm vi của vai trò).
+            "/api/reports/calls" -> callsAo(::k, nvPhamVi(role, q["team"] ?: "cskh"), start, end)
+            "/api/reports/care" -> careAo(nvPhamVi(role, "cskh"))
+            "/api/app/cskh-s2" -> o("day" to (q["day"] ?: t), "oldClosed" to o("orders" to 1, "net" to 360_000), "callLogsAvailable" to false, "summary" to null,
+                "callbacks" to a(o("id" to "hen-1", "customerRef" to "demo:1", "posId" to Pos.order[0], "posName" to Pos.name(Pos.order[0]), "customerName" to "Khách Mẫu 1",
+                    "maskedPhone" to "09xx xxx 101", "callbackAt" to "15:30", "note" to "Hẹn gọi lại sau giờ trưa")))
+            "/api/reports/cskh-origin" -> o("totalCustomers" to k(6.0), "groups" to a(o("label" to "Kháng sinh", "customers" to k(3.0)), o("label" to "Sát khuẩn", "customers" to k(2.0)), o("label" to "Khác", "customers" to k(1.0))),
+                "staff" to a())
             "/api/reports/marketing/cskh" -> mktCskh(::k, q["row"] ?: "all", start, end)
             "/api/reports/marketing/don" -> mktDon(::k, q, t) ?: return Reply(400, o("error" to "Ô số không hợp lệ.").toString())
             "/api/reports/product-groups" -> staffTable(::k, nvPhamVi(role, q["team"] ?: "sale"), q["team"] ?: "sale", start, end, q["staffId"], q["packed"] == "1", q["posIds"] ?: "")
@@ -258,6 +266,8 @@ object DemoData {
             "orders" to confirmed, "phones" to k(13.0 * f), "net" to net, "createdOrders" to created, "createdPhones" to k(13.0 * f),
             "confirmedOrders" to confirmed, "confirmationRate" to if (created > 0) confirmed / created * 100 else null, "shippedOrders" to k(3.0 * f),
             "deliveredOrders" to k(2.0 * f), "deliveryRate" to 66.7, "returnedOrders" to 0, "cancelledOrders" to 0, "refundNet" to 0, "netAfterRefund" to net,
+            // Việc 11: bốn trường của bảng Xếp hạng marketer web (Số về, Đơn New, Kho XN), số ảo.
+            "createdNewPhones" to k(10.0 * f), "newConfirmed" to confirmed, "newWhConfirmed" to Math.round(confirmed * 0.7).toDouble(),
             "newOrders" to confirmed, "newNet" to net * 0.8, "cskhNet" to net * 0.2, "averageOrder" to if (confirmed > 0) net / confirmed else null,
             "revenuePerPhone" to net / maxOf(1.0, k(13.0 * f)))
     }
@@ -268,6 +278,15 @@ object DemoData {
             "byTeam" to a(mktRow("Team MKT A", "Team MKT A", k, 2.4).apply { remove("marketerName") }, mktRow("Team MKT B", "Team MKT B", k, 0.8).apply { remove("marketerName") }),
             "definitions" to o("net" to "Doanh thu đơn có Marketer, đã xác nhận (số ảo)."))
     }
+
+    private fun callsAo(k: (Double) -> Double, people: List<Nv>, start: String, end: String): JSONObject = o("period" to o("start" to start, "end" to end, "days" to a(start)),
+        "staff" to a(people.mapIndexed { i, n -> o("authorId" to n.id, "name" to n.ten, "department" to "CSKH", "notes" to k(12.0 - i * 3), "customers" to k(9.0 - i * 2),
+            "assigned" to 40 - i * 5, "orders" to so(n, k).closed, "net" to so(n, k).net, "activeDays" to 1) }))
+
+    private fun careAo(people: List<Nv>): JSONObject = o("summary" to o("total" to 12, "buyers" to 8, "closedNet" to 3_200_000, "over20" to 3, "neverNoted" to 2),
+        "staff" to a(people.map { o("id" to it.id, "name" to it.ten, "assigned" to 4) }),
+        "rows" to a((1..6).map { i -> o("id" to "care-$i", "posId" to Pos.order[i % Pos.order.size], "posName" to Pos.name(Pos.order[i % Pos.order.size]), "name" to "Khách Mẫu $i",
+            "phone" to "09xx xxx ${100 + i}", "daysSinceNote" to (if (i == 1) null else 30.0 - i * 4), "assignedName" to people.getOrNull(i % maxOf(1, people.size))?.ten, "succeedOrders" to 1, "purchased" to 380_000) }))
 
     private fun staffTable(k: (Double) -> Double, people: List<Nv>, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
         val rows = people.map { n ->
@@ -520,7 +539,13 @@ object DemoData {
         val row = q["row"] ?: "all"
         val ng = mkNguoi(k)
         val d = when { row.startsWith("m:") -> ng.firstOrNull { it.row == row }; row.startsWith("t:") -> mkGop(row, "", "", ng.filter { it.team?.takeLast(1) == row.drop(2) }); else -> mkGop("all", "", "", ng) } ?: mkGop(row, "", "", emptyList())
-        var n = when (cell) { "chot" -> d.orders; "chotCskh" -> d.cskh; "chotSale" -> d.sale; "chotKhac" -> d.other; else -> return null }
+        if (cell == "ve") {
+            // Việc 11: ô Số ĐT về ra danh sách số điện thoại (số ảo, đã che).
+            val n = Math.round(d.orders * 2.5).toInt()
+            return o("cell" to cell, "kind" to "phones", "count" to n, "money" to 0, "truncated" to false, "limit" to 200, "orders" to a(),
+                "phones" to a((0 until n).map { i -> o("phone" to "09xx xxx ${200 + i}", "firstAt" to gio(t, i), "seller" to "NV Mẫu ${i % 3 + 1}", "orders" to 1, "closed" to (i % 3 == 0)) }))
+        }
+        var n = when (cell) { "chot" -> d.orders; "chotCskh" -> d.cskh; "chotSale" -> d.sale; "chotKhac" -> d.other; "new", "dt" -> d.sale; "xnKho" -> Math.round(d.sale * 0.7).toDouble(); else -> return null }
         q["sp"]?.let { sp -> n = if (sp == "qua") Math.round(d.cskh * 0.2).toDouble() else Math.round(n * if (sp == "gentadox") 0.6 else 0.5).toDouble() }
         val limit = 200; val shown = minOf(n.toInt(), limit)
         val seller = when (cell) { "chotCskh" -> "CSKH Mẫu"; "chotSale" -> "NV Mẫu"; "chotKhac" -> "Người bán khác Mẫu"; else -> "NV Mẫu" }
