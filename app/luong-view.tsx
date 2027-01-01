@@ -122,7 +122,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
     const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      [`Bảng lương tháng ${thangText(data.thang)}${data.tamTinh ? ' (tạm tính)' : ''} · mọi POS · số tới ${luc(data.tinhDenLuc)}`], [`${TONG_LUONG_CONG_THUC}. ${data.definitions.pham_vi}`], [],
+      [`Bảng lương tháng ${thangText(data.thang)}${data.tamTinh ? ' (tạm tính)' : data.conDangGiao ? ' (còn đơn đang giao)' : ''} · mọi POS · số tới ${luc(data.tinhDenLuc)}`], [`${TONG_LUONG_CONG_THUC}. ${data.definitions.pham_vi}`], [],
       ['Nhân viên', 'Bộ phận', 'Nhóm', 'Văn phòng', 'Team', 'Giai đoạn', 'Ngày vào làm', 'Có số riêng', 'Lương cơ bản đủ', '% đạt KPI', 'Mốc doanh số đạt', 'Còn thiếu lên mốc kế', '% lương cơ bản được nhận', 'Lương cơ bản được nhận', 'Doanh số giao thành công', 'Đơn đã nhận', '% hoa hồng', 'Hoa hồng', 'Thưởng doanh số', 'Tổng lương'],
       ...rows.map((r) => [r.daNghi ? `${r.ten} (đã nghỉ)` : r.ten, TEN_BO_PHAN[r.boPhan], tenNhom(r.coChe), r.vanPhong ? TEN_VAN_PHONG[r.vanPhong] : 'Chưa rõ', r.team?.ten ?? '', TEN_GIAI_DOAN[r.giaiDoan], r.ngayVaoLam ?? 'Chưa rõ', r.coRieng ? 'có' : '',
         r.coBan.du, r.coBan.dat ?? (r.coBan.thieuKpi ? 'chưa có KPI' : ''), r.coBan.xet === 'tien' ? `${chuMoc(r)}${r.coBan.san ? ` của ${trieu(r.coBan.san.muc)}${!r.coBan.du ? ', chưa có lương cơ bản' : r.coBan.san.toiThieu ? ', nhận tối thiểu' : ''}` : ''}` : '', r.coBan.thieu ?? '', r.coBan.nhan, r.coBan.tien, r.doanhSo, r.donDaNhan, r.phanTram, r.hoaHong, r.thuong, r.tongLuong]),
@@ -153,7 +153,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
     const gan = data ? canGan(data.rows).list : [], thieuVp = gan.filter((x) => x.thieuVanPhong).length, coBang = !!data && !data.chuaCaiDat && !data.chuaSanSang;
     return (
       <div className="tg-luong">
-        <VaoKhe ten="cau">Tháng {thang.slice(5, 7)}{data?.tamTinh ? ', tạm tính' : ''}<InfoTip text={<><p>Sale và CSKH, mọi POS. {TONG_LUONG_CONG_THUC}.</p>{data?.tinhDenLuc && <p>Số tới {luc(data.tinhDenLuc)}.</p>}{duocSua && <p>Gõ số rồi bấm Enter là tự lưu, gõ được cả “6tr”. {thangCu ? `Đang xem tháng cũ: sửa chỉ đổi lương tháng ${thangText(thang)}.` : 'Sửa áp từ tháng này, tháng trước giữ nguyên.'}</p>}</>} className="ml-1 inline-grid align-middle" /></VaoKhe>
+        <VaoKhe ten="cau">Tháng {thang.slice(5, 7)}{data?.tamTinh ? ', tạm tính' : data?.conDangGiao ? ', còn đơn đang giao' : ''}<InfoTip text={<><p>Sale và CSKH, mọi POS. {TONG_LUONG_CONG_THUC}.</p>{data?.tinhDenLuc && <p>Số tới {luc(data.tinhDenLuc)}.</p>}{data?.conDangGiao && <p>Mốc đủ lương xét theo doanh số đã nhận. Đơn cần 7 đến 10 ngày mới giao xong, nên chốt lương từ ngày 10/{doiThang(thang, 1).slice(5, 7)}.</p>}{duocSua && <p>Gõ số rồi bấm Enter là tự lưu, gõ được cả “6tr”. {thangCu ? `Đang xem tháng cũ: sửa chỉ đổi lương tháng ${thangText(thang)}.` : 'Sửa áp từ tháng này, tháng trước giữ nguyên.'}</p>}</>} className="ml-1 inline-grid align-middle" /></VaoKhe>
         <div className="tg-luong-thanh">
           <SegmentedControl ariaLabel="Phần của mục Lương" value={tab} onChange={doiTab} options={[{ value: 'bang', label: 'Bảng lương' }, { value: 'nhom', label: 'Theo nhóm' }, { value: 'team', label: 'Mức theo team' }, { value: 'chung', label: 'Mức chung' }, { value: 'lich-su', label: 'Lịch sử' }]} />
           <span className="tg-hang-nut">
@@ -198,7 +198,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
                       <span className="block text-[12px] text-ink-3"><span className={r.coChe ? '' : 'text-warn'}>{r.coChe ? TEN_DU_AN[DU_AN_CO_CHE[r.coChe]] : CHUA_NHOM}</span>{r.vanPhong ? `, ${TEN_VAN_PHONG[r.vanPhong]}` : <span className="text-warn">, chưa có văn phòng</span>}{r.team && `, ${r.team.ten}`}{r.nhieuTeam && <span className="text-warn">, ở nhiều team</span>}{r.giaiDoan !== 'chinh-thuc' && `, ${TEN_GIAI_DOAN[r.giaiDoan].toLowerCase()}`}{r.daNghi && ', đã nghỉ'}</span></div>
                     <So nhan="Tổng" className="text-right text-[17px] text-ink lg:hidden"><b>{dong(r.tongLuong)}</b></So>
                     <O nhan="Lương cơ bản"><OSo id={`cb-${r.id}`} nhan={`Lương cơ bản của ${r.ten}`} title={r.rieng?.luongCoBan !== undefined ? 'Số riêng của người này' : undefined} value={c.du} rieng={r.rieng?.luongCoBan !== undefined} khoa={!duocSua} onLuu={(luongCoBan) => sua({ loai: 'nguoi', id: r.id, dat: { luongCoBan } })} /></O>
-                    <So nhan="Mốc đạt" className="text-[13px] text-ink-2" title={c.xet === 'tien' ? `${chuMoc(r)}, nhận ${dong(c.tien)}` : c.thieuKpi ? 'Chưa đặt KPI, vẫn nhận đủ' : c.xet === 'khong' ? 'Không xét KPI, nhận đủ' : `Nhận ${pt(c.nhan)} lương cơ bản: ${dong(c.tien)}`}>{c.moc !== null && c.xet === 'tien' ? <>{chuMoc(r)}{!!c.thieu && <span className="block text-[11.5px] leading-4 text-ink-3">thiếu {trieu(c.thieu)}</span>}</> : c.dat === null ? '—' : pt(c.dat)}{c.san && !c.du ? <span className="block text-[11.5px] leading-4 text-warn">chưa có lương cơ bản</span> : (c.nhan !== 100 || c.san?.toiThieu) && <span className="block text-[11.5px] leading-4 text-warn">nhận {c.san?.toiThieu && 'tối thiểu '}{dong(c.tien)}</span>}</So>
+                    <So nhan="Mốc đạt" className="text-[13px] text-ink-2" title={c.xet === 'tien' ? `${chuXet(data)}. ${chuMoc(r)}, nhận ${dong(c.tien)}${c.thieu ? `, thiếu ${trieu(c.thieu)} lên mốc kế` : ''}` : c.thieuKpi ? 'Chưa đặt KPI, vẫn nhận đủ' : c.xet === 'khong' ? 'Chưa đặt mốc, nhận đủ' : `Nhận ${pt(c.nhan)} lương cơ bản: ${dong(c.tien)}`}>{c.moc !== null && c.xet === 'tien' ? <>{c.mocDu ? <span className="whitespace-nowrap">{soTrieu(c.mocDu.so)} / {trieu(c.mocDu.can)}</span> : chuMoc(r)}{c.mocDu && <span className="block text-[11.5px] leading-4 text-ink-3">{chuMoc(r)}</span>}</> : c.mien ? 'Không tính' : c.xet === 'khong' ? 'Chưa đặt mốc' : c.dat === null ? '—' : pt(c.dat)}{c.san && !c.du ? <span className="block text-[11.5px] leading-4 text-warn">chưa có lương cơ bản</span> : (c.nhan !== 100 || c.san?.toiThieu) && <span className="block text-[11.5px] leading-4 text-warn">nhận {c.san?.toiThieu && 'tối thiểu '}{dong(c.tien)}</span>}</So>
                     <So nhan="Đã giao" className="text-[13px] text-ink-2" title={`${vi.format(r.donDaNhan)} đơn đã nhận`}>{dong(r.doanhSo)}</So>
                     <O nhan="% hoa hồng"><OSo id={`pt-${r.id}`} nhan={`Phần trăm hoa hồng của ${r.ten}`} kieu="phan" value={r.phanTram} rieng={r.phanTramRieng !== null || !!r.rieng?.moc} khoa={!duocSua || !r.coChe} title={r.coChe ? undefined : 'Chọn nhóm trước'} onLuu={(n) => sua(suaPhanTram(r, n))} /></O>
                     <So nhan="Hoa hồng" className="text-[13px] text-ink-2">{dong(r.hoaHong)}</So>
@@ -220,7 +220,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
   }
   return (
     <div className="space-y-4 pb-20">
-      <PageHeader eyebrow={`Tháng ${thangText(thang)}${data?.tamTinh ? ' · tạm tính' : ''} · mọi POS`} title="Lương Sale và CSKH" subtitle={TONG_LUONG_CONG_THUC}
+      <PageHeader eyebrow={`Tháng ${thangText(thang)}${data?.tamTinh ? ' · tạm tính' : data?.conDangGiao ? ' · còn đơn đang giao' : ''} · mọi POS`} title="Lương Sale và CSKH" subtitle={TONG_LUONG_CONG_THUC}
         actions={<><ChonThang thang={thang} onChange={chonThang} /><button type="button" className="btn" onClick={() => void xuatExcel()} disabled={!rows.length}><Download size={14} />Xuất Excel</button></>} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SegmentedControl ariaLabel="Phần của mục Lương" value={tab} onChange={doiTab} options={[{ value: 'bang', label: 'Bảng lương' }, { value: 'team', label: 'Mức theo team' }, { value: 'chung', label: 'Mức chung' }, { value: 'lich-su', label: 'Lịch sử' }]} />
@@ -289,7 +289,7 @@ export function LuongView({ duocSua }: { /** Chủ hệ thống đang xem bằng
 }
 
 const COT_GON = 'lg:grid-cols-[minmax(0,2fr)_minmax(0,.85fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1fr)_minmax(0,.9fr)_minmax(0,1.05fr)_2.5rem]';
-const DAU_GON: [SapKey | null, string, string?][] = [['ten', 'Tên'], ['coBan', 'Lương cơ bản', 'Mức đủ. Sắp xếp theo số được nhận'], [null, 'Mốc đạt', 'Mốc doanh số hoặc phần trăm KPI đạt được, quyết định phần lương cơ bản được nhận'], ['doanhSo', 'Đã giao', 'Doanh số giao thành công'], ['phanTram', '% hoa hồng'], ['hoaHong', 'Hoa hồng'], ['thuong', 'Thưởng'], ['tongLuong', 'Tổng']];
+const DAU_GON: [SapKey | null, string, string?][] = [['ten', 'Tên'], ['coBan', 'Lương cơ bản', 'Mức đủ. Sắp xếp theo số được nhận'], [null, 'Mốc đạt', 'Doanh số đã nhận trên mốc đủ lương, hoặc phần trăm KPI đạt được. Tháng đang chạy so với phần mốc tới hôm nay'], ['doanhSo', 'Đã giao', 'Doanh số giao thành công'], ['phanTram', '% hoa hồng'], ['hoaHong', 'Hoa hồng'], ['thuong', 'Thưởng'], ['tongLuong', 'Tổng']];
 const DAU_COT: [SapKey, string][] = [['ten', 'Nhân viên'], ['coBan', 'Lương cơ bản'], ['doanhSo', 'Doanh số giao thành công'], ['phanTram', '% đang ăn'], ['hoaHong', 'Hoa hồng'], ['thuong', 'Thưởng'], ['tongLuong', 'Tổng lương']];
 function DauCot({ k, ten, nghia, sap, onSap }: { k: SapKey; ten: string; nghia?: string; sap: { k: SapKey; giam: boolean }; onSap: (s: { k: SapKey; giam: boolean }) => void }) {
   const dang = sap.k === k;
@@ -305,6 +305,8 @@ const So = ({ nhan, title, className = 'text-[13.5px] text-ink-2', children }: {
   <div className={`num min-w-0 lg:text-right ${className}`} title={title}><span className="block text-[11.5px] font-normal text-ink-3 lg:hidden">{nhan}</span>{children}</div>
 );
 
+const soTrieu = (n: number) => (Math.floor(n / 1e5) / 10).toLocaleString('vi-VN');
+const chuXet = (d: BaoCaoHoaHong) => (d.xetDaNhan ? 'Doanh số đã nhận' : 'Doanh số chốt');
 const trieu = (n: number) => `${(Math.ceil(n / 1e5) / 10).toLocaleString('vi-VN')} triệu`;
 /** Mốc doanh số người này đang đạt, thành chữ ngắn. */
 const chuMoc = (r: DongHoaHong) => { const { moc: i, mien, san } = r.coBan, m = r.mucKpi.moc; return san ? `Đạt ${pt(san.dat)}` : mien || i === null ? 'Không tính' : i ? `Từ ${trieu(m[i].tu)}` : m[1] ? `Dưới ${trieu(m[1].tu)}` : '—'; };
@@ -317,8 +319,8 @@ function GiaiThich({ r, data }: { r: DongHoaHong; data: BaoCaoHoaHong }) {
       <p>Lương cơ bản <b>{dong(c.du)}</b>. {!c.du ? <>Chưa nhập nên chưa có gì để tính. {c.xet === 'khong' ? 'Cũng đang không xét KPI.' : `Đang xét KPI ${TEN_KPI(c.xet, r.boPhan)}.`}</>
         : c.xet === 'khong' ? <>Đang không xét KPI nên nhận đủ 100%: <b>{dong(c.tien)}</b>.</>
         : c.xet === 'tien' ? (c.mien || c.moc === null ? <>Người này không tính KPI nên nhận đủ 100%: <b>{dong(c.tien)}</b>.</>
-          : c.san ? <>Doanh số chốt <b>{dong(c.san.chot)}</b> trên <b>{dong(c.san.can)}</b>{data.tamTinh ? ` phải có đến hôm nay (cả tháng ${dong(c.san.muc)})` : ''}, đạt <b>{pt(c.san.dat)}</b> nên nhận <b>{dong(c.tien)}</b>{c.san.toiThieu && ' (mức tối thiểu)'}.{!!c.thieu && ` Thiếu ${dong(c.thieu)} nữa thì nhận đủ.`}</>
-          : <>Doanh số chốt của người này {c.moc ? <>đạt mốc từ <b>{trieu(r.mucKpi.moc[c.moc].tu)}</b></> : 'chưa tới mốc thấp nhất'}{data.tamTinh ? ', so với phần phải có đến hôm nay' : ''} nên nhận <b>{dong(c.tien)}</b>.{c.ke && !!c.thieu && ` Thiếu ${dong(c.thieu)} doanh số nữa thì nhận ${dong(tienMoc(c.du, c.ke))}.`}</>)
+          : c.san ? <>{chuXet(data)} <b>{dong(c.san.chot)}</b> trên <b>{dong(c.san.can)}</b>{data.tamTinh ? ` phải có đến hôm nay (cả tháng ${dong(c.san.muc)})` : ''}, đạt <b>{pt(c.san.dat)}</b> nên nhận <b>{dong(c.tien)}</b>{c.san.toiThieu && ' (mức tối thiểu)'}.{!!c.thieu && ` Thiếu ${dong(c.thieu)} nữa thì nhận đủ.`}</>
+          : <>{chuXet(data)} của người này{c.mocDu && <> là <b>{dong(c.mocDu.so)}</b>,</>} {c.moc ? <>đạt mốc từ <b>{trieu(r.mucKpi.moc[c.moc].tu)}</b></> : 'chưa tới mốc thấp nhất'}{data.tamTinh ? ', so với phần phải có đến hôm nay' : ''} nên nhận <b>{dong(c.tien)}</b>.{c.ke && !!c.thieu && ` Thiếu ${dong(c.thieu)} doanh số nữa thì nhận ${dong(tienMoc(c.du, c.ke))}.`}</>)
         : c.thieuKpi || !c.so ? <>Đang xét KPI {TEN_KPI(c.xet, r.boPhan)} nhưng tháng này chưa đặt KPI cho người này nên vẫn nhận đủ 100%: <b>{dong(c.tien)}</b>.</>
         : <>Đang xét KPI {TEN_KPI(c.xet, r.boPhan)}, đạt <b>{pt(c.dat ?? 0)}</b> ({soKpi(c.xet, c.so.thucTe)} trên {soKpi(c.xet, c.so.denNay)}{data.tamTinh && c.xet !== 'ti-le' ? ' phải có đến hôm nay' : ''}) nên nhận {pt(c.nhan)}: <b>{dong(c.du)} × {pt(c.nhan)} = {dong(c.tien)}</b>.{ke && ` Đạt ${pt(ke.tu)} thì nhận ${pt(ke.nhan)}.`}</>}</p>
       <p>{!r.coChe ? 'Chưa có nhóm nên chưa tính hoa hồng. Chọn nhóm bên dưới là tính ngay.'

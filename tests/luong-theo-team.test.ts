@@ -15,7 +15,7 @@ import { LUONG_CO_CHE_KEY, docCaiDat, hoanTacLuong, readLichSuLuong, readLuongSe
 import { docTrieu } from '../lib/luong/doc-so';
 import { hoaHongReport } from '../lib/luong/hoa-hong-report';
 import type { KpiLuong } from '../lib/luong/hoa-hong-rules';
-import { KPI_KHONG_XET, apSua, kiemKpi, kiemSua, kpiSan, mucCuaNguoi, sanCua, tinhMocTien, type NoiDungLuong, type SuaLuong } from '../lib/luong/muc-luong';
+import { KPI_KHONG_XET, apSua, conDonDangGiao, mocDuLuong, kiemKpi, kiemSua, kpiSan, mucCuaNguoi, sanCua, tinhMocTien, type NoiDungLuong, type SuaLuong } from '../lib/luong/muc-luong';
 import { banSauThang, demMucSan, apMucSan, docTepSan, kiemThangAp } from '../lib/luong/dat-muc-san';
 import { doiKieu, hangTuKpi, kpiTuHang, kpiTuSan, themHang, xepHang, type HangNhap } from '../lib/luong/nhap-moc';
 import { KPI_CT_KEY } from '../lib/kpi/kpi-cong-ty';
@@ -100,9 +100,9 @@ async function nap(chot: (tr: number) => number = (x) => x * TR) {
   run('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)', SEGMENT_READY_KEY, SEGMENT_READY_VALUE, NOW);
   for (const [id, tr] of NGUOI) {
     run('INSERT INTO pos_users (id,pos_id,user_id,name,is_active,fetched_at) VALUES (?,?,?,?,1,?)', `b:${id}`, 'bio-nano', id, `${id} ảo SALE HN`, NOW);
-    // Doanh số chốt chia ở hai POS, doanh số giao khác hẳn: mốc phải lấy số chốt, cộng mọi POS.
+    // Số xét mốc chia ở hai POS, số kia khác hẳn: tháng 12 phải lấy số đã nhận, tháng 11 lấy số chốt, cộng mọi POS.
     for (const [p, phan] of [['bio-nano', 0.75], ['thuy-san', 0.25]] as const) for (const thang of ['2026-11', '2026-12'])
-      run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,closed_net,orders,updated_at) VALUES (?,?,?,?,?,?,?,?,?)', `${p}:${thang}:${id}`, p, `${thang}-05`, id, 7 * TR, 2, Math.round(chot(tr) * phan), 5, NOW);
+      run('INSERT INTO stats_daily (id,pos_id,day,seller_id,received_net,received_orders,closed_net,orders,updated_at) VALUES (?,?,?,?,?,?,?,?,?)', `${p}:${thang}:${id}`, p, `${thang}-05`, id, thang === '2026-12' ? Math.round(chot(tr) * phan) : 7 * TR, 2, thang === '2026-12' ? 300 * TR : Math.round(chot(tr) * phan), 5, NOW);
   }
   run('INSERT INTO app_settings (key,value,updated_at) VALUES (?,?,?)', WEB_TEAMS_KEY, JSON.stringify([
     { ...TEAMS[0], dept: 'sale', office: 'Hà Nội', memberIds: ['a1', 'a2', 'ab', 'rg'] }, { ...TEAMS[1], dept: 'sale', office: 'Thái Nguyên', memberIds: ['b1', 'ab'] }]), NOW);
@@ -288,4 +288,23 @@ void test('lệnh trên PC: chạy thử không ghi; ghi thì phải có tệp s
   assert.deepEqual(Object.entries(JSON.parse(readFileSync(sl, 'utf8')) as object).map(([key, value]) => ({ key, value: value as string })).sort((a, b) => (a.key < b.key ? -1 : 1)), JSON.parse(truoc));
   assert.equal(chay('--ghi', '--sao-luu', sl).ma, 2, 'không đè tệp sao lưu cũ');
   assert.ok(existsSync(sl));
+});
+
+void test('từ tháng 12/2026 mốc xét bằng doanh số đã nhận, tháng 11 vẫn xét doanh số chốt; hoa hồng không dính', async () => {
+  const { bang, sua } = await nap();
+  const dau = [await bang('2026-11'), await bang()];
+  await sua(team([A], { kpi: MOC }), { caThangTruoc: true });
+  const t11 = await bang('2026-11'), t12 = await bang();
+  assert.deepEqual([cb(t11)[1], cb(t12)[1]], [4, 4], 'mỗi tháng một nguồn số, cùng 85 triệu');
+  assert.deepEqual([t11.xetDaNhan, t12.xetDaNhan, t11.co.a2.coBan.mocDu, t12.co.a2.coBan.mocDu], [false, true, { so: 85 * TR, muc: 100 * TR, can: 100 * TR }, { so: 85 * TR, muc: 100 * TR, can: 100 * TR }]);
+  assert.equal(t12.co.a2.coBan.mocDu!.so, t12.co.a2.doanhSo);
+  for (const [i, b] of [t11, t12].entries()) for (const [id] of NGUOI) assert.deepEqual([b.co[id].hoaHong, b.co[id].thuong], [dau[i].co[id].hoaHong, dau[i].co[id].thuong]);
+  assert.deepEqual([(await bang('2026-12', '2026-12-16')).co.a2.coBan.mocDu, t12.conDangGiao], [{ so: 85 * TR, muc: 100 * TR, can: 51_612_904 }, true]);
+  assert.deepEqual([conDonDangGiao('2026-12', '2027-01-09'), conDonDangGiao('2026-12', '2027-01-10'), conDonDangGiao('2026-11', '2026-12-02')], [true, false, false]);
+});
+
+void test('mốc đủ lương: sàn, bậc % và bậc tiền; không mốc nào trả đủ thì không có', () => {
+  assert.deepEqual([mocDuLuong(6 * TR, MOC), mocDuLuong(6 * TR, kpiSan(90 * TR)), mocDuLuong(6 * TR, KPI_KHONG_XET), mocDuLuong(6 * TR, { xet: 'doanh-so', moc: [{ tu: 0, nhan: 50 }, { tu: 100, nhan: 100 }] })], [100 * TR, 90 * TR, null, null]);
+  const tien: KpiLuong = { xet: 'tien', moc: [{ tu: 0, nhan: 0, tien: TR }, { tu: 50 * TR, nhan: 0, tien: 3 * TR }] };
+  assert.deepEqual([mocDuLuong(3 * TR, tien), mocDuLuong(6 * TR, tien), mocDuLuong(0, tien)], [50 * TR, null, null]);
 });

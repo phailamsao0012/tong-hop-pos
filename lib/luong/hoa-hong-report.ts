@@ -19,7 +19,7 @@ import {
   MA_CO_CHE, TEN_CO_CHE, TONG_LUONG_CONG_THUC, apTiLeRieng, giaiDoanCuaThang, goiYCoCheLyDo, maVanPhong, posChinhTu, tinhHoaHong,
   type BoPhanLuong, type CoChe, type DoanhSoPos, type DuAn, type GiaiDoan, type KetQuaHoaHong, type KpiLuong, type LyDoGoiY, type MaCoChe, type MaVanPhong, type MucTeam, type PosDuAn,
 } from '@/lib/luong/hoa-hong-rules';
-import { coRieng, mocDat, mucCuaNguoi, tinhLuongCoBan, tinhMocTien, type KetQuaCoBan, type Moc, type RiengNguoi } from '@/lib/luong/muc-luong';
+import { conDonDangGiao, coRieng, mocDat, mucCuaNguoi, xetDaNhan, tinhLuongCoBan, tinhMocTien, type KetQuaCoBan, type Moc, type RiengNguoi } from '@/lib/luong/muc-luong';
 import { kpiTheoThang } from '@/lib/luong/kpi-dat';
 
 export const THANG_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -59,6 +59,8 @@ export type DongHoaHong = {
 export type BaoCaoHoaHong = {
   thang: string; start: string; end: string;
   /** Tháng chưa hết: số còn đổi, KPI xét theo tiến độ tới hôm nay. */ tamTinh: boolean;
+  /** Mốc tiền của tháng này xét bằng doanh số đã nhận (false: doanh số chốt, các tháng trước 12/2026). */ xetDaNhan: boolean;
+  /** Chưa tới ngày 10 tháng sau: còn đơn đang giao nên lương còn đổi. */ conDangGiao: boolean;
   chuaCaiDat: boolean; chuaSanSang: boolean;
   coChe: CoChe[]; posDuAn: PosDuAn;
   /** Cài đặt còn là bản cũ chuyển lúc đọc (chưa Lưu lần nào theo dự án): cơ chế nào chép bậc từ đâu. */
@@ -95,7 +97,7 @@ const vanPhongTheoTen = (name: string) => {
 
 const DINH_NGHIA: Record<string, string> = {
   tongLuong: `${TONG_LUONG_CONG_THUC}. Không gồm phụ cấp, công, phạt.`,
-  coBan: 'Lương cơ bản: mức riêng của từng người, rồi mức của team, rồi mức của văn phòng (Hà Nội, Thái Nguyên) trong nhóm, rồi mức chung của nhóm; tính đủ tháng. Mốc nhận cũng lấy theo thứ tự đó, tách riêng với số lương cơ bản. Mốc doanh số: doanh số chốt của từng người (đúng số trang KPI, mọi POS) đạt từ mốc nào thì nhận % hoặc số tiền của mốc đó, không vượt lương cơ bản. Mức sàn: đạt sàn thì nhận đủ, dưới sàn đạt bao nhiêu % thì nhận bấy nhiêu % lương cơ bản, vượt sàn không thêm; có đặt tối thiểu thì nhận ít nhất số đó, không vượt lương cơ bản. Mốc % KPI: chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
+  coBan: 'Lương cơ bản: mức riêng của từng người, rồi mức của team, rồi mức của văn phòng (Hà Nội, Thái Nguyên) trong nhóm, rồi mức chung của nhóm; tính đủ tháng. Mốc nhận cũng lấy theo thứ tự đó, tách riêng với số lương cơ bản. Mốc doanh số: từ tháng 12/2026 xét bằng doanh số đã nhận của từng người (mọi POS, theo ngày tạo đơn, đơn giao xong sau ngày cuối tháng vẫn tính vào tháng tạo đơn); các tháng trước xét bằng doanh số chốt. Đạt từ mốc nào thì nhận % hoặc số tiền của mốc đó, không vượt lương cơ bản. Mức sàn: đạt sàn thì nhận đủ, dưới sàn đạt bao nhiêu % thì nhận bấy nhiêu % lương cơ bản, vượt sàn không thêm; có đặt tối thiểu thì nhận ít nhất số đó, không vượt lương cơ bản. Mốc % KPI: chưa đặt KPI tháng đó thì nhận đủ và có dấu nhắc.',
   team: 'Team của từng người: theo Chia team trên web. Ai ở nhiều team thì tính team đầu tiên và có dấu nhắc. Ai đổi team giữa tháng thì cả tháng tính theo team lúc xem.',
   vanPhong: 'Văn phòng của từng người: theo team chia trên web, rồi web nhân sự, rồi chữ HN, TN sau tên trên POS. Chưa rõ thì tính mức chung của nhóm và có dấu nhắc. Ai đổi văn phòng giữa tháng thì cả tháng tính theo văn phòng lúc xem.',
   kpi: 'KPI để xét lương cơ bản lấy đúng số ở trang KPI khi chọn đủ POS (doanh số chốt, tỉ lệ chốt của Sale hoặc tỉ lệ tự upsell của CSKH, số đơn chốt). Tháng chưa hết thì so với phần KPI, phần mốc phải có đến hôm nay nên là tạm tính; hết tháng so với cả tháng.',
@@ -122,7 +124,7 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
   const tenCoChe = (id: MaCoChe) => caiDat.coChe.find((c) => c.id === id)?.ten ?? TEN_CO_CHE[id];
   const theoCoChe = (rows: DongHoaHong[]) => MA_CO_CHE.map((id) => nhom(id, tenCoChe(id), rows.filter((r) => r.coChe === id)));
   const base: BaoCaoHoaHong = {
-    thang, start, end, tamTinh: today <= end, chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
+    thang, start, end, tamTinh: today <= end, xetDaNhan: xetDaNhan(thang), conDangGiao: conDonDangGiao(thang, today), chuaCaiDat: !caiDat.coChe.length, chuaSanSang: false,
     coChe: caiDat.coChe, posDuAn: caiDat.posDuAn, chepTu: caiDat.chepTu, capNhat: caiDat.capNhat, apTu, rows: [], teams: [], teamMat: [],
     tong: { doanhSo: 0, donDaNhan: 0, coBan: 0, hoaHong: 0, thuong: 0, tong: 0, tongLuong: 0, nguoi: 0 }, theoCoChe: theoCoChe([]), chuaXep: nhom(null, 'Chưa có nhóm', []), tinhDenLuc: null,
     definitions: DINH_NGHIA,
@@ -222,7 +224,8 @@ export async function hoaHongReport(db: D1Database, thang: string, today: string
       : { bac: null, theoThuViec: false, phanTram: 0, hoaHong: 0, thuong: 0, tong: 0, conThieuDeLenBac: null };
     // Một % riêng cho mọi doanh số (09/12/2026): thay % của mốc, thưởng doanh số của mốc giữ nguyên.
     const kq = m.phanTram === null ? kq0 : apTiLeRieng(kq0, doanhSo, m.phanTram);
-    const coBan = m.kpi.xet === 'tien' ? tinhMocTien(m.luongCoBan, m.kpi, layKpi?.layChot(id, p.boPhan, p.chot) ?? null)
+    const chot = m.kpi.xet === 'tien' ? layKpi?.layChot(id, p.boPhan, p.chot) ?? null : null;
+    const coBan = m.kpi.xet === 'tien' ? tinhMocTien(m.luongCoBan, m.kpi, chot && base.xetDaNhan ? { ...chot, chot: Math.round(doanhSo) } : chot)
       : tinhLuongCoBan(m.luongCoBan, m.kpi, m.kpi.xet === 'khong' || !m.luongCoBan ? null : layKpi?.laySo(id, p.boPhan, m.kpi.xet) ?? null);
     rows.push({
       id, ten, boPhan: p.boPhan, daNghi: p.daNghi, posChinh: posChinhTu(p.theoPos.filter((x) => x.doanhSo > 0 || x.don > 0), THU_TU_POS),

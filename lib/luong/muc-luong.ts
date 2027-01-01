@@ -2,7 +2,7 @@
 //   - Hoa hồng đặt bằng MỐC: chỉ có "từ doanh số", mốc sau bắt đầu thì mốc trước hết. Khoảng hở giữa hai bậc cũ là mốc 0%.
 //   - Mỗi người theo mức chung của nhóm (8 cơ chế); số nào đặt riêng thì thay số của nhóm.
 //   - Lương cơ bản theo KPI: đạt từ X% KPI thì nhận Y% lương cơ bản; chưa có KPI thì nhận đủ.
-//   - Lương cơ bản theo mốc tiền (30/12/2026): doanh số chốt của từng người từ X đồng thì nhận Y% hoặc Z đồng.
+//   - Lương cơ bản theo mốc tiền (30/12/2026): doanh số của từng người từ X đồng thì nhận Y% hoặc Z đồng. Từ tháng 12/2026 xét doanh số đã nhận, tháng trước đó xét doanh số chốt (01/01/2027).
 //   - Mức sàn (31/12/2026): đạt sàn nhận đủ, dưới sàn đạt bao nhiêu % sàn thì nhận bấy nhiêu % lương cơ bản, có thể đặt mức tối thiểu.
 //   - Lương cơ bản và mốc của nó lấy riêng từng phần: riêng người, team, văn phòng, nhóm.
 // Repo công khai: không ghi số lương, mốc thật ở đây.
@@ -86,8 +86,23 @@ export type KetQuaCoBan = {
   /** Mốc tiền: còn thiếu bao nhiêu doanh số lên mốc kế (tháng đang chạy: tính tới phần phải có hôm nay). */ thieu?: number;
   /** Người tick "không tính KPI": nhận đủ, không xét mốc tiền. */ mien?: boolean;
   /** Mức sàn: sàn cả tháng, phần phải có đến hôm nay, doanh số chốt, % đạt (1 số lẻ, làm tròn xuống, vượt thì trên 100); toiThieu: đang nhận mức tối thiểu vì tỷ lệ ra thấp hơn. */ san?: { muc: number; can: number; chot: number; dat: number; toiThieu: boolean };
+  /** Mốc tiền: doanh số đang xét, và mốc nhận đủ lương (cả tháng, phần phải có đến hôm nay). */ mocDu?: { so: number; muc: number; can: number };
 };
-/** Doanh số chốt của một người và phần tháng đã qua (tính cả hôm nay), để xét mốc tiền. */
+/** Tháng đầu tiên xét mốc tiền bằng doanh số đã nhận (sếp, anh Vũ duyệt 01/01/2027); các tháng trước giữ cách xét bằng doanh số chốt. */
+export const THANG_XET_DA_NHAN = '2026-12';
+export const xetDaNhan = (thang: string) => thang >= THANG_XET_DA_NHAN;
+/** Đơn cần khoảng 7 đến 10 ngày mới giao xong: trước ngày 10 tháng sau, lương tháng `thang` còn đổi. */
+export function conDonDangGiao(thang: string, today: string): boolean {
+  const sau = new Date(Date.UTC(Number(thang.slice(0, 4)), Number(thang.slice(5, 7)), 10)).toISOString().slice(0, 10);
+  return xetDaNhan(thang) && today < sau;
+}
+/** Doanh số thấp nhất để nhận đủ 100% lương cơ bản; null = không đặt mốc tiền, hoặc không mốc nào trả đủ. */
+export function mocDuLuong(du: number, kpi: KpiLuong): number | null {
+  if (kpi.xet !== 'tien') return null;
+  const m = kpi.moc.find((x) => x.tu > 0 && (x.tien === undefined ? x.nhan >= 100 : du > 0 && x.tien >= du));
+  return m?.tu ?? null;
+}
+/** Doanh số của một người (đã nhận hoặc chốt, theo xetDaNhan) và phần tháng đã qua (tính cả hôm nay), để xét mốc tiền. */
 export type SoChot = { chot: number; ngay: number; soNgay: number };
 /** Tiền nhận ở một mốc tiền. */
 export const tienMoc = (du: number, m: MocKpi) => (m.tien === undefined ? Math.round((du * m.nhan) / 100) : Math.min(m.tien, du));
@@ -96,19 +111,20 @@ export function tinhMocTien(du: number, kpi: KpiLuong, so: SoChot | null): KetQu
   const day = { du, nhan: 100, tien: du, xet: kpi.xet, thieuKpi: false, dat: null, so: null, moc: null, ke: null };
   if (!kpi.moc.length) return day;
   if (!so || !(so.ngay > 0)) return { ...day, mien: true };
+  const duTu = mocDuLuong(du, kpi), mocDu = duTu ? { mocDu: { so: so.chot, muc: duTu, can: Math.ceil((duTu * so.ngay) / so.soNgay) } } : {};
   const san = sanCua(kpi);
   if (san) {
     // So hai số nguyên: chốt × số ngày của tháng với sàn × số ngày đã qua.
     const co = Math.max(0, so.chot) * so.soNgay, can = san * so.ngay, du100 = co >= can, pct = Math.floor((co * 1000) / can) / 10;
     const theoTyLe = du100 ? du : Math.round(du * (co / can)), tien = Math.min(du, Math.max(theoTyLe, kpi.toiThieu ?? 0)), toiThieu = tien > theoTyLe;
-    return { ...day, nhan: tien === du ? 100 : toiThieu ? Math.round((tien / du) * 1000) / 10 : pct, tien, moc: du100 ? 1 : 0, ke: du100 ? null : kpi.moc[1], ...(du100 ? {} : { thieu: Math.ceil(can / so.soNgay - so.chot) }), san: { muc: san, can: Math.ceil(can / so.soNgay), chot: so.chot, dat: pct, toiThieu } };
+    return { ...day, ...mocDu, nhan: tien === du ? 100 : toiThieu ? Math.round((tien / du) * 1000) / 10 : pct, tien, moc: du100 ? 1 : 0, ke: du100 ? null : kpi.moc[1], ...(du100 ? {} : { thieu: Math.ceil(can / so.soNgay - so.chot) }), san: { muc: san, can: Math.ceil(can / so.soNgay), chot: so.chot, dat: pct, toiThieu } };
   }
   // Nhân chéo số nguyên để đúng mốc là đạt, không lệch vì phép chia.
   const dat = (tu: number) => so.chot * so.soNgay >= tu * so.ngay;
   let i = 0;
   kpi.moc.forEach((m, j) => { if (dat(m.tu)) i = j; });
   const tien = tienMoc(du, kpi.moc[i]), ke = kpi.moc[i + 1] ?? null;
-  return { ...day, nhan: du ? Math.round((tien / du) * 1000) / 10 : 100, tien, moc: i, ke, ...(ke ? { thieu: Math.ceil((ke.tu * so.ngay) / so.soNgay - so.chot) } : {}) };
+  return { ...day, ...mocDu, nhan: du ? Math.round((tien / du) * 1000) / 10 : 100, tien, moc: i, ke, ...(ke ? { thieu: Math.ceil((ke.tu * so.ngay) / so.soNgay - so.chot) } : {}) };
 }
 /** Lương cơ bản được nhận sau khi xét KPI. */
 export function tinhLuongCoBan(du: number, kpi: KpiLuong, so: SoKpi | null): KetQuaCoBan {
