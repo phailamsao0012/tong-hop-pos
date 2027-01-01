@@ -639,13 +639,22 @@ enum DemoMode {
         let earliestCallMin = Swift.min(8 * 60 + 5, Swift.max(1, maxTodayTotalMin - 18))
 
         // 60 đơn hàng: 17 hôm nay (gồm đơn tái mua #MT90126 của Vĩnh Long 10 khớp cuộc gọi chốt đơn hôm nay — B3), 9 hôm qua, 22 đơn rải 2..12 ngày trước, 12 đơn kỳ liền trước ở cuối tháng trước (#4).
-        let prevMonthEndOffset = -Swift.max(13, curDayOfMonth)
+        // Bản 34 (01/01/2027): số "Tháng này" (start = ngày 01, end = hôm nay) phải giữ nguyên mọi ngày trong tháng.
+        // Trước đây đơn 2..11 ngày trước và cuộc gọi 2..9 ngày trước rơi sang tháng trước khi hôm nay là ngày 1–10, nên tổng tháng tụt.
+        // Từ ngày 2: dồn các ngày đó về ngày 01 của tháng (không bao giờ dồn vào hôm nay, để số hôm nay không đổi).
+        // Ngày 01: tháng chỉ có hôm nay, không thể vừa giữ số hôm nay vừa giữ số tháng; giữ nguyên như cũ.
+        let oldestInMonthOffset = -(curDayOfMonth - 1)
+        let foldIntoMonth = { (offset: Int) -> Int in
+            curDayOfMonth >= 2 ? Swift.max(offset, oldestInMonthOffset) : offset
+        }
+        // Đơn kỳ trước bắt đầu từ ngày cuối tháng trước (ngày 01 giữ -13 như cũ).
+        let prevMonthEndOffset = curDayOfMonth >= 2 ? -curDayOfMonth : -13
         var orders: [OrderSpec] = []
         for idx in 0..<60 {
             let dayOffset: Int = {
                 if idx < 16 || idx == 25 { return 0 }
                 if idx < 26 { return -1 }
-                if idx < 48 { return -2 - ((idx - 26) % 10) }
+                if idx < 48 { return foldIntoMonth(-2 - ((idx - 26) % 10)) }
                 return prevMonthEndOffset - (idx - 48)
             }()
             let orderDate = VNDate.add(dayOffset, to: now)
@@ -807,7 +816,7 @@ enum DemoMode {
                 minute = 5 + ((idx * 11) % 48)
             } else {
                 let olderIdx = idx - (todayCallCount + callHoursYesterday.count)
-                dayStr = VNDate.string(VNDate.add(-2 - olderIdx, to: now))
+                dayStr = VNDate.string(VNDate.add(foldIntoMonth(-2 - olderIdx), to: now))
                 hour = 9 + ((olderIdx * 2) % 11)
                 minute = 8 + ((idx * 11) % 45)
             }
