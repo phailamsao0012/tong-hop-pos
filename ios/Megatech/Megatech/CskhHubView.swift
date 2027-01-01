@@ -947,8 +947,9 @@ struct CskhHubHome: View {
         .sorted { ($0.days ?? 999) > ($1.days ?? 999) }
         let rows = Array(allRowsWithEffectiveDays.prefix(10))
         let total = careData?.summary.total ?? Double(rows.count)
-        // Bản 27: số của máy chủ (dòng tải về chỉ 50 khách đầu): chưa ghi chú + quá 20 ngày, đúng danh sách minDays 20.
-        let over20 = careData.map { $0.summary.over20 + $0.summary.neverNoted }
+        // Bản 27: số của máy chủ (dòng tải về chỉ 50 khách đầu). 01/01/2027: "Cần note" = summary.can (cùng cách đếm với
+        // Tổng quan cskh-badge và danh sách canNote=1); máy chủ cũ thiếu `can` thì như cũ (chưa ghi chú + quá 20 ngày).
+        let over20 = careData.map { API.CanNote.so($0.summary) }
             ?? Double(allRowsWithEffectiveDays.filter { ($0.days ?? 0) >= 20 }.count)
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -959,7 +960,7 @@ struct CskhHubHome: View {
                         .foregroundStyle(Palette.ink)
                     if over20 > 0 {
                         NavigationLink(value: Route.page("care-20")) {
-                            Text("Ưu tiên lâu chưa chăm lên đầu · \(Fmt.int(over20)) khách chưa ghi chú hoặc quá 20 ngày ›")
+                            Text("Ưu tiên lâu chưa chăm lên đầu · \(API.CanNote.nhan) \(Fmt.int(over20)) khách ›")
                                 .font(.system(size: 11.5)).foregroundStyle(Palette.bad).multilineTextAlignment(.leading)
                         }.buttonStyle(.bam)
                     } else {

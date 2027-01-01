@@ -727,9 +727,9 @@ struct RootTabs: View {
                             label: "Đơn mới chưa chốt", count: Fmt.int(unconfirmed)))
         }
         if me?.canView("care") == true, over20 > 0 {
-            out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(Fmt.int(over20)) khách quá 20 ngày chưa ghi chú",
+            out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(API.CanNote.nhan) \(Fmt.int(over20)) khách",
                             sub: "CSKH · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care-20"),
-                            label: "Khách quá 20 ngày chưa ghi chú", count: Fmt.int(over20)))
+                            label: API.CanNote.nhan, count: Fmt.int(over20)))
         }
         if hrPending > 0 {
             out.append(Item(id: "hr", icon: "checkmark.seal.fill", tone: .purple, title: "\(hrPending) yêu cầu nhân sự chờ duyệt",
@@ -757,9 +757,9 @@ struct RootTabs: View {
                  label: "Đơn mới chưa chốt", count: Fmt.int(unconfirmed)),
         ]
         if me?.canView("care") == true {
-            out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(Fmt.int(over20)) khách quá 20 ngày chưa ghi chú",
+            out.append(Item(id: "over20", icon: "person.crop.circle.badge.exclamationmark", tone: .orange, title: "\(API.CanNote.nhan) \(Fmt.int(over20)) khách",
                             sub: "CSKH phụ trách · hôm nay đã ghi \(Fmt.int(callsToday)) cuộc gọi", route: .page("care-20"),
-                            label: "Khách quá 20 ngày chưa ghi chú", count: Fmt.int(over20)))
+                            label: API.CanNote.nhan, count: Fmt.int(over20)))
         }
         out.append(Item(id: "hr", icon: "checkmark.seal.fill", tone: .purple, title: "\(hrPending) yêu cầu nhân sự chờ duyệt",
                         sub: "Đổi phòng / team, chức vụ, trạng thái", route: .hr("approvals"),

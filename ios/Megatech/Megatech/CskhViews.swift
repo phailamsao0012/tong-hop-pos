@@ -449,10 +449,13 @@ struct CareView: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     var embedded = false
     /// Bản 27: mở từ số "N khách quá 20 ngày" thì mở sẵn ô "Cần chăm sóc" (minDays 20: chưa ghi chú hoặc quá 20 ngày).
+    /// 01/01/2027: ô đổi thành "Cần note" và lọc canNote=1 (kèm minDays 20: máy chủ cũ bỏ qua canNote vẫn ra đúng danh sách cũ).
     init(embedded: Bool = false, moDau: Int = 0) {
         self.embedded = embedded
         _minDays = State(initialValue: moDau); _prio = State(initialValue: moDau == 20 ? "20" : "")
     }
+    /// Ô "Cần note" đang chọn thì gọi danh sách với canNote=1.
+    private var canNote: Bool { prio == "20" }
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPos = NavMemory.pos
     private var posBinding: Binding<String> {
@@ -513,7 +516,7 @@ struct CareView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(Fmt.int(total)).mtFont(.heroNumber).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.ink).rolling(Fmt.int(total))
                                 if let cur {
-                                    Text("chưa ghi chú \(Fmt.int(cur.neverNoted)) · quá 20 ngày \(Fmt.int(cur.over20))")
+                                    Text("chưa ghi chú \(Fmt.int(cur.neverNoted)) · cần note \(Fmt.int(API.CanNote.so(cur)))")
                                         .mtFont(.caption).foregroundStyle(Color.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                                 } else {
                                     Text("đã mua \(Fmt.int(d.summary.buyers)) · \(hideMoney ? "••• tr ₫" : Fmt.shortMoney(d.summary.closedNet))")
@@ -528,9 +531,10 @@ struct CareView: View {
                 Text("Phân loại theo mức độ ưu tiên").mtFont(.body).foregroundStyle(Color.ink).chuTrenNen()
                 // Bản 27: ô theo đúng danh sách nó mở (minDays 20 / 7 gồm cả khách chưa ghi chú); cùng một nguồn staff[].
                 let never = cur?.neverNoted ?? cleanStaff.reduce(0) { $0 + $1.neverNoted }
-                let over20 = (cur?.over20 ?? cleanStaff.reduce(0) { $0 + $1.over20 }) + never, over7 = (cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }) + never, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
+                // 01/01/2027: "Cần note" lấy `can` của máy chủ (cùng nguồn với Tổng quan và danh sách canNote=1); thiếu thì như cũ.
+                let over20 = cur.map { API.CanNote.so($0) } ?? d.summary.can ?? API.CanNote.tong(cleanStaff), over7 = (cur?.over7 ?? cleanStaff.reduce(0) { $0 + $1.over7 }) + never, today = cur?.notedToday ?? cleanStaff.reduce(0) { $0 + $1.notedToday }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: MT.cellGap) {
-                    PrioTile(label: "Cần chăm sóc", n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
+                    PrioTile(label: API.CanNote.nhan, n: over20, tint: .bad, on: prio == "20") { prio = prio == "20" ? "" : "20"; minDays = prio.isEmpty ? 0 : 20; sort = "note_old" }
                     PrioTile(label: "Chưa ghi chú hoặc quá 7 ngày", n: over7, tint: .warn, on: prio == "7") { prio = prio == "7" ? "" : "7"; minDays = prio.isEmpty ? 0 : 7; sort = "note_old" }
                     PrioTile(label: "Chưa ghi chú", n: never, tint: Palette.info, on: prio == "never") { prio = prio == "never" ? "" : "never"; minDays = 0; sort = "note_old" }
                     PrioTile(label: "Vừa chăm sóc", n: today, tint: .good, on: prio == "today") { prio = prio == "today" ? "" : "today"; minDays = 0; sort = prio.isEmpty ? "note_old" : "note_new" }
@@ -553,7 +557,7 @@ struct CareView: View {
                     }
                 }
                 let shown = displayedRows
-                let totalMatch: Double = q.isEmpty ? (prio == "never" ? never : prio == "today" ? today : d.total) : Double(shown.count)
+                let totalMatch: Double = q.isEmpty ? (prio == "never" ? never : prio == "today" ? today : d.total) : Double(shown.count)   // prio 20: d.total của canNote=1, bằng ô Cần note
                 let sortLabel = sort == "note_new" ? "Ghi chú mới nhất" : sort == "note_old" ? "Lâu chưa ghi chú" : sort == "purchased" ? "Mua nhiều tiền" : sort == "last_order" ? "Đặt gần đây" : "Tên A–Z"
                 SectionHead(title: "Danh sách khách hàng (\(Fmt.int(totalMatch)))", action: sortLabel, count: nil)
                 VStack(spacing: 0) {
@@ -632,7 +636,7 @@ struct CareView: View {
         .onChange(of: q) { _, v in
             searchRunner.run(after: v.isEmpty ? .zero : SearchRunner.pause) { await load(next: false) }
         }
-        .task(id: "\(assigned)|\(sort)|\(minDays)|\(posIds.joined())") { await load(next: false) }
+        .task(id: "\(assigned)|\(sort)|\(minDays)|\(canNote)|\(posIds.joined())") { await load(next: false) }
         .pullToReload { await load(next: false) }
     }
     private func label(_ r: API.CareRow) -> String { guard let d = r.daysSinceNote else { return "Cần chăm sóc" }; return d >= 20 ? "Cần chăm sóc" : d >= 7 ? "Có nguy cơ rời" : r.succeedOrders > 0 ? "Ổn định" : "Tiềm năng" }
@@ -644,7 +648,7 @@ struct CareView: View {
         let targetPage = next ? page + 1 : 1
         let cleanQ = SearchText.clean(q)
         do {
-            let d = try await API.care(assigned: assigned, sort: sort, minDays: minDays, q: cleanQ, page: targetPage, posIds: posIds)
+            let d = try await API.care(assigned: assigned, sort: sort, minDays: minDays, q: cleanQ, page: targetPage, posIds: posIds, canNote: canNote)
             guard !Task.isCancelled else { return }
             if next {
                 let existing = Set(rawRows.map(\.id))

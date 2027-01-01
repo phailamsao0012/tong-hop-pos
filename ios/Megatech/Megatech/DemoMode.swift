@@ -917,6 +917,13 @@ enum DemoMode {
 
     // MARK: - Helpers lọc & chuẩn hoá chuỗi
 
+    /// "Cần note" ảo (như web lib/reports/can-note.ts, 01/01/2027): chưa note hoặc quá 20 ngày, và từng mua kháng sinh
+    /// (thẻ ảo Gentadox / Bio Nano Shield). Huy hiệu, summary.can, can từng người và canNote=1 cùng dùng hàm này.
+    static func demoCanNote(daysSinceNote: Int, tags: [String]) -> Bool {
+        daysSinceNote >= 20 && tags.contains { $0 == "Gentadox" || $0 == "Bio Nano Shield" }
+    }
+    private static func demoCanNote(_ c: CustomerSpec) -> Bool { demoCanNote(daysSinceNote: c.daysSinceNote, tags: c.tags) }
+
     private static func fold(_ s: String) -> String {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "vi_VN"))
             .replacingOccurrences(of: "đ", with: "d")
@@ -1997,8 +2004,9 @@ enum DemoMode {
             let todayCalls = filterCalls(w.calls, posIds: posIds, start: w.today, end: w.today)
             // Lần 7 B6: Thống nhất 1 cách đếm duy nhất với `/api/reports/care` (tab CSKH) — chỉ đếm khách do đội CSKH phụ trách quá 20 ngày chưa chăm, để Tổng quan và CSKH luôn hiện cùng một số (2 khách).
             let cskhIds = Set(w.staffList.filter { $0.teamKey == "cskh" }.map(\.id))
+            // 01/01/2027: over20 của huy hiệu = "Cần note" (như web 837b6024), cùng biểu thức với summary.can và canNote=1 của care.
             let over20 = w.customers.filter {
-                (posIds.isEmpty || posIds.contains($0.posId)) && cskhIds.contains($0.assignedSellerId) && $0.daysSinceNote >= 20
+                (posIds.isEmpty || posIds.contains($0.posId)) && cskhIds.contains($0.assignedSellerId) && demoCanNote($0)
             }.count
             return (["callsToday": Double(todayCalls.count), "over20": Double(over20)], 200)
 
@@ -2199,6 +2207,7 @@ enum DemoMode {
         case "/api/reports/care":
             let assigned = q["assigned"] ?? "all"
             let minDays = Int(q["minDays"] ?? "0") ?? 0
+            let canNote = q["canNote"] == "1"
             let term = fold((q["q"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
             let digits = term.filter(\.isNumber)
             let cskhStaff = w.staffList.filter { $0.teamKey == "cskh" }
@@ -2212,6 +2221,7 @@ enum DemoMode {
                     return false
                 }
                 if minDays > 0 && c.daysSinceNote < minDays { return false }
+                if canNote && !demoCanNote(c) { return false }
                 if !term.isEmpty {
                     if !digits.isEmpty && (c.dialPhone.contains(digits) || c.maskedPhone.contains(digits)) { return true }
                     let hay = fold("\(c.name) \(c.maskedPhone) \(c.posName) \(c.assignedName) \(c.province)")
@@ -2230,7 +2240,8 @@ enum DemoMode {
                     "neverNoted": 0.0,
                     "over7": Double(mine.filter { $0.daysSinceNote >= 7 }.count),
                     "over20": Double(mine.filter { $0.daysSinceNote >= 20 }.count),
-                    "notedToday": Double(mine.filter { $0.daysSinceNote == 0 }.count)
+                    "notedToday": Double(mine.filter { $0.daysSinceNote == 0 }.count),
+                    "can": Double(mine.filter { demoCanNote($0) }.count)
                 ]
             }
             let sortParam = (q["sort"] ?? "note_old").lowercased()
@@ -2286,6 +2297,7 @@ enum DemoMode {
                 "total": Double(baseCusts.count),
                 "neverNoted": 0.0,
                 "over20": over20Count,
+                "can": Double(baseCusts.filter { demoCanNote($0) }.count),
                 "buyers": buyersCount,
                 "purchased": totalPurchased,
                 "closedOrders": Double(allDelivered.count),

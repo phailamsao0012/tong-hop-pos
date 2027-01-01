@@ -1662,6 +1662,7 @@ enum API {
     /// Tài khoản giới hạn (Leader, Mentor, nhân viên) chỉ được bản nhẹ; bản đủ trả 403 cho họ (lib/auth/staff-paths.ts staffOpen).
     static func syncStatusPath(lite: Bool) -> String { lite ? "/api/sync/pos?lite=1" : "/api/sync/pos" }
     static func syncStatus(lite: Bool = false) async throws -> [SyncPos] { try await request(syncStatusPath(lite: lite)) }
+    /// 01/01/2027 (web 837b6024): `over20` giờ là số "Cần note" (chưa note hoặc quá 20 ngày, từng mua kháng sinh), bằng summary.can của care.
     struct CskhBadge: Decodable { let callsToday: Double; let over20: Double }
     /// posIds: máy chủ chưa nhận tham số này (Tổ web tổng đang sửa) thì bỏ qua, trả số mọi POS như cũ.
     static func cskhBadge(posIds: [String] = []) async throws -> CskhBadge { try await request("/api/reports/cskh-badge?posIds=\(posIds.map(encodeParam).joined(separator: ","))") }
@@ -1669,8 +1670,10 @@ enum API {
     static func employees() async throws -> [Employee] { try await request("/api/employees") }
 
     // MARK: Khách theo nhân viên (CSKH)
-    struct CareSummary: Decodable { let total: Double; let neverNoted: Double; let over20: Double; let buyers: Double; let purchased: Double; let closedOrders: Double; let closedNet: Double }
-    struct CareStaff: Decodable, Identifiable { let id: String; let name: String; let department: String?; let assigned: Double; let neverNoted: Double; let over7: Double; let over20: Double; let notedToday: Double }
+    /// Bản 34 (01/01/2027): `can` = khách Cần note (chưa note hoặc quá 20 ngày, từng mua kháng sinh), cùng cách đếm với
+    /// cskh-badge `over20` và danh sách `canNote=1` (web lib/reports/can-note.ts). Máy chủ cũ không có `can` thì nil, dùng CanNote để đọc.
+    struct CareSummary: Decodable { let total: Double; let neverNoted: Double; let over20: Double; var can: Double? = nil; let buyers: Double; let purchased: Double; let closedOrders: Double; let closedNet: Double }
+    struct CareStaff: Decodable, Identifiable { let id: String; let name: String; let department: String?; let assigned: Double; let neverNoted: Double; let over7: Double; let over20: Double; let notedToday: Double; var can: Double? = nil }
     struct CareNote: Decodable { let id: String?; let author: String?; let message: String?; let createdAt: String? }
     struct CareRow: Decodable, Identifiable {
         let id: String; let posId: String; let posName: String; let name: String?; let phone: String?; var phoneRef: String? = nil; let assignedName: String?
@@ -1679,8 +1682,22 @@ enum API {
         let noteCount: Double; let lastNoteAt: String?; let daysSinceNote: Double?; let notes: [CareNote]
     }
     struct Care: Decodable { let total: Double; let summary: CareSummary; let staff: [CareStaff]; let rows: [CareRow] }
-    static func care(assigned: String, sort: String, minDays: Int, q: String, page: Int, posIds: [String] = []) async throws -> Care {
-        try await request("/api/reports/care?posIds=\(posIds.map(encodeParam).joined(separator: ","))&assigned=\(encodeParam(assigned.isEmpty ? "all" : assigned))&sort=\(encodeParam(sort))&minDays=\(minDays)&q=\(encodeParam(q))&page=\(page)&size=50")
+    /// Số "Cần note" (01/01/2027): ưu tiên `can` của máy chủ; máy chủ cũ thiếu trường thì lấy cách cũ (quá 20 ngày + chưa note).
+    enum CanNote {
+        static let nhan = "Cần note"
+        static func so(_ s: CareSummary) -> Double { s.can ?? (s.over20 + s.neverNoted) }
+        static func so(_ s: CareStaff) -> Double { s.can ?? (s.over20 + s.neverNoted) }
+        /// Cộng theo từng người; người nào thiếu `can` thì lấy cách cũ cho riêng người đó.
+        static func tong(_ ds: [CareStaff]) -> Double { ds.reduce(0) { $0 + so($1) } }
+        /// Máy chủ có trả `can` không (để biết bấm ô có lọc canNote=1 được hay phải dùng minDays 20 như cũ).
+        static func coTruong(_ s: CareSummary) -> Bool { s.can != nil }
+    }
+    static func care(assigned: String, sort: String, minDays: Int, q: String, page: Int, posIds: [String] = [], canNote: Bool = false) async throws -> Care {
+        try await request(carePath(assigned: assigned, sort: sort, minDays: minDays, q: q, page: page, posIds: posIds, canNote: canNote))
+    }
+    /// canNote: chỉ khách Cần note (máy chủ lọc đúng biểu thức của ô `can`, nên `total` khớp số trên ô).
+    static func carePath(assigned: String, sort: String, minDays: Int, q: String, page: Int, posIds: [String] = [], canNote: Bool = false) -> String {
+        "/api/reports/care?posIds=\(posIds.map(encodeParam).joined(separator: ","))&assigned=\(encodeParam(assigned.isEmpty ? "all" : assigned))&sort=\(encodeParam(sort))&minDays=\(minDays)&q=\(encodeParam(q))&page=\(page)&size=50" + (canNote ? "&canNote=1" : "")
     }
 
     // MARK: Cuộc gọi CSKH (D1 + Lần 6 #8 + Lần 7 B4: đồng nhất số cuộc sau gộp `cuoc ?? notes`, tách 2 số Nghe / Không nghe và Sim / Zalo ở mọi kỳ)

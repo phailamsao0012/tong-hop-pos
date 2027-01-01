@@ -25,6 +25,7 @@ enum DecodeSelfTest {
         demoWorldLan7(&r)
         demoWorldLan8(&r)
         danhMucSep(&r)
+        canNote(&r)
         mauMayChu(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
@@ -345,6 +346,41 @@ enum DecodeSelfTest {
         r.check("DMS_XH_MKT_SO_VE", sb?.kind == "phones" && sb?.phones?.first?.closed == true && sb?.orders?.isEmpty == true)
         // Việc 9: danh sách cuộc gọi mở từ khối "Cuộc gọi hôm nay" không lưu để mở lại (không đè kỳ chung).
         r.check("DMS_CSKH_CALLS_KY", !Route.callsKy(team: "cskh", ky: .today).restorable && Route.calls(team: "cskh").restorable)
+    }
+    /// 01/01/2027 (web 837b6024): "Cần note" đọc summary.can / can từng người; máy chủ cũ thiếu thì quá 20 ngày + chưa note.
+    /// Tổng quan (cskh-badge over20), ô CSKH (summary.can) và danh sách canNote=1 (total) phải ra cùng một số.
+    private static func canNote(_ r: inout Run) {
+        let moi = #"{"total":9,"neverNoted":2,"over20":5,"can":3,"buyers":4,"purchased":0,"closedOrders":0,"closedNet":0}"#
+        let cu = #"{"total":9,"neverNoted":2,"over20":5,"buyers":4,"purchased":0,"closedOrders":0,"closedNet":0}"#
+        if let s = r.decode("CAN_SUMMARY_NEW", API.CareSummary.self, moi) {
+            r.check("CAN_SUMMARY_USES_CAN", API.CanNote.so(s) == 3 && API.CanNote.coTruong(s))
+        }
+        if let s = r.decode("CAN_SUMMARY_OLD", API.CareSummary.self, cu) {
+            r.check("CAN_SUMMARY_FALLBACK", API.CanNote.so(s) == 7 && !API.CanNote.coTruong(s))
+        }
+        let nvMoi = #"{"id":"a","name":"NV A","department":null,"assigned":10,"neverNoted":1,"over7":4,"over20":3,"notedToday":2,"can":2}"#
+        let nvCu = #"{"id":"b","name":"NV B","department":null,"assigned":10,"neverNoted":1,"over7":4,"over20":3,"notedToday":2}"#
+        if let a = r.decode("CAN_STAFF_NEW", API.CareStaff.self, nvMoi), let b = r.decode("CAN_STAFF_OLD", API.CareStaff.self, nvCu) {
+            r.check("CAN_STAFF_USES_CAN", API.CanNote.so(a) == 2)
+            r.check("CAN_STAFF_FALLBACK", API.CanNote.so(b) == 4)
+            r.check("CAN_STAFF_SUM_MIXED", API.CanNote.tong([a, b]) == 6)
+        }
+        r.check("CAN_LABEL", API.CanNote.nhan == "Cần note")
+        r.check("CAN_PATH_PARAM", API.carePath(assigned: "", sort: "note_old", minDays: 20, q: "", page: 1, canNote: true).hasSuffix("&canNote=1"))
+        r.check("CAN_PATH_NO_PARAM", !API.carePath(assigned: "", sort: "note_old", minDays: 0, q: "", page: 1).contains("canNote"))
+        r.check("CAN_DEMO_RULE", DemoMode.demoCanNote(daysSinceNote: 22, tags: ["Gentadox"]) && !DemoMode.demoCanNote(daysSinceNote: 22, tags: ["CB2 (Bencid + Glucan)"]) && !DemoMode.demoCanNote(daysSinceNote: 5, tags: ["Gentadox"]))
+        for posScope in ["", "thuy-san", "bio-nano"] {
+            let ma = posScope.isEmpty ? "ALL" : posScope
+            if let badge = demoGet(&r, "CAN_BADGE_\(ma)", "/api/reports/cskh-badge?posIds=\(posScope)", as: API.CskhBadge.self),
+               let care = demoGet(&r, "CAN_CARE_\(ma)", API.carePath(assigned: "", sort: "note_old", minDays: 0, q: "", page: 1, posIds: posScope.isEmpty ? [] : [posScope]), as: API.Care.self),
+               let list = demoGet(&r, "CAN_LIST_\(ma)", API.carePath(assigned: "", sort: "note_old", minDays: 20, q: "", page: 1, posIds: posScope.isEmpty ? [] : [posScope], canNote: true), as: API.Care.self) {
+                r.check("CAN_SUMMARY_PRESENT_\(ma)", care.summary.can != nil && care.staff.allSatisfy { $0.can != nil })
+                r.check("CAN_BADGE_EQ_SUMMARY_\(ma)", Int(badge.over20) == Int(API.CanNote.so(care.summary)))
+                r.check("CAN_LIST_EQ_SUMMARY_\(ma)", Int(list.total) == Int(API.CanNote.so(care.summary)))
+                r.check("CAN_STAFF_SUM_EQ_\(ma)", Int(API.CanNote.tong(care.staff)) == Int(API.CanNote.so(care.summary)))
+                r.check("CAN_LIST_ROWS_RULE_\(ma)", list.rows.allSatisfy { ($0.daysSinceNote ?? 99) >= 20 })
+            }
+        }
     }
     private static func marketingRank(_ r: inout Run) {
         let fields = API.MarketingRankRow.fields.map { "\"\($0)\":12" }.joined(separator: ",")
@@ -2044,7 +2080,8 @@ enum DecodeSelfTest {
         for posScope in ["", "sieu-vo-gao", "mgt-apex", "thuy-san", "bio-nano", "megaroot", "oxytetra"] {
             if let badge = demoGet(&r, "L7_B6_BADGE_\(posScope.isEmpty ? "ALL" : posScope)", "/api/reports/cskh-badge?posIds=\(posScope)", as: API.CskhBadge.self),
                let care = demoGet(&r, "L7_B6_CARE_\(posScope.isEmpty ? "ALL" : posScope)", "/api/reports/care?posIds=\(posScope)&assigned=all&sort=note_old&minDays=0&q=&page=1&size=50", as: API.Care.self) {
-                r.check("L7_B6_OVER20_MATCH_\(posScope.isEmpty ? "ALL" : posScope)", Int(badge.over20) == Int(care.summary.over20))
+                // 01/01/2027: huy hiệu over20 giờ là "Cần note", so với summary.can (thiếu thì cách cũ).
+                r.check("L7_B6_OVER20_MATCH_\(posScope.isEmpty ? "ALL" : posScope)", Int(badge.over20) == Int(API.CanNote.so(care.summary)))
                 if posScope.isEmpty {
                     r.check("L7_B6_OVER20_IS_TWO", Int(badge.over20) == 2)
                 }

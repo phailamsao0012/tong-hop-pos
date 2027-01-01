@@ -285,8 +285,8 @@ struct CskhOverviewView: View {
                         icon: "person.crop.circle.badge.exclamationmark",
                         tint: Palette.mtWarningInk,
                         title: "Khách theo nhân viên & Quá hạn chăm",
-                        subtitle: "Danh sách khách cần gọi hôm nay và \(badge.map { Fmt.int($0.over20) } ?? "các") khách chưa ghi chú hoặc quá 20 ngày",
-                        badgeText: over20 > 0 ? "\(Fmt.int(over20)) quá hạn" : nil,
+                        subtitle: "Danh sách khách cần gọi hôm nay · \(API.CanNote.nhan) \(badge.map { Fmt.int($0.over20) } ?? "—") khách",
+                        badgeText: over20 > 0 ? "\(Fmt.int(over20)) cần note" : nil,
                         tier: overTier
                     )
                 }
