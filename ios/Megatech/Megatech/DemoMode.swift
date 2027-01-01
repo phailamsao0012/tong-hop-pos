@@ -2871,8 +2871,23 @@ enum DemoMode {
             }
             if path == "/api/reports/marketing/don" {
                 let cell = q["cell"] ?? "chot"
-                guard ["chot", "chotCskh", "chotSale", "chotKhac"].contains(cell) else { return (["error": "Ô không hợp lệ."], 400) }
+                guard ["chot", "chotCskh", "chotSale", "chotKhac", "ve", "new", "dt", "xnKho"].contains(cell) else { return (["error": "Ô không hợp lệ."], 400) }
+                if cell == "ve" {
+                    // Việc 11: ô Số về ra danh sách số điện thoại (số ảo, đã che).
+                    let tao = filterOrders(w.orders, posIds: posIds, start: start, end: end).filter { $0.isFromMkt && $0.team == "sale" && trongDong($0, row) }
+                    var so: [String: [OrderSpec]] = [:]
+                    for o in tao { so[o.maskedPhone, default: []].append(o) }
+                    let phones = so.keys.sorted().map { k -> [String: Any] in
+                        let arr = so[k] ?? []
+                        return ["phone": k, "firstAt": arr.map(\.createdAt).min() ?? "", "assignedAt": NSNull(), "seller": arr.first?.sellerName ?? "",
+                                "orders": Double(arr.count), "closed": arr.contains(where: \.isConfirmed), "customer": ""]
+                    }
+                    return (["cell": cell, "kind": "phones", "count": Double(phones.count), "money": 0, "sent": 0, "bad": 0,
+                             "truncated": false, "limit": 200, "orders": [Any](), "phones": phones] as [String: Any], 200)
+                }
                 var ds = chot.filter { trongDong($0, row) }
+                if ["new", "dt", "xnKho"].contains(cell) { ds = ds.filter { $0.team == "sale" } }
+                if cell == "xnKho" { ds = ds.filter(\.isPacked) }
                 if cell == "chotCskh" { ds = ds.filter { $0.team == "cskh" } }
                 if cell == "chotSale" { ds = ds.filter { $0.team == "sale" } }
                 if cell == "chotKhac" { ds = ds.filter { $0.team != "sale" && $0.team != "cskh" } }
@@ -2969,6 +2984,10 @@ enum DemoMode {
                     "net": net,
                     "newOrders": Double(newClosed.count),
                     "newNet": newNet,
+                    // Việc 11: bốn trường của bảng Xếp hạng marketer web (số ảo): Số về, Đơn New, Kho XN.
+                    "createdNewPhones": Double(Set(arr.filter { $0.team == "sale" }.map(\.maskedPhone)).count),
+                    "newConfirmed": Double(newClosed.count),
+                    "newWhConfirmed": Double(newClosed.filter(\.isPacked).count),
                     "newAfterRefund": newNet - newRetNet,
                     "cskhOrders": Double(cskhClosed.count),
                     "cskhNet": cskhNet,

@@ -184,6 +184,12 @@ struct MarketingView: View {
             MTTimeframeBar(period: periodBinding)
             ScopeFilterPill(period: periodBinding, pos: posBinding, hidePeriod: true)
 
+            // Việc 10, 11 (01/01/2027): Xếp hạng MKT hôm nay lên đầu các khối; luôn hôm nay, cùng POS (và team khi ở trang một team).
+            // Trang riêng một marketer không hiện bảng xếp hạng.
+            if marketerId == nil {
+                XepHangMktHomNay(pos: pos, teamId: teamId, refresh: rankRefresh)
+            }
+
             if let d = data {
                 if let error { StateView(error: error, compact: true) { await load() } }
                 filterLine(d)

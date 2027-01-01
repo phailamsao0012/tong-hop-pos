@@ -24,6 +24,7 @@ enum DecodeSelfTest {
         demoWorldLan6(&r)
         demoWorldLan7(&r)
         demoWorldLan8(&r)
+        danhMucSep(&r)
         mauMayChu(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
@@ -321,6 +322,29 @@ enum DecodeSelfTest {
                 r.check("B5_DELIVERY_TOTAL_VALUES", extra.isEmpty ? d.delivered == nil && d.deliveredNet == nil && d.paidNet == nil : d.delivered == 12 && d.deliveredNet == 30 && d.paidNet == 12)
             }
         }
+    }
+    /// Việc 9, 10, 11 (plan 2027-01-01-danh-muc-sep): Xếp hạng MKT hôm nay lấy đúng trường của bảng web, không tự tính.
+    private static func danhMucSep(_ r: inout Run) {
+        let json = #"{"summary":{"net":1},"byMarketer":[{"marketerId":"m-a","marketerName":"MKT Mẫu A","marketingTeamName":"Team ảo","createdNewPhones":12,"newConfirmed":4,"newNet":2400000,"newWhConfirmed":3,"net":9},{"marketerId":"m-b","marketerName":"MKT Mẫu B","createdNewPhones":20,"newConfirmed":6,"newNet":3000000},{"marketerId":"m-c","marketerName":"MKT Mẫu C","createdNewPhones":0,"newConfirmed":0,"newNet":0,"newWhConfirmed":0},{"marketerId":"m-d","marketerName":"MKT Mẫu D","createdNewPhones":5,"newConfirmed":6,"newNet":3000000,"newWhConfirmed":1}],"byTeam":[]}"#
+        guard let b = r.decode("DMS_XH_MKT_DECODE", API.XepHangMktBao.self, json) else { return }
+        let xep = XepHangMktChu.xep(b.byMarketer)
+        r.check("DMS_XH_MKT_HANG", xep.map(\.id) == ["m-b", "m-d", "m-a"])
+        let a = b.byMarketer[0], bb = b.byMarketer[1]
+        r.check("DMS_XH_MKT_TRUONG", XepHangMktChu.chu(a, "ve", hideMoney: false) == Fmt.int(12) && XepHangMktChu.chu(a, "new", hideMoney: false) == Fmt.int(4)
+                && XepHangMktChu.chu(a, "dt", hideMoney: false) == Fmt.short(2400000) && XepHangMktChu.chu(a, "xnKho", hideMoney: false) == Fmt.int(3))
+        r.check("DMS_XH_MKT_THIEU_KHO", bb.newWhConfirmed == nil && XepHangMktChu.chu(bb, "xnKho", hideMoney: false) == "—" && !XepHangMktChu.moDuoc(bb, "xnKho") && XepHangMktChu.moDuoc(bb, "ve"))
+        r.check("DMS_XH_MKT_AN_TIEN", XepHangMktChu.chu(a, "dt", hideMoney: true) == "•••" && XepHangMktChu.chu(a, "new", hideMoney: true) == Fmt.int(4))
+        r.check("DMS_XH_MKT_COT", XepHangMktChu.cot.map(\.ma) == ["ve", "new", "dt", "xnKho"])
+        r.check("DMS_XH_MKT_PATH", API.xepHangMktPath(ngay: "2027-01-01", pos: "", teamId: nil)
+                == "/api/reports/marketing?start=2027-01-01&end=2027-01-01&posIds=&basis=created&stage=confirmed"
+                && API.xepHangMktPath(ngay: "2027-01-01", pos: "p1", teamId: "t1").hasSuffix("&marketingTeamId=t1"))
+        r.check("DMS_XH_MKT_DON_PATH", API.xepHangMktDonPath(ngay: "2027-01-01", pos: "p1", cell: "xnKho", marketerId: "m-a")
+                == "/api/reports/marketing/don?start=2027-01-01&end=2027-01-01&posIds=p1&basis=created&stage=confirmed&cell=xnKho&row=m%3Am-a")
+        let so = #"{"cell":"ve","kind":"phones","count":2,"money":0,"truncated":false,"orders":[],"phones":[{"phone":"09x","firstAt":"2027-01-01T01:00:00Z","seller":"Sale Mẫu","orders":2,"closed":true}]}"#
+        let sb = try? JSONDecoder().decode(API.MktDonBao.self, from: Data(so.utf8))
+        r.check("DMS_XH_MKT_SO_VE", sb?.kind == "phones" && sb?.phones?.first?.closed == true && sb?.orders?.isEmpty == true)
+        // Việc 9: danh sách cuộc gọi mở từ khối "Cuộc gọi hôm nay" không lưu để mở lại (không đè kỳ chung).
+        r.check("DMS_CSKH_CALLS_KY", !Route.callsKy(team: "cskh", ky: .today).restorable && Route.calls(team: "cskh").restorable)
     }
     private static func marketingRank(_ r: inout Run) {
         let fields = API.MarketingRankRow.fields.map { "\"\($0)\":12" }.joined(separator: ",")

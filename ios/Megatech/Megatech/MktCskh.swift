@@ -59,7 +59,18 @@ extension API {
         let net: Double?
     }
     struct MktDonSp: Decodable { let name: String; let qty: Double? }
+    /// Ô "Số về" (cell=ve): máy chủ trả kind "phones" và danh sách số điện thoại đã che giữa.
+    struct MktDonSo: Decodable, Identifiable {
+        let phone: String?
+        let firstAt: String?
+        let seller: String?
+        let orders: Double?
+        let closed: Bool?
+        var id: String { "\(phone ?? "")|\(firstAt ?? "")" }
+    }
     struct MktDonBao: Decodable {
+        let kind: String?
+        let phones: [MktDonSo]?
         let count: Double?
         let money: Double?
         let truncated: Bool?
@@ -361,7 +372,26 @@ struct MktCskhDonPhieu: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let bao {
+            if let bao, bao.kind == "phones" {
+                let n = bao.count ?? Double(bao.phones?.count ?? 0)
+                Text("\(Fmt.int(n)) số điện thoại").mtFont(.cardHeader)
+                if bao.truncated == true {
+                    Text("Hiện \(Fmt.int(Double(bao.phones?.count ?? 0))) số đầu.").mtFont(.caption).foregroundStyle(Palette.muted)
+                }
+                ForEach(bao.phones ?? []) { so in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(so.phone ?? "—").mtFont(.body).monospacedDigit().foregroundStyle(Color.ink)
+                            Spacer()
+                            Text(so.closed == true ? "Đã chốt" : "Chưa chốt").mtFont(.caption).foregroundStyle(so.closed == true ? Palette.good : Palette.muted)
+                        }
+                        Text([so.seller.map { "Sale \($0)" }, so.orders.map { "\(Fmt.int($0)) đơn" }, so.firstAt.map { Fmt.day(String($0.prefix(10))) }].compactMap { $0 }.joined(separator: " · "))
+                            .mtFont(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                    }
+                    .padding(.vertical, 6)
+                    Divider()
+                }
+            } else if let bao {
                 let n = bao.count ?? Double(bao.orders?.count ?? 0)
                 Text("\(Fmt.int(n)) đơn · \(hideMoney ? "•••" : Fmt.money(bao.money ?? 0))").mtFont(.cardHeader)
                 if bao.truncated == true {
