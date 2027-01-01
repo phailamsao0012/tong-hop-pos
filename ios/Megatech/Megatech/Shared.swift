@@ -526,6 +526,8 @@ enum Route: Hashable {
     case staffCalls(StaffCallHistoryQuery)
     case web(WebPage)
     case calls(team: String)
+    /// Việc 9 (01/01/2027): danh sách cuộc gọi mở từ khối "Cuộc gọi hôm nay": đúng kỳ của khối, không đổi kỳ chung của tab. Không lưu để mở lại.
+    case callsKy(team: String, ky: Period)
     case compare(team: String)
     case overview
     /// Tổng quan POS với khối "Số tham chiếu Pancake" lên đầu (chạm số Doanh thu hôm nay ở Trang chủ).
@@ -578,6 +580,7 @@ extension View {
                 if id == "profile" { ProfileView() }
                 else { PageDestination(p: ALL_PAGES.first { $0.id == id } ?? WebPage(id: id, title: id, icon: "square", path: "/?view=\(id)")) }
             case .calls(let t): CallsView(team: t).hrNotice(dept: t == "sale" ? "Sale" : t == "cskh" ? "CSKH" : "Tất cả")
+            case .callsKy(let t, let ky): CallsView(team: t, ky: ky).hrNotice(dept: t == "sale" ? "Sale" : t == "cskh" ? "CSKH" : "Tất cả")
             case .compare(let t): CompareView(team: t)
             case .satellite(let id): SatelliteDestination(id: id)
             case .hrPerson(let id): PersonView(id: id)

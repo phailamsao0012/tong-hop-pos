@@ -5,11 +5,12 @@ import Charts
 // MARK: - S2 (anh Vũ chốt 16/12 17h01): Tab "CSKH" Riêng Ở Thanh Dưới
 // "1 mục cskh riêng, ở đó quản lý tất tần tật mọi thứ của cskh":
 // 1. Nút to "Ghi cuộc gọi" (phần A plan chung), luôn ở đầu + hoàn tác 90 giây.
-// 2. Hẹn gọi lại hôm nay: khách tới giờ gọi, bấm là gọi hoặc ghi.
-// 3. Cuộc gọi hôm nay: tổng số, nghe/không nghe, Sim/Zalo, dải giờ; theo từng người đúng phạm vi quyền.
+// Thứ tự khối từ 01/01/2027 (việc 9, plan 2027-01-01-danh-muc-sep), dưới thẻ xanh và nút Ghi cuộc gọi:
+// 2. Xếp hạng CSKH hôm nay (luôn hôm nay, S1 không dòng phụ tên team).
+// 3. Cuộc gọi hôm nay (luôn hôm nay): tổng số, nghe/không nghe, Sim/Zalo, dải giờ; theo từng người đúng phạm vi quyền.
 // 4. Khách đang cầm: danh sách khách được giao, lâu chưa chăm lên đầu; bấm ra chi tiết khách.
-// 5. Doanh thu CSKH + KPI: KPI tháng, KPI thực tế tới hôm nay, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5.
-// 6. Xếp hạng CSKH (S1 không dòng phụ tên team) và bảng "Mua lần đầu gì" (/api/reports/cskh-origin).
+// 5. KPI tháng CSKH: KPI tháng, KPI thực tế tới hôm nay, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5.
+// 6. Hẹn gọi lại hôm nay, rồi bảng "Mua lần đầu gì" (/api/reports/cskh-origin, theo kỳ đang chọn).
 // 7. Toàn bộ trang riêng CSKH cũ từ Phòng ban hội tụ về đây; Phòng ban trỏ thẳng sang tab này.
 
 extension API {
@@ -194,13 +195,14 @@ struct CskhHubHome: View {
     @State private var callsToday: API.Calls?
     @State private var careData: API.Care?
     @State private var monthOverview: API.Overview?
-    @State private var periodOverview: API.Overview?
+    /// Việc 9: Xếp hạng CSKH luôn là hôm nay (cùng POS), không theo thanh kỳ.
+    @State private var todayOverview: API.Overview?
     @State private var periodSections: API.Sections?
     /// Khoá bộ lọc của periodSections: thẻ xanh chỉ hiện số đúng kỳ, POS đang chọn.
     @State private var secKhoa = ""
     /// Khoá lần tải sections bị lỗi (thẻ xanh hiện "—" và "Bấm để thử lại" khi khác khoá với số đang có).
     @State private var secLoi: String?
-    /// Khoá kỳ, POS của callsToday / periodOverview / periodSections đang hiện: khác loadKey thì các khối "· <kỳ>" hiện khung chờ.
+    /// Khoá kỳ, POS của callsToday / todayOverview / periodSections đang hiện: khác loadKey thì các khối "· <kỳ>" hiện khung chờ.
     @State private var kyDaTai = ""
     /// Bản 26 F5: khối nào tải hỏng ("calls", "care", "doanh-thu") thì khối đó ghi "Chưa tải được, bấm để thử lại".
     @State private var khoiLoi: Set<String> = []
@@ -255,26 +257,31 @@ struct CskhHubHome: View {
                     if let error {
                         StateView(error: error, compact: true) { await load() }
                     }
-                    // 2. Hẹn gọi lại hôm nay
-                    if khoiLoi.contains("care") { KhoiChuaTai(ten: "Hẹn gọi lại hôm nay") { await load() } } else { callbacksTodaySection }
+                    // Việc 9 (plan 2027-01-01-danh-muc-sep): Xếp hạng CSKH hôm nay, Cuộc gọi hôm nay, Khách đang cầm, KPI tháng CSKH,
+                    // rồi Hẹn gọi lại, Mua lần đầu, công cụ. Hai khối "hôm nay" luôn tính hôm nay, không theo thanh kỳ.
+                    rankingTodaySection
+                        .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
 
-                    // 3. Cuộc gọi hôm nay (tổng số, nghe/không nghe, Sim/Zalo, dải giờ, theo từng người)
+                    // Cuộc gọi hôm nay (tổng số, nghe/không nghe, Sim/Zalo, dải giờ, theo từng người)
                     if khoiLoi.contains("calls") { KhoiChuaTai(ten: "Cuộc gọi hôm nay") { await load() }.id("cskh-calls-today") } else {
                         callsTodaySection.id("cskh-calls-today")
                             .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
                     }
 
-                    // 4. Khách đang cầm (lâu chưa chăm lên đầu, bấm ra chi tiết khách)
+                    // Khách đang cầm (lâu chưa chăm lên đầu, bấm ra chi tiết khách)
                     if khoiLoi.contains("care") { KhoiChuaTai(ten: "Khách đang cầm") { await load() } } else { assignedCustomersSection }
 
-                    // 5. Doanh thu CSKH + KPI (KPI tháng, KPI thực tế, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5)
+                    // KPI tháng CSKH (KPI tháng, KPI thực tế, tiến độ, dòng "Chốt đơn cũ" + bảng KPI 2 tầng S5)
                     if khoiLoi.contains("doanh-thu") { KhoiChuaTai(ten: "Doanh thu CSKH và KPI") { await load() } } else {
                         revenueAndKpiSection
                             .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
                     }
 
-                    // 6. Xếp hạng CSKH & Bảng "Mua lần đầu gì"
-                    rankingAndFirstPurchaseSection
+                    // Hẹn gọi lại hôm nay
+                    if khoiLoi.contains("care") { KhoiChuaTai(ten: "Hẹn gọi lại hôm nay") { await load() } } else { callbacksTodaySection }
+
+                    // Bảng "Mua lần đầu gì" (theo kỳ đang chọn)
+                    firstPurchaseSection
                         .redacted(reason: kyDaTai == loadKey ? [] : .placeholder).environment(\.thinking, kyDaTai != loadKey)
 
                     // 7. Các công cụ chuyên sâu CSKH chuyển từ Phòng ban về đây
@@ -629,6 +636,8 @@ struct CskhHubHome: View {
     }
 
     private var callsTodaySection: some View {
+        // Việc 9: khối này luôn là hôm nay, không theo thanh kỳ (thanh kỳ vẫn lái thẻ xanh, Mua lần đầu).
+        let period: Period = .today
         let pRange = period.range
         let baseStaffList = (callsToday?.staff ?? [])
             .filter {
@@ -723,7 +732,8 @@ struct CskhHubHome: View {
                 }
                 Spacer()
                 Button {
-                    nav.push(.calls(team: "cskh"))
+                    // Mở danh sách cuộc gọi đúng hôm nay, cùng POS; không đổi kỳ chung của tab.
+                    nav.push(.callsKy(team: "cskh", ky: .today))
                 } label: {
                     Text("Chi tiết ›")
                         .font(.system(size: 13, weight: .semibold))
@@ -1202,10 +1212,11 @@ struct CskhHubHome: View {
         }
     }
 
-    // MARK: - 6. Xếp Hạng CSKH & Bảng "Mua Lần Đầu Gì"
+    // MARK: - Xếp Hạng CSKH Hôm Nay (việc 9: luôn hôm nay, đứng đầu tab)
 
-    @ViewBuilder private var rankingAndFirstPurchaseSection: some View {
-        let ranked = (periodOverview?.current.byEmployee ?? [])
+    @ViewBuilder private var rankingTodaySection: some View {
+        let period: Period = .today
+        let ranked = (todayOverview?.current.byEmployee ?? [])
             .filter { $0.closedOrders > 0 || $0.assignedOrders > 0 }
             .sorted { $0.closedNet > $1.closedNet }
 
@@ -1239,7 +1250,7 @@ struct CskhHubHome: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.mtRowDivider).frame(height: 1) }
 
             if ranked.isEmpty {
-                Text("Chưa có đơn chốt CSKH trong kỳ đang chọn.")
+                Text("Chưa có đơn chốt CSKH hôm nay.")
                     .font(.system(size: 13.5))
                     .foregroundStyle(Palette.muted)
                     .padding(14)
@@ -1272,7 +1283,11 @@ struct CskhHubHome: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .cardSurface(radius: 18)
+    }
 
+    // MARK: - Bảng "Mua Lần Đầu Gì" (theo kỳ đang chọn)
+
+    @ViewBuilder private var firstPurchaseSection: some View {
         // Bảng "Mua lần đầu gì" (/api/reports/cskh-origin)
         if let origin = originReport, !origin.groups.isEmpty {
             let totalCust = max(1, origin.totalCustomers)
@@ -1404,12 +1419,11 @@ struct CskhHubHome: View {
         defer { loading = false }
 
         var firstLoadErr: Error?
-        async let callsReq: Result<API.Calls, Error> = { do { return .success(try await API.calls(start: pRange.0, end: pRange.1, team: "cskh", posIds: ids)) } catch { return .failure(error) } }()
+        // Việc 9: Cuộc gọi và Xếp hạng CSKH luôn là hôm nay.
+        async let callsReq: Result<API.Calls, Error> = { do { return .success(try await API.calls(start: today, end: today, team: "cskh", posIds: ids)) } catch { return .failure(error) } }()
         async let careReq: Result<API.Care, Error> = { do { return .success(try await API.care(assigned: "", sort: "note_old", minDays: 0, q: "", page: 1, posIds: ids)) } catch { return .failure(error) } }()
         async let mOvReq: Result<API.Overview, Error> = { do { return .success(try await API.overview(start: mStart, end: today, posIds: ids, team: "cskh", compare: "none")) } catch { return .failure(error) } }()
-        async let pOvReq = (pRange.0 == mStart && pRange.1 == today)
-            ? (try? API.overview(start: mStart, end: today, posIds: ids, team: "cskh", compare: "none"))
-            : (try? API.overview(start: pRange.0, end: pRange.1, posIds: ids, team: "cskh", compare: "none"))
+        async let pOvReq = try? API.overview(start: today, end: today, posIds: ids, team: "cskh", compare: "none")
         async let pSecReq: Result<API.Sections, Error> = { do { return .success(try await API.sections(start: pRange.0, end: pRange.1, posIds: ids)) } catch { return .failure(error) } }()
         async let mSecReq = try? API.sections(start: mStart, end: today, posIds: ids)
         async let tReq = try? API.targets(month: monthYM)
@@ -1437,11 +1451,11 @@ struct CskhHubHome: View {
         // Đổi kỳ / POS mà lượt này lỗi: bỏ số kỳ cũ (khối tự hiện trống), không để số cũ dưới tên kỳ mới.
         let doiKy = kyDaTai != khoa
         if let cRes { callsToday = cRes } else if doiKy { callsToday = nil }
-        if pOv == nil && doiKy { periodOverview = nil }
+        if pOv == nil && doiKy { todayOverview = nil }
         if pSec == nil && doiKy { periodSections = nil }
         if let careRes { careData = careRes }
         if let mOv { monthOverview = mOv }
-        if let pOv { periodOverview = pOv }
+        if let pOv { todayOverview = pOv }
         kyDaTai = khoa
         if let mSec { monthSections = mSec }
         if let tRes { targets = tRes }

@@ -154,6 +154,8 @@ private func isSystemStaffAccount(_ name: String?) -> Bool {
 struct CallsView: View {
     @AppStorage("thp_hide_money") private var hideMoney = false
     var team = "cskh"; var embedded = false
+    /// Việc 9: mở từ khối có kỳ riêng (Cuộc gọi hôm nay): trang giữ kỳ này, đổi kỳ ở đây không đổi kỳ chung của tab.
+    var ky: Period? = nil
     @Environment(AuthModel.self) private var auth
     @Environment(AppNav.self) private var nav: AppNav?
     @State private var ownPos = NavMemory.pos
@@ -164,8 +166,12 @@ struct CallsView: View {
     private var posIds: [String] { let p = posBinding.wrappedValue; return p.isEmpty ? [] : [p] }
     /// D1 (17/12/2026): Đồng bộ trực tiếp với kỳ chung `AppNav.period` để mở từ Tab CSKH luôn cùng kỳ, cùng nguồn, cùng cách đếm.
     @State private var ownPeriod: Period = NavMemory.period
+    @State private var kyRieng: Period?
     private var periodBinding: Binding<Period> {
-        Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
+        if ky != nil {
+            return Binding(get: { kyRieng ?? ky ?? ownPeriod }, set: { kyRieng = $0 })
+        }
+        return Binding(get: { nav?.period ?? ownPeriod }, set: { ownPeriod = $0; nav?.period = $0 })
     }
     private var period: Period { periodBinding.wrappedValue }
     @State private var data: API.Calls?
