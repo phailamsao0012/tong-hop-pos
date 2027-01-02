@@ -46,4 +46,9 @@ class GonChuTest {
         val t = StaffTable.fromJson(org.json.JSONObject(r.body))
         assertTrue(CskhXepHang.xep(t.staff).isNotEmpty())
     }
+
+    @Test fun saleXepHangTheoKy() {
+        assertEquals("Xếp hạng Sale · Tháng này", SaleXepHang.tieuDe(Period.Month))
+        assertEquals("Chưa có đơn chốt Sale trong kỳ hôm nay.", SaleXepHang.rong(Period.Today))
+    }
 }

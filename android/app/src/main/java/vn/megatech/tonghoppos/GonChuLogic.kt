@@ -54,3 +54,12 @@ object CskhXepHang {
     fun tl(s: StaffRow) = Fmt.pct(s.closeRate)
     fun tien(s: StaffRow, an: Boolean) = s.closedNet?.let { if (an) "•••" else Fmt.short(it) } ?: "—"
 }
+
+/**
+ * 02/01/2027: tab Sale làm như tab CSKH: bảng xếp hạng (Nhân sự · Đơn chốt · TL chốt · Doanh thu) ngay dưới "Theo nhân viên Sale",
+ * bảng đủ cột có So cùng kỳ nằm sau nút "So sánh ›". Sale theo kỳ đang chọn trên thanh kỳ (CSKH luôn hôm nay).
+ */
+object SaleXepHang {
+    fun tieuDe(p: Period) = "Xếp hạng Sale · ${p.title}"
+    fun rong(p: Period) = "Chưa có đơn chốt Sale trong kỳ ${p.title.lowercase()}."
+}

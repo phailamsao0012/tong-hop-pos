@@ -39,16 +39,22 @@ private fun hom() = VNDate.str(VNDate.today())
  * Bảng Nhân sự · Đơn chốt · TL chốt · Doanh thu (hôm nay, cùng POS và team). Số lấy đúng dòng bảng từng nhân viên.
  * "So sánh ›" mở bảng đủ cột có So cùng kỳ ngay dưới; chữ giải thích nằm ở nút "i".
  */
-@Composable fun CskhXepHangBlock(pos: String, scope: String) {
+@Composable fun CskhXepHangBlock(pos: String, scope: String) =
+    XepHangNvBlock("cskh", Period.Today, pos, scope, CskhHomNayChu.XEP_HANG, CskhXepHang.RONG)
+
+/** Bảng xếp hạng gọn của một bộ phận (CSKH hôm nay, Sale theo kỳ); "So sánh ›" mở bảng đủ cột có So cùng kỳ ngay dưới. */
+@Composable fun XepHangNvBlock(team: String, period: Period, pos: String, scope: String, tieuDe: String, rong: String) {
     val nav = LocalNav.current
-    val (start, end) = Period.Today.range
+    val (start, end) = period.range
     val positions = if (pos.isEmpty()) emptyList() else listOf(pos)
-    val hrTeam = HrUnit.applies(currentTeam(), "cskh")?.id
+    val hrTeam = HrUnit.applies(currentTeam(), team)?.id
+    val by = if (team == "cskh") "care" else "seller"
     var info by remember { mutableStateOf(false) }
-    var soSanh by remember { mutableStateOf(false) }
-    val d = load("cskh-xep-hang", start, end, pos, hrTeam) { Api.staffTable(start, end, positions, "cskh", "care", hrTeam) }
-    TenMuc(CskhHomNayChu.XEP_HANG, if (soSanh) CskhXepHang.THU_GON else CskhXepHang.SO_SANH, onTrailing = { soSanh = !soSanh },
-        extra = { NutI(CskhHomNayChu.XEP_HANG) { info = true } })
+    // Lượt máy thử "xnkho" đi qua bảng đủ cột và So cùng kỳ của Sale: mở sẵn.
+    var soSanh by remember { mutableStateOf(BuildConfig.DEBUG && team == "sale" && DebugTour.tour == "xnkho") }
+    val d = load("$team-xep-hang", start, end, pos, hrTeam) { Api.staffTable(start, end, positions, team, by, hrTeam) }
+    TenMuc(tieuDe, if (soSanh) CskhXepHang.THU_GON else CskhXepHang.SO_SANH, onTrailing = { soSanh = !soSanh },
+        extra = { NutI(tieuDe) { info = true } })
     TheTrangKhoi {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CskhXepHang.COT.forEachIndexed { i, c ->
@@ -63,11 +69,11 @@ private fun hom() = VNDate.str(VNDate.today())
             return@TheTrangKhoi
         }
         val ds = CskhXepHang.xep(t.staff)
-        if (ds.isEmpty()) T(CskhXepHang.RONG, 13.sp, color = C.inkSoft)
+        if (ds.isEmpty()) T(rong, 13.sp, color = C.inkSoft)
         ds.forEachIndexed { i, s ->
             val id = s.sellerId
             Row(Modifier.fillMaxWidth().then(if (id != null) Modifier.clickable {
-                nav.push(Screen.StaffOrders(StaffOrderQuery("cskh", "care", start, end, positions, id, false, hrTeam = hrTeam, title = "${s.name.orEmpty()} · tất cả đơn chốt")))
+                nav.push(Screen.StaffOrders(StaffOrderQuery(team, by, start, end, positions, id, false, hrTeam = hrTeam, title = "${s.name.orEmpty()} · tất cả đơn chốt")))
             } else Modifier).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     if (i < 3) { T("Top ${i + 1}", 11.sp, FontWeight.Bold, C.good, 1); Spacer(Modifier.width(6.dp)) }
@@ -80,8 +86,8 @@ private fun hom() = VNDate.str(VNDate.today())
             if (i < ds.lastIndex) Divider0()
         }
     }
-    if (soSanh) StaffTableBlock("cskh", Period.Today, pos, scope = scope, tieuDe = false)
-    if (info) InfoSheet(CskhHomNayChu.XEP_HANG, GonChu.bangInfo("cskh", scope)) { info = false }
+    if (soSanh) StaffTableBlock(team, period, pos, scope = scope, tieuDe = false)
+    if (info) InfoSheet(tieuDe, GonChu.bangInfo(team, scope)) { info = false }
 }
 
 // ---------- Việc 10, 11: Xếp hạng MKT hôm nay ----------

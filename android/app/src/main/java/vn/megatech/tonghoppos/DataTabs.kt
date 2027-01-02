@@ -140,9 +140,9 @@ private fun hidden(e: Throwable) = e is ApiError && (e.code == 403 || e.code == 
         HrTeamNotice(HrUnit.applies(currentTeam(), "sale") != null, "Sale")
         ErrorLine(sec.error.takeIf { sec.data == null })
         val saleScope = ScopeText.text(period, pos, product, grantedPos())
-        TenMuc("Theo nhân viên Sale")
-        // 01/01/2027: dòng "Số từng người …" nằm trong nút "i" của bảng.
-        StaffTableBlock("sale", period, pos, scope = saleScope)
+        // 02/01/2027 (sếp): như tab CSKH, bảng xếp hạng nằm trên; bảng đủ cột và So cùng kỳ sau nút "So sánh ›".
+        // Dòng "Số từng người …" nằm trong nút "i".
+        XepHangNvBlock("sale", period, pos, saleScope, SaleXepHang.tieuDe(period), SaleXepHang.rong(period))
         val links = SALE_TABS.filter { it.id != "compare" && Auth.canView(it.id) }
         NhomChuyenSau(NghiepVu.TEN_SALE, buildList<@Composable () -> Unit> {
             links.forEach { t ->
