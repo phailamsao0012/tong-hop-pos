@@ -768,6 +768,8 @@ enum DecodeSelfTest {
             r.check("V_QR_THIEU_THUA", !VoucherMa.laQrVoucher("TOT01") && !VoucherMa.laQrVoucher("TOT0012") && !VoucherMa.laQrVoucher("AO-QT-TOT01") && !VoucherMa.laQrVoucher("AO-QT-TOT0012"))
             r.check("V_QR_CHU_LAN_SO", !VoucherMa.laQrVoucher("ABCDEF") && !VoucherMa.laQrVoucher("123456") && !VoucherMa.laQrVoucher("AO-QT-ABCDEF") && !VoucherMa.laQrVoucher("AO-QT-123456"))
             r.check("V_QR_VAN_DON", !VoucherMa.laQrVoucher("SPXVN0123456789") && !VoucherMa.laQrVoucher("GHN-12AB34CD"))
+            // 2/1: đầu mã điện tử không cố định độ dài (đợt đầu 4 ký tự), có thể nhiều đoạn; SĐT có gạch không nhận.
+            r.check("V_QR_DAU_MA_TUY_DAI", VoucherMa.laQrVoucher("AB12-Q3M8VT") && VoucherMa.laQrVoucher("X-Q3M8VT") && VoucherMa.laQrVoucher("ABCDEFGH1-QQ-Q3M8VT") && !VoucherMa.laQrVoucher("0901-234-567890"))
             r.check("V_QR_SDT", !VoucherMa.laQrVoucher("0901234567") && !VoucherMa.laQrVoucher("+84901234567"))
             r.check("V_QR_LINK", VoucherMa.tuQR("https://vi-du.vn/v?ma=AO-QT-TOT001") == nil && VoucherMa.tuQR("AO-QT/TOT001") == nil && VoucherMa.tuQR("AO:QT-TOT001") == nil)
             r.check("V_QR_KY_TU_LA", !VoucherMa.laQrVoucher("TOT-01") && !VoucherMa.laQrVoucher("TÔT001") && !VoucherMa.laQrVoucher("AO-QT-TOT 01"))

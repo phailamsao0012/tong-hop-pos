@@ -112,14 +112,14 @@ enum VoucherMa {
     static let daiMa = 6
     /// Phần đầu của một bộ mã: "XX-YY-".
     private static let dau = try! NSRegularExpression(pattern: "^[A-Z0-9]{2}-[A-Z0-9]{2}-")
-    /// Voucher điện tử (02/01/2027): một đoạn đầu mã rồi 6 ký tự, ví dụ "AO27-Q3M8VT". Mã ngẫu nhiên có thể toàn chữ.
-    private static let dauDienTu = try! NSRegularExpression(pattern: "^[A-Z0-9]{2,8}-[A-Z0-9]{6}$")
+    /// Voucher điện tử (02/01/2027): đầu mã dài bao nhiêu cũng được (đợt đầu 4 ký tự), có thể nhiều đoạn, rồi đúng 6 ký tự ngẫu nhiên. Phải có ít nhất một chữ cái để không nhận nhầm SĐT.
+    private static let dauDienTu = try! NSRegularExpression(pattern: "^[A-Z0-9]{1,12}(?:-[A-Z0-9]{1,12})*-[A-Z0-9]{6}$")
     /// Như laQrVoucher (lib/voucher/vung-quet.ts): QR của tờ là "XX-YY-" rồi đúng 6 ký tự, hoặc chỉ 6 ký tự;
     /// 6 ký tự đó chỉ gồm chữ, số và có cả chữ lẫn số. Mã vận đơn, số điện thoại, link là QR của thứ khác.
     static func laQrVoucher(_ chu: String) -> Bool {
         let s = chu.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let r = NSRange(s.startIndex..., in: s)
-        if dau.firstMatch(in: s, range: r) == nil, dauDienTu.firstMatch(in: s, range: r) != nil { return true }
+        if dau.firstMatch(in: s, range: r) == nil, dauDienTu.firstMatch(in: s, range: r) != nil, s.contains(where: { $0.isASCII && $0.isLetter }) { return true }
         let ma = dau.firstMatch(in: s, range: r).map { String(s.dropFirst($0.range.length)) } ?? s
         return ma.count == daiMa && ma.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
             && ma.contains(where: \.isNumber) && ma.contains(where: \.isLetter)
