@@ -1089,6 +1089,9 @@ struct CustomerDetailView: View {
     @State private var guiThe = false
     @State private var ghiChu: CallLoggerLaunchContext?
     @State private var baoGui: String?
+    /// Voucher điện tử (02/01/2027): nút "Tạo voucher" khi máy chủ có và cho tạo.
+    @State private var vdt = VdtStore.shared
+    @State private var taoVdt = false
 
     private static func tabMoi(_ t: String) -> String {
         switch t { case "care", "calls": return "calls"; case "notes": return "notes"; default: return "orders" }
@@ -1193,6 +1196,10 @@ struct CustomerDetailView: View {
                             NutNhanh(title: "Ghi cuộc gọi", icon: "phone.badge.plus") { moGhiChu(d, name: name, phone: shownPhone) }
                                 .accessibilityHint("Mở hộp ghi cuộc gọi cho khách này")
                         }
+                        if !vdt.an, vdt.ds?.coNutTao == true {
+                            Button { taoVdt = true } label: { Label(VdtChu.tao, so: "plus.circle.fill") }
+                                .buttonStyle(NutPhuStyle(full: true))
+                        }
                         if !canDial {
                             Label("Khách do \(holderLabel) đang cầm", so: "lock.fill")
                                 .coChu(12.5, .semibold).foregroundStyle(Palette.muted)
@@ -1288,6 +1295,10 @@ struct CustomerDetailView: View {
         .childChrome()
         .safeAreaInset(edge: .bottom) {
             if quaNut, let d { thanhDay(d) }
+        }
+        .task { if vdt.ds == nil { await vdt.tai() } }
+        .sheet(isPresented: $taoVdt) {
+            VdtTaoPhieu(ref: d?.phoneRef ?? ref, ten: d?.stats?.name, sdt: phone, pos: d?.posId ?? posId).presentationDetents([.large])
         }
         .sheet(isPresented: $guiThe) {
             if let d {

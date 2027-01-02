@@ -1187,6 +1187,7 @@ struct PageDestination: View {
             case "shift": DeptPage(title: "Điều hành trong ca") { ShiftView() }
             case "bot-bao-cao": BotDanhSachView()
             case "voucher": VoucherView()
+            case "voucher-dien-tu": VoucherDienTuView()
             default: MissingPage(title: p.title)
             }
         }
