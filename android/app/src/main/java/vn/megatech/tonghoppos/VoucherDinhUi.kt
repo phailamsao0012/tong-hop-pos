@@ -49,27 +49,9 @@ import java.time.ZoneOffset
  */
 @Composable fun VoucherKhoiDinh(ma: String, dangDinh: Boolean, setDangDinh: (Boolean) -> Unit, xong: (VoucherDinhKQ) -> Unit) {
     val scope = rememberCoroutineScope()
-    val focus = LocalFocusManager.current
-    var q by remember { mutableStateOf("") }
-    var kq by remember { mutableStateOf<VoucherTimKhach?>(null) }
-    var dangTim by remember { mutableStateOf(false) }
-    var loiTim by remember { mutableStateOf<String?>(null) }
     var chon by remember { mutableStateOf<VoucherChon?>(null) }
     var don by remember { mutableStateOf<List<VoucherDon>>(emptyList()) }
     var tuChoi by remember { mutableStateOf<VoucherDinhKQ?>(null) }
-
-    // Gõ dừng 400 ms rồi mới hỏi máy chủ; gõ tiếp thì huỷ lần hỏi cũ.
-    LaunchedEffect(q) {
-        val s = q.trim()
-        if (!VoucherTim.du(s)) { kq = null; loiTim = null; dangTim = false; return@LaunchedEffect }
-        delay(VoucherTim.CHO_MS)
-        dangTim = true
-        try { kq = VoucherTimKhach.from(Api.send(VoucherDinhPaths.KHACH, "POST", VoucherDinhPaths.tim(s))); loiTim = null }
-        catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { kq = null; loiTim = VoucherLoi.cau(e) }
-        finally { dangTim = false }
-    }
-    fun chonKhach(c: VoucherChon, ds: List<VoucherDon>) { focus.clearFocus(); tuChoi = null; don = ds; chon = c }
     fun gui(c: VoucherChon, donId: String?) {
         if (dangDinh) return
         setDangDinh(true)
@@ -90,28 +72,7 @@ import java.time.ZoneOffset
         T("Đính cho khách", 16.sp, FontWeight.Bold)
         val c = chon
         if (c == null) {
-            T("Gõ vài số điện thoại hoặc vài chữ đầu tên khách.", 13.sp, color = C.inkSoft)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(q, { q = it.take(VoucherTim.DAI_TOI_DA) }, Modifier.weight(1f), enabled = !dangDinh, singleLine = true,
-                    placeholder = { T("Số điện thoại hoặc tên", 15.sp, color = C.inkSoft) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
-                if (dangTim) { Spacer(Modifier.width(8.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) }
-            }
-            loiTim?.let { T(it, 13.sp, color = C.bad) }
-            kq?.let { r ->
-                r.khach.forEach { k ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.card).clickable(enabled = !dangDinh) { chonKhach(VoucherChon.Khach(k), k.don) }.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        T(k.ten, 15.sp, FontWeight.SemiBold)
-                        if (k.phu.isNotEmpty()) T(k.phu, 13.sp, color = C.inkSoft)
-                    }
-                }
-                r.soMoi?.let { s ->
-                    T("Chưa có khách số ${s.sdt}. Chọn cửa hàng để đính theo số này.", 13.sp, color = C.inkSoft)
-                    s.pos.forEach { p -> OutlinedButton({ chonKhach(VoucherChon.Moi(s.sdt, p), emptyList()) }, Modifier.fillMaxWidth(), enabled = !dangDinh) { T("Đính theo số này · ${p.ten}", 14.sp, FontWeight.SemiBold, C.brand) } }
-                }
-                if (r.khach.isEmpty() && r.soMoi == null) T(r.goiY ?: "Không thấy khách nào. Gõ thêm số hoặc chữ.", 13.sp, color = C.inkSoft)
-            }
+            VoucherTimKhachO(!dangDinh) { k, ds -> tuChoi = null; don = ds; chon = k }
         } else {
             T(c.ten, 15.sp, FontWeight.SemiBold)
             if (dangDinh) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); T("Đang đính…", 14.sp, color = C.inkSoft) }
@@ -129,10 +90,57 @@ import java.time.ZoneOffset
     }
 }
 
+/**
+ * Ô tìm khách dùng chung (đính voucher giấy, tạo và kiểm voucher điện tử): gõ vài số hoặc vài chữ, chọn một khách
+ * hoặc số mới + cửa hàng. Gõ dừng 400 ms rồi mới hỏi máy chủ. q đặt sẵn (hồ sơ khách) thì tìm luôn.
+ */
+@Composable fun VoucherTimKhachO(enabled: Boolean, qDau: String = "", nhanMoi: String = "Đính theo số này", chon: (VoucherChon, List<VoucherDon>) -> Unit) {
+    val focus = LocalFocusManager.current
+    var q by remember { mutableStateOf(qDau) }
+    var kq by remember { mutableStateOf<VoucherTimKhach?>(null) }
+    var dangTim by remember { mutableStateOf(false) }
+    var loiTim by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(q) {
+        val s = q.trim()
+        if (!VoucherTim.du(s)) { kq = null; loiTim = null; dangTim = false; return@LaunchedEffect }
+        delay(VoucherTim.CHO_MS)
+        dangTim = true
+        try { kq = VoucherTimKhach.from(Api.send(VoucherDinhPaths.KHACH, "POST", VoucherDinhPaths.tim(s))); loiTim = null }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { kq = null; loiTim = VoucherLoi.cau(e) }
+        finally { dangTim = false }
+    }
+    fun chonKhach(c: VoucherChon, ds: List<VoucherDon>) { focus.clearFocus(); chon(c, ds) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        T("Gõ vài số điện thoại hoặc vài chữ đầu tên khách.", 13.sp, color = C.inkSoft)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(q, { q = it.take(VoucherTim.DAI_TOI_DA) }, Modifier.weight(1f), enabled = enabled, singleLine = true,
+                placeholder = { T("Số điện thoại hoặc tên", 15.sp, color = C.inkSoft) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                textStyle = LocalTextStyle.current.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+            if (dangTim) { Spacer(Modifier.width(8.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) }
+        }
+        loiTim?.let { T(it, 13.sp, color = C.bad) }
+        kq?.let { r ->
+            r.khach.forEach { k ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.card).clickable(enabled = enabled) { chonKhach(VoucherChon.Khach(k), k.don) }.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    T(k.ten, 15.sp, FontWeight.SemiBold)
+                    if (k.phu.isNotEmpty()) T(k.phu, 13.sp, color = C.inkSoft)
+                }
+            }
+            r.soMoi?.let { s ->
+                T("Chưa có khách số ${s.sdt}. Chọn cửa hàng để ${nhanMoi.replaceFirstChar { it.lowercase() }}.", 13.sp, color = C.inkSoft)
+                s.pos.forEach { p -> OutlinedButton({ chonKhach(VoucherChon.Moi(s.sdt, p), emptyList()) }, Modifier.fillMaxWidth(), enabled = enabled) { T("$nhanMoi · ${p.ten}", 14.sp, FontWeight.SemiBold, C.brand) } }
+            }
+            if (r.khach.isEmpty() && r.soMoi == null) T(r.goiY ?: "Không thấy khách nào. Gõ thêm số hoặc chữ.", 13.sp, color = C.inkSoft)
+        }
+    }
+}
+
 /** Phần dưới thẻ kết quả (Bản 30): mã đang đính cho ai, khối đính, câu trả lời, gỡ đính, lịch sử tờ. */
 @Composable fun VoucherDinhPhan(k: VoucherKiem, lan: Int, dinhKQ: VoucherDinhKQ?, setDinhKQ: (VoucherDinhKQ?) -> Unit,
                                 dangDinh: Boolean, setDangDinh: (Boolean) -> Unit, dangGoDinh: Boolean, setDangGoDinh: (Boolean) -> Unit,
-                                conLa: (Int) -> Boolean, xemLichSu: (String) -> Unit) {
+                                conLa: (Int) -> Boolean, nhanGo: String = "Gỡ đính", xemLichSu: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var hoiGo by remember(lan) { mutableStateOf(false) }
     var loiGo by remember(lan) { mutableStateOf<String?>(null) }
@@ -150,7 +158,7 @@ import java.time.ZoneOffset
     val goNhac = if (dinhKQ != null) dinhKQ.goNhac else k.goNhac
     if (goDuoc && to != null) {
         if (hoiGo) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.bad.copy(alpha = .08f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            T("Gỡ đính mã này khỏi khách? Mã về lại chưa dùng.", 14.sp, FontWeight.SemiBold)
+            T((if (nhanGo == "Gỡ đính") "Gỡ đính mã này khỏi khách?" else "$nhanGo?") + " Mã về lại chưa dùng.", 14.sp, FontWeight.SemiBold)
             loiGo?.let { T(it, 13.sp, color = C.bad) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({
@@ -164,10 +172,10 @@ import java.time.ZoneOffset
                         catch (e: Exception) { if (conLa(lan)) loiGo = VoucherLoi.cau(e) }
                         finally { setDangGoDinh(false) }
                     }
-                }, Modifier.weight(1f), enabled = !dangGoDinh) { T(if (dangGoDinh) "Đang gỡ…" else "Gỡ đính", 14.sp, FontWeight.SemiBold, C.bad) }
+                }, Modifier.weight(1f), enabled = !dangGoDinh) { T(if (dangGoDinh) "Đang gỡ…" else nhanGo, 14.sp, FontWeight.SemiBold, C.bad) }
                 OutlinedButton({ hoiGo = false; loiGo = null }, Modifier.weight(1f), enabled = !dangGoDinh) { T("Thôi", 14.sp, FontWeight.SemiBold) }
             }
-        } else OutlinedButton({ hoiGo = true }) { Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(16.dp), tint = C.bad); Spacer(Modifier.width(6.dp)); T("Gỡ đính", 14.sp, FontWeight.SemiBold, C.bad) }
+        } else OutlinedButton({ hoiGo = true }) { Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(16.dp), tint = C.bad); Spacer(Modifier.width(6.dp)); T(nhanGo, 14.sp, FontWeight.SemiBold, C.bad) }
     } else if (!goNhac.isNullOrEmpty()) T(goNhac, 13.sp, color = C.inkSoft)
     if (to != null) OutlinedButton({ xemLichSu(to) }) { Icon(Icons.Filled.History, null, Modifier.size(16.dp), tint = C.brand); Spacer(Modifier.width(6.dp)); T("Lịch sử tờ này", 14.sp, FontWeight.SemiBold, C.brand) }
 }

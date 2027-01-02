@@ -201,6 +201,8 @@ object VoucherAccess {
             }
             return@SubPage
         }
+        // 02/01/2027: voucher điện tử (nút Tạo voucher, Danh sách). Máy chủ cũ thì khối này không hiện.
+        VdtLoiVao()
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(C.brandDeep).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             T("Quét QR trên voucher", 18.sp, FontWeight.Bold, Color.White)
             T("Ô QR ở mặt sau của tờ, mã chữ ở mặt trước. Máy quét của Google mở ra, đưa ô QR vào giữa khung.", 13.sp, color = Color.White.copy(alpha = .85f))
@@ -252,7 +254,10 @@ object VoucherAccess {
                         }
                     }
                     daGo?.let { KqPhat(it) }
-                    VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it; if (it?.ok == true) lamMoiDau(luot.so) }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) }) { xemLichSu = it }
+                    // Voucher điện tử: chọn khách đang mua, giá trị đơn, Dùng / Vẫn dùng. Dùng xong thì phần dưới (gỡ, lịch sử) như đính.
+                    if (k.dienTu != null && dinhKQ?.ok != true) VdtKiemPhan(k, luot.so, { luot.conLa(it) }, dangDinh, { dangDinh = it }, { m -> ketQua = m }) { r -> dinhKQ = r; if (r.ok) lamMoiDau(luot.so) }
+                    VoucherDinhPhan(k, luot.so, dinhKQ, { dinhKQ = it; if (it?.ok == true) lamMoiDau(luot.so) }, dangDinh, { dangDinh = it }, dangGoDinh, { dangGoDinh = it }, { luot.conLa(it) },
+                        if (k.dienTu != null) "Gỡ, dùng nhầm" else "Gỡ đính") { xemLichSu = it }
                 }
             }
             if (dangGhi) OutlineButton("Đang ghi…") {}

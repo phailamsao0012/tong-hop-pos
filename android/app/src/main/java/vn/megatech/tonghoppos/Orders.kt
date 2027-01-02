@@ -127,6 +127,10 @@ fun statusTone(code: Int?): Tone = when (code) { 3, 16 -> Tone.Green; 2 -> Tone.
     val ctx = LocalContext.current
     var tab by remember { mutableStateOf("overview") }
     val d = load(posId, phone) { Api.customer(posId, phone) }
+    // 02/01/2027: nút "Tạo voucher" (voucher điện tử) khi tài khoản có trang voucher và máy chủ có phần điện tử.
+    var taoVoucher by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (VdtStore.coQuyen() && VdtStore.ds == null && !VdtStore.an) VdtStore.tai() }
+    if (taoVoucher) VdtTaoSheet(phone, posId) { taoVoucher = false }
     SubPage("Hồ sơ khách hàng", d.loading && d.data != null, { d.reload() }) {
         ErrorLine(d.error)
         val c = d.data
@@ -173,6 +177,7 @@ fun statusTone(code: Int?): Tone = when (code) { 3, 16 -> Tone.Green; 2 -> Tone.
                     st["sellerName"].sn?.let { s -> Panel { T("Nhân viên chăm sóc", 13.sp, FontWeight.Bold); Row(verticalAlignment = Alignment.CenterVertically) { Avatar(s, 40.dp); Spacer(Modifier.width(10.dp)); Column(Modifier.weight(1f)) { T(s, 13.sp, FontWeight.SemiBold); T("Chuyên viên phụ trách", 10.sp, color = C.inkSoft) } } } }
                 }
             }
+            if (VdtStore.coQuyen() && !VdtStore.an && VdtStore.ds?.coNutTao == true) PrimaryButton(VdtChu.TAO, Icons.Filled.ConfirmationNumber) { taoVoucher = true }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(C.brandDeep).clickable { openUrl(ctx, "tel:$phone") }.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center) { Icon(Icons.Filled.Call, null, tint = Color.White, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); T("Gọi điện", 13.sp, FontWeight.Bold, Color.White) }
                 Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(C.brandSoft).clickable { openUrl(ctx, "sms:$phone") }.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center) { Icon(Icons.Filled.Sms, null, tint = C.brandDeep, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); T("Nhắn tin", 13.sp, FontWeight.Bold, C.brandDeep) }

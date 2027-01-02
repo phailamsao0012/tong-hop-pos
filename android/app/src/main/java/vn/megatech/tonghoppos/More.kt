@@ -125,6 +125,7 @@ val MORE_GROUPS = listOf(
             "cskh-kpi" -> SubPage("KPI CSKH") { KpiContent() }
             // Đợt 4
             "voucher" -> VoucherScreen()
+            VDT_TRANG -> VoucherDienTuScreen()
             "hr" -> HrHomeScreen()
             "app-settings" -> AppSettingsScreen()
             "giay-phep" -> LicenseScreen()
