@@ -439,6 +439,9 @@ struct VdtLoiVao: View {
                     }
                 }
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).cardSurface()
+            } else if !store.an {
+                // Group rỗng thì .task không chạy: giữ một khung cao 0 để tải lần đầu.
+                Color.clear.frame(height: 0).accessibilityHidden(true)
             }
         }
         .task { await store.tai() }
