@@ -118,3 +118,9 @@ void test('redactPhones: trường SĐT, danh sách SĐT, SĐT lẫn trong chữ
   assert.equal(await phonePseudonym(FAKE[0]), await phonePseudonym(FAKE[0]));
   assert.notEqual(await phonePseudonym(FAKE[0]), await phonePseudonym(FAKE[1]));
 });
+
+test('mã khách dạng UUID có chuỗi giống SĐT không bị che, SĐT quanh nó vẫn che', async () => {
+  const ma = 'c23550cc-0404-4469-963a-089fb56ca025', r = await redactPhones({ id: `pos-a:${ma}`, customerId: ma, ghi: `gọi 0901234567 mã ${ma} rồi 0907654321`, so: '0901234567' });
+  assert.equal(r.customerId, ma); assert.equal(r.id, `pos-a:${ma}`); assert.equal(r.so, '•••567');
+  assert.equal(r.ghi, `gọi •••567 mã ${ma} rồi •••321`);
+});

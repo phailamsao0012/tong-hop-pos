@@ -70,13 +70,17 @@ export async function hmacCustomerKey(posId: string, customerId: string): Promis
   return `cid_${hex.slice(0, 24)}`;
 }
 
+/** Mã khách, mã đơn dạng UUID có khi chứa chuỗi số giống SĐT (khoảng 1,5% số mã): che nhầm là trang không mở lại được đúng khách. Chữ ngoài UUID vẫn che. */
+const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+const cheChu = (v: string) => (UUID.test(v) ? v.split(new RegExp(UUID, 'gi')).map((x, i) => (i % 2 ? x : maskPhonesIn(x))).join('') : maskPhonesIn(v));
+
 type Json = unknown;
 /** Che mọi SĐT trong một cấu trúc JSON: trường SĐT → 3 số cuối (kèm `phoneRef` khi cùng object có posId), chữ tự do → che SĐT lẫn trong chữ. */
 export async function redactPhones<T>(value: T): Promise<T> {
   const walk = async (v: Json, key: string): Promise<Json> => {
     if (typeof v === 'string') {
       if (PHONE_KEY.test(key)) return v ? maskPhone(v.replace(/\s/g, '')) : v;
-      return URL_KEY.test(key) ? v : maskPhonesIn(v);
+      return URL_KEY.test(key) ? v : cheChu(v);
     }
     if (Array.isArray(v)) {
       if (PHONES_KEY.test(key)) return v.map((x) => typeof x === 'string' || typeof x === 'number' ? maskPhone(String(x)) : x);
