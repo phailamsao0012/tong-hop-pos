@@ -71,4 +71,9 @@ Trang Voucher thêm lọc "Giấy / Điện tử" và "Dùng sai khách".
 - [ ] `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build` đạt. Anh xem ảnh mẫu rồi mới lên web.
 
 ## 8. Kết quả
-Chưa làm. Đã nhận form và nội dung chương trình của anh (để ở nơi riêng, không đưa vào repo).
+- Web thật chạy bản 656edde1 từ 12h17 ngày 02/01/2027. Bộ kiểm 2.124/2.124 đạt, theo dõi 27 phút không có lỗi 5xx.
+- Đã nạp mẫu voucher của anh. Toàn bộ mã giấy giữ nguyên (so hash trước và sau).
+- Đã mở trang Voucher cho mentor CSKH. Tài khoản nhân viên CSKH chờ danh sách.
+- Có tài liệu PDF hướng dẫn CSKH (để nơi riêng).
+- App iPhone và Android đã dựng, chưa phát.
+- Chưa thử: gửi ảnh qua Zalo thật rồi quét QR.
