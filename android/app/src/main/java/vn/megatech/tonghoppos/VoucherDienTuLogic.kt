@@ -178,6 +178,20 @@ object VdtChu {
     fun giaTri(s: String): Long? = s.filter { it in '0'..'9' }.take(12).toLongOrNull()?.takeIf { it > 0 }
     /** Hiện lại ô giá trị đơn có dấu chấm: "1300000" → "1.300.000". */
     fun giaTriHien(s: String): String = giaTri(s)?.let { Fmt.int(it.toDouble()) } ?: ""
+    /** Ô giá lưu bản chỉ chữ số (bỏ số 0 đầu, tối đa 12); dấu chấm chỉ thêm lúc vẽ (VisualTransformation),
+     *  nên gõ nhanh không lệch con trỏ hay mất số (2/1/2027). */
+    fun chuSo(s: String): String = s.filter { it in '0'..'9' }.dropWhile { it == '0' }.take(12)
+    /** Nhóm nghìn bằng dấu chấm, giữ đúng từng chữ số: "1300000" → "1.300.000". */
+    fun nhomSo(so: String): String = buildString {
+        so.forEachIndexed { i, ch -> if (i > 0 && (so.length - i) % 3 == 0) append('.'); append(ch) }
+    }
+    /** Vị trí con trỏ: chữ số thứ k trong bản thô → vị trí trong bản có dấu chấm. */
+    fun viTriHien(so: String, k: Int): Int {
+        val n = so.length; val kk = k.coerceIn(0, n)
+        return kk + (1 until kk).count { (n - it) % 3 == 0 }
+    }
+    /** Ngược lại: vị trí trong bản có dấu chấm → số chữ số đứng trước nó. */
+    fun viTriGoc(so: String, t: Int): Int { val h = nhomSo(so); return h.take(t.coerceIn(0, h.length)).count { it != '.' } }
     /** Câu mức giảm: lấy cauGiam máy chủ; có mức mà không có cauGiam thì "Chưa đủ mức giảm"; không có mức thì null. */
     fun cauGiam(d: VdtKiem?): String? = d?.cauGiam ?: if (d != null && d.giam == null && d.muc.isNotEmpty()) CHUA_DU_MUC else null
     /** Tên tệp ảnh chia sẻ (không chứa mã). */

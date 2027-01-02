@@ -46,6 +46,22 @@ class VoucherDienTuTest {
         assertEquals("Từ ${Fmt.int(1.0)}đ đến hết ${Fmt.int(2.0)}đ: giảm ${Fmt.int(3.0)}đ", VdtMuc(1.0, false, 2.0, true, 3.0).chu)
         assertEquals(1300000L, VdtChu.giaTri("1.300.000đ")); assertNull(VdtChu.giaTri("")); assertNull(VdtChu.giaTri("0"))
         assertEquals(Fmt.int(1300000.0), VdtChu.giaTriHien("1300000"))
+        // Ô giá gõ nhanh: lưu chữ số thô, vẽ dấu chấm; từng bước gõ 1300000 không mất số.
+        var o = ""
+        "1300000".forEach { ch -> o = VdtChu.chuSo(o + ch) }
+        assertEquals("1300000", o); assertEquals("1.300.000", VdtChu.nhomSo(o)); assertEquals(Fmt.int(1300000.0), VdtChu.nhomSo(o))
+        assertEquals("", VdtChu.chuSo("0")); assertEquals("13000", VdtChu.chuSo("1.300" + "0")); assertEquals("", VdtChu.nhomSo(""))
+        assertEquals("123.456.789.012", VdtChu.nhomSo(VdtChu.chuSo("1234567890123")))
+        for (so in listOf("", "1", "12", "123", "1234", "12345", "1300000")) {
+            val h = VdtChu.nhomSo(so)
+            assertEquals(h.length, VdtChu.viTriHien(so, so.length))
+            for (k in 0..so.length) {
+                val t = VdtChu.viTriHien(so, k)
+                assertTrue(t in 0..h.length); assertEquals(k, VdtChu.viTriGoc(so, t))
+                if (k > 0) assertEquals(so[k - 1], h[t - 1])
+            }
+            for (t in 0..h.length) assertTrue(VdtChu.viTriGoc(so, t) in 0..so.length)
+        }
     }
 
     @Test fun nutTheoThuTu() {
@@ -158,5 +174,39 @@ class VoucherDienTuTest {
         assertEquals("b", VdtMayChu.khachHoSo(VoucherTimKhach(listOf(kh("a", "p1"), kh("b", "p2")), null, null), "p2")?.ref)
         assertNull(VdtMayChu.khachHoSo(VoucherTimKhach(listOf(kh("a", "p1"), kh("b", "p1")), null, null), "p1"))
         assertEquals("a", VdtMayChu.khachHoSo(VoucherTimKhach(listOf(kh("a", "x")), null, null), "p1")?.ref)
+    }
+
+    /** Hồ sơ khách ảo (Api.customer) có đủ trường CustomerScreen đọc, và nút "Tạo voucher" trên hồ sơ chạy trọn trong bản thử. */
+    @Test fun hoSoKhachAoTaoVoucher() {
+        for (role in listOf("owner", "nv-cskh")) {
+            DemoDot4.reset()
+            for ((i, ten) in listOf(1 to "Khách Mẫu 1", 2 to "Khách Mẫu 2")) {
+                val sdt = DemoVdt.soAo(i)
+                val x = r("/api/reports/customers/detail?posId=pos-x&phone=$sdt", role, "GET")
+                assertEquals(x.body, 200, x.code)
+                val c = J.parse(x.body)
+                // Đúng các trường Orders.kt CustomerScreen đọc.
+                assertEquals(ten, c["stats"]["name"].sn)
+                listOf("successOrders", "successNet", "orders", "closedOrders", "averageOrder", "returnedOrders", "cancelledOrders").forEach { assertTrue(it, c["stats"][it].dn != null) }
+                assertNotNull(c["stats"]["firstOrderAt"].sn); assertNotNull(c["stats"]["sellerName"].sn)
+                assertNotNull(c["profile"]["address"].sn); assertTrue(c["profile"]["notes"].size > 0)
+                assertEquals(3, c["orders"].list.size); assertTrue(c["orders"].list.all { it["id"].s.startsWith("pos-x:") && it["sourceOrderId"].sn != null && it["createdAt"].sn != null })
+                assertEquals("ref-ao-$i", c["phoneRef"].str); assertEquals("090•••${"$i".repeat(3)}", c["maskedPhone"].str)
+                // Giống CustomerScreen → VdtTaoSheet: có phoneRef thì tạo thẳng bằng ref, không tìm lại theo số.
+                val ds = VdtDs.from(j(VdtPaths.DS, role, "GET"))
+                assertTrue(ds.coNutTao)
+                val chon = VoucherChon.Khach(VoucherKhach(c["phoneRef"].str!!, c["stats"]["name"].sn!!, c["maskedPhone"].str, null, emptyList(), "pos-x"))
+                val kq = VdtTaoKQ.from(j(VdtPaths.DS, role, b = VdtPaths.tao(ds.loaiTao.first().id, chon)))
+                assertTrue(kq.tieuDe, kq.ok); assertEquals(ten, kq.voucher?.khach)
+                // Khách Mẫu 1 đã có voucher chưa dùng: mở lại mã cũ. Khách Mẫu 2: mã mới.
+                assertEquals(i == 2, kq.moi)
+            }
+        }
+        // Số khác: vẫn mở được hồ sơ, không có phoneRef (app tự tìm lại theo số).
+        val khac = J.parse(r("/api/reports/customers/detail?posId=pos-a&phone=${DemoVdt.soAo(5)}", "nv-cskh", "GET").body)
+        assertEquals("Khách Mẫu 5", khac["stats"]["name"].sn); assertNull(khac["phoneRef"].str); assertEquals("090•••555", khac["maskedPhone"].str)
+        // Các lối mở hồ sơ trong bản thử dùng số ảo đầy đủ có đuôi khớp.
+        assertEquals("0900000111", DemoVdt.soAo(1)); assertEquals("ref-ao-2", DemoVdt.khachTheoSo("0900000222")?.first); assertNull(DemoVdt.khachTheoSo("12"))
+        DemoDot4.reset()
     }
 }

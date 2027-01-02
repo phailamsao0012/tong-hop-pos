@@ -311,7 +311,9 @@ object DemoDot4 {
             .filter { (code, k, _) -> (posIds.isEmpty() || k.pos in posIds.split(',')) && (code.lowercase().contains(t) || k in kh || (digits.length >= 3 && "SPXAO$digits".isNotEmpty() && code.contains(digits))) }
         return o(
             "customers" to a(kh.map { k -> o("ref" to k.ref, "posId" to k.pos, "posName" to Pos.name(k.pos), "name" to k.ten, "maskedPhone" to k.phone, "assignedName" to "CSKH Mẫu 1",
-                "orderCount" to 3, "totalNet" to 1_200_000, "lastOrderId" to "MT9101", "lastOrderAt" to "2026-12-20T03:00:00Z", "lastOrderNet" to 400_000) }),
+                "orderCount" to 3, "totalNet" to 1_200_000, "lastOrderId" to "MT9101", "lastOrderAt" to "2026-12-20T03:00:00Z", "lastOrderNet" to 400_000,
+                // Số ảo đầy đủ để bấm mở hồ sơ khách ảo (DemoData.customerDetail); đuôi khớp số che.
+                "fallbackPhone" to DemoVdt.soAo(k.phone.last().digitToInt())) }),
             "orders" to a(don.map { (code, k, i) -> o("id" to "${k.pos}:$code", "orderId" to code, "posId" to k.pos, "posName" to Pos.name(k.pos), "statusCode" to if (i % 2 == 0) 3 else 1,
                 "statusName" to if (i % 2 == 0) "Đã giao" else "Đã xác nhận", "net" to 380_000 + i * 20_000, "primaryProduct" to "Sản phẩm mẫu", "sellerName" to "NV Mẫu 1",
                 "createdAt" to "2026-12-2${i}T03:00:00Z", "customerName" to k.ten, "maskedPhone" to k.phone, "carrierName" to "SPX", "trackingCode" to "SPXAO00$i") }),

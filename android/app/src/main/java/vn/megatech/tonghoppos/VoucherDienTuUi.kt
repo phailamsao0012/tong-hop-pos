@@ -40,6 +40,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -353,7 +356,7 @@ const val VDT_TRANG = "voucher-dien-tu"
     val scope = rememberCoroutineScope()
     var chon by remember(lan) { mutableStateOf<VoucherChon?>(null) }
     var don by remember(lan) { mutableStateOf<List<VoucherDon>>(emptyList()) }
-    var gia by remember(lan) { mutableStateOf("") }
+    var gia by remember(lan) { mutableStateOf("") }  // chỉ chữ số; dấu chấm do VdtNhomSo vẽ
     var dangKiem by remember(lan) { mutableStateOf(false) }
     var tuChoi by remember(lan) { mutableStateOf<VoucherDinhKQ?>(null) }
     fun kiemLai(c: VoucherChon?) {
@@ -400,7 +403,8 @@ const val VDT_TRANG = "voucher-dien-tu"
                 TextButton({ chon = null; don = emptyList(); tuChoi = null }, enabled = !dangDung) { T("Đổi", 14.sp, FontWeight.SemiBold, C.brand) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(gia, { gia = VdtChu.giaTriHien(it) }, Modifier.weight(1f), singleLine = true, enabled = !dangDung,
+                OutlinedTextField(gia, { gia = VdtChu.chuSo(it) }, Modifier.weight(1f), singleLine = true, enabled = !dangDung,
+                    visualTransformation = VdtNhomSo,
                     placeholder = { T("Tiền hàng trước giảm", 14.sp, color = C.inkSoft) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton({ kiemLai(c) }, enabled = !dangKiem && !dangDung) { T(if (dangKiem) "Đang kiểm…" else "Kiểm lại", 14.sp, FontWeight.SemiBold, C.brand) }
@@ -456,5 +460,16 @@ object DemoVdtAnh {
             cv.drawText(ma, 360f, 1545f, den)
         }
         return b
+    }
+}
+
+/** Ô "Tiền hàng trước giảm": giá trị là chữ số thô, chỉ lúc vẽ mới thêm dấu chấm nghìn. */
+private object VdtNhomSo : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val so = text.text
+        return TransformedText(AnnotatedString(VdtChu.nhomSo(so)), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = VdtChu.viTriHien(so, offset)
+            override fun transformedToOriginal(offset: Int) = VdtChu.viTriGoc(so, offset)
+        })
     }
 }

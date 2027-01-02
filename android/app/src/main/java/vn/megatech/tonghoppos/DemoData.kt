@@ -128,6 +128,7 @@ object DemoData {
             "/api/reports/staff-detail" -> staffDetail(::k, q["sellerId"] ?: "", start, end, t, q["posIds"] ?: "") ?: return Reply(404, o("error" to "Không thấy nhân viên.").toString())
             "/api/raw/orders" -> rawOrders(::k, q, t)
             "/api/raw/orders/detail" -> orderDetail(q["id"] ?: "", t)
+            "/api/reports/customers/detail" -> customerDetail(q["posId"] ?: "", q["phone"] ?: "", today)
             else -> return Reply(404, o("error" to "Bản thử chưa có số này.").toString())
         }
         return Reply(200, body.toString())
@@ -300,7 +301,7 @@ object DemoData {
             "staff" to a(people.map { n -> o("id" to n.id, "name" to n.ten, "assigned" to 4, "over20" to 1, "neverNoted" to 0,
                 "can" to (1..6).count { careCan(it) && careNguoi(people, it)?.id == n.id }) }),
             "rows" to a(ids.map { i -> o("id" to "care-$i", "posId" to Pos.order[i % Pos.order.size], "posName" to Pos.name(Pos.order[i % Pos.order.size]), "name" to "Khách Mẫu $i",
-                "phone" to "09xx xxx ${100 + i}", "daysSinceNote" to careDsn(i), "assignedName" to careNguoi(people, i)?.ten, "succeedOrders" to 1, "purchased" to 380_000) }))
+                "phone" to DemoVdt.soAo(i), "daysSinceNote" to careDsn(i), "assignedName" to careNguoi(people, i)?.ten, "succeedOrders" to 1, "purchased" to 380_000) }))
     }
 
     private fun staffTable(k: (Double) -> Double, people: List<Nv>, team: String, start: String, end: String, staffId: String?, packed: Boolean, posIds: String): JSONObject {
@@ -595,6 +596,28 @@ object DemoData {
         return o("orders" to a(rows), "page" to page, "hasMore" to (n > page * size))
     }
 
+    /** Hồ sơ khách ảo (Api.customer, 02/01/2027): đủ trường CustomerScreen đọc (stats, profile, orders, phoneRef, maskedPhone).
+     *  Số đuôi 111 / 222 là Khách Mẫu 1 / 2 của voucher điện tử ảo (DemoVdt), có phoneRef để nút "Tạo voucher" tạo được ngay.
+     *  Số khác: khách ảo không có phoneRef (app tự tìm lại theo số, không ra thì để người dùng chọn). */
+    fun customerDetail(posId: String, phone: String, today: LocalDate): JSONObject {
+        val kh = DemoVdt.khachTheoSo(phone)
+        val duoi = phone.filter { it.isDigit() }.takeLast(3)
+        val ten = kh?.second ?: duoi.takeIf { it.length == 3 && it.all { c -> c == it[0] } }?.let { "Khách Mẫu ${it[0]}" } ?: "Khách Mẫu"
+        val pos = posId.ifEmpty { Pos.order[0] }
+        fun ngay(n: Long, gio: Int) = "${today.minusDays(n)}T${gio.toString().padStart(2, '0')}:15:00Z"
+        val don = listOf(Triple("MT9301", 45L, 3), Triple("MT9302", 20L, 3), Triple("MT9303", 2L, 1)).mapIndexed { i, (code, n, st) ->
+            o("id" to "$pos:$code", "sourceOrderId" to code, "posId" to pos, "createdAt" to ngay(n, 2 + i), "net" to 380_000 + i * 20_000,
+                "statusCode" to st, "statusName" to if (st == 3) "Đã nhận" else "Đã xác nhận", "successRank" to if (st == 3) i + 1 else null,
+                "items" to a(o("name" to "Sản phẩm mẫu", "quantity" to 1)), "note" to if (i == 0) "Đơn ảo của bản thử." else null)
+        }.reversed()
+        return o("posId" to pos, "posName" to Pos.name(pos), "phone" to phone, "phoneRef" to kh?.first, "maskedPhone" to (kh?.third ?: "090•••$duoi"),
+            "stats" to o("name" to ten, "orders" to 3, "closedOrders" to 3, "successOrders" to 2, "successNet" to 780_000, "averageOrder" to 390_000,
+                "returnedOrders" to 0, "cancelledOrders" to 0, "sellerName" to "CSKH Mẫu 1", "firstOrderAt" to ngay(45, 2)),
+            "profile" to o("address" to "Địa chỉ mẫu", "province" to "Tỉnh mẫu", "customerSince" to ngay(45, 2), "marketers" to a("MKT Mẫu 1"),
+                "sources" to a("Nguồn mẫu"), "tags" to a("Khách mẫu"), "notes" to a("Ghi chú ảo của bản thử.")),
+            "orders" to a(don))
+    }
+
     private fun orderDetail(id: String, t: String): JSONObject {
         val code = id.substringAfterLast(':').ifEmpty { "MT0000" }
         val pos = Pos.order.firstOrNull { id.startsWith(it) } ?: Pos.order[0]
@@ -638,6 +661,14 @@ object DemoVdt {
     }
     init { reset() }
 
+    /** Số ảo đầy đủ (chỉ để mở hồ sơ khách trong bản thử): 1 → "0900000111", 2 → "0900000222". Đuôi khớp số che ở trên. */
+    fun soAo(i: Int) = "0900000" + "$i".repeat(3).takeLast(3)
+    /** Khách ảo theo số (đuôi 3 chữ số, như ô tìm khách): (ref, tên, số che), hoặc null. */
+    fun khachTheoSo(phone: String): Triple<String, String, String>? {
+        val duoi = phone.filter { it.isDigit() }.takeLast(3)
+        if (duoi.length < 3) return null
+        return KH.firstOrNull { it.sdt.endsWith(duoi) }?.let { Triple(it.ref, it.ten, it.sdt) }
+    }
     private fun chuTon(role: String) = role == "owner"
     private fun ghi(v: V, viec: String, nhan: String, mau: String, chiTiet: String?) {
         val l = su.getOrPut(v.to) { mutableListOf() }
