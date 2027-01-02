@@ -8,7 +8,7 @@ import { CAO, RONG, tenGon } from '@/lib/voucher/khuon-anh';
 const LE = 55, VANG = '#ffe08a', KEM = '#fcead4', CO = 38;
 /** Mã viết từng chữ trong ô đều nhau: dễ đọc, dễ gõ lại, và luôn biết trước bề rộng. */
 const o = (c: string) => (/[MW]/.test(c) ? 33 : 25);
-const Ma = ({ ma }: { ma: string }) => <div style={{ display: 'flex' }}>{[...ma].map((c, i) => <div key={i} style={{ display: 'flex', justifyContent: 'center', width: o(c) }}>{c}</div>)}</div>;
+const Ma = ({ ma }: { ma: string }) => <div style={{ display: 'flex' }}>{Array.from(ma).map((c, i) => <div key={i} style={{ display: 'flex', justifyContent: 'center', width: o(c) }}>{c}</div>)}</div>;
 /** QR chỉ chứa mã. Mức Q để còn đọc được sau khi Zalo nén ảnh; chừa lề trắng gần 4 ô. */
 function Qr({ ma, canh }: { ma: string; canh: number }) {
   const { size, data } = QRCode.create(ma, { errorCorrectionLevel: 'Q' }).modules, n = Math.floor(canh / (size + 7)), lech = Math.floor((canh - n * size) / 2);
@@ -18,9 +18,10 @@ function Qr({ ma, canh }: { ma: string; canh: number }) {
 }
 
 export async function veVoucher(mat: 'truoc' | 'sau', a: { nen: string; ma: string; ten: string }, headers: Record<string, string>) {
-  const ten = tenGon(a.ten || 'Quý khách', (RONG - LE * 2 - [...a.ma].reduce((t, c) => t + o(c), 0) - 40) / CO), goc = { position: 'absolute' as const, display: 'flex', lineHeight: 1 }, hang = { ...goc, left: LE, width: RONG - LE * 2, justifyContent: 'space-between' as const };
+  const ten = tenGon(a.ten || 'Quý khách', (RONG - LE * 2 - Array.from(a.ma).reduce((t, c) => t + o(c), 0) - 40) / CO), goc = { position: 'absolute' as const, display: 'flex', lineHeight: 1 }, hang = { ...goc, left: LE, width: RONG - LE * 2, justifyContent: 'space-between' as const };
   return new ImageResponse(
     <div style={{ display: 'flex', width: RONG, height: CAO, fontFamily: 'Be Vietnam Pro', color: VANG, fontSize: CO, fontWeight: 700 }}>
+      {/* eslint-disable-next-line next/no-img-element, jsx-a11y/alt-text */}
       <img src={a.nen} width={RONG} height={CAO} style={{ position: 'absolute', left: 0, top: 0 }} />
       {mat === 'truoc' ? <>
         <div style={{ ...hang, top: 1409, fontSize: 26, fontWeight: 400, color: KEM }}><div>Tặng khách hàng</div><div>Mã phiếu</div></div>

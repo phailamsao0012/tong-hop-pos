@@ -3,7 +3,7 @@
 // Nhóm trang CSKH: Hồ sơ khách hàng (ProfilesView), Khách lâu chưa mua (DormantView), Mua lại & Upsell (RepurchaseView), Data được cấp (BatchesView).
 // Giao diện v2: bảng .tbl sắp xếp ở tiêu đề (đồng bộ với tham số sort của API), dòng bấm được bằng bàn phím, tooltip cách tính trên thẻ KPI,
 // tìm chờ 300 ms + huỷ request cũ, hộp thoại hồ sơ khách có trạng thái tải / lỗi và không còn bị ép 24rem, xương khi tải, màu theo token (sáng / tối).
-import { customerDetailQuery, customerKeyOf } from './customer-ref';
+import { customerDetailQuery, customerKeyOf, guiKhach } from './customer-ref';
 import { locPos, usePosIds, useStaffInPos } from './pos-store';
 import { ICON } from './icons';
 import { CskhFocusBar, useCskhFocus } from './cskh-focus';
@@ -37,6 +37,7 @@ import type { GroupBasis, GroupDim } from '@/lib/reports/product-groups';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { GoiKhach } from './quyen-xem';
+import { NutVoucherKhach } from './voucher-dien-tu';
 import { Th,
   ChartCard, ContextLine, Definitions, Donut, ErrorBox, EmptyState, Funnel, HoverReveal, KpiCard, PageHeader, ProgressBar, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar, Tooltip, heat,
   dmy, dt, money, pct, posName, posVar, short, shortMoney, toast, useMotionOK, useSort, vi, type SortState,
@@ -95,7 +96,7 @@ type CustomerList = {
   period?: { start: string; end: string; net: number; orders: number };
 };
 type Detail = {
-  posName: string; phone: string;
+  posName: string; phone: string; /** Khách này để gửi lên /api/voucher. */ gui?: ReturnType<typeof guiKhach>;
   stats: { name: string; sellerName: string | null; orders: number; closedOrders: number; successOrders: number; successNet: number; successQuantity: number; averageOrder: number | null; returnedOrders: number; cancelledOrders: number; firstOrderAt: string | null; lastOrderAt: string | null; firstSuccessAt: string | null; lastSuccessAt: string | null; productKinds: number; products: { name: string; quantity: number; total: number; orders: number }[] } | null;
   orders: { id: string; sourceOrderId: string; createdAt: string; statusName: string; sellerName: string | null; closerName: string | null; confirmedAt: string | null; deliveredAt: string | null; gross: number; discount: number; net: number; note: string | null; tags: { name: string }[]; successRank: number | null; items: { name: string; quantity: number; price: number; total: number }[] }[];
 };
@@ -178,6 +179,7 @@ function CustomerDialog({ detail, loading, error, onClose, onRetry }: { detail: 
         {error && <ErrorBox error={error} onRetry={onRetry} />}
         {detail && (
           <>
+            {detail.gui && <div><NutVoucherKhach ten={detail.stats?.name ?? ''} sdt={detail.phone} gui={detail.gui} /></div>}
             {detail.stats && (
               <div className="grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-4">
                 <div className="rounded-[10px] bg-surface-2 p-3"><div className="text-[11px] text-ink-3">Tổng tiền mua thành công</div><div className="num truncate text-lg text-ink" title={money(detail.stats.successNet)}>{money(detail.stats.successNet)}</div><div className="text-xs text-ink-2"><span className="num">{detail.stats.successOrders}</span> đơn · TB <span className="num">{money(detail.stats.averageOrder)}</span></div></div>
@@ -228,7 +230,7 @@ const useDetail = () => {
     const r = await fetchReport<Detail>(`/api/reports/customers/detail?${customerDetailQuery(c)}`, ac.signal);
     if (ac.signal.aborted) return;
     setLoading(false);
-    if (r.data) setDetail(r.data); else setError(r.error);
+    if (r.data) setDetail({ ...r.data, gui: guiKhach(c) }); else setError(r.error);
   };
   const close = () => { ctrl.current?.abort(); last.current = null; setDetail(null); setError(null); setLoading(false); };
   const retry = () => { if (last.current) void open(last.current); };

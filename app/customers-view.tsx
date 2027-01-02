@@ -4,7 +4,7 @@
 // (thông tin Pancake, chỉ số RFM, hành trình mua, sản phẩm yêu thích, ghi chú trên đơn).
 // Giao diện v2: tìm chờ 300 ms + huỷ request cũ; đổi khách thì xoá panel ngay và bỏ qua response của khách trước;
 // lỗi hồ sơ có nút thử lại; không tự cuộn xuống panel trên điện thoại; tab hồ sơ là SegmentedControl cuộn ngang được.
-import { customerDetailQuery, customerKeyOf, phoneMasked } from './customer-ref';
+import { customerDetailQuery, customerKeyOf, guiKhach, phoneMasked } from './customer-ref';
 import { TOI_GIAN } from './tg/co';
 import { ChoTai, DsSo, DsThanh, ONho, The, TheLon, TheTab } from './tg/manh';
 import { VaoKhe } from './tg/khe';
@@ -27,6 +27,7 @@ import { useTeam } from './team-store';
 import { useApi } from './use-api';
 import { StaleChip } from './stale-chip';
 import { GoiKhach } from './quyen-xem';
+import { NutVoucherKhach } from './voucher-dien-tu';
 import { Th,
   Avatar, ChartCard, Definitions, ErrorBox, EmptyState, HoverReveal, KpiCard, PageHeader, SegmentedControl, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
   dt, money, pct, posVar, scrollToEl, short, shortMoney, toast, vi, type SortState, type Tone,
@@ -285,11 +286,11 @@ export function CustomersPage({ initialQ = '', canExport = false }: { initialQ?:
                       </div>
                     </div>
                   </div>
-                  {!phoneMasked(selected.phone) && <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2"><NutVoucherKhach key={customerKeyOf(selected)} ten={selected.name} sdt={selected.phone} gui={guiKhach(selected)} />{!phoneMasked(selected.phone) && <>
                     <a href={`tel:${selected.phone}`} className="btn sm"><Phone size={13} aria-hidden="true" />Gọi điện</a>
                     <a href={`https://zalo.me/${selected.phone}`} target="_blank" rel="noreferrer" className="btn sm"><Globe size={13} aria-hidden="true" />Gửi Zalo</a>
                     <button type="button" className="btn sm" onClick={() => void copyPhone(selected.phone)}><Copy size={13} aria-hidden="true" />Sao chép SĐT</button>
-                  </div>}
+                  </>}</div>
                 </div>
                 {detail?.profile?.tags.length ? <div className="mt-3 flex flex-wrap gap-1.5">{detail.profile.tags.map((t) => <StatusChip key={t} tone="gray"><Tag size={11} aria-hidden="true" />{t}</StatusChip>)}</div> : null}
                 <div className="mt-4 grid grid-cols-2 gap-2">

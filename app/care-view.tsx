@@ -25,6 +25,8 @@ import { useApi } from './use-api';
 import { LadderMembers, LadderTable, emptyLadderLine, ladderExtras, type LadderLine, type LadderPick } from './ladder-table';
 import { StaleChip } from './stale-chip';
 import { GoiKhach, useLaNhanVien } from './quyen-xem';
+import { guiKhach, type CustomerRef } from './customer-ref';
+import { NutVoucherKhach } from './voucher-dien-tu';
 import {
   ChuThich, Th,
   Avatar, BackfillNotice, ChartCard, Definitions, EmptyState, ErrorBox, HoverReveal, KpiCard, PageHeader, SkeletonKpis, SkeletonTable, SortTh, StatusChip, TableWrap, Toolbar,
@@ -352,7 +354,7 @@ export function CareView() {
             {selected && (
               <div id="care-detail" className="scroll-mt-16">
                 <ChartCard icon={MessageSquareText} title={selected.name || selected.phone || 'Khách hàng'} subtitle={`${selected.posName} · ${selected.phone ?? 'không có SĐT'} · ${selected.assignedName ? `phân công: ${selected.assignedName}` : 'chưa phân công'}`}
-                  action={<span className="flex flex-wrap items-center gap-2"><GoiKhach khach={selected} /><Button size="sm" variant="ghost" onClick={close}>Đóng</Button></span>}>
+                  action={<span className="flex flex-wrap items-center gap-2"><GoiKhach khach={selected} />{selected.phone && <NutVoucherKhach key={selected.id} ten={selected.name} sdt={selected.phone} gui={guiKhach(selected as CustomerRef)} />}<Button size="sm" variant="ghost" onClick={close}>Đóng</Button></span>}>
                   <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Đã nhận · đã chi</div><div className="text-ink"><span className="num text-[13px]">{vi.format(selected.succeedOrders)}</span> đơn · <span className="num text-[13px]">{money(selected.purchased)}</span></div></div>
                     <div className="rounded-[10px] bg-surface-2 px-3 py-2"><div className="text-ink-3">Lần mua cuối</div><div className="num text-[13px] text-ink">{selected.lastOrderAt ? dt(selected.lastOrderAt, true) : '—'}</div></div>

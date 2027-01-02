@@ -1,6 +1,6 @@
 'use client';
 
-// Trang Voucher giấy tặng quà (anh Vũ duyệt 24/12/2026, plan docs/plans/2026-12-24-voucher-giay). Ba phần: Quản lý (còn bao nhiêu tờ, việc cần xem,
+// Trang Voucher: phần Điện tử ở app/voucher-dien-tu.tsx, ở đây là voucher giấy tặng quà (anh Vũ duyệt 24/12/2026, plan docs/plans/2026-12-24-voucher-giay). Ba phần: Quản lý (còn bao nhiêu tờ, việc cần xem,
 // khách nên gọi), Phát cho khách (lúc gói hàng), Đổi quà (cách ghi đơn, kiểm mã). Ô nhập mã ở đầu trang kiểm mã gõ tay, nút bên cạnh mở camera (app/quet-ma.tsx).
 // Mọi số tính ở máy chủ theo quyền người xem (lib/voucher/so-lieu.ts); trang chỉ hiện và gửi nút bấm.
 import { TOI_GIAN } from './tg/co';
@@ -20,6 +20,7 @@ import { QuetVoucher } from './quet-ma';
 import { CountUp, EmptyState, ErrorBox, PageHeader, SkeletonKpis, StatusChip, dmy, scrollToEl, short, toast, vi, type Tone } from './ui-kit';
 import { useApi } from './use-api';
 import { useMediaQuery } from './use-media';
+import { coDienTu, DienTu, NutTao, useDienTu } from './voucher-dien-tu';
 import { DaDinh, kiemMaApi, LichSu, SauKiem } from './voucher-dinh';
 import { ChonPos, KHOI, KetQua, O_NHAP, cauLoi, chep, keu, useHangPhat, type HangPhat, type KetGoi } from './voucher-chung';
 
@@ -33,7 +34,7 @@ const TT: Record<TinhTrang, { ten: string; mau: Tone }> = {
 const tenTT = (t: TrangVoucher, k: TinhTrang) => (!t.ngauNhien ? TT[k].ten : k === 'giu' ? 'Chưa dùng' : k === 'doi' ? 'Đã dùng' : TT[k].ten);
 const NEN_XANH = 'radial-gradient(120% 150% at 100% 0,rgba(160,215,90,.42),transparent 52%),linear-gradient(118deg,#0D4D27,#186932 48%,#26803B)';
 
-type Phan = 'ql' | 'phat' | 'doi';
+type Phan = 'dt' | 'ql' | 'phat' | 'doi';
 type Gui = (path: '/api/voucher/quyet' | '/api/voucher/dinh' | '/api/voucher/phat' | '/api/voucher/bo', body: unknown, bao?: string) => Promise<boolean>;
 /** Tài khoản giới hạn theo bộ phận hoặc team không thấy khách và tiền: nói rõ, đừng để số 0 đọc thành "không có việc gì". */
 const KHONG_HIEN = 'Tài khoản này chỉ xem được số tờ, không xem khách. Cần xem thì hỏi chủ hệ thống.';
@@ -600,6 +601,7 @@ function NhapMa({ dau, kiem, quet }: { dau: readonly string[]; kiem: (ma: string
 
 export function VoucherView() {
   const { data, error, loading, reload } = useApi<TrangVoucher | { bat: false }>('/api/voucher', { refreshMs: 60000 });
+  const dt = useDienTu(), coDt = coDienTu(dt.data), taiDt = dt.reload, taiHet = useCallback(() => { reload(); taiDt(); }, [reload, taiDt]);
   const [phan, setPhan] = useState<Phan | null>(null), [quet, setQuet] = useState<string | null>(null), [maSan, setMaSan] = useState(''), hang = useHangPhat(reload);
   const gui = useCallback<Gui>(async (path, body, bao) => {
     try {
@@ -612,22 +614,23 @@ export function VoucherView() {
     } catch (e) { toast(cauLoi(e), { kind: 'error' }); reload(); return false; }
   }, [reload]);
   // Danh sách phần đầu chỉ đổi khi chữ đổi, không đổi theo mỗi lần trang tự tải lại số.
-  const dauNoi = data?.bat ? data.bo.map((b) => b.dau).join('|') : '', dau = useMemo(() => dauNoi.split('|').filter(Boolean), [dauNoi]);
-  if (!data) return (<><PageHeader title="Voucher giấy" />{error && !loading ? <ErrorBox error={error} onRetry={reload} /> : <SkeletonKpis count={4} />}</>);
-  if (!data.bat) return (<><PageHeader title="Voucher giấy" /><EmptyState text="Chưa nạp mã voucher nào, hoặc phần voucher đang tắt." /></>);
-  const nn = data.ngauNhien, chon = phan === 'phat' && nn ? 'doi' : phan ?? (data.quyen.quyet ? 'ql' : nn ? 'doi' : 'phat'), tai = (r: KetQuaDinh) => { toast([r.tieuDe, ...r.dong].join('. '), r.ok ? undefined : { kind: 'error' }); reload(); }, moPhat = (ma: string) => { setMaSan(ma); setPhan('phat'); };
+  const dauNoi = [...(data?.bat ? data.bo : []), ...(dt.data?.loai ?? [])].map((b) => b.dau).join('|'), dau = useMemo(() => dauNoi.split('|').filter(Boolean), [dauNoi]);
+  if (!data) return (<><PageHeader title="Voucher" />{error && !loading ? <ErrorBox error={error} onRetry={reload} /> : <SkeletonKpis count={4} />}</>);
+  if (!data.bat) return (<><PageHeader title="Voucher" /><EmptyState text="Chưa nạp mã voucher nào, hoặc phần voucher đang tắt." /></>);
+  const nn = data.ngauNhien, chon = phan === 'phat' && nn ? 'doi' : phan ?? (coDt ? 'dt' : data.quyen.quyet ? 'ql' : nn ? 'doi' : 'phat'), tai = (r: KetQuaDinh) => { toast([r.tieuDe, ...r.dong].join('. '), r.ok ? undefined : { kind: 'error' }); reload(); }, moPhat = (ma: string) => { setMaSan(ma); setPhan('phat'); };
   return (
     <div className={TOI_GIAN ? 'tg-kpi tg-voucher' : 'mx-auto w-full max-w-[1120px]'}>
-      <PageHeader title="Voucher giấy" />
+      <PageHeader title="Voucher" />
       <div className={`flex flex-col gap-2.5 lg:flex-row lg:items-center ${TOI_GIAN ? 'justify-between' : 'mb-3'}`}>
-        <HangTab lon nhan="Phần của trang" className="lg:flex-1" chon={chon} doi={(p) => { setMaSan(''); setPhan(p); }} ds={[{ id: 'ql', nhan: 'Quản lý' }, ...(nn ? [] : [{ id: 'phat' as const, nhan: <>Phát cho khách{chon !== 'phat' && hang.chuaGhi.length > 0 && <Dem n={hang.chuaGhi.length} do />}</> }]), { id: 'doi', nhan: nn ? 'Kiểm và đính' : 'Đổi quà' }]} />
-        <NhapMa dau={dau} kiem={setQuet} quet={() => setQuet('')} />
+        <HangTab lon nhan="Phần của trang" className="lg:flex-1" chon={chon} doi={(p) => { setMaSan(''); setPhan(p); }} ds={[...(coDt ? [{ id: 'dt' as const, nhan: 'Điện tử' }] : []), { id: 'ql', nhan: coDt ? 'Giấy' : 'Quản lý' }, ...(nn ? [] : [{ id: 'phat' as const, nhan: <>Phát cho khách{chon !== 'phat' && hang.chuaGhi.length > 0 && <Dem n={hang.chuaGhi.length} do />}</> }]), { id: 'doi', nhan: nn ? 'Kiểm và đính' : 'Đổi quà' }]} />
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row">{chon === 'dt' && dt.data && <NutTao t={dt.data} xong={taiHet} />}<NhapMa dau={dau} kiem={setQuet} quet={() => setQuet('')} /></div>
       </div>
       {error && !loading && <ErrorBox className="mb-3" error={error} onRetry={reload} />}
+      {chon === 'dt' && <DienTu t={dt.data} error={dt.error} reload={taiHet} />}
       {chon === 'ql' && <QuanLy t={data} gui={gui} tai={tai} />}
       {chon === 'phat' && <PhatCho key={maSan} t={data} dau={dau} hang={hang} gui={gui} maSan={maSan} quet={() => setQuet('')} />}
-      {chon === 'doi' && <DoiQua dau={dau} phat={moPhat} ngauNhien={nn} xong={reload} />}
-      {quet !== null && <QuetVoucher key={quet} ma={quet} dau={dau} dong={() => setQuet(null)} xong={reload} veO={chon === 'phat' ? ID_O_MA : ID_O_NHAP} />}
+      {chon === 'doi' && <DoiQua dau={dau} phat={moPhat} ngauNhien={nn} xong={taiHet} />}
+      {quet !== null && <QuetVoucher key={quet} ma={quet} dau={dau} dong={() => setQuet(null)} xong={taiHet} veO={chon === 'phat' ? ID_O_MA : ID_O_NHAP} />}
     </div>
   );
 }

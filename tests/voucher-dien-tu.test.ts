@@ -176,7 +176,7 @@ void test('ảnh: đúng hình nền của loại, ghi lịch sử mở lại m�
 });
 
 void test('tên dài rút gọn, không lấn sang mã', () => {
-  assert.equal(tenGon('Trần Văn An', 16), 'Trần Văn An'); const d = tenGon('Công ty TNHH Chăn nuôi Hoàng Gia Phát Đạt Thịnh Vượng', 16); assert.ok([...d].length <= 28, d); assert.match(d, /^Công … .*Vượng$/);
+  assert.equal(tenGon('Trần Văn An', 16), 'Trần Văn An'); const d = tenGon('Công ty TNHH Chăn nuôi Hoàng Gia Phát Đạt Thịnh Vượng', 16); assert.ok(Array.from(d).length <= 28, d); assert.match(d, /^Công … .*Vượng$/);
   assert.match(tenGon('Nguyenvanmotcaitenratladaikhongcodaucach', 12), /…$/);
 });
 

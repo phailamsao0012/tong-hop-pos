@@ -510,7 +510,7 @@ const NAV_GROUPS: NavGroup[] = [
   // Mục Lương riêng (anh Vũ 30/11/2026: "lương riêng 1 bảng nhé, đừng dồn vào cskh và sale"): chỉ chủ hệ thống thấy (OWNER_VIEWS).
   { title: 'Lương', ids: ['luong'], color: 'var(--t-green)', icon: Wallet, solo: true },
   // Voucher giấy tặng quà (anh Vũ duyệt 24/12/2026): ai được tick trang này mới thấy.
-  { title: 'Voucher giấy', ids: ['voucher'], color: 'var(--t-orange)', icon: Ticket, solo: true },
+  { title: 'Voucher', ids: ['voucher'], color: 'var(--t-orange)', icon: Ticket, solo: true },
   // Data được cấp tạm ẩn khỏi menu (25/09/2026: chưa cần); trang vẫn còn, mở lại bằng cách thêm 'batches' vào tab của Sale.
   { title: 'Khách hàng', ids: deptViews(['khach']), depts: ['khach'], color: 'var(--t-teal)', icon: UserCheck },
   { title: 'Báo cáo & AI', ids: ['monthly', 'custom', 'uncounted'], color: 'var(--t-orange)', icon: Sparkles, solo: true },

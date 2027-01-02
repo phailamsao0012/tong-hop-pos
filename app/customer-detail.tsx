@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { CustomerTimelineDetail } from '@/lib/reports/customer-timeline';
 import { dt, money, vi } from './ui-kit';
+import { NutVoucherKhach } from './voucher-dien-tu';
 
 export function CustomerDetail({ customer, onClose }: { customer: { phone: string; posIds: string[]; ref?: string } | { customerId: string } | null; onClose: () => void }) {
   const [data, setData] = useState<CustomerTimelineDetail | null>(null);
@@ -30,6 +31,7 @@ export function CustomerDetail({ customer, onClose }: { customer: { phone: strin
       <SheetHeader className="pr-12"><SheetTitle>{data?.name ?? 'Chi tiết khách hàng'}</SheetTitle><SheetDescription>{data?.phone ?? 'Số liệu trọn đời và dòng lịch sử khách'}</SheetDescription></SheetHeader>
       <div className="space-y-4 px-4 pb-6" aria-live="polite">
         {error ? <div role="alert"><p>{error}</p><button className="btn sm" onClick={() => setRetry((n) => n + 1)}>Thử lại</button></div> : !data ? <p>Đang tải hồ sơ khách…</p> : <>
+          {customer && !('customerId' in customer) && <NutVoucherKhach ten={data.name ?? ''} sdt={data.phone ?? ''} gui={customer.ref ? { ref: customer.ref } : { sdt: customer.phone, pos: customer.posIds.join(',') }} />}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {([['Đơn', data.stats.orders], ['Thành công', data.stats.success], ['Hoàn', data.stats.returned], ['Huỷ', data.stats.cancelled], ['Tổng tiền', money(data.stats.net)]] as const).map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-surface-2 p-3"><span className="block text-xs text-ink-3">{label}</span><strong className="num text-lg font-semibold">{typeof value === 'number' ? vi.format(value) : value}</strong></div>)}
             <button type="button" className="rounded-xl border border-line bg-surface-2 p-3 text-left" onClick={() => history.current?.scrollIntoView({ block: 'start' })}><span className="block text-xs text-ink-3">Ghi chú</span><strong className="num text-lg font-semibold">{vi.format(data.notes)}</strong></button>

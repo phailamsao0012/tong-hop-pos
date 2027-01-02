@@ -4,7 +4,7 @@
 // và không gọi đường mà tài khoản này chắc chắn bị từ chối. Ẩn ở đây chỉ để trang gọn, không thay cho phần máy chủ chặn.
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Eye, Phone, UserRoundX } from 'lucide-react';
-import { scopeApi } from '@/lib/auth/access';
+import { canView, scopeApi } from '@/lib/auth/access';
 import type { SessionUser } from '@/lib/auth/auth';
 import { apiJson } from './api-fetch';
 
@@ -25,6 +25,9 @@ export function KhiMo({ duong, children }: { duong: `/api/${string}`; children: 
 
 /** Như KhiMo, cho chỗ cần biết trước khi dựng (tab của một thẻ). */
 export const useMo = () => { const u = useContext(Ctx); return (duong: `/api/${string}`) => biDong(u, duong) === null; };
+
+/** Tài khoản này mở được trang nào: nút ở trang khác chỉ hiện khi trang đó mở được. */
+export const useXemTrang = (trang: string) => { const u = useContext(Ctx); return !!u && canView(u, trang); };
 
 /** Leader, Mentor chỉ có người của một bộ phận: bảng theo người của bộ phận khác không có dòng nào, nên không dựng (31/12/2026). */
 export const useCoNguoi = () => {

@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronRight, History, Undo2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cauGiam, tien, timMuc } from '@/lib/voucher/muc-giam';
 import type { LichSuTo, SuXem } from '@/lib/voucher/lich-su';
 import type { DongDinhXem } from '@/lib/voucher/so-lieu';
 import type { KetQuaKiem } from '@/lib/voucher/thao-tac';
@@ -13,10 +14,11 @@ import { apiJson } from './api-fetch';
 import { EmptyState, StatusChip, dmy, vi } from './ui-kit';
 import { KetQua, O_NHAP, cauLoi } from './voucher-chung';
 
-export const kiemMaApi = (ma: string) => apiJson<KetQuaKiem>('/api/voucher/kiem', 'POST', { ma: ma.trim() });
+/** `them` = khách đang mua và giá trị đơn, chỉ dùng cho voucher điện tử. */
+export const kiemMaApi = (ma: string, them: object = {}) => apiJson<KetQuaKiem>('/api/voucher/kiem', 'POST', { ma: ma.trim(), ...them });
 
 /** Nút gỡ hỏi lại ngay tại chỗ: bấm lần hai mới gỡ. */
-export function NutGo({ to, xong }: { to: string; xong: (r: KetQuaDinh) => void }) {
+export function NutGo({ to, xong, nhan = 'Gỡ đính' }: { to: string; nhan?: string; xong: (r: KetQuaDinh) => void }) {
   const [hoi, setHoi] = useState(false), [dang, setDang] = useState(false);
   const go = async () => {
     setDang(true);
@@ -24,16 +26,17 @@ export function NutGo({ to, xong }: { to: string; xong: (r: KetQuaDinh) => void 
     setDang(false); setHoi(false); xong(r);
   };
   return hoi ? <><Button size="sm" variant="destructive" disabled={dang} onClick={() => void go()}>{dang ? 'Đang gỡ…' : 'Gỡ thật'}</Button><Button size="sm" variant="ghost" disabled={dang} onClick={() => setHoi(false)}>Thôi</Button></>
-    : <Button size="sm" variant="outline" onClick={() => setHoi(true)}><Undo2 aria-hidden="true" />Gỡ đính</Button>;
+    : <Button size="sm" variant="outline" onClick={() => setHoi(true)}><Undo2 aria-hidden="true" />{nhan}</Button>;
 }
 const loiDinh = (e: unknown): KetQuaDinh => ({ ok: false, mau: 'xau', tieuDe: 'Chưa nhận được trả lời', dong: [cauLoi(e), 'Bấm lại không bao giờ ghi hai lần.'], to: null, canSua: null, chonDon: null, goDuoc: false, goNhac: null, dinh: null });
 
 const MUC = 'flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-[13.5px] text-ink transition-colors hover:border-ring focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60';
-type Chon = { ten: string; phu: string; don: DonChon[]; gui: { ref: string } | { sdt: string; pos: string } };
+export type KhachChon = { ten: string; phu: string; don: DonChon[]; gui: { ref: string } | { sdt: string; pos: string } };
+const cuaKhach = (k: KhachXem): KhachChon => ({ ten: k.ten, phu: `${k.sdt} · ${k.tenPos}`, don: k.don, gui: { ref: k.ref } });
 
-/** Tìm khách, chọn, chọn đơn hôm nay (nếu có) rồi đính. `xong` gọi khi mã đã đính. */
-export function DinhKhach({ ma, xong }: { ma: string; xong: (r: KetQuaDinh) => void }) {
-  const [q, setQ] = useState(''), [tim, setTim] = useState<{ q: string; r: TimKhach | null; loi: string } | null>(null), [chon, setChon] = useState<Chon | null>(null), [dang, setDang] = useState(false), [kq, setKq] = useState<KetQuaDinh | null>(null);
+/** Ô tìm khách và khách đang chọn. `coDinh` = mở từ hồ sơ khách, không đổi khách được. */
+export function TimKhachO({ chon, setChon, khoa, coDinh, go }: { chon: KhachChon | null; setChon: (k: KhachChon | null) => void; khoa?: boolean; coDinh?: boolean; go?: () => void }) {
+  const [q, setQ] = useState(''), [tim, setTim] = useState<{ q: string; r: TimKhach | null; loi: string } | null>(null);
   const chu = q.trim(), so = chu.replace(/\D/g, ''), du = /^\+?[\d\s().-]+$/.test(chu) ? so.length >= 3 : chu.length >= 2;
   useEffect(() => {
     if (!du) return;
@@ -42,6 +45,26 @@ export function DinhKhach({ ma, xong }: { ma: string; xong: (r: KetQuaDinh) => v
     return () => { bo = true; clearTimeout(hen); };
   }, [chu, du]);
   const kqTim = du && tim?.q === chu ? tim : null;
+  if (chon) return <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13.5px]"><span className="min-w-0"><b className="block text-ink">{chon.ten}</b><span className="text-[12.5px] tabular-nums text-ink-3">{chon.phu}</span></span>{!coDinh && <Button size="sm" variant="ghost" disabled={khoa} onClick={() => setChon(null)}>Chọn lại</Button>}</div>;
+  return (
+    <>
+      <input className={O_NHAP} type="search" aria-label="Tìm khách bằng vài số điện thoại hoặc tên" placeholder="Vài số điện thoại, hoặc tên khách" autoComplete="off" value={q} onChange={(e) => { setQ(e.target.value); go?.(); }} />
+      {du && !kqTim && <output className="block text-[13px] text-ink-3">Đang tìm…</output>}
+      {kqTim?.loi && <p role="alert" className="text-[13px] text-bad">{kqTim.loi}</p>}
+      {kqTim?.r && kqTim.r.khach.length > 0 && (
+        <ul className="grid max-h-64 gap-1.5 overflow-y-auto">
+          {kqTim.r.khach.map((k) => <li key={k.ref}><button type="button" className={MUC} onClick={() => setChon(cuaKhach(k))}><span className="min-w-0"><b className="block">{k.ten}</b><span className="text-[12.5px] tabular-nums text-ink-3">{k.sdt} · {k.tenPos}{k.don.length > 0 && ` · ${k.don.length} đơn hôm nay`}</span></span><ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" /></button></li>)}
+        </ul>
+      )}
+      {kqTim?.r?.goiY && <p className="text-[13px] leading-snug text-ink-3">{kqTim.r.goiY}</p>}
+      {kqTim?.r?.soMoi && <div className="flex flex-wrap gap-1.5">{kqTim.r.soMoi.pos.map((p) => { const { sdt } = kqTim.r!.soMoi!; return <Button key={p.pos} size="sm" variant="outline" onClick={() => setChon({ ten: sdt, phu: p.ten, don: [], gui: { sdt, pos: p.pos } })}>{p.ten}</Button>; })}</div>}
+    </>
+  );
+}
+
+/** Tìm khách, chọn, chọn đơn hôm nay (nếu có) rồi đính. `xong` gọi khi mã đã đính. */
+export function DinhKhach({ ma, xong }: { ma: string; xong: (r: KetQuaDinh) => void }) {
+  const [chon, setChon] = useState<KhachChon | null>(null), [dang, setDang] = useState(false), [kq, setKq] = useState<KetQuaDinh | null>(null);
   const dinh = async (don: string | null) => {
     if (!chon || dang) return;
     setDang(true); setKq(null);
@@ -52,26 +75,12 @@ export function DinhKhach({ ma, xong }: { ma: string; xong: (r: KetQuaDinh) => v
     if (r.canSua === 'khach') setChon(null);
     else if (r.chonDon) setChon({ ...chon, don: r.chonDon });
   };
-  const cuaKhach = (k: KhachXem): Chon => ({ ten: k.ten, phu: `${k.sdt} · ${k.tenPos}`, don: k.don, gui: { ref: k.ref } });
   return (
     <section aria-label="Đính cho khách" className="grid min-w-0 gap-2.5 rounded-2xl border-[1.5px] border-good/40 p-3">
       <b className="flex items-center gap-1.5 text-[15px] text-ink"><UserPlus size={17} aria-hidden="true" className="text-good" />Đính cho khách</b>
-      {!chon ? (
+      <TimKhachO chon={chon} setChon={(k) => { setChon(k); setKq(null); }} khoa={dang} go={() => setKq(null)} />
+      {chon && (
         <>
-          <input className={O_NHAP} type="search" aria-label="Tìm khách bằng vài số điện thoại hoặc tên" placeholder="Vài số điện thoại, hoặc tên khách" autoComplete="off" value={q} onChange={(e) => { setQ(e.target.value); setKq(null); }} />
-          {du && !kqTim && <output className="block text-[13px] text-ink-3">Đang tìm…</output>}
-          {kqTim?.loi && <p role="alert" className="text-[13px] text-bad">{kqTim.loi}</p>}
-          {kqTim?.r && kqTim.r.khach.length > 0 && (
-            <ul className="grid max-h-64 gap-1.5 overflow-y-auto">
-              {kqTim.r.khach.map((k) => <li key={k.ref}><button type="button" className={MUC} onClick={() => setChon(cuaKhach(k))}><span className="min-w-0"><b className="block">{k.ten}</b><span className="text-[12.5px] tabular-nums text-ink-3">{k.sdt} · {k.tenPos}{k.don.length > 0 && ` · ${k.don.length} đơn hôm nay`}</span></span><ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" /></button></li>)}
-            </ul>
-          )}
-          {kqTim?.r?.goiY && <p className="text-[13px] leading-snug text-ink-3">{kqTim.r.goiY}</p>}
-          {kqTim?.r?.soMoi && <div className="flex flex-wrap gap-1.5">{kqTim.r.soMoi.pos.map((p) => { const { sdt } = kqTim.r!.soMoi!; return <Button key={p.pos} size="sm" variant="outline" onClick={() => setChon({ ten: sdt, phu: p.ten, don: [], gui: { sdt, pos: p.pos } })}>{p.ten}</Button>; })}</div>}
-        </>
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13.5px]"><span className="min-w-0"><b className="block text-ink">{chon.ten}</b><span className="text-[12.5px] tabular-nums text-ink-3">{chon.phu}</span></span><Button size="sm" variant="ghost" disabled={dang} onClick={() => { setChon(null); setKq(null); }}>Chọn lại</Button></div>
           {chon.don.length > 0 && <p className="text-[13px] text-ink-2">Khách có đơn hôm nay. Bấm đơn để đính vào luôn:</p>}
           {chon.don.map((d) => <button key={d.id} type="button" className={MUC} disabled={dang} onClick={() => void dinh(d.id)}><span><b className="tabular-nums">Đơn {d.so}</b> <span className="text-ink-3">{d.gio} · {d.trangThai}</span></span><span className="shrink-0 font-semibold text-good">Đính vào đơn</span></button>)}
           <Button className="h-11" variant={chon.don.length ? 'outline' : 'default'} disabled={dang} onClick={() => void dinh(null)}>{dang ? 'Đang đính…' : chon.don.length ? 'Để chờ đơn khác' : 'Đính'}</Button>
@@ -83,21 +92,64 @@ export function DinhKhach({ ma, xong }: { ma: string; xong: (r: KetQuaDinh) => v
   );
 }
 
+/** Voucher điện tử: chọn khách đang mua, web báo đúng khách hay không, rồi Dùng. Báo đỏ thì nút là "Vẫn dùng", nhân viên tự quyết (anh Vũ 02/01/2027). */
+function DungDienTu({ ma, dau, xong }: { ma: string; /** Câu trả lời khi chưa chọn khách. */ dau: ReactNode; xong: (r: KetQuaDinh) => void }) {
+  const [chon, setChon] = useState<KhachChon | null>(null), [gia, setGia] = useState(''), [kiem, setKiem] = useState<KetQuaKiem | null>(null), [dang, setDang] = useState(false), [kq, setKq] = useState<KetQuaDinh | null>(null);
+  const giaTri = gia ? Number(gia) : null, gui = chon?.gui, khoa = gui ? JSON.stringify(gui) : '';
+  useEffect(() => {
+    if (!khoa) return;
+    let bo = false;
+    void kiemMaApi(ma, JSON.parse(khoa) as object).then((r) => { if (!bo) setKiem(r); }, (e: unknown) => { if (!bo) setKiem({ mau: 'xau', tieuDe: 'Chưa kiểm được', dong: [cauLoi(e)], ma: null, ghiChu: null, phatDuoc: false }); });
+    return () => { bo = true; };
+  }, [khoa, ma]);
+  const doi = (k: KhachChon | null) => { setChon(k); setKiem(null); setKq(null); }, kem = kiem?.dienTu, dung1 = !!kem?.dungDuoc, doDo = !!kem?.canhBao.length, nhan = doDo ? 'Vẫn dùng' : 'Dùng';
+  const dung = async (don: string | null) => {
+    if (!chon || dang || !dung1) return;
+    setDang(true); setKq(null);
+    const r = await apiJson<KetQuaDinh>('/api/voucher/dinh', 'POST', { ma, ...chon.gui, don, giaTri, ...(doDo ? { vanDung: true } : {}) }).catch(loiDinh);
+    setDang(false);
+    if (r.ok) { xong(r); return; }
+    setKq(r);
+    if (r.canSua === 'khach') setChon(null);
+    else if (r.chonDon) setChon({ ...chon, don: r.chonDon });
+  };
+  return (
+    <>
+      {!chon ? dau : kiem ? <KetQua mau={kiem.mau} tieuDe={kiem.tieuDe} dong={kiem.dong} /> : <output className="block rounded-2xl bg-surface-2 p-3.5 text-[13px] text-ink-3">Đang kiểm…</output>}
+      <section aria-label="Khách đang mua" className="grid min-w-0 gap-2.5 rounded-2xl border border-line p-3">
+        <b className="text-[15px] text-ink">Khách đang mua</b>
+        <TimKhachO chon={chon} setChon={doi} khoa={dang} go={() => setKq(null)} />
+        {chon && dung1 && (
+          <>
+            {chon.don.map((d) => {
+              const m = d.giaTri ? timMuc(kem!.muc, d.giaTri) : null;
+              return <button key={d.id} type="button" className={MUC} disabled={dang} onClick={() => void dung(d.id)}><span className="min-w-0"><b className="tabular-nums">Đơn {d.so}</b> <span className="text-ink-3">{d.gio}</span>{kem!.muc.length > 0 && <span className="block text-[12.5px] tabular-nums text-ink-3">{d.giaTri ? `${tien(d.giaTri)} · ${m ? `giảm ${tien(m.giam)}` : 'chưa đủ mức giảm'}` : d.trangThai}</span>}</span><span className={`shrink-0 font-semibold ${doDo ? 'text-bad' : 'text-good'}`}>{nhan}</span></button>;
+            })}
+            {kem!.muc.length > 0 && !chon.don.length && <label className="grid gap-1 text-[13px] font-semibold text-ink-2">Giá trị đơn, để xem mức giảm<input className={O_NHAP} inputMode="numeric" autoComplete="off" value={gia ? vi.format(Number(gia)) : ''} onChange={(e) => setGia(e.target.value.replace(/\D/g, '').slice(0, 10))} />{giaTri !== null && <output className="text-[15px] text-ink">{cauGiam(kem!.muc, giaTri)}</output>}</label>}
+            <Button className="h-11" variant={chon.don.length ? 'outline' : doDo ? 'destructive' : 'default'} disabled={dang} onClick={() => void dung(null)}>{dang ? 'Đang ghi…' : chon.don.length ? `${nhan}, chờ đơn khác` : nhan}</Button>
+          </>
+        )}
+        {kq && <KetQua mau={kq.mau} tieuDe={kq.tieuDe} dong={kq.dong} />}
+      </section>
+    </>
+  );
+}
+
 /** Câu trả lời (`children`) và việc làm tiếp sau khi kiểm một mã: đính cho khách, gỡ, xem lịch sử. Đính hay gỡ xong thì câu cũ hết đúng, nên ẩn. */
 export function SauKiem({ kq, ma, xong, children }: { kq: KetQuaKiem; ma: string; xong: () => void; children: ReactNode }) {
   const [r, setR] = useState<KetQuaDinh | null>(null), [su, setSu] = useState(false);
   const bao = (x: KetQuaDinh) => { setR(x); if (x.ok) xong(); };
-  const to = r?.to ?? kq.to ?? null, goDuoc = r ? r.goDuoc : kq.goDuoc, goNhac = r ? r.goNhac : kq.goNhac;
+  const dt = !r && kq.dienTu?.dungDuoc, to = r?.to ?? kq.to ?? null, goDuoc = r ? r.goDuoc : kq.goDuoc, goNhac = r ? r.goNhac : kq.goNhac;
   return (
     <>
-      {!r?.ok && children}
+      {dt ? <DungDienTu ma={ma} dau={children} xong={bao} /> : !r?.ok && children}
       {r && <KetQua mau={r.mau} tieuDe={r.tieuDe} dong={r.dong} />}
-      {!r && kq.dinhDuoc && <DinhKhach ma={ma} xong={bao} />}
+      {!r && !kq.dienTu && kq.dinhDuoc && <DinhKhach ma={ma} xong={bao} />}
       {to && (
         <div className="flex flex-wrap items-center gap-2">
-          {goDuoc && <NutGo key={r ? 'sau' : 'truoc'} to={to} xong={bao} />}
+          {goDuoc && <NutGo key={r ? 'sau' : 'truoc'} nhan={kq.dienTu ? 'Bỏ dùng' : undefined} to={to} xong={bao} />}
           {goNhac && <span className="text-[13px] text-ink-3">Muốn gỡ: {goNhac.charAt(0).toLowerCase() + goNhac.slice(1)}.</span>}
-          <Button size="sm" variant="ghost" aria-expanded={su} onClick={() => setSu(!su)}><History aria-hidden="true" />Lịch sử tờ này</Button>
+          <Button size="sm" variant="ghost" aria-expanded={su} onClick={() => setSu(!su)}><History aria-hidden="true" />Lịch sử</Button>
         </div>
       )}
       {su && to && <LichSu key={r?.tieuDe ?? ''} to={to} />}
@@ -117,10 +169,10 @@ export function LichSu({ to }: { to: string }) {
   }, [to]);
   if (loi) return <p role="alert" className="text-[13px] text-bad">{loi}</p>;
   if (!r) return <output className="block text-[13px] text-ink-3">Đang mở lịch sử…</output>;
-  if (!r.dong.length) return <p className="text-[13px] text-ink-3">Tờ này chưa có việc gì.</p>;
+  if (!r.dong.length) return <p className="text-[13px] text-ink-3">Chưa có lịch sử.</p>;
   const ds = het ? r.dong : r.dong.slice(0, 8);
   return (
-    <section aria-label="Lịch sử tờ" className="min-w-0">
+    <section aria-label="Lịch sử" className="min-w-0">
       <ol className="ml-1.5 grid gap-2.5 border-l-2 border-line pl-4">
         {ds.map((d) => (
           <li key={d.id} className="relative text-[13px] leading-snug">
