@@ -266,7 +266,7 @@ export function GiaoViecBot() {
             )}
             {sel === 'viec' && <label htmlFor="bot-gio-viec" className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">Mỗi ngày lúc<NativeSelect id="bot-gio-viec" className="w-28" value={lichNay.gioViec} disabled={khoa} onChange={(e) => setLich({ gioViec: e.target.value })}>{TIME_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}</NativeSelect></label>}
             {sel === 'hop' && <label htmlFor="bot-hop-truoc" className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">Trước giờ họp<NativeSelect id="bot-hop-truoc" className="w-28" value={String(lichNay.hopTruoc)} disabled={khoa} onChange={(e) => setLich({ hopTruoc: Number(e.target.value) })}>{[...new Set([15, 30, 45, 60, 90, 120, lichNay.hopTruoc])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} phút</option>)}</NativeSelect></label>}
-            {sel === 'canh-bao' && <p className="m-0 text-[13px] text-ink-2">Xét 15 phút một lần, từ {d.lich.canhTu} đến {d.lich.canhToi}. Có người chạm ngưỡng mới gửi.</p>}
+            {sel === 'canh-bao' && <p className="m-0 text-[13px] text-ink-2">{d.lich.canhTu ? `Xét 15 phút một lần, từ ${d.lich.canhTu} đến ${d.lich.canhToi}.` : 'Báo ngay khi có.'}</p>}
             <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 p-0"><legend className="sr-only">Ngày gửi</legend>
               {THU.map((t) => { const on = c.thu.includes(t); return <Vien key={t} on={on} disabled={khoa || (on && c.thu.length === 1)} onClick={() => sua({ thu: on ? c.thu.filter((x) => x !== t) : [...c.thu, t].sort((a, b) => a - b) })}>{WEEKDAY_SHORT[t]}</Vien>; })}
             </fieldset>

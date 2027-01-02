@@ -10,6 +10,10 @@ import { getSessionUser } from '../lib/auth/auth';
 import { luotCanhBao } from '../lib/canh-bao/gui';
 import { docKho, khoaNguong } from '../lib/canh-bao/kho';
 import { biBao, canhBaoMoi, CHI_SO_CB, gopTin, khungCua, kiemCauHinh, macDinhCb, moTaSua, nguongCua, soanTin, type CanhBao, type CauHinhCb, type NguoiNhan, type SoNguoi } from '../lib/canh-bao/luat';
+import { tenThe, theCanhBao } from '../lib/canh-bao/the';
+import { dongGon, theCua } from '../lib/chat/the-bao-cao';
+import { docBaoCao } from '../chat/lib/the-bao-cao';
+import { khungCanh } from '../lib/zalo/bot-may-chu';
 import { soNguoi } from '../lib/canh-bao/so';
 import { batChotSale, docKhoaCanhBao, traKhoaCanhBao } from '../lib/canh-bao/dat-chot-sale';
 import { RATE_THRESHOLDS } from '../lib/reports/metrics';
@@ -96,7 +100,7 @@ void test('số ảo: chỉ chủ hệ thống; lưu, giữ bản, hoàn tác; g
 
   // Ngưỡng 100%, từ 1 số: chắc chắn có người bị báo. Chỉ gửi sếp.
   const moi: CauHinhCb = { nguong: { ...k0.cauHinh.nguong, chot: 100 }, ds: [{ ...canhBaoMoi('chot-sale', 'chot', 'sale', ['15:00']), mau: 1, leader: false, sep: true, bat: true }] };
-  const da: { uid: string; text?: string; bot?: string }[] = [], gui = (ok = true) => (uid: string, m: { text?: string; bot?: string }) => { da.push({ uid, text: m.text, bot: m.bot }); return Promise.resolve(ok); };
+  const da: { uid: string; text?: string; bot?: string; zbs?: unknown; tomTat?: string }[] = [], gui = (ok = true) => (uid: string, m: { text?: string; bot?: string; zbs?: unknown; tomTat?: string }) => { da.push({ uid, ...m }); return Promise.resolve(ok); };
   assert.equal(await luotCanhBao(db, luc, gui()), 0, 'chưa bật gì thì không gửi');
   const k1r = await put({ ban: 0, cauHinh: moi }), k1 = await k1r.json() as Kho;
   assert.deepEqual([k1r.status, k1.ban, k1.coLui, CLOSE_RATE_RED], [200, 1, true, 100]);
@@ -106,10 +110,16 @@ void test('số ảo: chỉ chủ hệ thống; lưu, giữ bản, hoàn tác; g
 
   assert.equal(await luotCanhBao(db, luc - 60_000, gui()), 0, 'chưa tới giờ');
   assert.equal(await luotCanhBao(db, luc, gui(false)), 0, 'gửi hỏng thì chưa tính');
-  const hong = da.length; assert.ok(hong >= 1); da.length = 0;
+  // Gửi hỏng: mỗi người thử thẻ rồi thử chữ.
+  assert.deepEqual([da.length % 2, da.filter((d) => d.zbs).length, da.filter((d) => d.text).length], [0, da.length / 2, da.length / 2]);
+  const hong = da.length / 2; assert.ok(hong >= 1); da.length = 0;
   const so = await luotCanhBao(db, luc + 60_000, gui());
   assert.equal(so, hong, 'phút sau gửi lại');
   assert.deepEqual([new Set(da.map((d) => d.uid)).size, da.every((d) => d.bot === 'canh-bao'), da.some((d) => d.uid === chu)], [da.length, true, true]);
+  const the = da.find((d) => d.uid === chu)!, bc = (the.zbs as { baoCao: unknown }).baoCao;
+  assert.equal(the.text, undefined, 'có thẻ thì không kèm chữ, tránh hai tin');
+  assert.match(the.tomTat ?? '', /^Dưới 100%: \d+ người$/);
+  assert.deepEqual(docBaoCao(bc), bc, 'máy chủ chat nhận nguyên thẻ');
   assert.equal(await luotCanhBao(db, luc + 120_000, gui()), 0, 'cùng khung không gửi trùng');
   assert.equal(await luotCanhBao(db, luc + 86_400_000 - 3_600_000, gui()), 0, 'ngày sau, chưa tới giờ');
 
@@ -146,4 +156,26 @@ void test('script PC: chỉ bật đúng cảnh báo chốt Sale, chạy thử k
   assert.deepEqual((await batChotSale(db, 38, { ghi: true })).sua, [], 'chạy lại không đổi gì');
   await traKhoaCanhBao(db, cu, true);
   assert.equal((await docKhoaCanhBao(db)).value, null);
+});
+
+void test('thẻ tỉ lệ chốt: đúng người trong tin chữ, thấp nhất trước, tỉ lệ đỏ, tên gọn; máy chủ chat nhận nguyên; app cũ đọc 5 dòng', () => {
+  const ds = [n('a', 32.54, 25), n('b', 12, 40), n('l', 30, 10), n('x', 35)].map((x) => ({ ...x, ten: `NV0${x.id === 'a' ? 1 : 2} -  Người  ${x.id} SALE ` }));
+  const nhan: NguoiNhan[] = [{ uid: 'ul', ten: 'L', vai: 'leader', minh: ['l'], xem: ['a', 'b', 'l'] }, { uid: 'us', ten: 'S', vai: 'sep', minh: [], xem: [] }, { uid: 'ua', ten: 'A', vai: 'nhan_vien', minh: ['a'], xem: ['a'] }];
+  const a = cb({ nhanVien: true, sep: true }), tin = gopTin(soanTin(a, 38, ds, nhan)), cua = (u: string) => theCanhBao(a, 38, tin.find((t) => t.uid === u)!, '2027-01-02', '15:00')!;
+  const l = cua('ul'), bang = l.muc.find((m) => m.kieu === 'dong')!, o = l.muc[0];
+  assert.ok(bang.kieu === 'dong' && o.kieu === 'o');
+  assert.deepEqual([l.tieuDe, l.phu, o.o.map((x) => `${x.nhan} ${x.so}`)], ['Tỉ lệ chốt Sale', '15:00, 02/01', ['Dưới 38% 2 người', 'Của bạn 30%']]);
+  assert.deepEqual(bang.dong.map((d) => [d.ten, d.c]), [['NV02 Người b', [{ t: '12% / 40', sac: 'xau' }]], ['NV01 Người a', [{ t: '32,5% / 25', sac: 'xau' }]]]);
+  assert.ok(!JSON.stringify(l).includes('Người x'), 'leader không thấy người ngoài team');
+  assert.ok(JSON.stringify(cua('us')).includes('Người x'));
+  assert.deepEqual([cua('ua').tieuDe, cua('ua').muc.length, JSON.stringify(cua('ua')).includes('Người')], ['Tỉ lệ chốt của bạn', 1, false]);
+  for (const u of ['ul', 'us', 'ua']) assert.deepEqual(docBaoCao(theCua(cua(u)).baoCao), cua(u));
+  assert.deepEqual(dongGon(cua('us')).slice(0, 2), [{ label: 'Dưới 38%', value: '4 người' }, { label: 'NV02 Người b', value: '12%', alert: true }]);
+  const dong = theCanhBao(a, 38, { bao: Array.from({ length: 33 }, (_, i) => n(`p${i}`, i)) }, '2027-01-02', '15:00')!.muc[1];
+  assert.ok(dong.kieu === 'dong' && dong.dong.length === 30 && dong.ghiChu === 'Còn 3 người');
+  assert.equal(theCanhBao(cb({ chiSo: 'hoan' }), 7, { bao: ds }, '2027-01-02', '15:00'), null, 'cảnh báo khác vẫn gửi chữ');
+  assert.deepEqual([tenThe('NV171 - Tên Mẫu SALE'), tenThe('Tên Mẫu - SALE'), tenThe('Sale')], ['NV171 Tên Mẫu', 'Tên Mẫu', 'Sale']);
+});
+void test('dòng phụ Bot Cảnh báo: khung tắt thì không gửi giờ ra, khung thật giữ nguyên', () => {
+  assert.deepEqual([khungCanh('23:59', '00:00'), khungCanh('23:58', '23:59'), khungCanh('08:30', '21:30')], [{}, {}, { canhTu: '08:30', canhToi: '21:30' }]);
 });

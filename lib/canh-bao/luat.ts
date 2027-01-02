@@ -66,7 +66,7 @@ export function kiemCauHinh(v: unknown): CauHinhCb | null {
 
 export const nguongCua = (c: Pick<CauHinhCb, 'nguong'>, a: CanhBao) => (laChung(a.chiSo) && !a.rieng ? c.nguong[a.chiSo] : a.nguong);
 export const tenCb = (a: Pick<CanhBao, 'chiSo' | 'boPhan'>) => `${CHI_SO_CB[a.chiSo].ten} ${TEN_BO_PHAN[a.boPhan]}`;
-const chuSo = (n: number, le = 1) => (Math.round(n * 10 ** le) / 10 ** le).toLocaleString('vi-VN');
+export const chuSo = (n: number, le = 1) => (Math.round(n * 10 ** le) / 10 ** le).toLocaleString('vi-VN');
 export const giaTri = (c: ChiSoCb, v: number) => `${chuSo(v)}${CHI_SO_CB[c].donVi === '%' ? '%' : ` ${CHI_SO_CB[c].donVi}`}`;
 export const mucBao = (a: CanhBao, nguong: number) => `${CHI_SO_CB[a.chiSo].duoi ? 'dưới' : 'từ'} ${giaTri(a.chiSo, nguong)}`;
 
@@ -82,7 +82,8 @@ export function biBao(a: CanhBao, nguong: number, ds: readonly SoNguoi[]): SoNgu
 
 /** Tài khoản có thể nhận: minh = mã POS của chính họ, xem = mọi mã họ được xem (team mình), theo lib/auth/pham-vi.ts. */
 export type NguoiNhan = { uid: string; ten: string; vai: 'nhan_vien' | 'leader' | 'sep'; minh: string[]; xem: string[] };
-export type TinCb = { uid: string; ten: string; vai: NguoiNhan['vai']; text: string };
+/** bao, minh: đúng những người có trong text, để dựng thẻ (lib/canh-bao/the.ts) mà không lọc lại quyền. */
+export type TinCb = { uid: string; ten: string; vai: NguoiNhan['vai']; text: string; bao?: SoNguoi[]; minh?: SoNguoi };
 const CAU: Record<ChiSoCb, (v: string, mau: string) => string> = {
   chot: (v, m) => `Hôm nay bạn chốt ${v} trong ${m} số. Xem lại các số chưa chốt nhé.`,
   hoan: (v, m) => `Tháng này ${v} trong ${m} đơn của bạn bị hoàn. Gọi xác nhận kỹ trước khi gửi nhé.`,
@@ -104,9 +105,9 @@ export function soanTin(a: CanhBao, nguong: number, ds: readonly SoNguoi[], nhan
   const { duoi } = CHI_SO_CB[a.chiSo], tieuDe = `${tenCb(a)} ${mucBao(a, nguong)}`;
   for (const n of nhan) {
     if (n.vai !== 'sep' && a.nhanVien) for (const b of bao.filter((x) => n.minh.includes(x.id)).slice(0, 1))
-      ra.push({ uid: n.uid, ten: n.ten, vai: 'nhan_vien', text: `${CHI_SO_CB[a.chiSo].ten} của bạn\n${CAU[a.chiSo](giaTri(a.chiSo, b.v), chuSo(b.mau ?? 0, 0))}\nMức đặt ra: ${duoi ? 'từ' : 'dưới'} ${giaTri(a.chiSo, nguong)}${duoi ? ' trở lên' : ''}.` });
+      ra.push({ uid: n.uid, ten: n.ten, vai: 'nhan_vien', minh: b, text: `${CHI_SO_CB[a.chiSo].ten} của bạn\n${CAU[a.chiSo](giaTri(a.chiSo, b.v), chuSo(b.mau ?? 0, 0))}\nMức đặt ra: ${duoi ? 'từ' : 'dưới'} ${giaTri(a.chiSo, nguong)}${duoi ? ' trở lên' : ''}.` });
     const thay = n.vai === 'sep' ? (a.sep ? bao : []) : n.vai === 'leader' && a.leader ? bao.filter((x) => n.xem.includes(x.id) && !n.minh.includes(x.id)) : [];
-    if (thay.length) ra.push({ uid: n.uid, ten: n.ten, vai: n.vai, text: `${tieuDe}: ${thay.length} người\n${dongNguoi(a, thay).join('\n')}` });
+    if (thay.length) ra.push({ uid: n.uid, ten: n.ten, vai: n.vai, bao: thay, text: `${tieuDe}: ${thay.length} người\n${dongNguoi(a, thay).join('\n')}` });
   }
   return ra;
 }
@@ -140,8 +141,12 @@ export const phutTre = (hen: string, gio: string) => phut(gio) - phut(hen);
 /** Khung giờ đang tới của một cảnh báo; null = lúc này không gửi. Giờ gửi chỉ chọn được 8h–20h nên ban đêm luôn yên. */
 export const khungCua = (a: CanhBao, gio: string): string | null => (a.bat && (a.nhanVien || a.leader || a.sep) ? a.gio.find((g) => phutTre(g, gio) >= 0 && phutTre(g, gio) < TRE_PHUT) ?? null : null);
 /** Mỗi người đúng một tin cho một cảnh báo: leader vừa bị báo vừa có người trong team bị báo thì gộp hai phần vào một tin. */
-export function gopTin(tin: readonly TinCb[]): { uid: string; text: string }[] {
-  const ra = new Map<string, string>();
-  for (const t of tin) ra.set(t.uid, ra.has(t.uid) ? `${ra.get(t.uid)}\n\n${t.text}` : t.text);
-  return [...ra].map(([uid, text]) => ({ uid, text }));
+export type TinGop = Pick<TinCb, 'uid' | 'text' | 'bao' | 'minh'>;
+export function gopTin(tin: readonly TinCb[]): TinGop[] {
+  const ra = new Map<string, TinGop>();
+  for (const { uid, text, bao, minh } of tin) {
+    const c = ra.get(uid);
+    ra.set(uid, { uid, text: c ? `${c.text}\n\n${text}` : text, bao: bao ?? c?.bao, minh: minh ?? c?.minh });
+  }
+  return [...ra.values()];
 }

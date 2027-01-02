@@ -60,6 +60,6 @@ export async function POST(request: Request) {
   const a = body?.viec === 'thu' ? k.cauHinh.ds.find((x) => x.id === body.id) : undefined;
   if (!a) return loi('Không có cảnh báo này.');
   const tin = await tinCuaCanhBao(env.DB, k.cauHinh, a, todayVn(), Date.now());
-  const r = await guiThu(tin, user.userId);
+  const r = await guiThu(env.DB, k.cauHinh, a, tin, user.userId);
   return Response.json({ ...r, khongCoTin: !tin.length }, { headers: { ...headers, ...auditHeaders(`Gửi thử cảnh báo ${tenCb(a)} cho chính mình`, 'canh-bao.gui-thu') } });
 }

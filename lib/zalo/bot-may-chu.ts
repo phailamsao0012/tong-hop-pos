@@ -33,7 +33,7 @@ export type BotTrang = {
   owner: boolean;
   bots: { id: BotId; caiDat: BotCaiDat; gio: string[]; lanGui: LanGui[]; /** Số người nhận báo cáo team từ bot này (lịch và nội dung riêng, ở gói từng người). */ team: number }[];
   nguoi: BotNguoi[];
-  lich: { guiSep: boolean; homQua: string | null; gioViec: string; hopTruoc: number; canhTu: string; canhToi: string };
+  lich: { guiSep: boolean; homQua: string | null; gioViec: string; hopTruoc: number; /** Khung xét người lâu chưa nhận số; không có = đang tắt, app ghi "Báo ngay khi có". */ canhTu?: string; canhToi?: string };
   /** Bot Zalo đang tắt; báo cáo trong app đang bật dạng thẻ. */
   tatZalo: boolean; the: boolean; now: string;
   /** Đang tạm im mọi bot tới lúc nào: giờ ISO, 'vo-han' = tới khi bật lại, null = không im. */
@@ -62,6 +62,10 @@ export function goiThemBot(g: Goi, bot: BotId, on: boolean, schedule: ReportSche
   };
 }
 
+const phutCua = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+/** Khung ngắn hơn một nhịp xét 15 phút, hoặc ngược giờ (23:59 đến 00:00), là cách tắt khung này: không gửi ra cho app, để app không ghi "23h59–0h" (anh Vũ 02/01/2027). */
+export const khungCanh = (tu: string, toi: string): { canhTu?: string; canhToi?: string } => (phutCua(toi) - phutCua(tu) >= 15 ? { canhTu: tu, canhToi: toi } : {});
+
 export async function trangBot(db: D1Database, owner: boolean, now = Date.now()): Promise<BotTrang> {
   const schedule = await loadSchedule(db);
   const [map, daGui, store, contacts, tatZalo, kenh, the, st, imDen] = await Promise.all([
@@ -84,7 +88,7 @@ export async function trangBot(db: D1Database, owner: boolean, now = Date.now())
         bots: botCuaGoi(goiOf(store, c.id)),
       };
     }),
-    lich: { guiSep: schedule.boss.send, homQua: schedule.boss.yesterdayTime, gioViec: schedule.overdue.time, hopTruoc: settings.remindBeforeMeetingMin, canhTu: settings.idleFrom, canhToi: settings.idleTo },
+    lich: { guiSep: schedule.boss.send, homQua: schedule.boss.yesterdayTime, gioViec: schedule.overdue.time, hopTruoc: settings.remindBeforeMeetingMin, ...khungCanh(settings.idleFrom, settings.idleTo) },
     tatZalo, the: the ? theBat(the.value) : true, now: new Date(now).toISOString(), imDen,
     danhMuc: { phan: PHAN_BOT, hinh: BOT_ICONS.map((id) => ({ id, ten: BOT_ICON_TEN[id] })), mau: BOT_MAUS.map((id) => ({ id, ten: BOT_MAU_TEN[id], hex: BOT_MAU_HEX[id] })) },
   };
