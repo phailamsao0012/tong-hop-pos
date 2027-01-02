@@ -36,7 +36,9 @@ struct VoucherKiem: Decodable, Equatable {
     /// Không gỡ được: câu thay cho nút ("Nhờ chủ hệ thống hoặc giám đốc").
     var goNhac: String? = nil
     var dinh: VoucherDinhTT? = nil
-    private enum K: String, CodingKey { case mau, tieuDe, dong, ma, ghiChu, phatDuoc, ketQua, to, dinhDuoc, goDuoc, goNhac, dinh }
+    /// Voucher điện tử (02/01/2027): có thì theo VdtLuong.nut; không có là voucher giấy như cũ.
+    var dienTu: VdtKiem? = nil
+    private enum K: String, CodingKey { case mau, tieuDe, dong, ma, ghiChu, phatDuoc, ketQua, to, dinhDuoc, goDuoc, goNhac, dinh, dienTu }
     init(mau: String?, tieuDe: String, dong: [String] = [], ma: String? = nil, ghiChu: String? = nil, phatDuoc: Bool = false) {
         self.mau = mau; self.tieuDe = tieuDe; self.dong = dong; self.ma = ma; self.ghiChu = ghiChu; self.phatDuoc = phatDuoc
     }
@@ -54,6 +56,7 @@ struct VoucherKiem: Decodable, Equatable {
         goDuoc = (try? c.decode(Bool.self, forKey: .goDuoc)) ?? false
         goNhac = try? c.decode(String.self, forKey: .goNhac)
         dinh = try? c.decode(VoucherDinhTT.self, forKey: .dinh)
+        dienTu = try? c.decode(VdtKiem.self, forKey: .dienTu)
     }
     var kieu: VoucherMau { VoucherMau(may: mau) }
     /// Nút "Chép ghi chú đơn" chỉ hiện khi máy chủ gửi ghi chú và tờ không ở bước phát (như web quet-ma.tsx).
@@ -61,7 +64,7 @@ struct VoucherKiem: Decodable, Equatable {
     /// Ô "Số đơn của gói hàng" + nút "Phát tờ này" chỉ khi máy chủ cho phát và có mã.
     var choPhat: Bool { phatDuoc && !(ma ?? "").isEmpty }
     /// Nút "Đính cho khách": máy chủ cho đính và có mã.
-    var choDinh: Bool { dinhDuoc && !(ma ?? "").isEmpty }
+    var choDinh: Bool { dinhDuoc && !(ma ?? "").isEmpty && dienTu == nil }
 }
 
 struct VoucherCuaHang: Decodable, Equatable, Identifiable {
@@ -109,11 +112,14 @@ enum VoucherMa {
     static let daiMa = 6
     /// Phần đầu của một bộ mã: "XX-YY-".
     private static let dau = try! NSRegularExpression(pattern: "^[A-Z0-9]{2}-[A-Z0-9]{2}-")
+    /// Voucher điện tử (02/01/2027): một đoạn đầu mã rồi 6 ký tự, ví dụ "AO27-Q3M8VT". Mã ngẫu nhiên có thể toàn chữ.
+    private static let dauDienTu = try! NSRegularExpression(pattern: "^[A-Z0-9]{2,8}-[A-Z0-9]{6}$")
     /// Như laQrVoucher (lib/voucher/vung-quet.ts): QR của tờ là "XX-YY-" rồi đúng 6 ký tự, hoặc chỉ 6 ký tự;
     /// 6 ký tự đó chỉ gồm chữ, số và có cả chữ lẫn số. Mã vận đơn, số điện thoại, link là QR của thứ khác.
     static func laQrVoucher(_ chu: String) -> Bool {
         let s = chu.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let r = NSRange(s.startIndex..., in: s)
+        if dau.firstMatch(in: s, range: r) == nil, dauDienTu.firstMatch(in: s, range: r) != nil { return true }
         let ma = dau.firstMatch(in: s, range: r).map { String(s.dropFirst($0.range.length)) } ?? s
         return ma.count == daiMa && ma.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
             && ma.contains(where: \.isNumber) && ma.contains(where: \.isLetter)
@@ -297,6 +303,8 @@ struct VoucherView: View {
     @FocusState private var oGo: Bool
     @FocusState private var oDon: Bool
     @Environment(\.scenePhase) private var phase
+    /// Voucher điện tử: đang ghi Dùng / Vẫn dùng.
+    @State private var dangDung = false
 
     var body: some View {
         ScrollView {
@@ -309,6 +317,8 @@ struct VoucherView: View {
                             .buttonStyle(NutPhuStyle(full: false))
                     }.padding(.bottom, 16).cardSurface()
                 } else {
+                    // 02/01/2027: voucher điện tử (nút Tạo voucher, Danh sách). Máy chủ cũ thì khối này không hiện.
+                    VdtLoiVao()
                     khungQuet
                     if dangHoi { HStack(spacing: 10) { ProgressView(); Text("Đang kiểm mã…").coChu(15).foregroundStyle(Palette.muted).chuTrenNen() }.padding(.horizontal, 6) }
                     if let ketQua, !dangHoi { theKetQua(ketQua) }
@@ -343,7 +353,7 @@ struct VoucherView: View {
     }
 
     /// Đang ghi (phát, gỡ phát, đính, gỡ đính): khoá quét tờ khác và kiểm mã khác.
-    private var dangGhi: Bool { dangPhat || dangGo || dangDinh || dangGoDinh }
+    private var dangGhi: Bool { dangPhat || dangGo || dangDinh || dangGoDinh || dangDung }
 
     private struct ToLS: Identifiable { let to: String; var id: String { to } }
     private struct ChonPos: Identifiable { let ds: [VoucherCuaHang]; var id: String { ds.map(\.pos).joined(separator: ",") } }
@@ -490,6 +500,18 @@ struct VoucherView: View {
                 }
             }
         }
+        // Voucher điện tử: chọn khách đang mua, giá trị đơn, Dùng / Vẫn dùng. Dùng xong thì phần dưới (gỡ, lịch sử) như đính.
+        if k.dienTu != nil, dinhKQ?.ok != true {
+            let lan = luot.so
+            VdtKiemPhan(k: k, dangDung: $dangDung, thay: { m in
+                guard luot.conLa(lan), !(m.ma ?? "").isEmpty else { return }
+                ketQua = m
+            }, xong: { r in
+                guard luot.conLa(lan) else { return }
+                dinhKQ = r
+            })
+            .id(lan)
+        }
         if k.choDinh, dinhKQ == nil, let ma = k.ma {
             let lan = luot.so
             // Mỗi lượt kiểm một khối mới: chữ tìm và khách đã chọn của tờ trước không sót sang tờ sau.
@@ -515,12 +537,12 @@ struct VoucherView: View {
         Group {
             if hoiGoDinh {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Gỡ đính mã này khỏi khách? Mã về lại chưa dùng.").coChu(14.5, .semibold).foregroundStyle(Palette.ink)
+                    Text(ketQua?.dienTu != nil ? "Gỡ, dùng nhầm? Mã về lại chưa dùng." : "Gỡ đính mã này khỏi khách? Mã về lại chưa dùng.").coChu(14.5, .semibold).foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if let loiGoDinh { Text(loiGoDinh).coChu(13.5).foregroundStyle(Palette.mtDangerInk).fixedSize(horizontal: false, vertical: true) }
                     HStack(spacing: 8) {
                         Button { Task { await guiGoDinh(to) } } label: {
-                            if dangGoDinh { ProgressView() } else { Text("Gỡ đính") }
+                            if dangGoDinh { ProgressView() } else { Text(ketQua?.dienTu != nil ? "Gỡ" : "Gỡ đính") }
                         }
                         .buttonStyle(NutPhuStyle(full: true)).tint(Palette.mtDangerInk).disabled(dangGoDinh)
                         Button("Thôi") { hoiGoDinh = false; loiGoDinh = nil }.buttonStyle(NutPhuStyle(full: true)).disabled(dangGoDinh)
@@ -529,7 +551,7 @@ struct VoucherView: View {
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Palette.mtDangerBg, in: .rect(cornerRadius: 14, style: .continuous))
             } else {
-                Button { hoiGoDinh = true } label: { Label("Gỡ đính", so: "arrow.uturn.backward") }
+                Button { hoiGoDinh = true } label: { Label(ketQua?.dienTu != nil ? "Gỡ, dùng nhầm" : "Gỡ đính", so: "arrow.uturn.backward") }
                     .buttonStyle(NutPhuStyle(full: false))
             }
         }

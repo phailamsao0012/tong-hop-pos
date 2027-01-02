@@ -44,11 +44,16 @@ struct VoucherDon: Decodable, Equatable, Identifiable {
     var so: String
     var gio: String?
     var trangThai: String?
-    private enum K: String, CodingKey { case id, so, gio, trangThai }
+    /// Voucher điện tử (02/01/2027): tiền hàng trước giảm của đơn; chọn đơn xong thì gửi số này.
+    var giaTri: Double? = nil
+    private enum K: String, CodingKey { case id, so, gio, trangThai, giaTri }
+    init(id: String, so: String, gio: String? = nil, trangThai: String? = nil, giaTri: Double? = nil) {
+        self.id = id; self.so = so; self.gio = gio; self.trangThai = trangThai; self.giaTri = giaTri
+    }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         guard let i: String = c.m(.id), !i.isEmpty else { throw DecodingError.keyNotFound(K.id, .init(codingPath: c.codingPath, debugDescription: "id")) }
-        id = i; so = c.m(.so) ?? i; gio = c.m(.gio); trangThai = c.m(.trangThai)
+        id = i; so = c.m(.so) ?? i; gio = c.m(.gio); trangThai = c.m(.trangThai); giaTri = c.m(.giaTri)
     }
     var nhan: String { ["Đơn \(so)", gio, trangThai].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ") }
 }
@@ -62,12 +67,16 @@ struct VoucherKhach: Decodable, Equatable, Identifiable {
     var sdt: String?
     var tenPos: String?
     var don: [VoucherDon]
+    var pos: String? = nil
     var id: String { ref }
-    private enum K: String, CodingKey { case ref, ten, sdt, tenPos, don }
+    private enum K: String, CodingKey { case ref, ten, sdt, tenPos, don, pos }
+    init(ref: String, ten: String, sdt: String? = nil, tenPos: String? = nil, don: [VoucherDon] = [], pos: String? = nil) {
+        self.ref = ref; self.ten = ten; self.sdt = sdt; self.tenPos = tenPos; self.don = don; self.pos = pos
+    }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         guard let r: String = c.m(.ref), !r.isEmpty else { throw DecodingError.keyNotFound(K.ref, .init(codingPath: c.codingPath, debugDescription: "ref")) }
-        ref = r; ten = c.m(.ten) ?? "Khách"; sdt = c.m(.sdt); tenPos = c.m(.tenPos)
+        ref = r; ten = c.m(.ten) ?? "Khách"; sdt = c.m(.sdt); tenPos = c.m(.tenPos); pos = c.m(.pos)
         don = ((c.m(.don) as [Thu<VoucherDon>]?) ?? []).compactMap(\.v)
     }
 }
@@ -109,7 +118,9 @@ struct VoucherDinhKQ: Decodable, Equatable {
     var goDuoc: Bool
     var goNhac: String?
     var dinh: VoucherDinhTT?
-    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, to, canSua, chonDon, goDuoc, goNhac, dinh }
+    /// Voucher điện tử bị từ chối vì còn cảnh báo (chưa gửi vanDung): có dienTu để hiện nút "Vẫn dùng".
+    var dienTu: VdtKiem? = nil
+    private enum K: String, CodingKey { case ok, mau, tieuDe, dong, to, canSua, chonDon, goDuoc, goNhac, dinh, dienTu }
     init(ok: Bool, mau: String?, tieuDe: String, dong: [String]) {
         self.ok = ok; self.mau = mau; self.tieuDe = tieuDe; self.dong = dong; goDuoc = false
     }
@@ -118,6 +129,7 @@ struct VoucherDinhKQ: Decodable, Equatable {
         ok = c.m(.ok) ?? false; mau = c.m(.mau); tieuDe = c.m(.tieuDe) ?? ""; dong = c.chu(.dong)
         to = c.m(.to); canSua = c.m(.canSua); goDuoc = c.m(.goDuoc) ?? false; goNhac = c.m(.goNhac); dinh = c.m(.dinh)
         chonDon = (c.m(.chonDon) as [Thu<VoucherDon>]?)?.compactMap(\.v)
+        dienTu = c.m(.dienTu)
     }
 }
 
@@ -164,6 +176,39 @@ struct VoucherLichSu: Decodable, Equatable {
     }
 }
 
+/// Thân gửi đính (dùng lại cho Dùng voucher điện tử). Tách riêng để bài kiểm xem được.
+enum VoucherDinhThan {
+    static func dinh(ma: String, ref: String?, sdt: String?, pos: String?, don: String?) -> [String: Any] {
+        var b: [String: Any] = ["ma": ma, "don": don.map { $0 as Any } ?? NSNull()]
+        if let ref { b["ref"] = ref } else { b["sdt"] = sdt ?? ""; b["pos"] = pos ?? "" }
+        return b
+    }
+}
+
+/// Khách chọn trong ô tìm khách: khách có sẵn (ref), hoặc số mới + cửa hàng.
+enum VoucherChon: Equatable {
+    case khach(VoucherKhach)
+    case moi(sdt: String, pos: VoucherCuaHang)
+    var ten: String {
+        switch self {
+        case .khach(let k): [k.ten, k.sdt, k.tenPos].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
+        case .moi(let s, let p): "Số \(s) · \(p.ten)"
+        }
+    }
+    var ref: String? {
+        switch self { case .khach(let k): return k.ref; case .moi: return nil }
+    }
+    var sdt: String? {
+        switch self { case .khach: return nil; case .moi(let s, _): return s }
+    }
+    var pos: String? {
+        switch self { case .khach: return nil; case .moi(_, let p): return p.pos }
+    }
+    var don: [VoucherDon] {
+        switch self { case .khach(let k): return k.don; case .moi: return [] }
+    }
+}
+
 enum VoucherTim {
     /// Từ 3 chữ số điện thoại, hoặc từ 2 chữ của tên.
     static func du(_ q: String) -> Bool {
@@ -195,9 +240,7 @@ extension VoucherStore {
 
     /// don: id đơn hôm nay để gắn luôn; nil = để chờ đơn (gửi null, máy chủ không hỏi lại).
     func dinh(ma: String, ref: String?, sdt: String?, pos: String?, don: String?) async throws -> VoucherDinhKQ {
-        var b: [String: Any] = ["ma": ma, "don": don.map { $0 as Any } ?? NSNull()]
-        if let ref { b["ref"] = ref } else { b["sdt"] = sdt ?? ""; b["pos"] = pos ?? "" }
-        return try await goiPost("/api/voucher/dinh", b, as: VoucherDinhKQ.self)
+        try await goiPost("/api/voucher/dinh", VoucherDinhThan.dinh(ma: ma, ref: ref, sdt: sdt, pos: pos, don: don), as: VoucherDinhKQ.self)
     }
 
     func goDinh(to: String) async throws -> VoucherDinhKQ {
@@ -218,30 +261,16 @@ struct VoucherKhoiDinh: View {
     /// Máy chủ đã ghi (ok) hoặc bảo gõ lại mã: thẻ cha hiện câu trả lời, khối này đóng lại.
     let xong: (VoucherDinhKQ) -> Void
 
-    private enum Chon: Equatable {
-        case khach(VoucherKhach)
-        case moi(sdt: String, pos: VoucherCuaHang)
-        var ten: String {
-            switch self {
-            case .khach(let k): [k.ten, k.sdt, k.tenPos].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
-            case .moi(let s, let p): "Số \(s) · \(p.ten)"
-            }
-        }
-    }
-
-    @State private var q = ""
-    @State private var kq: VoucherTimKhach?
-    @State private var dangTim = false
-    @State private var loiTim: String?
-    @State private var chon: Chon?
+    @State private var chon: VoucherChon?
     @State private var don: [VoucherDon] = []
     @State private var tuChoi: VoucherDinhKQ?
-    @FocusState private var oTim: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Đính cho khách").coChu(16, .bold)
-            if let chon { daChon(chon) } else { timKhach }
+            if let chon { daChon(chon) } else {
+                VoucherTimKhachO(khoa: dangDinh) { c, d in tuChoi = nil; don = d; chon = c }
+            }
             if let tuChoi {
                 VoucherHopTraLoi(mau: tuChoi.mau, tieuDe: tuChoi.tieuDe, dong: tuChoi.dong)
             }
@@ -250,7 +279,63 @@ struct VoucherKhoiDinh: View {
         .background(Palette.mtSurfaceCell.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
     }
 
-    private var timKhach: some View {
+    private func daChon(_ c: VoucherChon) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(c.ten).coChu(15.5, .semibold).fixedSize(horizontal: false, vertical: true)
+            if dangDinh {
+                HStack(spacing: 8) { ProgressView(); Text("Đang đính…").coChu(14).foregroundStyle(Palette.muted) }
+            } else {
+                ForEach(don) { d in
+                    Button { Task { await gui(c, don: d.id) } } label: { Text("Đính và gắn \(d.nhan)") }
+                        .buttonStyle(NutChinhStyle())
+                }
+                Button { Task { await gui(c, don: nil) } } label: { Text(don.isEmpty ? "Đính cho khách này" : "Đính, chờ đơn khác") }
+                    .buttonStyle(don.isEmpty ? AnyButtonStyle(NutChinhStyle()) : AnyButtonStyle(NutPhuStyle(full: true)))
+                Text(don.isEmpty ? "Đơn của khách về web thì tự gắn." : "Chờ đơn: đơn sau của khách về web thì tự gắn.")
+                    .coChu(12.5).foregroundStyle(Palette.muted)
+                Button("Chọn khách khác") { chon = nil; tuChoi = nil }.coChu(14, .semibold)
+            }
+        }
+    }
+
+    private func gui(_ c: VoucherChon, don d: String?) async {
+        guard !dangDinh else { return }
+        dangDinh = true
+        defer { dangDinh = false }
+        let r: VoucherDinhKQ
+        do {
+            r = try await VoucherStore.shared.dinh(ma: ma, ref: c.ref, sdt: c.sdt, pos: c.pos, don: d)
+        } catch {
+            // Rớt mạng: gửi lại cùng mã cùng khách là an toàn, nên giữ nguyên lựa chọn để bấm lại.
+            tuChoi = VoucherDinhKQ(ok: false, mau: "xau", tieuDe: VoucherLoi.thuLai(error) ? VoucherLoi.tieuDeMang : "Chưa đính được", dong: [VoucherLoi.cau(error)])
+            return
+        }
+        if r.ok || r.canSua == "ma" { xong(r); return }
+        tuChoi = r
+        switch r.canSua {
+        case "khach": chon = nil
+        case "don": if let ds = r.chonDon { don = ds }
+        default: break
+        }
+    }
+}
+
+/// Ô tìm khách dùng chung (đính voucher giấy, tạo và kiểm voucher điện tử): gõ vài số hoặc vài chữ, chọn một khách
+/// hoặc số mới + cửa hàng. Gõ dừng 400 ms rồi mới hỏi máy chủ. qDau (hồ sơ khách) thì tìm luôn.
+struct VoucherTimKhachO: View {
+    var khoa = false
+    var qDau = ""
+    var nhanMoi = "Đính theo số này"
+    let chon: (VoucherChon, [VoucherDon]) -> Void
+
+    @State private var q = ""
+    @State private var daDat = false
+    @State private var kq: VoucherTimKhach?
+    @State private var dangTim = false
+    @State private var loiTim: String?
+    @FocusState private var oTim: Bool
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Gõ vài số điện thoại hoặc vài chữ đầu tên khách.").coChu(13.5).foregroundStyle(Palette.muted)
             HStack(spacing: 8) {
@@ -260,7 +345,7 @@ struct VoucherKhoiDinh: View {
                     .coChu(17, .semibold)
                     .padding(.horizontal, 14).frame(height: 48)
                     .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
-                    .disabled(dangDinh)
+                    .disabled(khoa)
                     .onChange(of: q) { _, v in if v.count > 40 { q = String(v.prefix(40)) } }
                 if dangTim { ProgressView() }
             }
@@ -276,14 +361,14 @@ struct VoucherKhoiDinh: View {
                         .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 12, style: .continuous))
                     }
-                    .buttonStyle(.plain).disabled(dangDinh)
+                    .buttonStyle(.plain).disabled(khoa)
                 }
                 if let s = kq.soMoi {
-                    Text("Chưa có khách số \(s.sdt). Chọn cửa hàng để đính theo số này.").coChu(13.5).foregroundStyle(Palette.muted)
+                    Text("Chưa có khách số \(s.sdt). Chọn cửa hàng để \(nhanThuong).").coChu(13.5).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(s.pos) { p in
-                        Button { chonKhach(.moi(sdt: s.sdt, pos: p), don: []) } label: { Text("Đính theo số này · \(p.ten)") }
-                            .buttonStyle(NutPhuStyle(full: true)).disabled(dangDinh)
+                        Button { chonKhach(.moi(sdt: s.sdt, pos: p), don: []) } label: { Text("\(nhanMoi) · \(p.ten)") }
+                            .buttonStyle(NutPhuStyle(full: true)).disabled(khoa)
                     }
                 }
                 if kq.khach.isEmpty && kq.soMoi == nil {
@@ -292,6 +377,7 @@ struct VoucherKhoiDinh: View {
                 }
             }
         }
+        .onAppear { if !daDat { daDat = true; if !qDau.isEmpty { q = qDau } } }
         // Gõ dừng 400 ms rồi mới hỏi máy chủ; gõ tiếp thì huỷ lần hỏi cũ.
         .task(id: q) {
             let s = q.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -312,55 +398,12 @@ struct VoucherKhoiDinh: View {
         }
     }
 
-    private func daChon(_ c: Chon) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(c.ten).coChu(15.5, .semibold).fixedSize(horizontal: false, vertical: true)
-            if dangDinh {
-                HStack(spacing: 8) { ProgressView(); Text("Đang đính…").coChu(14).foregroundStyle(Palette.muted) }
-            } else {
-                ForEach(don) { d in
-                    Button { Task { await gui(c, don: d.id) } } label: { Text("Đính và gắn \(d.nhan)") }
-                        .buttonStyle(NutChinhStyle())
-                }
-                Button { Task { await gui(c, don: nil) } } label: { Text(don.isEmpty ? "Đính cho khách này" : "Đính, chờ đơn khác") }
-                    .buttonStyle(don.isEmpty ? AnyButtonStyle(NutChinhStyle()) : AnyButtonStyle(NutPhuStyle(full: true)))
-                Text(don.isEmpty ? "Đơn của khách về web thì tự gắn." : "Chờ đơn: đơn sau của khách về web thì tự gắn.")
-                    .coChu(12.5).foregroundStyle(Palette.muted)
-                Button("Chọn khách khác") { chon = nil; tuChoi = nil }.coChu(14, .semibold)
-            }
-        }
-    }
-
-    private func chonKhach(_ c: Chon, don d: [VoucherDon]) {
+    private func chonKhach(_ c: VoucherChon, don d: [VoucherDon]) {
         oTim = false
-        tuChoi = nil
-        don = d
-        chon = c
+        chon(c, d)
     }
-
-    private func gui(_ c: Chon, don d: String?) async {
-        guard !dangDinh else { return }
-        dangDinh = true
-        defer { dangDinh = false }
-        let r: VoucherDinhKQ
-        do {
-            switch c {
-            case .khach(let k): r = try await VoucherStore.shared.dinh(ma: ma, ref: k.ref, sdt: nil, pos: nil, don: d)
-            case .moi(let s, let p): r = try await VoucherStore.shared.dinh(ma: ma, ref: nil, sdt: s, pos: p.pos, don: d)
-            }
-        } catch {
-            // Rớt mạng: gửi lại cùng mã cùng khách là an toàn, nên giữ nguyên lựa chọn để bấm lại.
-            tuChoi = VoucherDinhKQ(ok: false, mau: "xau", tieuDe: VoucherLoi.thuLai(error) ? VoucherLoi.tieuDeMang : "Chưa đính được", dong: [VoucherLoi.cau(error)])
-            return
-        }
-        if r.ok || r.canSua == "ma" { xong(r); return }
-        tuChoi = r
-        switch r.canSua {
-        case "khach": chon = nil
-        case "don": if let ds = r.chonDon { don = ds }
-        default: break
-        }
-    }
+    /// "Đính theo số này" → "đính theo số này" (giữa câu).
+    private var nhanThuong: String { String(nhanMoi.prefix(1)).lowercased() + String(nhanMoi.dropFirst()) }
 }
 
 /// Ô câu trả lời của máy chủ (tiêu đề + dòng, màu theo mau).
