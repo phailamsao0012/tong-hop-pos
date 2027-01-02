@@ -27,6 +27,7 @@ enum DecodeSelfTest {
         danhMucSep(&r)
         canNote(&r)
         mauMayChu(&r)
+        voucherDienTu(&r)
         emit(r.failed == 0 ? "DECODE_TEST OK \(r.total) cases" : "DECODE_TEST FAILED \(r.failed)/\(r.total)")
         exit(r.failed == 0 ? 0 : 1)
     }
@@ -2355,6 +2356,103 @@ extension DecodeSelfTest {
         "[SyncPos]": { _ = try JSONDecoder().decode([API.SyncPos].self, from: $0) },
         "[User]": { _ = try JSONDecoder().decode([API.User].self, from: $0) },
     ]
+    // Voucher điện tử (02/01/2027): giải mã theo api.md, thứ tự nút, mã QR điện tử, thân gửi, số ảo tạo → kiểm sai khách → vẫn dùng → lịch sử → gỡ.
+    private static func voucherDienTu(_ r: inout Run) {
+        func dj(_ o: Any) -> Data { (try? JSONSerialization.data(withJSONObject: o)) ?? Data("{}".utf8) }
+        func vd(_ path: String, _ method: String = "POST", _ body: [String: Any] = [:]) -> (Any, Int) {
+            VoucherDemo.reply(path: path, method: method, q: [:], body: body)
+        }
+        VdtDemo.reset()
+        if let d = r.decode("VDT_DS_DECODE", VdtDs.self, #"{"bat":true,"homNay":"2027-01-02","tao":true,"sua":false,"loai":[{"id":1,"ten":"Mẫu","dau":"AO27","tu":"2027-01-02","han":"2027-01-31","qua":"","coForm":true,"tt":"dang","muc":[{"tu":100,"tuHon":false,"den":200,"denHet":false,"giam":10},{"tu":200,"den":null,"giam":30}]},{"id":2,"ten":"Hết","coForm":true,"tt":"het","muc":[]},{"id":"3","ten":"Chưa form","coForm":false,"tt":"dang"},{"ten":"hỏng"}],"tong":{"tao":3,"chuaDung":1,"daDung":1,"saiKhach":1,"quaHan":0,"huy":1},"ds":[{"to":"1-1","ma":"AO27-AAAAAA","tt":"chua_dung","khach":null,"sdt":null,"tenPos":"Cửa hàng mẫu A","coAnh":true,"huyDuoc":true},{"to":"1-2","tt":"da_dung","don":5002,"coAnh":true,"saiKhach":true},{"ma":"thiếu to"}]}"#) {
+            r.check("VDT_DS_LOAI", d.loai.count == 3 && d.loai[2].id == 3 && d.loai[0].muc.count == 2 && d.loai[0].qua == nil)
+            r.check("VDT_DS_LOAI_TAO", d.loaiTao.map(\.id) == [1] && d.coNutTao)
+            r.check("VDT_DS_HANG", d.ds.count == 2 && d.ds[1].don == "5002" && d.ds[0].phu == "Cửa hàng mẫu A")
+            r.check("VDT_GUI_DUOC", d.ds[0].guiDuoc && !d.ds[1].guiDuoc)
+            r.check("VDT_LOC", VdtLoc.tim(d.ds, .saiKhach, "").map(\.to) == ["1-2"] && VdtLoc.tim(d.ds, .tatCa, "aaaaaa").map(\.to) == ["1-1"]
+                    && VdtLoc.tatCa.dem(d) == 3 && VdtLoc.huy.dem(d) == 1)
+            r.check("VDT_MUC_CHU", d.loai[0].muc[1].chu == "Từ 200đ: giảm 30đ" && d.loai[0].muc[0].chu == "Từ 100đ đến dưới 200đ: giảm 10đ")
+        }
+        if let d = r.decode("VDT_DS_RONG", VdtDs.self, #"{"tao":false,"loai":[{"id":1,"ten":"Mẫu","coForm":true,"tt":"dang"}]}"#) {
+            r.check("VDT_TAO_TAT", d.bat && !d.coNutTao && d.ds.isEmpty && d.tong == nil)
+        }
+        if let k = r.decode("VDT_KIEM_DECODE", VoucherKiem.self, #"{"mau":"xau","tieuDe":"Thông tin khách hàng không đúng","dong":[],"phatDuoc":false,"ma":"AO27-AAAAAA","dienTu":{"khachDung":false,"canhBao":["sai_khach"],"dungDuoc":true,"muc":[],"giam":null,"capCho":{"khach":"Khách Mẫu 1","sdt":"090•••111"}}}"#) {
+            r.check("VDT_KIEM_CAP_CHO", k.dienTu?.capCho == "Khách Mẫu 1 · 090•••111" && k.dienTu?.khachDung == false)
+            r.check("VDT_KIEM_KHONG_DINH_GIAY", !k.choDinh)
+        }
+        let capChu = try? JSONDecoder().decode(VdtKiem.self, from: Data(#"{"capCho":"Khách Mẫu 2","dungDuoc":true,"khachDung":true}"#.utf8))
+        r.check("VDT_CAP_CHO_CHU", capChu?.capCho == "Khách Mẫu 2" && VdtLuong.nut(capChu) == .dung)
+        // Thứ tự nút (api.md mục 4).
+        r.check("VDT_NUT_THU_TU", VdtLuong.nut(nil) == .giay
+                && VdtLuong.nut(VdtKiem(khachDung: true, canhBao: [], dungDuoc: false)) == .khongDung
+                && VdtLuong.nut(VdtKiem(khachDung: nil, canhBao: [], dungDuoc: true)) == .chonKhach
+                && VdtLuong.nut(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true)) == .dung
+                && VdtLuong.nut(VdtKiem(khachDung: false, canhBao: ["sai_khach"], dungDuoc: true)) == .vanDung
+                && VdtLuong.nut(VdtKiem(khachDung: true, canhBao: ["qua_han"], dungDuoc: true)) == .vanDung)
+        r.check("VDT_SAI_KHACH", VdtLuong.saiKhach(VdtKiem(khachDung: false, canhBao: [], dungDuoc: true)) && !VdtLuong.saiKhach(VdtKiem(khachDung: true, canhBao: ["qua_han"], dungDuoc: true)))
+        r.check("VDT_NHAN_DUNG", VdtLuong.nhanDung(van: true, don: nil) == "Vẫn dùng" && VdtLuong.nhanDung(van: false, don: VoucherDon(id: "a:1", so: "1")) == "Dùng cho Đơn 1")
+        r.check("VDT_CAU_GIAM", VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true, muc: [VdtMuc(tu: 1, giam: 1)])) == VdtChu.chuaDuMuc
+                && VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true, giam: 5, cauGiam: "Giảm 5đ")) == "Giảm 5đ"
+                && VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true)) == nil)
+        r.check("VDT_GIA_TRI", VdtChu.giaTri("1.300.000đ") == 1_300_000 && VdtChu.giaTri("") == nil && VdtChu.giaTri("0") == nil && VdtChu.giaTriHien("1300000") == "1.300.000")
+        r.check("VDT_TT_CHU", VdtChu.tt("chua_toi") == "Chưa tới ngày" && VdtChu.tt("huy") == "Đã huỷ" && VdtChu.tt("la") == "la" && VdtChu.ttMau("chua_dung") == "tot")
+        // QR điện tử: DAU-6 ký tự, có thể toàn chữ.
+        r.check("VDT_QR", VoucherMa.laQrVoucher("AO27-KPQMWX") && VoucherMa.laQrVoucher("AO27-Q3M8VT") && !VoucherMa.laQrVoucher("AO27-Q3M8") && !VoucherMa.laQrVoucher("https://x.vn/a"))
+        // Thân gửi.
+        let kh = VoucherChon.khach(VoucherKhach(ref: "ref-ao-1", ten: "Khách Mẫu 1"))
+        let tao = VdtPaths.tao(bo: 1, chon: kh)
+        r.check("VDT_THAN_TAO", tao["bo"] as? Int == 1 && tao["ref"] as? String == "ref-ao-1" && tao["sdt"] == nil && VdtPaths.tao(bo: nil, chon: kh)["bo"] == nil)
+        let kiem = VdtPaths.kiem(ma: "AO27-Q3M8VT", chon: kh, giaTri: 1_300_000)
+        r.check("VDT_THAN_KIEM", kiem["ma"] as? String == "AO27-Q3M8VT" && kiem["ref"] as? String == "ref-ao-1" && kiem["giaTri"] as? Int == 1_300_000
+                && VdtPaths.kiem(ma: "X", chon: nil, giaTri: nil).count == 1)
+        let dung = VdtPaths.dung(ma: "AO27-Q3M8VT", chon: kh, don: nil, vanDung: true, giaTri: nil)
+        r.check("VDT_THAN_DUNG", dung["vanDung"] as? Bool == true && dung["don"] is NSNull && dung["giaTri"] == nil
+                && VdtPaths.dung(ma: "X", chon: kh, don: "a:1", vanDung: false, giaTri: 5)["vanDung"] == nil)
+        r.check("VDT_DUONG_ANH", VdtPaths.anh(to: "1-1", mat: "sau") == "/api/voucher/dien-tu/anh?to=1-1&mat=sau" && VdtPaths.mat == ["truoc", "sau"])
+        r.check("VDT_MAY_CU", VdtMayChu.an(API.APIError(message: "", status: 404)) && VdtMayChu.an(API.APIError(message: "", status: 405))
+                && VdtMayChu.an(API.APIError(message: "", status: 403)) && !VdtMayChu.an(API.APIError(message: "", status: 503)) && !VdtMayChu.an(URLError(.timedOut)))
+        // Số ảo: danh sách, tạo mới, mở lại, kiểm sai khách, bị từ chối, vẫn dùng, lịch sử, gỡ, huỷ.
+        let (g0, s0) = vd(VdtPaths.ds, "GET")
+        let ds0 = try? JSONDecoder().decode(VdtDs.self, from: dj(g0))
+        r.check("VDT_DEMO_DS", s0 == 200 && ds0?.ds.count == 4 && ds0?.coNutTao == true && ds0?.tong?.saiKhach == 1)
+        let (t1, _) = vd(VdtPaths.ds, "POST", ["bo": 1, "ref": "ref-ao-2"])
+        let kq1 = try? JSONDecoder().decode(VdtTaoKQ.self, from: dj(t1))
+        r.check("VDT_DEMO_TAO", kq1?.ok == true && kq1?.moi == true && kq1?.moAnh == true && kq1?.voucher?.ma?.hasPrefix("AO27-") == true)
+        let (t2, _) = vd(VdtPaths.ds, "POST", ["bo": 1, "ref": "ref-ao-2"])
+        let kq2 = try? JSONDecoder().decode(VdtTaoKQ.self, from: dj(t2))
+        r.check("VDT_DEMO_MO_LAI", kq2?.ok == true && kq2?.moi == false && kq2?.voucher?.to == kq1?.voucher?.to)
+        let (k0, _) = vd("/api/voucher/kiem", "POST", ["ma": "Q3M8VT"])
+        let kk0 = try? JSONDecoder().decode(VoucherKiem.self, from: dj(k0))
+        r.check("VDT_DEMO_KIEM_CHON_KHACH", VdtLuong.nut(kk0?.dienTu) == .chonKhach)
+        let (k1, _) = vd("/api/voucher/kiem", "POST", ["ma": "AO27-Q3M8VT", "ref": "ref-ao-2", "giaTri": 1_300_000])
+        let kk1 = try? JSONDecoder().decode(VoucherKiem.self, from: dj(k1))
+        r.check("VDT_DEMO_SAI_KHACH", VdtLuong.nut(kk1?.dienTu) == .vanDung && kk1?.tieuDe == "Thông tin khách hàng không đúng" && kk1?.dienTu?.capCho != nil && kk1?.dienTu?.giam != nil)
+        let (k2, _) = vd("/api/voucher/kiem", "POST", ["ma": "AO27-Q3M8VT", "ref": "ref-ao-1"])
+        let kk2 = try? JSONDecoder().decode(VoucherKiem.self, from: dj(k2))
+        r.check("VDT_DEMO_DUNG_KHACH", VdtLuong.nut(kk2?.dienTu) == .dung && kk2?.mau == "tot")
+        let (u0, _) = vd("/api/voucher/dinh", "POST", VdtPaths.dung(ma: "AO27-Q3M8VT", chon: .khach(VoucherKhach(ref: "ref-ao-2", ten: "Khách Mẫu 2")), don: nil, vanDung: false, giaTri: nil))
+        let uu0 = try? JSONDecoder().decode(VoucherDinhKQ.self, from: dj(u0))
+        r.check("VDT_DEMO_TU_CHOI", uu0.map(VdtLuong.phaiVanDung) == true)
+        let (u1, _) = vd("/api/voucher/dinh", "POST", VdtPaths.dung(ma: "AO27-Q3M8VT", chon: .khach(VoucherKhach(ref: "ref-ao-2", ten: "Khách Mẫu 2")), don: nil, vanDung: true, giaTri: nil))
+        let uu1 = try? JSONDecoder().decode(VoucherDinhKQ.self, from: dj(u1))
+        r.check("VDT_DEMO_VAN_DUNG", uu1?.ok == true && uu1?.goDuoc == true && uu1?.to == "1-1")
+        let (l1, _) = vd("/api/voucher/lich-su", "POST", ["to": "1-1"])
+        let ll1 = try? JSONDecoder().decode(VoucherLichSu.self, from: dj(l1))
+        r.check("VDT_DEMO_LICH_SU", ll1?.dong.first?.nhan == "Vẫn dùng khi sai khách" && (ll1?.dong.count ?? 0) >= 3)
+        let (o1, _) = vd("/api/voucher/dinh", "POST", ["to": "1-1", "huy": true])
+        r.check("VDT_DEMO_GO", (try? JSONDecoder().decode(VoucherDinhKQ.self, from: dj(o1)))?.ok == true)
+        let (h1, _) = vd(VdtPaths.huy, "POST", VdtPaths.huy(to: "1-1"))
+        let (h2, _) = vd(VdtPaths.huy, "POST", VdtPaths.huy(to: "1-1"))
+        r.check("VDT_DEMO_HUY", (try? JSONDecoder().decode(VoucherDinhKQ.self, from: dj(h1)))?.ok == true
+                && (try? JSONDecoder().decode(VoucherDinhKQ.self, from: dj(h2)))?.ok == false)
+        // Tờ giấy vẫn do phần giấy trả lời; ảnh số ảo 404 qua đường JSON.
+        let (p1, _) = vd("/api/voucher/kiem", "POST", ["ma": "AO-QT-TOT001"])
+        r.check("VDT_DEMO_GIAY", (try? JSONDecoder().decode(VoucherKiem.self, from: dj(p1)))?.dienTu == nil)
+        r.check("VDT_DEMO_ANH", vd(VdtPaths.anh, "GET").1 == 404 && VdtDemo.anh(to: "1-1")?.1 == "AO27-Q3M8VT")
+        let a = VdtAnhMau.ve(mat: "sau", ten: "Khách Mẫu 1", ma: "AO27-Q3M8VT")
+        r.check("VDT_ANH_MAU", a.size == CGSize(width: 1080, height: 1720))
+        VdtDemo.reset()
+    }
+
     private static func mauMayChu(_ r: inout Run) {
         #if DEBUG
         guard let goc = ProcessInfo.processInfo.environment["MEGATECH_MAU"], !goc.isEmpty else { return }

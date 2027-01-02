@@ -5,7 +5,7 @@ import Foundation
 // MEGATECH_VOUCHER_KHONG_QUYEN=1: trả 403 như tài khoản không được tick trang "voucher".
 enum VoucherDemo {
     static func handles(_ path: String) -> Bool {
-        ["/api/voucher/kiem", "/api/voucher/phat", "/api/voucher/bo", "/api/voucher/khach", "/api/voucher/dinh", "/api/voucher/lich-su"].contains(path)
+        ["/api/voucher/kiem", "/api/voucher/phat", "/api/voucher/bo", "/api/voucher/khach", "/api/voucher/dinh", "/api/voucher/lich-su"].contains(path) || VdtDemo.handles(path)
     }
 
     /// Bản 28: hạn dùng 2 loại quà mẫu, đổi trong bộ nhớ. MEGATECH_VOUCHER_HAN=khac (khác hạn) | het (đã hết hạn) | khong-sua (không phải chủ hệ thống) | tat.
@@ -61,6 +61,8 @@ enum VoucherDemo {
         }
         // MEGATECH_VOUCHER_MANG=1: máy chủ bận (503) như mạng chập chờn.
         if ProcessInfo.processInfo.environment["MEGATECH_VOUCHER_MANG"] == "1" { return (["error": "Service Unavailable"], 503) }
+        // Voucher điện tử (02/01/2027) trả lời trước; mã hay tờ không phải điện tử thì về phần voucher giấy.
+        if let r = VdtDemo.reply(path: path, method: method, body: body) { return r }
         if path == "/api/voucher/bo" { return boReply(method: method, body: body) }
         switch (method, path) {
         case ("POST", "/api/voucher/kiem"):

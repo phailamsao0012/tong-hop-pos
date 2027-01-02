@@ -4019,3 +4019,217 @@ enum DemoKyDai {
     }
 }
 #endif
+#if DEBUG
+import Foundation
+
+// Voucher điện tử số ảo (02/01/2027). Repo công khai: mã "AO27-…", tên "Khách Mẫu", số đã che. Mức giảm ảo, không phải chương trình thật.
+// Ảnh hai mặt app tự vẽ (VdtAnhMau). Giữ trạng thái trong bộ nhớ của lần chạy. Gọi từ VoucherDemo.reply.
+// MEGATECH_PHAM_VI không có mục "voucher" (vd. nv-sale): 403 như tài khoản không được mở trang voucher, phần điện tử ẩn.
+enum VdtDemo {
+    static let homNay = "2027-01-02"
+    static let dau = "AO27-"
+    private static let lock = NSLock()
+    private struct Kh { let ref, ten, sdt, pos, tenPos: String }
+    private static let kh = [Kh(ref: "ref-ao-1", ten: "Khách Mẫu 1", sdt: "090•••111", pos: "pos-a", tenPos: "Cửa hàng mẫu A"),
+                             Kh(ref: "ref-ao-2", ten: "Khách Mẫu 2", sdt: "090•••222", pos: "pos-b", tenPos: "Cửa hàng mẫu B")]
+    private struct V {
+        let to, ma: String; let khRef: String?; let khach, sdt, tenPos: String; var tt: String; let ngay, gio: String
+        var saiKhach = false; var don: String? = nil; var ai = "CSKH Mẫu 1"; var ngoaiTeam = false
+    }
+    private static let muc: [[String: Any]] = [["tu": 500_000, "tuHon": false, "den": 1_000_000, "denHet": false, "giam": 20_000],
+                                               ["tu": 1_000_000, "tuHon": false, "den": NSNull(), "denHet": false, "giam": 60_000]]
+    private static let maMoi = ["M5V3KQ", "P8W2RN", "T6Y4HX", "C9D3FG", "W7X2KP", "Q4R8ZN"]
+    nonisolated(unsafe) private static var ds: [V] = []
+    nonisolated(unsafe) private static var su: [String: [[String: Any]]] = [:]
+
+    static func reset() {
+        lock.lock(); defer { lock.unlock() }
+        khoi(lai: true)
+    }
+    private static func khoi(lai: Bool = false) {
+        guard lai || ds.isEmpty else { return }
+        su = [:]
+        ds = [V(to: "1-1", ma: dau + "Q3M8VT", khRef: "ref-ao-1", khach: "Khách Mẫu 1", sdt: "090•••111", tenPos: "Cửa hàng mẫu A", tt: "chua_dung", ngay: homNay, gio: "09:05"),
+              V(to: "1-2", ma: dau + "H3N8WX", khRef: nil, khach: "Khách Mẫu 3", sdt: "090•••333", tenPos: "Cửa hàng mẫu A", tt: "da_dung", ngay: "2027-01-01", gio: "15:20", saiKhach: true, don: "5002"),
+              V(to: "1-3", ma: dau + "R4T9YZ", khRef: nil, khach: "Khách Mẫu 4", sdt: "090•••444", tenPos: "Cửa hàng mẫu B", tt: "huy", ngay: "2027-01-01", gio: "11:40"),
+              V(to: "1-4", ma: dau + "B6C5DE", khRef: nil, khach: "Khách Mẫu 5", sdt: "090•••555", tenPos: "Cửa hàng mẫu B", tt: "qua_han", ngay: "2026-12-20", gio: "08:30", ai: "CSKH Mẫu 2", ngoaiTeam: true)]
+        for v in ds { ghi(v, "tao", "Tạo voucher điện tử", "tot", nil) }
+        ghi(ds[1], "kiem", "Kiểm mã sai khách", "xau", "Cấp cho Khách Mẫu 3, khách đang mua Khách Mẫu 2")
+        ghi(ds[1], "dung", "Vẫn dùng khi sai khách", "xau", "Đơn 5002")
+        ghi(ds[2], "huy", "Huỷ voucher", "xau", nil)
+    }
+
+    private static var laChu: Bool { DemoMode.phamViDemo == nil }
+    private static var coQuyen: Bool {
+        guard let pv = DemoMode.phamViDemo?["phamVi"] as? [String: Any] else { return true }
+        return (pv["muc"] as? [String] ?? []).contains("voucher")
+    }
+    private static func ghi(_ v: V, _ viec: String, _ nhan: String, _ mau: String, _ chiTiet: String?) {
+        var l = su[v.to] ?? []
+        l.append(["id": l.count + 1, "ngay": homNay, "gio": String(format: "10:%02d", 10 + l.count), "viec": viec, "nhan": nhan, "ai": "CSKH Mẫu 1",
+                  "khach": v.khach, "sdt": v.sdt, "don": v.don ?? NSNull(), "chiTiet": chiTiet ?? NSNull(), "mau": mau])
+        su[v.to] = l
+    }
+    private static func che(_ v: V) -> Bool { v.ngoaiTeam && !laChu }
+    private static func conDung(_ tt: String) -> Bool { tt == "chua_dung" || tt == "chua_toi" }
+    private static func dong(_ v: V) -> [String: Any] {
+        let c = che(v)
+        return ["to": v.to, "bo": 1, "loai": "Cảm ơn khách (mẫu)", "ma": v.ma, "tt": v.tt, "tu": homNay, "han": "2027-01-31",
+                "khach": c ? NSNull() : v.khach, "sdt": c ? NSNull() : v.sdt, "tenPos": v.tenPos, "ai": c ? NSNull() : v.ai, "ngay": v.ngay, "gio": v.gio,
+                "saiKhach": v.saiKhach, "don": v.don ?? NSNull(), "choDon": false, "huyDuoc": conDung(v.tt), "goDuoc": v.tt == "da_dung", "coAnh": v.tt != "huy"]
+    }
+    private static func tong() -> [String: Any] {
+        ["tao": ds.count, "chuaDung": ds.filter { conDung($0.tt) }.count, "daDung": ds.filter { $0.tt == "da_dung" }.count,
+         "saiKhach": ds.filter(\.saiKhach).count, "quaHan": ds.filter { $0.tt == "qua_han" }.count, "huy": ds.filter { $0.tt == "huy" }.count]
+    }
+    private static func loai() -> [String: Any] {
+        ["id": 1, "ten": "Cảm ơn khách (mẫu)", "dau": dau, "tu": homNay, "han": "2027-01-31", "qua": "", "coForm": true, "tt": "dang", "muc": muc]
+    }
+    /// Mã điện tử ảo: chữ từ QR, gõ tay 6 ký tự, có hoặc không có đầu "AO27-".
+    private static func tim(_ raw: String) -> Int? {
+        let d = VoucherDemo.duoi(raw)
+        guard d.count == 6 else { return nil }
+        return ds.firstIndex { $0.ma.hasSuffix(d) }
+    }
+    static func laMa(_ raw: String) -> Bool { lock.lock(); defer { lock.unlock() }; khoi(); return tim(raw) != nil }
+    /// Chữ in trên ảnh số ảo (tên khách, mã).
+    static func anh(to: String) -> (String, String)? {
+        lock.lock(); defer { lock.unlock() }; khoi()
+        return ds.first { $0.to == to }.map { ($0.khach, $0.ma) }
+    }
+    static func handles(_ path: String) -> Bool { [VdtPaths.ds, VdtPaths.huy, VdtPaths.anh].contains(path) }
+
+    /// Trả lời cho phần điện tử; nil = để voucher giấy trả lời.
+    static func reply(path: String, method: String, body: [String: Any]) -> (Any, Int)? {
+        lock.lock(); defer { lock.unlock() }
+        khoi()
+        if handles(path), !coQuyen { return (["error": "Tài khoản chưa được mở trang voucher", "loai403": "nut"], 403) }
+        switch (method, path) {
+        case ("GET", VdtPaths.ds):
+            return (["bat": true, "homNay": homNay, "tao": true, "sua": laChu, "loai": [loai()], "tong": tong(),
+                     "ds": ds.sorted { $0.ngay + $0.gio > $1.ngay + $1.gio }.map(dong)], 200)
+        case ("POST", VdtPaths.ds): return (tao(body), 200)
+        case ("POST", VdtPaths.huy): return (huy(body["to"] as? String ?? ""), 200)
+        // Ảnh số ảo app tự vẽ; đường này chỉ để bài kiểm thấy 404.
+        case (_, VdtPaths.anh): return (["error": "Bản thử tự vẽ ảnh trên máy."], 404)
+        case ("POST", "/api/voucher/kiem"): return kiem(body).map { ($0, 200) }
+        case ("POST", "/api/voucher/dinh"): return dinh(body).map { ($0, 200) }
+        case ("POST", "/api/voucher/lich-su"): return lichSu(body["to"] as? String ?? "").map { ($0, 200) }
+        default: return handles(path) ? (["error": "Không có"], 404) : nil
+        }
+    }
+
+    private static func tao(_ b: [String: Any]) -> [String: Any] {
+        guard let k = kh.first(where: { $0.ref == b["ref"] as? String }) else {
+            return ["ok": false, "mau": "xau", "tieuDe": "Chưa chọn khách", "dong": ["Chọn khách từ ô tìm khách (số ảo)."], "voucher": NSNull()]
+        }
+        if let cu = ds.first(where: { $0.khRef == k.ref && $0.tt != "huy" && $0.tt != "qua_han" }) {
+            ghi(cu, "mo_lai", "Mở lại voucher để gửi lại", "thuong", nil)
+            return ["ok": true, "moi": false, "mau": "luu_y", "tieuDe": "\(k.ten) đã có voucher này",
+                    "dong": [cu.tt == "da_dung" ? "Voucher đã dùng, không gửi lại." : "Mở ảnh để gửi lại. Muốn mã mới thì huỷ mã cũ."], "voucher": dong(cu)]
+        }
+        let n = ds.count + 1
+        let v = V(to: "dt-\(n)", ma: dau + maMoi[(n - 1) % maMoi.count], khRef: k.ref, khach: k.ten, sdt: k.sdt, tenPos: k.tenPos, tt: "chua_dung", ngay: homNay, gio: "10:32")
+        ds.append(v)
+        ghi(v, "tao", "Tạo voucher điện tử", "tot", nil)
+        return ["ok": true, "moi": true, "mau": "tot", "tieuDe": "Đã tạo cho \(k.ten)", "dong": [String](), "voucher": dong(v)]
+    }
+
+    private static func huy(_ to: String) -> [String: Any] {
+        guard let i = ds.firstIndex(where: { $0.to == to }) else { return ["ok": false, "mau": "xau", "tieuDe": "Không thấy voucher này", "dong": [String]()] }
+        guard conDung(ds[i].tt) else {
+            return ["ok": false, "mau": "xau", "tieuDe": "Không huỷ được", "dong": ["Voucher \(VdtChu.tt(ds[i].tt).lowercased())."]]
+        }
+        ds[i].tt = "huy"; ghi(ds[i], "huy", "Huỷ voucher", "xau", nil)
+        return ["ok": true, "mau": "thuong", "tieuDe": "Đã huỷ voucher", "dong": ["Khách không dùng mã này được nữa (số ảo)."]]
+    }
+
+    private static func giam(_ giaTri: Int?) -> (Int?, String?) {
+        guard let giaTri else { return (nil, nil) }
+        let m: Int? = giaTri >= 1_000_000 ? 60_000 : giaTri >= 500_000 ? 20_000 : nil
+        return (m, m.map { "Giảm " + VdtChu.tien(Double($0)) })
+    }
+    private static func so(_ x: Any?) -> Int? { (x as? Int) ?? (x as? NSNumber)?.intValue }
+
+    private static func kiem(_ b: [String: Any]) -> [String: Any]? {
+        guard let i = tim(b["ma"] as? String ?? "") else { return nil }
+        let v = ds[i]
+        let ref = (b["ref"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let giaTri = so(b["giaTri"])
+        let (g, cau) = giam(giaTri)
+        let dung = conDung(v.tt) || v.tt == "qua_han"
+        let khachDung: Bool? = ref.map { $0 == v.khRef }
+        var canhBao: [String] = []
+        if khachDung == false { canhBao.append("sai_khach") }
+        if v.tt == "qua_han" { canhBao.append("qua_han") }
+        let cap: Any = khachDung == false && (laChu || !v.ngoaiTeam) ? "\(v.khach) · \(v.sdt)" : NSNull()
+        if khachDung == false { ghi(v, "kiem", "Kiểm mã sai khách", "xau", "Khách đang mua: \(kh.first { $0.ref == ref }?.ten ?? "khách khác")") }
+        else { ghi(v, "kiem", "Kiểm mã", "thuong", nil) }
+        let mau: String, tieuDe: String, dongChu: [String]
+        if v.tt == "da_dung" { mau = "xau"; tieuDe = "Đã dùng ở đơn \(v.don ?? "chờ đơn"), ngày \(VoucherHan.hien(v.ngay))"; dongChu = ["Mỗi mã dùng một lần."] }
+        else if v.tt == "huy" { mau = "xau"; tieuDe = "Voucher đã huỷ"; dongChu = ["Mã này không dùng được nữa."] }
+        else if khachDung == nil { mau = "luu_y"; tieuDe = "Voucher điện tử: chọn khách đang mua"; dongChu = ["Cảm ơn khách (mẫu) · hạn đến hết 31/01/2027"] }
+        else if khachDung == false { mau = "xau"; tieuDe = "Thông tin khách hàng không đúng"; dongChu = ["Mã này cấp cho khách khác."] + (v.tt == "qua_han" ? ["Voucher quá hạn từ ngày 01/01/2027"] : []) }
+        else if v.tt == "qua_han" { mau = "xau"; tieuDe = "Voucher quá hạn từ ngày 01/01/2027"; dongChu = ["Vẫn dùng được nếu anh chị đồng ý."] }
+        else { mau = "tot"; tieuDe = "Đúng khách, chưa dùng"; dongChu = cau.map { [$0] } ?? (giaTri != nil ? [VdtChu.chuaDuMuc] : []) }
+        let ketQua = v.tt == "da_dung" ? "da_dung" : v.tt == "huy" ? "da_bo" : "chua_dung"
+        let dt: [String: Any] = ["khachDung": khachDung.map { $0 as Any } ?? NSNull(), "canhBao": canhBao, "dungDuoc": dung, "loai": "Cảm ơn khách (mẫu)", "qua": "",
+                                 "tu": homNay, "han": "2027-01-31", "muc": muc, "giam": g.map { $0 as Any } ?? NSNull(), "cauGiam": cau ?? NSNull(), "capCho": cap]
+        return ["mau": mau, "tieuDe": tieuDe, "dong": dongChu, "ma": v.ma, "ghiChu": NSNull(), "phatDuoc": false, "ketQua": ketQua,
+                "to": v.to, "dinhDuoc": false, "goDuoc": v.tt == "da_dung", "goNhac": NSNull(), "dinh": NSNull(), "dienTu": dt]
+    }
+
+    /// Dùng (POST /api/voucher/dinh có mã điện tử) và gỡ dùng nhầm ({ to, huy }). Không phải của phần điện tử thì nil.
+    private static func dinh(_ b: [String: Any]) -> [String: Any]? {
+        if b["huy"] as? Bool == true {
+            guard let i = ds.firstIndex(where: { $0.to == b["to"] as? String }) else { return nil }
+            guard ds[i].tt == "da_dung" else { return ["ok": false, "mau": "thuong", "tieuDe": "Voucher đang chưa dùng", "dong": [String](), "goDuoc": false] }
+            ds[i].tt = "chua_dung"; ds[i].don = nil; ds[i].saiKhach = false
+            ghi(ds[i], "go", "Gỡ dùng nhầm", "luu_y", nil)
+            return ["ok": true, "mau": "thuong", "tieuDe": "Đã gỡ, mã về lại chưa dùng", "dong": ["Số ảo."], "to": ds[i].to, "goDuoc": false, "dinh": NSNull()]
+        }
+        guard let i = tim(b["ma"] as? String ?? "") else { return nil }
+        guard let k = kh.first(where: { $0.ref == b["ref"] as? String }) else {
+            return ["ok": false, "mau": "xau", "tieuDe": "Chọn khách đang mua", "dong": [String](), "canSua": "khach", "goDuoc": false]
+        }
+        let v = ds[i]
+        if v.tt == "da_dung" || v.tt == "huy" {
+            return ["ok": false, "mau": "xau", "tieuDe": v.tt == "huy" ? "Voucher đã huỷ" : "Đã dùng ở đơn \(v.don ?? "chờ đơn")",
+                    "dong": ["Mỗi mã dùng một lần."], "canSua": "ma", "goDuoc": false]
+        }
+        var canhBao: [String] = []
+        if k.ref != v.khRef { canhBao.append("sai_khach") }
+        if v.tt == "qua_han" { canhBao.append("qua_han") }
+        if !canhBao.isEmpty, b["vanDung"] as? Bool != true {
+            return ["ok": false, "mau": "xau", "tieuDe": canhBao.contains("sai_khach") ? "Thông tin khách hàng không đúng" : "Voucher quá hạn từ ngày 01/01/2027",
+                    "dong": ["Bấm Vẫn dùng nếu anh chị đồng ý."], "goDuoc": false,
+                    "dienTu": ["khachDung": k.ref == v.khRef, "canhBao": canhBao, "dungDuoc": true, "muc": muc, "giam": NSNull(), "cauGiam": NSNull(), "capCho": NSNull()]]
+        }
+        if b["don"] == nil, k.ref == "ref-ao-1" {
+            return ["ok": false, "mau": "luu_y", "tieuDe": "Chọn đơn để dùng", "dong": ["Khách có đơn hôm nay."], "canSua": "don",
+                    "chonDon": [["id": "pos-a:5001", "so": "5001", "gio": "09:15", "trangThai": "Mới", "giaTri": 1_250_000]], "goDuoc": false]
+        }
+        let don = (b["don"] as? String).map { $0.split(separator: ":").last.map(String.init) ?? $0 }
+        ds[i].tt = "da_dung"; ds[i].don = don; ds[i].saiKhach = canhBao.contains("sai_khach")
+        let sai = ds[i].saiKhach
+        ghi(ds[i], "dung", sai ? "Vẫn dùng khi sai khách" : "Dùng voucher", sai ? "xau" : "tot",
+            sai ? "Cấp cho \(v.khach), khách đang mua \(k.ten)" : (don.map { "Đơn \($0)" } ?? "Chờ đơn"))
+        let (_, cau) = giam(so(b["giaTri"]))
+        return ["ok": true, "mau": "tot", "tieuDe": "Đã dùng cho \(k.ten)", "dong": (cau.map { [$0] } ?? []) + ["Nhớ nhập tiền giảm vào đơn trên Pancake."],
+                "to": v.to, "canSua": NSNull(), "goDuoc": true, "goNhac": NSNull(),
+                "dinh": ["khach": k.ten, "sdt": k.sdt, "choDon": don == nil, "don": don ?? NSNull(), "ngay": homNay, "gio": "10:40", "ai": "CSKH Mẫu 1"]]
+    }
+
+    /// Lịch sử một voucher điện tử; không phải của phần điện tử thì nil.
+    private static func lichSu(_ to: String) -> [String: Any]? {
+        guard let v = ds.first(where: { $0.to == to }) else { return nil }
+        let c = che(v)
+        let dong: [[String: Any]] = (su[v.to] ?? []).reversed().map { e in
+            var x = e
+            if c { x["khach"] = NSNull(); x["sdt"] = NSNull(); x["ai"] = NSNull() }
+            return x
+        }
+        return ["to": v.to, "ma": String(v.ma.dropLast(3)) + "•••", "qua": "Cảm ơn khách (mẫu)", "dong": dong]
+    }
+}
+#endif
