@@ -54,13 +54,13 @@ data class VoucherPhat(val ok: Boolean, val mau: String?, val tieuDe: String, va
 object VoucherMa {
     const val DAI_MA = 6
     private val dau = Regex("^[A-Z0-9]{2}-[A-Z0-9]{2}-")
-    /** Voucher điện tử (02/01/2027): một đoạn đầu mã rồi 6 ký tự, ví dụ "AO27-Q3M8VT". Mã ngẫu nhiên có thể toàn chữ. */
-    private val dauDienTu = Regex("^[A-Z0-9]{2,8}-([A-Z0-9]{6})$")
+    /** Voucher điện tử (02/01/2027): đầu mã dài bao nhiêu cũng được (đợt đầu 4 ký tự), có thể nhiều đoạn, rồi đúng 6 ký tự ngẫu nhiên. Phải có ít nhất một chữ cái để không nhận nhầm SĐT. */
+    private val dauDienTu = Regex("^[A-Z0-9]{1,12}(?:-[A-Z0-9]{1,12})*-([A-Z0-9]{6})$")
     private fun ascii(c: Char) = c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9'
     /** QR của tờ là "XX-YY-" rồi đúng 6 ký tự, hoặc chỉ 6 ký tự; 6 ký tự gồm cả chữ lẫn số. Mã vận đơn, SĐT, link là QR khác. */
     fun laQrVoucher(chu: String): Boolean {
         val s = chu.trim().uppercase()
-        if (dau.find(s) == null && dauDienTu.matches(s)) return true
+        if (dau.find(s) == null && dauDienTu.matches(s) && s.any { it in 'A'..'Z' }) return true
         val ma = dau.find(s)?.let { s.substring(it.range.last + 1) } ?: s
         return ma.length == DAI_MA && ma.all(::ascii) && ma.any { it.isDigit() } && ma.any { it.isLetter() }
     }

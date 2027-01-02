@@ -21,6 +21,9 @@ class Dot4Test {
         assertTrue(VoucherMa.laQrVoucher("AO-QT-CHU004")); assertTrue(VoucherMa.laQrVoucher(" chu004 "))
         assertFalse(VoucherMa.laQrVoucher("123456")); assertFalse(VoucherMa.laQrVoucher("ABCDEF")); assertFalse(VoucherMa.laQrVoucher("https://x.vn/a"))
         assertFalse(VoucherMa.laQrVoucher("SPXVN0123456789"))
+        // 2/1: đầu mã điện tử không cố định độ dài (đợt đầu 4 ký tự), có thể nhiều đoạn; SĐT có gạch không nhận.
+        assertTrue(VoucherMa.laQrVoucher("AB12-Q3M8VT")); assertTrue(VoucherMa.laQrVoucher("X-Q3M8VT")); assertTrue(VoucherMa.laQrVoucher("ABCDEFGH1-QQ-Q3M8VT"))
+        assertFalse(VoucherMa.laQrVoucher("0901-234-5678")); assertFalse(VoucherMa.laQrVoucher("GHN-12AB34CD"))
         assertEquals("AO-QT-CHU004", VoucherMa.tuQR(" AO-QT-CHU004\n")); assertNull(VoucherMa.tuQR("0901234567"))
         assertEquals(2, VoucherMa.mucGo("chu004")); assertEquals(2, VoucherMa.mucGo("AO-QT-CHU004")); assertEquals(0, VoucherMa.mucGo("chu"))
         assertEquals(1, VoucherMa.mucGo("chữ")); assertEquals(2, VoucherMa.mucGo("090 123 4567")); assertEquals(0, VoucherMa.mucGo("0901"))
