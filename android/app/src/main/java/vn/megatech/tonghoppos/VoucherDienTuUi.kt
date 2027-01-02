@@ -144,18 +144,18 @@ const val VDT_TRANG = "voucher-dien-tu"
  * Phiếu Tạo voucher: chọn khách (hồ sơ khách đặt sẵn số + cửa hàng thì tìm luôn), chọn loại nếu có nhiều, bấm Tạo.
  * Máy chủ sinh mã và gắn cho khách. Xong thì hiện ngay ảnh hai mặt để chia sẻ.
  */
-@Composable fun VdtTaoSheet(sdt: String?, pos: String?, dismiss: () -> Unit) {
+@Composable fun VdtTaoSheet(sdt: String?, pos: String?, ref: String? = null, ten: String? = null, sdtChe: String? = null, dismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val d = VdtStore.ds
     val loai = d?.loaiTao.orEmpty()
     var bo by remember { mutableStateOf(loai.firstOrNull()?.id) }
-    var chon by remember { mutableStateOf<VoucherChon?>(null) }
+    var chon by remember { mutableStateOf<VoucherChon?>(ref?.let { VoucherChon.Khach(VoucherKhach(it, ten ?: "Khách", sdtChe ?: sdt, null, emptyList(), pos)) }) }
     var dangTao by remember { mutableStateOf(false) }
     var kq by remember { mutableStateOf<VdtTaoKQ?>(null) }
-    var dangTimHoSo by remember { mutableStateOf(!sdt.isNullOrEmpty()) }
+    var dangTimHoSo by remember { mutableStateOf(ref == null && !sdt.isNullOrEmpty()) }
     // Hồ sơ khách: tìm lại khách bằng số để lấy ref (nhân viên CSKH chỉ tạo được qua ref). Không ra đúng một khách thì để người dùng tự chọn.
     LaunchedEffect(sdt, pos) {
-        if (sdt.isNullOrEmpty()) return@LaunchedEffect
+        if (ref != null || sdt.isNullOrEmpty()) return@LaunchedEffect
         try {
             VdtMayChu.khachHoSo(VoucherTimKhach.from(Api.send(VoucherDinhPaths.KHACH, "POST", VoucherDinhPaths.tim(sdt))), pos)?.let { chon = VoucherChon.Khach(it) }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}

@@ -130,7 +130,9 @@ fun statusTone(code: Int?): Tone = when (code) { 3, 16 -> Tone.Green; 2 -> Tone.
     // 02/01/2027: nút "Tạo voucher" (voucher điện tử) khi tài khoản có trang voucher và máy chủ có phần điện tử.
     var taoVoucher by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (VdtStore.coQuyen() && VdtStore.ds == null && !VdtStore.an) VdtStore.tai() }
-    if (taoVoucher) VdtTaoSheet(phone, posId) { taoVoucher = false }
+    // 2/1 (Tổ web tổng): hồ sơ có phoneRef thì gửi thẳng làm ref, không phải tìm lại khách theo số.
+    if (taoVoucher) VdtTaoSheet(phone, posId, d.data?.get("phoneRef")?.str?.takeIf { it.isNotEmpty() }, d.data?.get("stats")?.get("name")?.sn,
+        d.data?.get("maskedPhone")?.str) { taoVoucher = false }
     SubPage("Hồ sơ khách hàng", d.loading && d.data != null, { d.reload() }) {
         ErrorLine(d.error)
         val c = d.data
