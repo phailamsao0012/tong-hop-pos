@@ -9,7 +9,7 @@ Trạng thái: **chờ anh Vũ duyệt**. Chưa viết code.
 
 ## 2. CSKH dùng thế nào
 1. **Tạo.** Mở Voucher, bấm "Tạo voucher điện tử", tìm khách bằng vài số điện thoại hoặc tên, chọn loại voucher, bấm Tạo.
-2. **Gửi.** Web ra ảnh theo form của anh: tên khách, mã, hạn, mã QR. Nút "Chép ảnh", "Tải ảnh" trên web và "Chia sẻ" trên app. CSKH dán vào Zalo đang chat. Web không tự nhắn Zalo.
+2. **Gửi.** Web ra ảnh hai mặt theo form của anh. Mặt trước thêm tên khách và mã, mặt sau có mã và QR. Nút "Chép ảnh", "Tải ảnh" trên web và "Chia sẻ" trên app. CSKH dán vào Zalo đang chat. Web không tự nhắn Zalo.
 3. **Khách mua.** Kiểm mã, chọn khách đang mua:
 
 | Kết quả | Màu | Dùng được không |
@@ -32,6 +32,10 @@ Trạng thái: **chờ anh Vũ duyệt**. Chưa viết code.
 - Khi báo đỏ sai khách, người ngoài phạm vi **không thấy** tên, số điện thoại của khách thật hay tên nhân viên team khác.
 - Mã ngẫu nhiên bằng bộ sinh an toàn, bỏ các ký tự dễ nhầm (0/O, 1/I/L), không trùng với mã giấy.
 
+- Mức giảm theo **giá trị đơn**: chủ hệ thống đặt các mức (từ, đến, giảm bao nhiêu) cho từng chương trình. Khi bấm Dùng, web tự hiện mức giảm đúng với đơn. Đơn không rơi vào mức nào thì hiện "Chưa đủ mức giảm".
+- Chương trình có ngày bắt đầu và ngày hết hạn. Tạo và gửi được trước ngày bắt đầu; kiểm mã trước ngày đó báo đỏ "Chưa tới ngày áp dụng", vẫn có nút "Vẫn dùng".
+- Web chỉ nhắc mức giảm. Nhân viên vẫn tự ghi giảm giá vào đơn trên Pancake, vì web không ghi lên Pancake.
+
 ## 4. Lịch sử
 Dùng sổ `voucher_su` đang có (chỉ thêm, không sửa, không xoá). Ghi: ai tạo, cho khách nào, lúc nào; mỗi lần mở lại ảnh; mỗi lần kiểm mã; **mỗi lần kiểm hoặc dùng sai khách, ghi cả khách được cấp và khách đang mua**; dùng ở đơn nào; quá hạn vẫn dùng; huỷ; mở lại.
 Trang Voucher thêm lọc "Giấy / Điện tử" và "Dùng sai khách".
@@ -47,6 +51,8 @@ Trang Voucher thêm lọc "Giấy / Điện tử" và "Dùng sai khách".
 **Tổ app iOS** (iPhone và Android): tạo, xem ảnh, chia sẻ, kiểm mã báo đỏ, lịch sử. Làm sau khi có đường API.
 
 **Tài khoản nhân viên CSKH:** hiện chưa có. Cần anh gửi danh sách ai được mở, làm riêng sau khi bản này chạy.
+
+**Hạn:** đơn đặt hàng ghi cần nhận ngày 04/01/2027. Web làm trước, app làm sau.
 
 ## 6. Khai báo
 - Dữ liệu: thêm bảng nhỏ `voucher_dien_tu` và dòng mới trong các bảng voucher, web tự tạo khi ghi lần đầu. **Không migration.** Không sửa, không xoá mã giấy đang có.
@@ -65,4 +71,4 @@ Trang Voucher thêm lọc "Giấy / Điện tử" và "Dùng sai khách".
 - [ ] `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build` đạt. Anh xem ảnh mẫu rồi mới lên web.
 
 ## 8. Kết quả
-Chưa làm. Chờ anh gửi: file form voucher, quà hoặc mức giảm, hạn mấy ngày.
+Chưa làm. Đã nhận form và nội dung chương trình của anh (để ở nơi riêng, không đưa vào repo).
