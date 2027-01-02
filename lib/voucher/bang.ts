@@ -94,6 +94,8 @@ async function docKho(db: D1Database, now: number) {
   nho.set(db, moi);
   return moi;
 }
+/** Vừa tạo mã điện tử: lượt kéo đơn sau phải đọc lại danh sách, không đợi hết 60 giây. */
+export const quenKho = (db: D1Database) => { nho.delete(db); };
 /** Danh sách mã cho lượt kéo đơn, đọc một lần mỗi lượt (giữ 60 giây). null = chưa nạp mã hoặc đang tắt: lượt kéo đơn chạy y như không có voucher. */
 export async function khoMa(db: D1Database, now = Date.now()): Promise<KhoMa | null> { const k = await docKho(db, now); return k.bat ? k.kho : null; }
 /** Danh sách mã để che trong báo cáo, không theo công tắc: tắt trang thì tờ khách đang giữ vẫn đổi được quà. null = chưa nạp mã. */

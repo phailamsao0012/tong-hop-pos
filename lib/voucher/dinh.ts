@@ -2,7 +2,7 @@
 // - Phát ngẫu nhiên: tờ chưa ghi phát là "khách đang giữ, không rõ ai"; đơn có mã trong ghi chú (có chữ ĐỔI hay không) là đã dùng ở đơn đó.
 //   Riêng "KÈM + mã" vẫn là tờ bỏ kèm gói.
 // - Đã đính cho khách thì mã là đã dùng ngay, kể cả khi chưa có đơn. Đơn gắn với nó huỷ hay hoàn thì mã mở lại như luật cũ.
-import { conSong, ms, soSdt, tinhTo, type Bo, type Dinh, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type To, type TraGiu, type TraQuyet } from '@/lib/voucher/trang-thai';
+import { conSong, ms, soSdt, tinhTo, type Bo, type Dinh, type Don, type DonCoMa, type KetQuaTo, type LoaiViec, type PhatDt, type To, type TraGiu, type TraQuyet } from '@/lib/voucher/trang-thai';
 
 /** Đính quá chừng này ngày mà chưa thấy đơn thì vào Cần xem. */
 export const NGAY_CHO_DON = 3;
@@ -12,18 +12,18 @@ export const PHUT_LUI = 30;
 export const donCho = (d: Dinh): Don => ({ id: `${d.pos}:dinh`, pos: d.pos, so: '', status: 1, tao: d.luc, sdt: d.sdt, ten: d.ten, net: 0, nguoi: d.boi ?? '', giaoLuc: null });
 export const laDonCho = (don: string) => don.endsWith(':dinh');
 
-export type ThemDinh = { ngauNhien: boolean; dinh: Dinh | null; donDinh: Don | null; now: number };
+export type ThemDinh = { ngauNhien: boolean; dinh: Dinh | null; donDinh: Don | null; now: number; /** Voucher điện tử: không có lúc phát, mã nằm trong ghi chú đơn là đã dùng; chỉ câu "không đổi" mới hỏi lại. */ dt?: PhatDt | null };
 
 export function tinhToDinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don | null, quyet: TraQuyet, giu: TraGiu, homNay: string, x: ThemDinh): KetQuaTo {
-  const { ngauNhien, now } = x, ngau = ngauNhien ? { ngauNhien: true as const } : {};
-  const ds: DonCoMa[] = ngauNhien ? cac.map((c) => (c.kieu === null && c.don.id !== to.donPhat ? { ...c, kieu: 'doi' as const } : c)) : [...cac];
+  const { ngauNhien, now, dt } = x, ngau = ngauNhien ? { ngauNhien: true as const } : {};
+  const ds: DonCoMa[] = ngauNhien ? cac.map((c) => ((c.kieu === null || (dt && c.kieu !== 'khong')) && c.don.id !== to.donPhat ? { ...c, kieu: 'doi' as const } : c)) : [...cac];
   const xong = (r: KetQuaTo): KetQuaTo => ({
     ...r, ...ngau,
     tt: ngauNhien && r.tt === 'chua' ? (homNay > bo.han ? 'qua_han' : 'giu') : r.tt,
     viec: ngauNhien ? r.viec.filter((v) => v.loai !== 'chua_phat') : r.viec,
   });
   const { dinh } = x;
-  if (!dinh) return xong(tinhTo(to, bo, ds, phatTay, quyet, giu, homNay));
+  if (!dinh) return saiKhach(xong(tinhTo(to, bo, ds, phatTay, quyet, giu, homNay)), dt, quyet);
 
   const cungKhach = (d: Don) => !!soSdt(d.sdt) && soSdt(d.sdt) === dinh.sdt && d.pos === dinh.pos;
   const laDung = (c: DonCoMa) => c.kieu !== 'phat' && c.kieu !== 'khong' && quyet(to.ma, c.don.id, 'khong_ro') !== 'phat';
@@ -48,7 +48,7 @@ export function tinhToDinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don
   const them = (loai: LoaiViec, don: Don, donKhac: Don | null = null) => { viec.push({ loai, ma: to.ma, don, donKhac }); };
   if (!con) {
     if (nhuong && x.donDinh && conSong(x.donDinh) && !quyet(to.ma, x.donDinh.id, 'go_qua')) them('go_qua', x.donDinh);
-    return { ...r, viec, dinh: null };
+    return saiKhach({ ...r, viec, dinh: null }, dt, quyet);
   }
   const don = r.donDoi ?? x.donDinh;
   for (const c of khac) {
@@ -56,5 +56,16 @@ export function tinhToDinh(to: To, bo: Bo, cac: readonly DonCoMa[], phatTay: Don
     else if (!quyet(to.ma, c.don.id, 'go_qua')) them('go_qua', c.don);
   }
   if (!don && !dinh.don && now - ms(dinh.luc) > NGAY_CHO_DON * 86400000 && quyet(to.ma, donCho(dinh).id, 'cho_don') !== 'xem') them('cho_don', donCho(dinh));
-  return { ...r, tt: 'doi', donDoi: don, viec, dinh };
+  return saiKhach({ ...r, tt: 'doi', donDoi: don, viec, dinh }, dt, quyet);
+}
+
+/** Số điện thoại của khách đã dùng mã; rỗng khi chưa dùng hoặc đơn không có số. */
+export const sdtDung = (k: KetQuaTo) => (k.tt === 'doi' ? k.dinh?.sdt || soSdt(k.donDoi?.sdt) : '');
+/** Mã điện tử dùng ở khách khác người được cấp. */
+export const dungSaiKhach = (k: KetQuaTo) => !!k.dt && !!sdtDung(k) && sdtDung(k) !== k.dt.sdt;
+/** Đơn của khách khác ghi mã này: vẫn là đã dùng, báo ở Cần xem. Người bấm "Vẫn dùng" thì đã thấy câu đỏ rồi, chỉ nằm ở bộ lọc và lịch sử. */
+function saiKhach(r: KetQuaTo, dt: PhatDt | null | undefined, quyet: TraQuyet): KetQuaTo {
+  if (!dt) return r;
+  const k = { ...r, dt };
+  return !k.dinh && k.donDoi && dungSaiKhach(k) && quyet(dt.ma, k.donDoi.id, 'sai_khach') !== 'xem' ? { ...k, viec: [...k.viec, { loai: 'sai_khach', ma: dt.ma, don: k.donDoi, donKhac: null }] } : k;
 }

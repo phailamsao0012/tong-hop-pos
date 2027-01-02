@@ -119,7 +119,7 @@ const THEM = { shiftCaNgay: '/api/reports/shift?posIds={P}&team=all&date={T}&shi
   don: '/api/raw/orders/detail?id={DON}', donLa: '/api/raw/orders/detail?id={DONLA}', appDon: '/api/app/don-chi-tiet?id={DON}', appDonLa: '/api/app/don-chi-tiet?id={DONLA}', appDonThe: '/api/app/don-the?id={DON}', appDonTheLa: '/api/app/don-the?id={DONLA}',
   khach: '/api/reports/customers/detail?posId={DONPOS}&phone={PHONE}', khachLa: '/api/reports/customers/detail?posId={LAPOS}&phone={LASDT}', khachDongLa: '/api/reports/customer-detail?posIds={P}&phone={LASDT}', appKhach: '/api/app/khach-chi-tiet?posId={DONPOS}&phone={PHONE}', appKhachLa: '/api/app/khach-chi-tiet?posId={LAPOS}&phone={LASDT}',
   appTim: '/api/app/khach-tim?q={PHONE}', appTimLa: '/api/app/khach-tim?q={LASDT}', tim: '/api/search?q={PHONE}', timLa: '/api/search?q={LASDT}', timNguoi: '/api/search?q={TENLA}', ghiChu: '/api/reports/care/notes?posId={DONPOS}&customerId={KH}', ghiChuLa: '/api/reports/care/notes?posId={LAPOS}&customerId={KHLA}',
-  goiNv: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={CARE}', goiNvLa: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={NGOAI}', khach360: '/api/reports/customer360?posIds={P}', voucher: '/api/voucher', voucherBo: '/api/voucher/bo', caNhan: '/api/app/ca-nhan?thang={M}' };
+  goiNv: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={CARE}', goiNvLa: '/api/app/cuoc-goi-nv?start={S}&end={E}&authorId={NGOAI}', khach360: '/api/reports/customer360?posIds={P}', voucher: '/api/voucher', voucherBo: '/api/voucher/bo', voucherDt: '/api/voucher/dien-tu', caNhan: '/api/app/ca-nhan?thang={M}' };
 /** Tên người bộ phận khác được hiện: chỉ trên đơn của chính team (marketer, người xác nhận, người bán khi xem theo MKT), ghi đúng từng ô. */
 const DUOC_HIEN: [RegExp, RegExp][] = [
   [/loc-options$/, /^\.marketer\[\]\.(value|label)$/], [/reports\/origin$/, /^\.staff\[\]\.marketers\[\]\.marketer(Id|Name)$/], [/reports\/overview$/, /^\.origins\[\]\.marketer(Id|Name)$/],
@@ -128,7 +128,7 @@ const DUOC_HIEN: [RegExp, RegExp][] = [
   [/(reports\/marketing|marketing\/don|marketing\/orders)$/, /^\.(recentOrders|orders|phones)\[\]\.(seller|care)$/], [/khach-tim$/, /^\.customers\[\]\.assignedName$/],
 ];
 /** Đường mở cho Leader, Mentor nhưng không gọi trong bài soi JSON, kèm lý do. */
-const KHONG_GOI: Record<string, string> = { '/api/voucher/kiem': 'tra đúng một mã voucher', '/api/app/khach-goi': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet', '/api/app/khach-the': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet' };
+const KHONG_GOI: Record<string, string> = { '/api/voucher/kiem': 'tra đúng một mã voucher', '/api/voucher/dien-tu/anh': 'ảnh PNG của một voucher, quyền soi ở voucher-dien-tu.test', '/api/app/khach-goi': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet', '/api/app/khach-the': 'cần mã tham chiếu khách, cùng luật với khach-chi-tiet' };
 
 void test('số ảo: Leader, Mentor tick mọi trang, soi thẳng JSON từng đường, không có người, team, đơn, khách ngoài team', { timeout: 300000 }, async (t) => {
   const { raw } = await demoWorld(['2026-12-06', '2026-12-07', '2026-12-08'], Date.parse('2026-12-08T09:00:00.000Z'));

@@ -16,7 +16,10 @@ export type DonCoMa = { don: Don; kieu: Kieu; coQua: boolean };
 /** Tờ được đính cho một khách (28/12/2026). `don` null = chờ đơn; `boQua` = đơn người đính đã thấy lúc đính mà không chọn. `luc` là giờ UTC. */
 export type Dinh = { ma: string; pos: string; sdt: string; ten: string; don: string | null; tu: 'chon' | 'tu_dong' | null; boi: string | null; boiId: string | null; luc: string; ganLuc: string | null; boQua: string[] };
 
-export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'tinh_lai', 'da_bo', 'dinh_khac', 'cho_don'] as const;
+/** Mã điện tử đã cấp cho một khách (02/01/2027, lib/voucher/dien-tu.ts). Cấp rồi chưa phải là đã dùng. */
+export type PhatDt = { ma: string; bo: number; pos: string; sdt: string; ten: string; lan: number; boi: string | null; boiId: string | null; luc: string };
+
+export const LOAI_VIEC = ['doc_sai', 'hai_don', 'khong_ro', 'kem_hai', 'khach_khac', 'qua_han', 'chua_phat', 'chua_qua', 'doi_huy', 'go_qua', 'tinh_lai', 'da_bo', 'dinh_khac', 'cho_don', 'sai_khach'] as const;
 export type LoaiViec = (typeof LOAI_VIEC)[number];
 /** `chuaDoi` = việc 'khong_ro' hay 'kem_hai' vì ghi chú chỉ nói "không đổi", "chưa đổi". */
 export type Viec = { loai: LoaiViec; ma: string; don: Don; donKhac: Don | null; chuaDoi?: true };
@@ -27,7 +30,7 @@ export type TraGiu = (ma: string, don: string) => string | null | undefined;
 
 export const TINH_TRANG = ['chua', 'giu', 'doi', 'qua_han', 'bo'] as const;
 export type TinhTrang = (typeof TINH_TRANG)[number];
-export type KetQuaTo = { to: To; tt: TinhTrang; donPhat: Don | null; phatTu: 'trang' | 'ghi_chu' | null; donDoi: Don | null; viec: Viec[]; /** Đang đính cho khách (lib/voucher/dinh.ts). Tờ `doi` mà `donDoi` null = đã đính, chờ đơn. */ dinh?: Dinh | null; /** Bộ của tờ phát ngẫu nhiên: không ghi phát cho ai. */ ngauNhien?: true };
+export type KetQuaTo = { to: To; tt: TinhTrang; donPhat: Don | null; phatTu: 'trang' | 'ghi_chu' | null; donDoi: Don | null; viec: Viec[]; /** Đang đính cho khách (lib/voucher/dinh.ts). Tờ `doi` mà `donDoi` null = đã đính, chờ đơn. */ dinh?: Dinh | null; /** Bộ của tờ phát ngẫu nhiên: không ghi phát cho ai. */ ngauNhien?: true; /** Voucher điện tử: mã cấp cho khách này. */ dt?: PhatDt };
 
 /** Đang hoàn, hoàn cả đơn, huỷ, xoá: khách không nhận hàng, nên không tính là đã phát hay đã đổi. Hoàn một phần (15) vẫn tính. */
 export const DON_CHET = [4, 5, 6, 7];

@@ -108,7 +108,7 @@ function maThat(s: string, kho: KhoMa): string | null {
 }
 
 /** Sai đúng một lỗi: khác một ký tự, đảo hai ký tự liền nhau, thiếu hoặc thừa một ký tự. */
-function lechMot(a: string, b: string) {
+export function lechMot(a: string, b: string) {
   if (a.length === b.length) {
     const khac = Array.from(a).flatMap((c, i) => (c === b[i] ? [] : [i]));
     return khac.length === 1 || (khac.length === 2 && khac[1] === khac[0] + 1 && a[khac[0]] === b[khac[1]] && a[khac[1]] === b[khac[0]]);

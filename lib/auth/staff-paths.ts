@@ -27,7 +27,7 @@ export const LEADER_GET: readonly string[] = [
   '/api/reports/customers/detail', '/api/reports/customer-detail', '/api/reports/customer360', '/api/reports/cskh-analytics', '/api/reports/sale-analytics', '/api/reports/sale-quality', '/api/reports/ly-do-chot', '/api/reports/sale-ladder',
   '/api/reports/batches', '/api/reports/shift', '/api/reports/returns', '/api/reports/trend-cards', '/api/reports/loc-options', '/api/reports/kpi-extra',
   '/api/raw/orders', '/api/raw/orders/detail', '/api/search', '/api/targets', '/api/targets/pos-share', '/api/kpi2', '/api/teams', '/api/employees', '/api/staff-settings', '/api/staff-status', '/api/staff-tenure',
-  '/api/voucher', '/api/voucher/bo', '/api/voucher/kiem',
+  '/api/voucher', '/api/voucher/bo', '/api/voucher/kiem', '/api/voucher/dien-tu', '/api/voucher/dien-tu/anh',
   '/api/app/khach-chi-tiet', '/api/app/khach-goi', '/api/app/khach-the', '/api/app/khach-tim', '/api/app/don-chi-tiet', '/api/app/don-the', '/api/app/cuoc-goi-nv', '/api/app/cskh-s2',
 ];
 export const nhanVienDuoc = (dept: string, path: string): boolean => (NHAN_VIEN_GET[dept as keyof typeof NHAN_VIEN_GET] ?? []).includes(path);

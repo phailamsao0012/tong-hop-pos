@@ -5,10 +5,11 @@ import { posShortName } from '@/lib/shared/pos-short';
 import { shownPhone } from '@/lib/shared/tim-ban-ghi';
 import { BANG_DINH, coBangDinh } from '@/lib/voucher/bang';
 import { laDonCho } from '@/lib/voucher/dinh';
+import { locKhach, xemDuocDt } from '@/lib/voucher/dien-tu-kiem';
 import { CAU, docDon, docShop, hepTheoNguoi, linkDon, maXem, napVoucher, posCua, thayPos, toTheoKhoa, type Nap, type NguoiXem } from '@/lib/voucher/so-lieu';
-import { ms, ngayVn, type KetQuaTo, type LoaiViec } from '@/lib/voucher/trang-thai';
+import { ms, ngayVn, soSdt, type KetQuaTo, type LoaiViec } from '@/lib/voucher/trang-thai';
 
-export type ViecSu = 'kiem' | 'dinh' | 'go' | 'gan_don' | 'dung' | 'ghi_chu' | 'mo_lai' | 'viec' | 'viec_het' | 'tra_loi' | 'hoan_tac' | 'phat' | 'go_phat' | 'bo' | 'mo_to' | 'doi_han';
+export type ViecSu = 'kiem' | 'dinh' | 'go' | 'gan_don' | 'dung' | 'ghi_chu' | 'mo_lai' | 'viec' | 'viec_het' | 'tra_loi' | 'hoan_tac' | 'phat' | 'go_phat' | 'bo' | 'mo_to' | 'doi_han' | 'tao' | 'mo_anh' | 'kiem_sai' | 'huy' | 'sua_loai';
 export type DongSu = { ma: string; bo?: number | null; viec: ViecSu; boi?: string | null; boiId?: string | null; don?: string | null; pos?: string | null; sdt?: string | null; ten?: string | null; chu?: string };
 /** Người làm việc này, để ghi vào lịch sử. */
 export const cuaAi = (u: NguoiXem) => ({ boi: u.displayName ?? null, boiId: u.userId ?? null });
@@ -101,13 +102,16 @@ const donCua = (v: string) => { const d = v.slice(v.indexOf('|') + 1); return la
 export const TEN_VIEC: Record<LoaiViec, string> = {
   doc_sai: 'Mã ghi sai', hai_don: 'Một mã ghi ở 2 đơn', khong_ro: 'Chưa rõ là phát hay đổi quà', kem_hai: 'Chưa rõ đơn này có đổi quà không', khach_khac: 'Mã phát cho khách khác', qua_han: 'Đổi quà sau ngày hết hạn',
   chua_phat: 'Chưa ghi phát mà đã đổi quà', chua_qua: 'Chưa thấy ghi quà trong đơn', doi_huy: 'Đơn đổi quà đã huỷ hoặc hoàn', go_qua: 'Nhớ gỡ quà, hoặc hỏi trong gói có quà không', tinh_lai: 'Hỏi lại đơn này có quà không', da_bo: 'Tờ đã bỏ mà vẫn có người dùng',
-  dinh_khac: 'Mã đã đính cho khách khác', cho_don: 'Đã đính mã mà chưa thấy đơn',
+  dinh_khac: 'Mã đã đính cho khách khác', cho_don: 'Đã đính mã mà chưa thấy đơn', sai_khach: 'Voucher dùng sai khách',
 };
 const NHAN: Record<ViecSu, { nhan: string; mau: 'tot' | 'luu_y' | 'xau' | 'thuong' }> = {
   kiem: { nhan: 'Kiểm mã', mau: 'thuong' }, dinh: { nhan: 'Đính cho khách', mau: 'tot' }, go: { nhan: 'Gỡ đính', mau: 'luu_y' }, gan_don: { nhan: 'Gắn vào đơn', mau: 'tot' }, dung: { nhan: 'Đã dùng, mã có trong ghi chú đơn', mau: 'tot' },
   ghi_chu: { nhan: 'Ghi chú đơn có mã này', mau: 'thuong' }, mo_lai: { nhan: 'Mã mở lại, dùng được tiếp', mau: 'luu_y' }, viec: { nhan: 'Cần xem', mau: 'xau' }, viec_het: { nhan: 'Không còn phải xem', mau: 'thuong' }, tra_loi: { nhan: 'Trả lời', mau: 'thuong' },
   hoan_tac: { nhan: 'Hoàn tác câu trả lời', mau: 'luu_y' }, phat: { nhan: 'Phát kèm gói hàng', mau: 'thuong' }, go_phat: { nhan: 'Gỡ chỗ phát', mau: 'luu_y' }, bo: { nhan: 'Bỏ tờ', mau: 'xau' }, mo_to: { nhan: 'Mở lại tờ đã bỏ', mau: 'luu_y' }, doi_han: { nhan: 'Đổi hạn dùng', mau: 'luu_y' },
+  tao: { nhan: 'Tạo voucher', mau: 'tot' }, mo_anh: { nhan: 'Mở ảnh', mau: 'thuong' }, kiem_sai: { nhan: 'Kiểm mã, báo đỏ', mau: 'xau' }, huy: { nhan: 'Huỷ voucher', mau: 'xau' }, sua_loai: { nhan: 'Sửa loại voucher', mau: 'luu_y' },
 };
+/** Chữ riêng của voucher điện tử. */
+const NHAN_DT: Record<string, string> = { dinh: 'Bấm Dùng', go: 'Gỡ, mã mở lại' };
 export type SuXem = { id: number; luc: string; ngay: string; gio: string; viec: string; nhan: string; ai: string | null; khach: string | null; sdt: string | null; don: { so: string; pos: string; link: string | null } | null; chiTiet: string; mau: string };
 export type LichSuTo = { to: string; ma: string; qua: string; dong: SuXem[] };
 export const gioVn = (luc: string) => new Date(ms(luc) + 7 * 3600000).toISOString().slice(11, 16);
@@ -121,13 +125,16 @@ export async function lichSuTo(db: D1Database, u: NguoiXem, khoa: string, now = 
     ? (await db.prepare(`SELECT id,luc,viec,boi,boi_id,don,pos,sdt,ten,chu FROM voucher_su WHERE ma=? OR (ma='' AND bo=?) ORDER BY id DESC LIMIT ${NHIEU}`).bind(k.to.ma, k.to.bo).all<Dong>()).results : [];
   const [don, shop] = await Promise.all([docDon(db, dong.flatMap((d) => (d.don ? [d.don] : []))), docShop(db)]);
   const thay = thayPos(u), hep = hepTheoNguoi(u);
+  // Voucher điện tử: từng dòng theo đúng khách của dòng đó, người ngoài team không thấy khách và người làm.
+  const sdtCua = (d: Dong) => soSdt(d.sdt ?? don.get(d.don ?? '')?.sdt), khach = k.dt ? await locKhach(db, u, dong.flatMap((d) => (d.pos && sdtCua(d) ? [{ pos: d.pos, sdt: sdtCua(d) }] : []))) : null, cuaMinh = !!k.dt && (await xemDuocDt(db, u, k));
+  const duoc = (d: Dong) => (khach ? (d.pos && sdtCua(d) ? khach(d.pos, sdtCua(d)) || (cuaMinh && sdtCua(d) === k.dt!.sdt) : cuaMinh) : !hep && (!d.pos || thay(d.pos)));
   return {
-    to: khoa, ma: maXem(nap, u, k.to), qua: nap.bo.get(k.to.bo)?.ten ?? '',
+    to: khoa, ma: cuaMinh ? nap.dauDu(k.to) : maXem(nap, u, k.to), qua: nap.bo.get(k.to.bo)?.ten ?? '',
     dong: dong.map((d) => {
-      const cuaToi = !!d.boi_id && d.boi_id === u.userId, xem = cuaToi || (!hep && (!d.pos || thay(d.pos))), o = d.don ? don.get(d.don) : undefined, n = NHAN[d.viec as ViecSu] ?? { nhan: d.viec, mau: 'thuong' };
+      const cuaToi = !!d.boi_id && d.boi_id === u.userId, xem = cuaToi || duoc(d), o = d.don ? don.get(d.don) : undefined, n = NHAN[d.viec as ViecSu] ?? { nhan: d.viec, mau: 'thuong' };
       const so = d.don ? d.don.slice(d.don.indexOf(':') + 1) : '', sdt = d.sdt ?? o?.sdt ?? '', cau = d.viec === 'tra_loi' || d.viec === 'hoan_tac' ? CAU[d.chu] ?? '' : d.viec === 'viec' || d.viec === 'viec_het' ? TEN_VIEC[d.chu as LoaiViec] ?? '' : d.chu;
       return {
-        id: d.id, luc: `${d.luc}Z`, ngay: ngayVn(d.luc), gio: gioVn(d.luc), viec: d.viec, nhan: n.nhan, mau: n.mau, ai: d.boi === 'Web' && !d.boi_id ? 'Web' : xem ? d.boi : null,
+        id: d.id, luc: `${d.luc}Z`, ngay: ngayVn(d.luc), gio: gioVn(d.luc), viec: d.viec, nhan: (k.dt && NHAN_DT[d.viec]) || n.nhan, mau: n.mau, ai: d.boi === 'Web' && !d.boi_id ? 'Web' : xem ? d.boi : null,
         khach: xem && (d.ten || o) ? d.ten || o?.ten || 'Khách chưa có tên' : null, sdt: xem && sdt ? shownPhone(sdt, u.role) : null,
         don: xem && d.don && so ? { so, pos: posShortName(d.pos ?? ''), link: hep ? null : linkDon(shop, d.pos ?? '', so) } : null,
         // Lý do bỏ tờ và đổi hạn không có gì của khách, ai có trang cũng thấy.
