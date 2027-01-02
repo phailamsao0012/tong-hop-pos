@@ -144,6 +144,7 @@ const val VDT_TRANG = "voucher-dien-tu"
  * Phiếu Tạo voucher: chọn khách (hồ sơ khách đặt sẵn số + cửa hàng thì tìm luôn), chọn loại nếu có nhiều, bấm Tạo.
  * Máy chủ sinh mã và gắn cho khách. Xong thì hiện ngay ảnh hai mặt để chia sẻ.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable fun VdtTaoSheet(sdt: String?, pos: String?, ref: String? = null, ten: String? = null, sdtChe: String? = null, dismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val d = VdtStore.ds
@@ -293,6 +294,7 @@ const val VDT_TRANG = "voucher-dien-tu"
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable fun VdtAnhSheet(v: VdtVoucher, onDoi: () -> Unit, dismiss: () -> Unit) {
     SafeSheet(dismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
