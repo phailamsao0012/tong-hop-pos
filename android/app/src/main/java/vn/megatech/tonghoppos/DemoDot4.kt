@@ -13,15 +13,24 @@ object DemoDot4 {
 
     private val daPhat = mutableSetOf<String>()
     /** Bài kiểm: về trạng thái đầu. */
-    fun reset() { synchronized(daPhat) { daPhat.clear(); dinhAo = null; suKien.clear(); suKien.addAll(SU_KIEN_DAU); han.clear(); quyet.clear() } }
+    fun reset() { DemoVdt.reset(); synchronized(daPhat) { daPhat.clear(); dinhAo = null; suKien.clear(); suKien.addAll(SU_KIEN_DAU); han.clear(); quyet.clear() } }
 
     /** Trả lời đường Đợt 4; không phải đường của Đợt 4 thì null. */
     fun respond(role: String, p: String, q: Map<String, String>, method: String, body: JSONObject?, coVoucher: Boolean, me: JSONObject?): DemoData.Reply? {
         fun ok(x: Any) = DemoData.Reply(200, x.toString())
         fun err(code: Int, m: String) = DemoData.Reply(code, o("error" to m).toString())
         return when (p) {
-            "/api/voucher/bo", "/api/voucher/kiem", "/api/voucher/phat", "/api/voucher/khach", "/api/voucher/dinh", "/api/voucher/lich-su" -> {
+            "/api/voucher/bo", "/api/voucher/kiem", "/api/voucher/phat", "/api/voucher/khach", "/api/voucher/dinh", "/api/voucher/lich-su",
+            VdtPaths.DS, VdtPaths.HUY, VdtPaths.ANH -> {
                 if (!coVoucher) return err(403, "Tài khoản chưa được mở trang voucher")
+                // Voucher điện tử (02/01/2027): số ảo ở DemoVdt (DemoData.kt); mã không phải điện tử thì đi tiếp phần voucher giấy.
+                val bb = body ?: JSONObject()
+                DemoVdt.respond(role, p, method, bb)?.let { return it }
+                if (method == "POST") {
+                    if (p == "/api/voucher/kiem") DemoVdt.kiem(role, bb)?.let { return ok(it) }
+                    if (p == "/api/voucher/dinh") DemoVdt.dinh(role, bb)?.let { return ok(it) }
+                    if (p == "/api/voucher/lich-su") DemoVdt.lichSu(role, bb.optString("to"))?.let { return ok(it) }
+                }
                 synchronized(daPhat) {
                     if (p == "/api/voucher/bo") return boReply(method, body ?: JSONObject(), role == "owner").let { (x, c) -> if (c == 200) ok(x) else DemoData.Reply(c, x.toString()) }
                     if (p == "/api/voucher/lich-su") return if ((body ?: JSONObject()).optString("to") == TO_DIN) ok(lichSu()) else err(404, "Không thấy tờ này.")

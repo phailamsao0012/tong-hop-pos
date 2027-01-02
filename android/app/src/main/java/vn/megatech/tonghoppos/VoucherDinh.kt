@@ -25,18 +25,19 @@ data class VoucherDinhTT(val khach: String?, val sdt: String?, val choDon: Boole
 }
 
 /** Đơn khách tạo hôm nay, còn sống. */
-data class VoucherDon(val id: String, val so: String, val gio: String?, val trangThai: String?) {
+/** giaTri (voucher điện tử): tiền hàng trước giảm của đơn, chọn đơn xong thì gửi số này. */
+data class VoucherDon(val id: String, val so: String, val gio: String?, val trangThai: String?, val giaTri: Long? = null) {
     val nhan: String get() = listOf("Đơn $so", gio, trangThai).filter { !it.isNullOrEmpty() }.joinToString(" · ")
     companion object {
-        fun from(j: J): VoucherDon? = j["id"].str?.takeIf { it.isNotEmpty() }?.let { VoucherDon(it, j["so"].str ?: it, j["gio"].str, j["trangThai"].str) }
+        fun from(j: J): VoucherDon? = j["id"].str?.takeIf { it.isNotEmpty() }?.let { VoucherDon(it, j["so"].str ?: it, j["gio"].str, j["trangThai"].str, j["giaTri"].dn?.toLong()) }
     }
 }
 
-data class VoucherKhach(val ref: String, val ten: String, val sdt: String?, val tenPos: String?, val don: List<VoucherDon>) {
+data class VoucherKhach(val ref: String, val ten: String, val sdt: String?, val tenPos: String?, val don: List<VoucherDon>, val pos: String? = null) {
     val phu: String get() = listOf(sdt, tenPos, if (don.isEmpty()) null else "${don.size} đơn hôm nay").filter { !it.isNullOrEmpty() }.joinToString(" · ")
     companion object {
         fun from(j: J): VoucherKhach? = j["ref"].str?.takeIf { it.isNotEmpty() }?.let {
-            VoucherKhach(it, j["ten"].str ?: "Khách", j["sdt"].str, j["tenPos"].str, j["don"].list.mapNotNull(VoucherDon::from))
+            VoucherKhach(it, j["ten"].str ?: "Khách", j["sdt"].str, j["tenPos"].str, j["don"].list.mapNotNull(VoucherDon::from), j["pos"].str)
         }
     }
 }
@@ -59,10 +60,12 @@ data class VoucherTimKhach(val khach: List<VoucherKhach>, val soMoi: VoucherSoMo
 data class VoucherDinhKQ(
     val ok: Boolean, val mau: String?, val tieuDe: String, val dong: List<String>, val to: String? = null, val canSua: String? = null,
     val chonDon: List<VoucherDon>? = null, val goDuoc: Boolean = false, val goNhac: String? = null, val dinh: VoucherDinhTT? = null,
+    /** Voucher điện tử bị từ chối vì còn cảnh báo (chưa gửi vanDung): có dienTu để hiện nút "Vẫn dùng". */
+    val dienTu: VdtKiem? = null,
 ) {
     companion object {
         fun from(j: J) = VoucherDinhKQ(j["ok"].b, j["mau"].str, j["tieuDe"].str ?: "", j["dong"].list.mapNotNull { it.str }, j["to"].str, j["canSua"].str,
-            j["chonDon"].takeIf { it.isArray }?.list?.mapNotNull(VoucherDon::from), j["goDuoc"].b, j["goNhac"].str, VoucherDinhTT.from(j["dinh"]))
+            j["chonDon"].takeIf { it.isArray }?.list?.mapNotNull(VoucherDon::from), j["goDuoc"].b, j["goNhac"].str, VoucherDinhTT.from(j["dinh"]), VdtKiem.from(j["dienTu"]))
         fun loi(e: Throwable) = VoucherDinhKQ(false, "xau", if (VoucherLoi.thuLai(e)) VoucherLoi.TIEU_DE_MANG else "Chưa đính được", listOf(VoucherLoi.cau(e)))
     }
 }
