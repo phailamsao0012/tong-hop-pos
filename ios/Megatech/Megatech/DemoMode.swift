@@ -649,13 +649,17 @@ enum DemoMode {
         }
         // Đơn kỳ trước bắt đầu từ ngày cuối tháng trước (ngày 01 giữ -13 như cũ).
         let prevMonthEndOffset = curDayOfMonth >= 2 ? -curDayOfMonth : -13
+        // Bản 35 (02/01/2027): kỳ liền trước của "Tháng này" chỉ dài bằng số ngày đã qua của tháng (ngày 2 = 2 ngày cuối tháng trước).
+        // 12 đơn kỳ trước rải 12 ngày thì ngày 2–11 phần lớn rơi ra ngoài kỳ đó (L6_4_MONTH_PREV_NOT_TINY trượt).
+        // Từ ngày 2: dồn 12 đơn vào đúng curDayOfMonth ngày cuối tháng trước; từ ngày 12 trở đi giống hệt cũ. Vẫn nằm trọn trong tháng trước.
+        let prevWindow = curDayOfMonth >= 2 ? Swift.min(12, curDayOfMonth) : 12
         var orders: [OrderSpec] = []
         for idx in 0..<60 {
             let dayOffset: Int = {
                 if idx < 16 || idx == 25 { return 0 }
                 if idx < 26 { return -1 }
                 if idx < 48 { return foldIntoMonth(-2 - ((idx - 26) % 10)) }
-                return prevMonthEndOffset - (idx - 48)
+                return prevMonthEndOffset - ((idx - 48) % prevWindow)
             }()
             let orderDate = VNDate.add(dayOffset, to: now)
             let dayStr = VNDate.string(orderDate)

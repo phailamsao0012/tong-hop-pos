@@ -283,12 +283,14 @@ enum VdtChu {
     static func tien(_ v: Double) -> String { Fmt.int(v) + "đ" }
     /// Ô giá trị đơn: chỉ giữ chữ số; rỗng hoặc 0 = không gửi.
     static func giaTri(_ s: String) -> Int? {
-        let so = String(s.filter { $0.isASCII && $0.isNumber }.prefix(12))
-        guard let n = Int(so), n > 0 else { return nil }
+        guard let n = Int(chuSo(s)), n > 0 else { return nil }
         return n
     }
     /// Hiện lại ô giá trị đơn có dấu chấm: "1300000" → "1.300.000".
     static func giaTriHien(_ s: String) -> String { giaTri(s).map { Fmt.int(Double($0)) } ?? "" }
+    /// Chỉ giữ chữ số (bỏ số 0 đầu, tối đa 12). Ô giá lưu bản này; dấu chấm chỉ thêm lúc hiện,
+    /// nên gõ nhanh không mất số (2/1/2027: onChange viết lại ô làm "1300000" thành "1.300").
+    static func chuSo(_ s: String) -> String { String(s.filter { $0.isASCII && $0.isNumber }.drop(while: { $0 == "0" }).prefix(12)) }
     /// Câu mức giảm: cauGiam máy chủ; có mức mà không có cauGiam thì "Chưa đủ mức giảm"; không có mức thì nil.
     static func cauGiam(_ d: VdtKiem?) -> String? {
         guard let d else { return nil }
@@ -764,7 +766,11 @@ struct VdtKiemPhan: View {
     let xong: (VoucherDinhKQ) -> Void
     @State private var chon: VoucherChon?
     @State private var don: [VoucherDon] = []
-    @State private var gia = ""
+    @State private var gia = ""  // chỉ chữ số; ô hiện qua giaBinding
+    /// Ô giá: đọc ra có dấu chấm, ghi vào chỉ giữ chữ số. Một chiều, không onChange viết ngược lại ô.
+    private var giaBinding: Binding<String> {
+        Binding(get: { VdtChu.giaTriHien(gia) }, set: { gia = VdtChu.chuSo($0) })
+    }
     @State private var dangKiem = false
     @State private var tuChoi: VoucherDinhKQ?
 
@@ -799,12 +805,11 @@ struct VdtKiemPhan: View {
                 Button("Đổi") { chon = nil; don = []; tuChoi = nil }.coChu(14, .semibold).disabled(dangDung)
             }
             HStack(spacing: 8) {
-                TextField("Tiền hàng trước giảm", text: $gia)
+                TextField("Tiền hàng trước giảm", text: giaBinding)
                     .keyboardType(.numberPad).coChu(17, .semibold).monospacedDigit()
                     .padding(.horizontal, 14).frame(height: 48)
                     .background(Palette.mtSurfaceCell, in: .rect(cornerRadius: 14, style: .continuous))
                     .disabled(dangDung)
-                    .onChange(of: gia) { _, v in let h = VdtChu.giaTriHien(v); if h != v { gia = h } }
                 Button { Task { await kiemLai(ma: ma, c) } } label: { Text(dangKiem ? "Đang kiểm…" : "Kiểm lại") }
                     .buttonStyle(NutPhuStyle(full: false)).disabled(dangKiem || dangDung)
             }

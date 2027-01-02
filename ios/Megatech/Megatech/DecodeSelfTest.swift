@@ -998,6 +998,9 @@ enum DecodeSelfTest {
             let lead = me(#","phamVi":{"vaiTro":"leader","boPhan":"sale","xem":"team","team":[{"id":"t1","ten":"Team ảo","boPhan":"sale"}],"muc":["team","cua-toi","sale","van-don","tin-nhan","la"],"trangThai":"ok"}"#)
             r.check("V31Q_LEADER", PhamViTab.tabs(lead?.mucGioiHan ?? []) == [.overview, .sale, .ops, .chat] && lead?.phamVi?.team.first?.id == "t1"
                     && lead?.phamVi?.khoa != nv?.phamVi?.khoa)
+            // 2/1/2027: màn con (Quét voucher) mở từ mục "Của tôi" / "Team" ghi đúng tên mục, không "Tổng quan".
+            r.check("V35_QUAY_LAI_THEO_MUC", AppTab.overview.crumb(cho: nv) == "Của tôi" && AppTab.overview.crumb(cho: lead) == "Team"
+                    && AppTab.overview.crumb(cho: chu) == "Tổng quan" && AppTab.overview.crumb(cho: nil) == "Tổng quan" && AppTab.more.crumb(cho: nv) == "Khác")
             if let nv, let data = try? JSONEncoder().encode(nv), let back = try? JSONDecoder().decode(API.Me.self, from: data) {
                 r.check("V31Q_LUU_DEM", back.phamVi == nv.phamVi)
             } else { r.check("V31Q_LUU_DEM", false) }
@@ -2395,7 +2398,9 @@ extension DecodeSelfTest {
         r.check("VDT_CAU_GIAM", VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true, muc: [VdtMuc(tu: 1, giam: 1)])) == VdtChu.chuaDuMuc
                 && VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true, giam: 5, cauGiam: "Giảm 5đ")) == "Giảm 5đ"
                 && VdtChu.cauGiam(VdtKiem(khachDung: true, canhBao: [], dungDuoc: true)) == nil)
-        r.check("VDT_GIA_TRI", VdtChu.giaTri("1.300.000đ") == 1_300_000 && VdtChu.giaTri("") == nil && VdtChu.giaTri("0") == nil && VdtChu.giaTriHien("1300000") == "1.300.000")
+        r.check("VDT_GIA_TRI", VdtChu.giaTri("1.300.000đ") == 1_300_000 && VdtChu.giaTri("") == nil && VdtChu.giaTri("0") == nil && VdtChu.giaTriHien("1300000") == "1.300.000"
+                && VdtChu.chuSo("1.300.0005") == "13000005" && VdtChu.giaTriHien(VdtChu.chuSo("1.300" + "0")) == "13.000"
+                && VdtChu.chuSo("") == "" && VdtChu.chuSo("0") == "" && VdtChu.giaTriHien("") == "")
         r.check("VDT_TT_CHU", VdtChu.tt("chua_toi") == "Chưa tới ngày" && VdtChu.tt("huy") == "Đã huỷ" && VdtChu.tt("la") == "la" && VdtChu.ttMau("chua_dung") == "tot")
         // QR điện tử: DAU-6 ký tự, có thể toàn chữ.
         r.check("VDT_QR", VoucherMa.laQrVoucher("AO27-KPQMWX") && VoucherMa.laQrVoucher("AO27-Q3M8VT") && !VoucherMa.laQrVoucher("AO27-Q3M8") && !VoucherMa.laQrVoucher("https://x.vn/a"))

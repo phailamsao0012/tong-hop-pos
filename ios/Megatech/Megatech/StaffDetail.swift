@@ -102,7 +102,7 @@ struct StaffDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: MT.cardGap) {
                 // Khung 10: "‹ Phòng ban · Sale", tiêu đề "Tên · Sale", nút mắt, pill lọc.
-                ChildHeader(title: "\(opened.name) · \(teamLabel)", parent: "\(nav?.tab.crumb ?? "Quay lại") · \(teamLabel)")
+                ChildHeader(title: "\(opened.name) · \(teamLabel)", parent: "\(nav?.tab.crumb(cho: auth.me) ?? "Quay lại") · \(teamLabel)")
                 ScopeFilterPill(period: periodBinding, pos: posBinding, fixedProduct: opened.product)
                 if let data { content(data) }
                 else if loading { StateView(loading: StaffDetailTerms.loading) }

@@ -22,6 +22,12 @@ extension AppTab {
         case .contacts: return "Danh bạ"
         }
     }
+    /// Chữ quay lại theo đúng tên mục ở thanh dưới: tài khoản xem mình / team thì mục Tổng quan mang tên
+    /// "Của tôi" / "Team" (RootTabs.barItems), nên màn con mở từ đó ghi "Quay lại Của tôi" (2/1/2027).
+    func crumb(cho me: API.Me?) -> String {
+        if self == .overview || self == .home, me?.coCuaToi == true { return me?.phamVi?.xem == "team" ? "Team" : "Của tôi" }
+        return crumb
+    }
 }
 
 extension Period {
@@ -162,7 +168,8 @@ struct ChildHeader: View {
     @State private var refreshing = false
     @Environment(\.dismiss) private var dismiss
     @Environment(AppNav.self) private var nav: AppNav?
-    private var crumb: String { parent ?? nav?.tab.crumb ?? "Quay lại" }
+    @Environment(AuthModel.self) private var auth: AuthModel?
+    private var crumb: String { parent ?? nav?.tab.crumb(cho: auth?.me) ?? "Quay lại" }
     var body: some View {
         // Bản 23 "DauMan" trang con: mũi tên trần, tên màn 22 đậm lệch trái, nút tròn trắng bên phải.
         HStack(alignment: .center, spacing: 6) {
